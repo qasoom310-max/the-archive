@@ -1266,6 +1266,9 @@
                         <label class="mt-4 block text-xs font-medium text-chrome-600">{{ __('Reason (optional)') }}</label>
                         <input type="text" wire:model="cancelReason" class="o-input mt-1 w-full"
                                placeholder="{{ __('e.g. customer changed plans') }}">
+                        @if (app(\App\Erp\Mail\CustomerMailer::class)->enabled())
+                            <p class="mt-3 text-xs text-chrome-500" data-cancel-email-note>{{ __('If the customer has an email address, they will be told by email.') }}</p>
+                        @endif
                     </div>
 
                     <div class="flex items-center justify-end gap-2 border-t border-chrome-200 px-5 py-3">

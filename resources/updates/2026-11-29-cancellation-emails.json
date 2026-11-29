@@ -1,0 +1,68 @@
+{
+    "app": "system",
+    "title": {
+        "en": "The customer gets an email when a trip or a car hire is cancelled",
+        "ar": "العميل يصله بريد عند إلغاء رحلة أو تأجير سيارة"
+    },
+    "points": {
+        "en": [
+            "Cancelling a limousine trip, a whole booking or a car hire order now emails the customer.",
+            "The email says what happens to the payment: refund, coupon, payment kept, or nothing paid.",
+            "A coupon from a cancelled trip is attached to the email and shows as sent on the Coupons page."
+        ],
+        "ar": [
+            "إلغاء رحلة ليموزين أو حجز كامل أو طلب تأجير سيارة يرسل الآن بريداً إلى العميل.",
+            "البريد يوضح ما يحدث للمبلغ المدفوع: استرداد، أو قسيمة، أو احتفاظ بالمبلغ، أو لم يُدفع شيء.",
+            "قسيمة الرحلة الملغاة تُرفق بالبريد وتظهر كمُرسلة في صفحة القسائم."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now, cancelling sent the customer nothing. The office had to call them or send a WhatsApp message, and a coupon from a cancelled trip only reached the customer if someone pressed Send on the Coupons page.",
+            "Now the customer is emailed as soon as you cancel. For limousine: when you cancel one trip from the bookings list, or the whole booking from the booking page. Cancelling a whole booking sends one email listing every trip. For Rent A Car: when you cancel an order from its page, or several ticked orders from the orders list.",
+            "The limousine email says what happens to the money: a refund due (with the amount), a coupon (its code, value and the coupon itself attached), the payment kept, or that nothing was paid. The car hire email names the car and the dates, and if the customer had paid something it says our team will contact them about it. It does not promise a refund.",
+            "The email goes only when customer emails are switched on for the database and the customer has an email address. The cancel prompt now says so. The reason you type when cancelling is not shown to the customer. Deleting an order sends nothing. If you restore a cancelled trip, the customer is not told automatically, so let them know yourself.",
+            "The wording of both emails can be changed on Settings, then Customer emails, under \"Trip cancelled\" and \"Car hire cancelled\"."
+        ],
+        "ar": [
+            "حتى الآن لم يكن الإلغاء يرسل أي شيء للعميل. كان على المكتب الاتصال به أو مراسلته على واتساب، وقسيمة الرحلة الملغاة لا تصله إلا إذا ضغط أحد «إرسال» في صفحة القسائم.",
+            "الآن يصل العميلَ بريدٌ فور الإلغاء. في الليموزين: عند إلغاء رحلة من قائمة الحجوزات، أو إلغاء الحجز كاملاً من صفحة الحجز. إلغاء الحجز كاملاً يرسل بريداً واحداً فيه كل الرحلات. في تأجير السيارات: عند إلغاء طلب من صفحته، أو عدة طلبات محددة من قائمة الطلبات.",
+            "بريد الليموزين يوضح ما يحدث للمبلغ: استرداد مستحق مع المبلغ، أو قسيمة برمزها وقيمتها مع إرفاق القسيمة نفسها، أو الاحتفاظ بالمبلغ، أو أنه لم يُدفع شيء. بريد تأجير السيارات يذكر السيارة والتواريخ، وإذا كان العميل قد دفع شيئاً يقول إن فريقنا سيتواصل معه بشأنه، ولا يعد باسترداد.",
+            "البريد يُرسل فقط إذا كانت رسائل العملاء مفعّلة في قاعدة البيانات وللعميل بريد إلكتروني، ونافذة الإلغاء تذكر ذلك الآن. السبب الذي تكتبه عند الإلغاء لا يظهر للعميل. حذف الطلب لا يرسل شيئاً. وإذا أعدت رحلة ملغاة فلا يُبلَّغ العميل تلقائياً، فأبلغه بنفسك.",
+            "يمكن تغيير نص الرسالتين من الإعدادات، ثم رسائل العملاء، تحت «إلغاء رحلة» و«إلغاء تأجير سيارة»."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Make sure the customer has an email address on their customer page.",
+            "Limousine: open Bookings, press the cancel icon on the trip, and press \"Cancel trip\". Or open the booking, press Cancel, then Yes, to cancel every trip still to run.",
+            "Rent A Car: open the order, press \"Cancel order\" and confirm. Or tick several orders in the list and press \"Cancel selected\".",
+            "The customer receives the email within a minute.",
+            "To change what the email says, open Settings, then Customer emails, and pick \"Trip cancelled\" or \"Car hire cancelled\"."
+        ],
+        "ar": [
+            "تأكد أن للعميل بريداً إلكترونياً في صفحة العميل.",
+            "الليموزين: افتح الحجوزات، واضغط أيقونة الإلغاء على الرحلة، ثم «إلغاء الرحلة». أو افتح الحجز واضغط «إلغاء» ثم «نعم» لإلغاء كل الرحلات التي لم تتم.",
+            "تأجير السيارات: افتح الطلب، واضغط «إلغاء الطلب» وأكّد. أو حدد عدة طلبات في القائمة واضغط «إلغاء المحدد».",
+            "يصل البريد إلى العميل خلال دقيقة.",
+            "لتغيير نص البريد افتح الإعدادات، ثم رسائل العملاء، واختر «إلغاء رحلة» أو «إلغاء تأجير سيارة»."
+        ]
+    },
+    "images": [
+        {
+            "before": "cancel-before.png",
+            "after": "cancel-after.png",
+            "caption": {
+                "en": "The cancel prompt now says the customer will be told by email.",
+                "ar": "نافذة الإلغاء تذكر الآن أن العميل سيُبلَّغ بالبريد."
+            }
+        },
+        {
+            "after": "email.png",
+            "caption": {
+                "en": "The email a customer gets when a paid trip becomes a coupon.",
+                "ar": "البريد الذي يصل العميل عند تحويل مبلغ الرحلة المدفوعة إلى قسيمة."
+            }
+        }
+    ]
+}

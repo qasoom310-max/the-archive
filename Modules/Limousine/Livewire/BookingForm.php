@@ -847,6 +847,13 @@ final class BookingForm extends Component
             };
         }
 
+        // One email for the whole booking, naming every trip that was cancelled.
+        app(CustomerDocumentEmails::class)->tripsCancelled($legs
+            ->filter(static fn (LimoLeg $leg): bool => $leg->wasChanged('status'))
+            ->map(static fn (LimoLeg $leg): int => (int) $leg->id)
+            ->values()
+            ->all());
+
         // This page follows at once, then reloads so the trips below show their
         // new status and price.
         $this->withBooking(static function (): void {});

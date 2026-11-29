@@ -107,7 +107,7 @@
             </span>
             @if ($canCancel)
                 <button type="button" wire:click="cancelSelected"
-                        wire:confirm="{{ __('Cancel the ticked orders? Their cars become available again.') }}"
+                        wire:confirm="{{ app(\App\Erp\Mail\CustomerMailer::class)->enabled() ? __('Cancel the ticked orders? Their cars become available again, and customers with an email address are told by email.') : __('Cancel the ticked orders? Their cars become available again.') }}"
                         class="rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-700 transition hover:bg-amber-50">{{ __('Cancel selected') }}</button>
             @endif
             @if ($canDelete)

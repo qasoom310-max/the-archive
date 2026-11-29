@@ -69,6 +69,9 @@
                     <div class="absolute inset-0 bg-chrome-900/40" x-on:click="askingCancel = false"></div>
                     <div class="relative w-full max-w-sm rounded-xl bg-white p-5 shadow-pop ring-1 ring-chrome-900/5">
                         <h3 class="text-sm font-semibold text-chrome-800">{{ __('Cancel this booking?') }}</h3>
+                        @if (app(\App\Erp\Mail\CustomerMailer::class)->enabled())
+                            <p class="mt-2 text-xs text-chrome-500" data-cancel-email-note>{{ __('If the customer has an email address, they will be told by email.') }}</p>
+                        @endif
                         <div class="mt-5 flex items-center justify-between gap-3">
                             <button type="button" x-on:click="askingCancel = false" class="o-btn-ghost text-sm">{{ __('No') }}</button>
                             <button type="button" x-on:click="askingCancel = false; $wire.cancelBooking()" wire:loading.attr="disabled"

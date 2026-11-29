@@ -1320,6 +1320,11 @@ final class Bookings extends Component
 
         $this->closeCancel();
 
+        // Only when THIS call cancelled it: a trip someone else cancelled meanwhile was already emailed.
+        if ($leg->wasChanged('status')) {
+            app(CustomerDocumentEmails::class)->tripsCancelled([(int) $leg->id]);
+        }
+
         // Say what the customer actually gets, not just "cancelled" — the whole
         // point of the rule is that the three outcomes differ.
         $coupon = $result['coupon'];

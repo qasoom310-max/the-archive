@@ -6112,6 +6112,8 @@ staff app), `Bookings::saveEdit` (any locked trip), `confirmCancel`, `restoreLeg
 stay open. The driver's End trip already completes the trip (and the booking when it is the last).
 Test: `LimoTripLockTest` (4).
 
+**Change the time of an active trip (shipped 2026-11-29).** Giving a trip a driver sets it Active (`TripCrew::assign`), and TripLock then froze its date for staff, often a day before it ran. A frozen active trip now shows "Change date & time" (`data-retime-leg`, in the card's `<legend>`: the one place a disabled fieldset leaves a button working) while no `LimoTripRun` for it has `started_at`. `BookingForm::openRetime/saveRetime` (booking Write; `#[Locked] retimeLegId`, the leg must be this booking's) write ONLY `start_at`, clear `crew_notified_at/_for` (the 12-hour driver-details message goes again for the new time), update the page's `legs.*.start_at` so a later Save is not read as a locked change, and log `updated`. The driver is not told. `lockState()` gained `retime`. Test: `LimoTripRetimeTest` (5). `scripts/update-shot.mjs` gained `--as=EMAIL` and `--scroll=CSS`, and clicks in-page (the sticky top bar took screen clicks).
+
 **Late fees for a named person (2026-11-24).** `users.can_charge_late_fees` (core migration
 `2026_11_24_100003`, granted to the user whose first name is Via). `User::canChargeLateFees()` =
 admin or the flag; `CustomerSummary::guardCharge` uses it. Owner switch: Settings → Users ⋮ →

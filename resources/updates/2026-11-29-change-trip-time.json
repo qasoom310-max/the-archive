@@ -1,0 +1,66 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Change the date and time of a trip that already has a driver",
+        "ar": "تغيير تاريخ ووقت رحلة لها سائق"
+    },
+    "points": {
+        "en": [
+            "A trip with a driver now has a \"Change date & time\" button, until the driver starts the trip.",
+            "Only the date and time change. The car, driver and price stay as they are.",
+            "Every change is written in the activity log with the old and the new time."
+        ],
+        "ar": [
+            "الرحلة التي لها سائق فيها الآن زر «تغيير التاريخ والوقت»، إلى أن يبدأ السائق الرحلة.",
+            "يتغير التاريخ والوقت فقط. السيارة والسائق والسعر تبقى كما هي.",
+            "كل تغيير يُسجَّل في سجل النشاط مع الوقت القديم والجديد."
+        ]
+    },
+    "details": {
+        "en": [
+            "When a trip is given a car and a driver it becomes \"active\", and an active trip is locked so its details cannot be changed by mistake. But a driver is often given the day before. So a trip booked on the wrong day could not be moved, even though it had not happened yet. Only the owner or the accountant could change it.",
+            "Now the locked trip shows a \"Change date & time\" button. It opens a small window with the date and time only. Saving moves the trip and changes nothing else: the car, the driver, the price and the rest stay the same.",
+            "The button is there until the driver presses Start trip on his link. After that the trip is really running and its time cannot be changed here.",
+            "The driver is not told automatically. Tell him the new time. The customer's automatic message with the driver's details is sent again 12 hours before the new time."
+        ],
+        "ar": [
+            "عندما تُعطى الرحلة سيارة وسائقاً تصبح «نشطة»، والرحلة النشطة مقفولة حتى لا تتغير تفاصيلها بالخطأ. لكن السائق كثيراً ما يُعيَّن قبل يوم. فالرحلة المحجوزة في يوم خطأ لم يكن ممكناً نقلها، مع أنها لم تتم بعد. فقط المالك أو المحاسب كان يستطيع تغييرها.",
+            "الآن تُظهر الرحلة المقفولة زر «تغيير التاريخ والوقت». يفتح نافذة صغيرة فيها التاريخ والوقت فقط. الحفظ ينقل الرحلة ولا يغيّر شيئاً غيره: السيارة والسائق والسعر وبقية التفاصيل تبقى كما هي.",
+            "الزر موجود إلى أن يضغط السائق «بدء الرحلة» من رابطه. بعدها تكون الرحلة جارية فعلاً ولا يمكن تغيير وقتها من هنا.",
+            "السائق لا يُبلَّغ تلقائياً. أبلغه بالوقت الجديد. ورسالة العميل التلقائية التي فيها بيانات السائق تُرسل من جديد قبل 12 ساعة من الوقت الجديد."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, and open the booking.",
+            "On the trip marked \"Active: locked\", press \"Change date & time\".",
+            "Pick the new day in the calendar, set the hour and minute, and press Done.",
+            "Press \"Save new time\".",
+            "Tell the driver the new time."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الحجوزات، وافتح الحجز.",
+            "في الرحلة المكتوب عليها «نشطة: مقفلة»، اضغط «تغيير التاريخ والوقت».",
+            "اختر اليوم الجديد من التقويم، وحدد الساعة والدقيقة، واضغط «تم».",
+            "اضغط «حفظ الوقت الجديد».",
+            "أبلغ السائق بالوقت الجديد."
+        ]
+    },
+    "images": [
+        {
+            "before": "trip-before.png",
+            "after": "trip-after.png",
+            "caption": {
+                "en": "A trip with a driver now has a \"Change date & time\" button.",
+                "ar": "الرحلة التي لها سائق فيها الآن زر «تغيير التاريخ والوقت»."
+            }
+        },
+        {
+            "after": "dialog.png",
+            "caption": {
+                "en": "The window changes only the date and time.",
+                "ar": "النافذة تغيّر التاريخ والوقت فقط."
+            }
+        }
+    ]
+}

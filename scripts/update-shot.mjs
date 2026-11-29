@@ -19,6 +19,8 @@
 //   --mobile         a phone-sized screen (390 x 844)
 //   --ar             the Arabic, right-to-left screen (signs in as the Arabic demo admin)
 //   --dark           dark mode
+//   --as=EMAIL       sign in as this demo account (password: password)
+//   --scroll=CSS     scroll this element to the top of the screen first
 //
 // It refuses any address but the local demo copy: a picture of the live system
 // would publish customers' names, phones and money to everyone who can sign in.
@@ -70,7 +72,7 @@ try {
     } catch {
         fail(`The demo copy is not running on ${BASE}. Start it with: scripts/demo-server.sh`);
     }
-    const account = flag('ar') ? 'arabic@example.com' : 'admin@example.com';
+    const account = option('as') ?? (flag('ar') ? 'arabic@example.com' : 'admin@example.com');
     await page.type('input[autocomplete="username"]', account);
     await page.type('input[autocomplete="current-password"], input[wire\\:model="password"]', 'password');
     await Promise.all([
@@ -83,9 +85,21 @@ try {
     if (!response || response.status() >= 400) fail(`${path} answered ${response?.status() ?? 'nothing'} on the demo copy.`);
 
     for (const selector of options('click')) {
-        await page.waitForSelector(selector, { visible: true, timeout: 8000 });
-        await page.click(selector);
+        const target = await page.waitForSelector(selector, { visible: true, timeout: 8000 });
+        // Clicked in the page, not at screen coordinates: the sticky top bar
+        // can sit over an element scrolled to the top and take the click.
+        await target.evaluate((el) => { el.scrollIntoView({ block: 'center' }); el.click(); });
         await new Promise((r) => setTimeout(r, 500));
+    }
+    const scrollTo = option('scroll');
+    if (scrollTo) {
+        const target = await page.waitForSelector(scrollTo, { timeout: 8000 });
+        await target.evaluate((el) => {
+            el.scrollIntoView({ block: 'start' });
+            // Clear the sticky top bar, whichever box is doing the scrolling.
+            (el.closest('main') ?? document.scrollingElement)?.scrollBy(0, -110);
+        });
+        await new Promise((r) => setTimeout(r, 300));
     }
     const wait = option('wait');
     if (wait) await page.waitForSelector(wait, { visible: true, timeout: 8000 });

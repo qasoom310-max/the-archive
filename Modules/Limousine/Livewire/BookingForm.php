@@ -30,6 +30,7 @@ use Modules\Limousine\Services\TripCancellation;
 use Modules\Limousine\Support\BookingMoney;
 use Modules\Limousine\Support\TripDetailsLock;
 use Modules\Limousine\Models\LimoReceipt;
+use Modules\Limousine\Models\LimoTripRun;
 
 /**
  * Bespoke limousine booking: a customer/PAX header plus unlimited trip legs
@@ -148,6 +149,15 @@ final class BookingForm extends Component
      * they do, and written to the activity log ({@see TripLock}).
      */
     public string $correctionReason = '';
+
+    /**
+     * "Change date & time" on an active trip the driver has not started yet
+     * (a trip goes active the moment it is given a driver, often a day early).
+     */
+    #[Locked]
+    public ?int $retimeLegId = null;
+
+    public string $retimeStartAt = '';
 
     public string $payment_status = LimoBooking::PAYMENT_UNPAID;
 
@@ -994,6 +1004,106 @@ final class BookingForm extends Component
     }
 
     /**
+     * The trip of THIS booking whose time may be changed on its own: active
+     * (so locked) but not yet started by its driver. Null for anything else.
+     */
+    private function retimeableLeg(int $legId): ?LimoLeg
+    {
+        if ($this->id === null) {
+            return null;
+        }
+
+        $leg = LimoLeg::query()
+            ->whereMorphedTo('legable', LimoBooking::class)
+            ->where('legable_id', $this->id)
+            ->whereKey($legId)
+            ->first();
+
+        return $leg !== null && self::mayRetime($leg) ? $leg : null;
+    }
+
+    /** Active, and the driver has not pressed Start trip on his link. */
+    private static function mayRetime(LimoLeg $leg): bool
+    {
+        return $leg->status === LimoLeg::STATUS_ACTIVE
+            && ! LimoTripRun::query()->where('leg_id', $leg->id)->whereNotNull('started_at')->exists();
+    }
+
+    public function openRetime(int $legId): void
+    {
+        $this->guardAccess(Permission::Write);
+        $leg = $this->retimeableLeg($legId);
+        if ($leg === null) {
+            // The page is out of date (the driver started meanwhile): reload it.
+            session()->flash('toast', __('The driver has started this trip, so its time can no longer be changed here.'));
+            $this->redirect(url('/app/limousine/booking/' . $this->id), navigate: true);
+
+            return;
+        }
+
+        $this->resetErrorBag('retimeStartAt');
+        $this->retimeLegId = (int) $leg->id;
+        $this->retimeStartAt = $leg->start_at?->format('Y-m-d\TH:i') ?? '';
+    }
+
+    public function closeRetime(): void
+    {
+        $this->retimeLegId = null;
+        $this->retimeStartAt = '';
+        $this->resetErrorBag('retimeStartAt');
+    }
+
+    public function saveRetime(): void
+    {
+        $this->guardAccess(Permission::Write);
+        $leg = $this->retimeLegId !== null ? $this->retimeableLeg($this->retimeLegId) : null;
+        if ($leg === null) {
+            $this->addError('retimeStartAt', __('The driver has started this trip, so its time can no longer be changed here.'));
+
+            return;
+        }
+
+        $this->validate(
+            ['retimeStartAt' => ['required', 'date']],
+            [],
+            ['retimeStartAt' => __('Date & time')],
+        );
+
+        $was = $leg->start_at;
+        $new = Carbon::parse($this->retimeStartAt);
+        if ($was !== null && $was->format('Y-m-d H:i') === $new->format('Y-m-d H:i')) {
+            $this->closeRetime();
+
+            return;
+        }
+
+        $leg->start_at = $new;
+        // The customer's "your driver" message belongs to the time it was sent
+        // for: clear it so the 12-hour notice goes out again for the new time.
+        $leg->crew_notified_at = null;
+        $leg->crew_notified_for = null;
+        $leg->save();
+
+        // Keep the page's copy in step, or the next Save of this booking would
+        // read the old time as a change to a locked trip.
+        foreach ($this->legs as $i => $row) {
+            if ((string) ($row['id'] ?? '') === (string) $leg->id) {
+                $this->legs[$i]['start_at'] = $new->format('Y-m-d\TH:i');
+            }
+        }
+
+        app(\App\Erp\Activity\ActivityLogger::class)->log(
+            'updated',
+            'Booking ' . $this->reference,
+            'Trip ' . (string) $leg->reference . ' time changed from '
+                . ($was?->format('d/m/Y H:i') ?? '-') . ' to ' . $new->format('d/m/Y H:i'),
+        );
+
+        $this->closeRetime();
+        $this->dispatch('record-saved');
+    }
+
+    /**
      * What this save would change on a locked trip, in plain words; empty when
      * nothing locked is touched. Compared with the trip as stored, so a stale
      * page can't slip a change through.
@@ -1077,11 +1187,11 @@ final class BookingForm extends Component
      * For the page: which of this booking's trips are locked for the person
      * looking, and whether they may correct them.
      *
-     * @return array{locked: list<string>, partial: list<string>, mayCorrect: bool}
+     * @return array{locked: list<string>, partial: list<string>, retime: list<string>, mayCorrect: bool}
      */
     private function lockState(): array
     {
-        $state = ['locked' => [], 'partial' => [], 'mayCorrect' => TripLock::mayCorrect(Auth::user())];
+        $state = ['locked' => [], 'partial' => [], 'retime' => [], 'mayCorrect' => TripLock::mayCorrect(Auth::user())];
         if ($this->id === null) {
             return $state;
         }
@@ -1091,6 +1201,9 @@ final class BookingForm extends Component
                 $state['locked'][] = (string) $leg->id;
             } elseif ($kind === 'partial') {
                 $state['partial'][] = (string) $leg->id;
+                if (self::mayRetime($leg)) {
+                    $state['retime'][] = (string) $leg->id;
+                }
             }
         }
 

@@ -212,6 +212,28 @@
         @include('limousine::partials.legs', ['showCar' => false, 'calendar' => true])
     </div>
 
+    {{-- Change the time of an active trip the driver has not started yet. --}}
+    @if ($retimeLegId !== null)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4" data-retime-dialog
+            x-data x-on:keydown.escape.window="$wire.closeRetime()">
+            <div class="absolute inset-0 bg-chrome-900/40" wire:click="closeRetime"></div>
+            <div class="relative w-full max-w-sm rounded-xl bg-white p-5 shadow-pop ring-1 ring-chrome-900/5">
+                <h3 class="text-sm font-semibold text-chrome-800">{{ __('Change date & time') }}</h3>
+                <p class="mt-1 text-xs text-chrome-500">{{ __('Only the date and time change. The car, driver and price stay as they are.') }}</p>
+                <div class="mt-4">
+                    <label class="{{ $lbl }}">{{ __('Date & time') }}</label>
+                    <x-date-field type="datetime-local" calendar wire:model="retimeStartAt" class="o-input w-full" />
+                    @error('retimeStartAt') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <p class="mt-3 text-xs text-amber-700">{{ __('Tell the driver the new time.') }}</p>
+                <div class="mt-5 flex items-center justify-between gap-3">
+                    <button type="button" wire:click="closeRetime" class="o-btn-ghost text-sm">{{ __('Back') }}</button>
+                    <button type="button" wire:click="saveRetime" wire:loading.attr="disabled" class="o-btn-primary text-sm" data-retime-save>{{ __('Save new time') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- ── Payment & total ── --}}
     <div class="mt-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6">
         <h2 class="mb-4 text-sm font-semibold text-chrome-800">{{ __('Payment') }}</h2>

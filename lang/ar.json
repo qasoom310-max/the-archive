@@ -4109,5 +4109,10 @@
     "For this trip. Money received on booking :reference pays the earliest trip first.": "لهذه الرحلة. المبلغ المستلم على الحجز :reference يُحسب للرحلة الأقدم أولاً.",
     "For this trip. Still owed on the whole booking :reference: :total.": "لهذه الرحلة. المتبقي على الحجز كاملاً :reference: :total.",
     "Create payment link — all trips": "إنشاء رابط دفع — كل الرحلات",
-    "For booking :booking, trip :trips.|For booking :booking, all :count trips: :trips.": "للحجز :booking، الرحلة :trips.|للحجز :booking، كل الرحلات (:count): :trips."
+    "For booking :booking, trip :trips.|For booking :booking, all :count trips: :trips.": "للحجز :booking، الرحلة :trips.|للحجز :booking، كل الرحلات (:count): :trips.",
+    "Change date & time": "تغيير التاريخ والوقت",
+    "Only the date and time change. The car, driver and price stay as they are.": "يتغير التاريخ والوقت فقط. السيارة والسائق والسعر تبقى كما هي.",
+    "Tell the driver the new time.": "أبلغ السائق بالوقت الجديد.",
+    "Save new time": "حفظ الوقت الجديد",
+    "The driver has started this trip, so its time can no longer be changed here.": "بدأ السائق هذه الرحلة، فلا يمكن تغيير وقتها من هنا."
 }

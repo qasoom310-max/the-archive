@@ -77,6 +77,10 @@
 
                 @if ($state !== 'cancelled')
                     <button wire:click="createInvoice" class="o-btn-ghost text-sm">{{ __('Create invoice') }}</button>
+                @elseif (app(\App\Erp\Mail\CustomerMailer::class)->enabled())
+                    <button wire:click="emailCancellation"
+                        wire:confirm="{{ __('Send the customer a cancellation email for this order?') }}"
+                        data-email-cancellation class="o-btn-ghost text-sm">{{ __('Email cancellation') }}</button>
                 @endif
 
                 <a href="{{ url('/app/rental/order/' . $id . '/agreement') }}" target="_blank" rel="noopener" class="o-btn-ghost text-sm">{{ __('Print agreement') }}</a>

@@ -49,6 +49,12 @@
                          start, the action at the end, like every other dialog. --}}
                     <button type="button" x-on:click="askingCancel = true" class="text-sm font-medium text-red-600 hover:underline">{{ __('Cancel') }}</button>
                 @endif
+                @if ($canEmailCancellation)
+                    <button type="button" wire:click="emailCancellation"
+                        wire:confirm="{{ __('Send the customer a cancellation email for the cancelled trips of this booking?') }}"
+                        wire:loading.attr="disabled" data-email-cancellation
+                        class="o-btn-ghost text-sm">{{ __('Email cancellation') }}</button>
+                @endif
                 @if ($status === 'cancelled')
                     <button type="button" wire:click="restoreBooking"
                         wire:confirm="{{ __('Put this booking back in the queue?') }}"

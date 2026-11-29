@@ -173,6 +173,63 @@ final class CancellationEmailTest extends TestCase
             && str_contains($this->text($mail), 'Our team will contact you'));
     }
 
+    public function test_a_trip_cancelled_earlier_can_be_emailed_from_the_list_and_the_booking_page(): void
+    {
+        $booking = $this->booking([['3 days', 20], ['4 days', 30]], paid: false);
+        $legs = $booking->legs()->orderBy('sequence')->get();
+        // Cancelled before emails existed: straight in the database, nothing sent.
+        LimoLeg::query()->whereKey($legs->modelKeys())->update(['status' => LimoLeg::STATUS_CANCELLED, 'refund_outcome' => LimoLeg::REFUND_NONE]);
+        $booking->forceFill(['status' => LimoBooking::STATUS_CANCELLED])->saveQuietly();
+        Mail::assertNothingSent();
+
+        Livewire::test(Bookings::class)
+            ->set('tab', 'cancelled')
+            ->assertSeeHtml('data-email-cancellation="' . $legs[0]->id . '"')
+            ->call('emailCancellation', $legs[0]->id);
+        Mail::assertSent(CustomerDocumentMail::class, 1);
+
+        Livewire::test(BookingForm::class, ['id' => $booking->id])
+            ->assertSeeHtml('data-email-cancellation')
+            ->call('emailCancellation');
+        Mail::assertSent(CustomerDocumentMail::class, 2);
+        Mail::assertSent(CustomerDocumentMail::class, fn (CustomerDocumentMail $mail): bool => str_contains($this->text($mail), (string) $legs[1]->reference)
+            && str_contains($this->text($mail), (string) $legs[0]->reference));
+    }
+
+    public function test_the_button_says_why_when_the_customer_has_no_email_and_an_open_trip_has_none(): void
+    {
+        $booking = $this->booking([['3 days', 20]], paid: false, email: null);
+        $leg = $booking->legs()->firstOrFail();
+
+        // Still open: nothing to email.
+        Livewire::test(BookingForm::class, ['id' => $booking->id])->assertDontSeeHtml('data-email-cancellation');
+
+        $leg->forceFill(['status' => LimoLeg::STATUS_CANCELLED])->saveQuietly();
+        Livewire::test(BookingForm::class, ['id' => $booking->id])
+            ->call('emailCancellation')
+            ->assertHasErrors('restore');
+        Mail::assertNothingSent();
+    }
+
+    public function test_a_car_hire_cancelled_earlier_can_be_emailed_from_its_page(): void
+    {
+        $order = $this->order(RentalOrder::STATE_CANCELLED);
+
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->assertSeeHtml('data-email-cancellation')
+            ->call('emailCancellation');
+
+        Mail::assertSent(CustomerDocumentMail::class, 1);
+        Mail::assertSent(CustomerDocumentMail::class, static fn (CustomerDocumentMail $mail): bool => $mail->hasTo('sam@example.com'));
+
+        // An open order has no such button and sends nothing.
+        $open = $this->order();
+        Livewire::test(OrderForm::class, ['id' => $open->id])
+            ->assertDontSeeHtml('data-email-cancellation')
+            ->call('emailCancellation');
+        Mail::assertSent(CustomerDocumentMail::class, 1);
+    }
+
     public function test_bulk_cancel_emails_each_customer_but_delete_and_closed_orders_do_not(): void
     {
         $open = $this->order();

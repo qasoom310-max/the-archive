@@ -90,6 +90,24 @@ final class CustomerMailer
     }
 
     /**
+     * Why an email asked for BY HAND can't go to this address, or null when
+     * it can — so a button can say what went wrong instead of doing nothing.
+     */
+    public function refusal(?string $address): ?string
+    {
+        if (! $this->enabled()) {
+            return __('Customer emails are switched off for this database. Turn them on in Settings, Customer emails.');
+        }
+
+        $address = trim((string) $address);
+        if ($address === '' || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+            return __('This customer has no email address. Add one on the customer page first.');
+        }
+
+        return null;
+    }
+
+    /**
      * Send one document email. Returns false (and sends nothing) when there is
      * no usable address; a failure is reported and logged, never thrown.
      */

@@ -502,7 +502,7 @@ final class CustomerDocumentEmails
     }
 
     /** Billing goes to the customer's general email, else their service email. */
-    private function addressOf(?LimoCustomer $customer): ?string
+    public function addressOf(?LimoCustomer $customer): ?string
     {
         if ($customer === null) {
             return null;

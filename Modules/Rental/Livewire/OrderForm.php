@@ -905,6 +905,29 @@ final class OrderForm extends Component
         session()->flash('toast', app(RentalAgreementSender::class)->send($order));
     }
 
+    /**
+     * Email the customer that this order is cancelled — for an order cancelled
+     * before cancellations were emailed, or a first email that went nowhere.
+     */
+    public function emailCancellation(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $order = $this->id !== null ? RentalOrder::query()->with('customer')->find($this->id) : null;
+        if ($order === null || $order->state !== RentalOrder::STATE_CANCELLED) {
+            return;
+        }
+
+        $address = $order->customer?->email;
+        $refusal = app(\App\Erp\Mail\CustomerMailer::class)->refusal($address);
+        session()->flash('toast', $refusal ?? __('Cancellation email sent to :email.', ['email' => trim((string) $address)]));
+        if ($refusal === null) {
+            app(RentalDocumentEmails::class)->orderCancelled((int) $order->id);
+        }
+
+        $this->redirect(url('/app/rental/order/' . $order->id), navigate: true);
+    }
+
     /** Only the accountant / super-admin may confirm money was received. */
     private function canConfirmPayments(): bool
     {

@@ -4133,5 +4133,13 @@
     "When trips are settled differently": "عند تسوية الرحلات بطرق مختلفة",
     "When the payment is kept": "عند الاحتفاظ بالمبلغ",
     "When nothing was paid": "عند عدم دفع شيء",
-    "When something was paid": "عند دفع مبلغ"
+    "When something was paid": "عند دفع مبلغ",
+    "Email cancellation": "إرسال بريد الإلغاء",
+    "Send the customer a cancellation email for the cancelled trips of this booking?": "إرسال بريد إلغاء إلى العميل للرحلات الملغاة في هذا الحجز؟",
+    "Send the customer a cancellation email for this trip?": "إرسال بريد إلغاء هذه الرحلة إلى العميل؟",
+    "Send the customer a cancellation email for this order?": "إرسال بريد إلغاء هذا الطلب إلى العميل؟",
+    "Cancellation email sent to :email.": "أُرسل بريد الإلغاء إلى :email.",
+    "Cancellation email for trip :trip sent to :email.": "أُرسل بريد إلغاء الرحلة :trip إلى :email.",
+    "Customer emails are switched off for this database. Turn them on in Settings, Customer emails.": "رسائل العملاء متوقفة في قاعدة البيانات هذه. فعّلها من الإعدادات، رسائل العملاء.",
+    "This customer has no email address. Add one on the customer page first.": "لا يوجد بريد إلكتروني لهذا العميل. أضفه في صفحة العميل أولاً."
 }

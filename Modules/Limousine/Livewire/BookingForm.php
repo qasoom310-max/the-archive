@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Livewire;
 
+use App\Erp\Mail\CustomerMailer;
 use App\Erp\Web\WebsiteOrigin;
 use App\Erp\Security\Permission;
 use App\Erp\Views\ValueFormat;
@@ -862,6 +863,51 @@ final class BookingForm extends Component
     }
 
     /**
+     * Email the customer about the trips of this booking that are cancelled —
+     * for a booking cancelled before cancellations were emailed, or when the
+     * first email went to a wrong or missing address. Can be sent again.
+     */
+    public function emailCancellation(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $booking = $this->id !== null ? LimoBooking::query()->with('customer')->find($this->id) : null;
+        $legIds = $this->cancelledLegIds();
+        if ($booking === null || $legIds === []) {
+            return;
+        }
+
+        $emails = app(CustomerDocumentEmails::class);
+        $address = $emails->addressOf($booking->customer);
+        $refusal = app(CustomerMailer::class)->refusal($address);
+        if ($refusal !== null) {
+            $this->addError('restore', $refusal);
+
+            return;
+        }
+
+        $emails->tripsCancelled($legIds);
+        session()->flash('toast', __('Cancellation email sent to :email.', ['email' => trim((string) $address)]));
+        $this->redirect(url('/app/limousine/booking/' . $booking->id), navigate: true);
+    }
+
+    /** @return list<int> */
+    private function cancelledLegIds(): array
+    {
+        if ($this->id === null) {
+            return [];
+        }
+
+        return LimoLeg::query()
+            ->where('legable_type', (new LimoBooking())->getMorphClass())
+            ->where('legable_id', $this->id)
+            ->where('status', LimoLeg::STATUS_CANCELLED)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    /**
      * Undo a cancellation: every cancelled trip goes back to the queue. Refused
      * when a coupon issued for one of them has already been spent.
      */
@@ -1230,6 +1276,10 @@ final class BookingForm extends Component
 
         return view('limousine::booking-form', [
             'lock' => $this->lockState(),
+            'canEmailCancellation' => $this->id !== null
+                && app(CustomerMailer::class)->enabled()
+                && $this->mayAccess(Permission::Write)
+                && $this->cancelledLegIds() !== [],
             'fromWebsite' => $this->id !== null && WebsiteOrigin::limoBookings([$this->id]) !== [],
             // Active customers, plus whoever is already on this booking even
             // if since deactivated — otherwise editing an old booking whose

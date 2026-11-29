@@ -1,0 +1,65 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Send the cancellation email for a trip or car hire cancelled earlier",
+        "ar": "إرسال بريد الإلغاء لرحلة أو تأجير سيارة أُلغي سابقاً"
+    },
+    "points": {
+        "en": [
+            "A cancelled booking, a cancelled trip and a cancelled car hire order now have an \"Email cancellation\" button.",
+            "Use it for anything cancelled before cancellation emails started, or when the first email had no address.",
+            "If the customer has no email address, the button tells you to add one first."
+        ],
+        "ar": [
+            "الحجز الملغى والرحلة الملغاة وطلب تأجير السيارة الملغى فيها الآن زر «إرسال بريد الإلغاء».",
+            "استخدمه لأي شيء أُلغي قبل بدء رسائل الإلغاء، أو إذا لم يكن للعميل بريد عند الإلغاء.",
+            "إذا لم يكن للعميل بريد إلكتروني، يخبرك الزر أن تضيفه أولاً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Cancellation emails go out by themselves only at the moment you cancel. Anything cancelled before that started, or cancelled while the customer had no email address, never got one, and there was no way to send it afterwards.",
+            "Now a cancelled limousine booking has an \"Email cancellation\" button at the top of its page. It sends one email covering every cancelled trip of the booking. In the bookings list, each cancelled trip has an envelope icon that sends the email for that one trip. A cancelled car hire order has the same button at the top of its page.",
+            "The email is the same one the customer gets when you cancel: which trip or hire, and what happens to the payment. A coupon from a cancelled trip is attached. You can press the button again to send it a second time, for example after correcting the address.",
+            "If customer emails are switched off for the database the button is not shown. If the customer has no email address, nothing is sent and the screen tells you to add one on the customer page."
+        ],
+        "ar": [
+            "رسائل الإلغاء تُرسل تلقائياً فقط لحظة الإلغاء. ما أُلغي قبل بدء ذلك، أو أُلغي والعميل بلا بريد إلكتروني، لم تصله رسالة، ولم تكن هناك طريقة لإرسالها بعد ذلك.",
+            "الآن في أعلى صفحة الحجز الملغى زر «إرسال بريد الإلغاء»، يرسل بريداً واحداً لكل الرحلات الملغاة في الحجز. وفي قائمة الحجوزات، كل رحلة ملغاة فيها أيقونة ظرف ترسل البريد لتلك الرحلة وحدها. وطلب تأجير السيارة الملغى فيه الزر نفسه في أعلى صفحته.",
+            "البريد هو نفسه الذي يصل العميل عند الإلغاء: أي رحلة أو تأجير، وما يحدث للمبلغ المدفوع. وقسيمة الرحلة الملغاة تُرفق به. ويمكنك ضغط الزر مرة أخرى لإرساله ثانية، مثلاً بعد تصحيح البريد.",
+            "إذا كانت رسائل العملاء متوقفة في قاعدة البيانات فلا يظهر الزر. وإذا لم يكن للعميل بريد إلكتروني فلا يُرسل شيء، وتخبرك الشاشة أن تضيفه في صفحة العميل."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the customer's page and make sure the email address is right. Save.",
+            "Limousine: open the cancelled booking and press \"Email cancellation\" at the top, then OK. Or in Bookings, open the Cancelled tab and press the envelope icon on the trip.",
+            "Rent A Car: open the cancelled order and press \"Email cancellation\" at the top, then OK.",
+            "A green message shows the address the email went to."
+        ],
+        "ar": [
+            "افتح صفحة العميل وتأكد أن البريد الإلكتروني صحيح، ثم احفظ.",
+            "الليموزين: افتح الحجز الملغى واضغط «إرسال بريد الإلغاء» في الأعلى، ثم موافق. أو من الحجوزات افتح تبويب «ملغى» واضغط أيقونة الظرف على الرحلة.",
+            "تأجير السيارات: افتح الطلب الملغى واضغط «إرسال بريد الإلغاء» في الأعلى، ثم موافق.",
+            "تظهر رسالة خضراء بالبريد الذي أُرسل إليه."
+        ]
+    },
+    "images": [
+        {
+            "before": "booking-before.png",
+            "after": "booking-after.png",
+            "caption": {
+                "en": "A cancelled booking now has an \"Email cancellation\" button.",
+                "ar": "الحجز الملغى فيه الآن زر «إرسال بريد الإلغاء»."
+            }
+        },
+        {
+            "before": "order-before.png",
+            "after": "order-after.png",
+            "caption": {
+                "en": "So does a cancelled car hire order.",
+                "ar": "وكذلك طلب تأجير السيارة الملغى."
+            }
+        }
+    ]
+}

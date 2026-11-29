@@ -1342,6 +1342,37 @@ final class Bookings extends Component
         });
     }
 
+    /**
+     * Email the customer that this cancelled trip is cancelled — for a trip
+     * cancelled before cancellations were emailed, or a first email that
+     * went nowhere. Can be sent again.
+     */
+    public function emailCancellation(int $legId): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $leg = LimoLeg::query()->with('legable.customer')->find($legId);
+        $booking = $leg?->legable;
+        if ($leg === null || $leg->status !== LimoLeg::STATUS_CANCELLED || ! $booking instanceof LimoBooking) {
+            return;
+        }
+
+        $emails = app(CustomerDocumentEmails::class);
+        $address = $emails->addressOf($booking->customer);
+        $refusal = app(\App\Erp\Mail\CustomerMailer::class)->refusal($address);
+        if ($refusal !== null) {
+            session()->flash('booking_status', $refusal);
+
+            return;
+        }
+
+        $emails->tripsCancelled([(int) $leg->id]);
+        session()->flash('booking_status', __('Cancellation email for trip :trip sent to :email.', [
+            'trip' => (string) $leg->reference,
+            'email' => trim((string) $address),
+        ]));
+    }
+
     /** Undo a trip's cancellation: back to the queue and back on the bill. */
     public function restoreLeg(int $legId): void
     {
@@ -1854,6 +1885,7 @@ final class Bookings extends Component
                 : null,
             'permitWarning' => $this->permitWarning($assigningLeg),
             'canAssign' => $this->mayAccess(Permission::Write),
+            'customerEmailsOn' => app(\App\Erp\Mail\CustomerMailer::class)->enabled(),
             // Importing trips is a manager action, the same gate every other
             // CSV import in the app uses.
             'canManage' => Auth::user()?->canApproveMaintenance() ?? false,

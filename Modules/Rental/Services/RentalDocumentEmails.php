@@ -8,6 +8,7 @@ use App\Erp\Mail\CustomerDocument;
 use App\Erp\Mail\CustomerMailer;
 use App\Erp\Money\Currencies;
 use Modules\Rental\Models\RentalInvoice;
+use Modules\Rental\Models\RentalOrder;
 use Modules\Rental\Models\RentalQuotation;
 use Modules\Rental\Models\RentalReceipt;
 
@@ -100,6 +101,55 @@ final class RentalDocumentEmails
                 ],
                 attachments: $attachments,
                 label: __('Tax Invoice') . ' ' . $reference,
+            ));
+        });
+    }
+
+    /**
+     * A car hire order was cancelled: tell the customer which hire, and
+     * whether anything they paid is still to be sorted out. Promises no
+     * refund — what happens to money on a cancelled hire is the office's
+     * call. Nothing is sent when the order is no longer cancelled.
+     */
+    public function orderCancelled(int $orderId): void
+    {
+        $this->mailer->later(function () use ($orderId): void {
+            $order = RentalOrder::query()->with(['customer', 'vehicle'])->find($orderId);
+            if ($order === null || $order->state !== RentalOrder::STATE_CANCELLED) {
+                return;
+            }
+
+            $reference = (string) $order->reference;
+            $car = (string) ($order->vehicle?->displayName() ?? '');
+            $pickup = $order->start_date?->format('d-m-Y') ?? '';
+            $return = $order->end_date?->format('d-m-Y') ?? '';
+            $paid = (float) $order->advance_amount;
+
+            $facts = [[__('Agreement no.'), $reference]];
+            foreach ([[__('Car'), $car], [__('Pick-up date'), $pickup], [__('Return date'), $return]] as [$label, $value]) {
+                if ($value !== '') {
+                    $facts[] = [$label, $value];
+                }
+            }
+            if ($paid > 0.0005) {
+                $facts[] = [__('Paid'), Currencies::format($paid)];
+            }
+
+            $this->mailer->send($order->customer?->email, CustomerDocument::fromTemplate(
+                type: 'order_cancelled',
+                customerName: (string) ($order->customer->name ?? ''),
+                vars: [
+                    'reference' => $reference,
+                    'car' => $car,
+                    'pickup_date' => $pickup,
+                    'return_date' => $return,
+                    'paid' => Currencies::format($paid),
+                    'payment_state' => $paid > 0.0005 ? 'paid' : 'none',
+                ],
+                facts: $facts,
+                attachments: [],
+                label: __('Order') . ' ' . $reference,
+                withTerms: false,
             ));
         });
     }

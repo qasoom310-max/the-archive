@@ -101,7 +101,7 @@
 
                 @if (in_array($state, ['draft', 'active'], true))
                     <button wire:click="cancelOrder"
-                        wire:confirm="{{ __('Cancel this order?') }}"
+                        wire:confirm="{{ app(\App\Erp\Mail\CustomerMailer::class)->enabled() ? __('Cancel this order? If the customer has an email address, they will be told by email.') : __('Cancel this order?') }}"
                         class="text-sm font-medium text-red-600 hover:underline">{{ __('Cancel order') }}</button>
                 @endif
             </div>

@@ -323,6 +323,17 @@ final class CustomerEmailSettings extends Component
                 [['Trip no.', '25512'], ['Pick-up', 'Thu 5 Nov 2026, 08:30'], ['Pick up', 'Bahrain International Airport'], ['Drop off', 'Four Seasons Hotel, Bahrain Bay'], ['Total', '40.00 BD'], ['Paid', '8.00 BD'], ['Balance due', '32.00 BD']],
                 null, null,
             ],
+            'trip_cancelled' => [
+                ['reference' => '25512', 'trips' => '25512', 'refund' => '0.00 BD', 'coupon' => 'CPN-0042', 'value' => '45.00 BD', 'payment_state' => 'coupon'],
+                [['Trip no.', '25512'], ['Pick-up', 'Thu 5 Nov 2026, 08:30'], ['Pick up', 'Bahrain International Airport'], ['Drop off', 'Four Seasons Hotel, Bahrain Bay'], ['Payment', 'Coupon CPN-0042: 45.00 BD']],
+                ['title' => 'CPN-0042', 'lines' => ['Value: 45.00 BD', 'Valid until 05-May-2027']],
+                null,
+            ],
+            'order_cancelled' => [
+                ['reference' => 'RO/01677', 'car' => 'Nissan Sunny 2024', 'pickup_date' => '05-11-2026', 'return_date' => '12-11-2026', 'paid' => '20.00 BD', 'payment_state' => 'paid'],
+                [['Agreement no.', 'RO/01677'], ['Car', 'Nissan Sunny 2024'], ['Pick-up date', '05-11-2026'], ['Return date', '12-11-2026'], ['Paid', '20.00 BD']],
+                null, null,
+            ],
             'coupon' => [
                 ['code' => 'WAN-7K2Q9', 'value' => '45.00 BD', 'valid_until' => '05-May-2027'],
                 [],
@@ -359,6 +370,7 @@ final class CustomerEmailSettings extends Component
             'invoice' => ['invoice-INV-01932.pdf', 'receipt-RCP-26056.pdf'],
             'receipt' => ['receipt-RCP-26056.pdf', 'invoice-INV-01932.pdf'],
             'coupon' => ['coupon-WAN-7K2Q9.pdf'],
+            'trip_cancelled' => ['coupon-CPN-0042.pdf'],
             'agreement' => ['agreement-ro01677.pdf'],
             default => [],
         };

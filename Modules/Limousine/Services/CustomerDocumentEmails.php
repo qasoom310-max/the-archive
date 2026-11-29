@@ -9,6 +9,7 @@ use App\Erp\Mail\CustomerMailer;
 use App\Erp\Money\Currencies;
 use Illuminate\Support\Collection;
 use Modules\Limousine\Models\LimoBooking;
+use Modules\Limousine\Models\LimoCoupon;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoInvoice;
@@ -308,6 +309,137 @@ final class CustomerDocumentEmails
                 label: __('Balance reminder') . ' ' . $reference,
                 withTerms: false,
             ));
+        }, $now);
+    }
+
+    /**
+     * Trips of ONE booking were cancelled (one trip from the list, or the
+     * whole booking): one email saying which, and what happens to the money
+     * — refund due, coupon (attached), payment kept, or nothing was paid.
+     * Legs that turn out not to be cancelled by the time it runs are left
+     * out, and nothing is sent when none is left.
+     *
+     * @param  list<int>  $legIds
+     */
+    public function tripsCancelled(array $legIds, bool $now = false): void
+    {
+        if ($legIds === []) {
+            return;
+        }
+
+        $this->mailer->later(function () use ($legIds): void {
+            $legs = LimoLeg::query()
+                ->with('legable.customer')
+                ->whereKey($legIds)
+                ->where('status', LimoLeg::STATUS_CANCELLED)
+                ->orderBy('sequence')
+                ->orderBy('id')
+                ->get();
+            $booking = $legs->first()?->legable;
+            if (! $booking instanceof LimoBooking) {
+                return;
+            }
+            // One booking per email: a stray leg of another booking is dropped.
+            $legs = $legs->filter(static fn (LimoLeg $leg): bool => $leg->legable_id === $booking->id
+                && $leg->legable_type === $booking->getMorphClass())->values();
+
+            $coupons = LimoCoupon::query()->whereIn('limo_leg_id', $legs->modelKeys())->get()->keyBy('limo_leg_id');
+            $customer = $booking->customer;
+            $many = $legs->count() > 1;
+            $numbers = $legs->map(static fn (LimoLeg $leg): string => (string) $leg->reference)->implode(', ');
+            $reference = $many ? (string) $booking->reference : $numbers;
+
+            $facts = [];
+            if ($many) {
+                $facts[] = [__('Booking'), (string) $booking->reference];
+            }
+            $outcomes = [];
+            foreach ($legs as $leg) {
+                $outcome = (string) ($leg->refund_outcome ?? LimoLeg::REFUND_NONE);
+                $outcomes[] = $outcome;
+                $coupon = $coupons->get($leg->id);
+                $money = match ($outcome) {
+                    LimoLeg::REFUND_REFUNDED => __('Refund due: :amount', ['amount' => Currencies::format((float) $leg->refund_amount)]),
+                    LimoLeg::REFUND_COUPON => __('Coupon :code: :amount', ['code' => (string) ($coupon->code ?? ''), 'amount' => Currencies::format((float) $leg->refund_amount)]),
+                    LimoLeg::REFUND_FORFEITED => __('Payment kept'),
+                    default => '',
+                };
+
+                $when = $leg->start_at?->format('D j M Y, H:i') ?? '';
+                $route = implode(' → ', array_filter([trim((string) $leg->from_location), trim((string) $leg->to_location)], static fn (string $p): bool => $p !== ''));
+
+                if ($many) {
+                    $line = implode(' · ', array_filter([$when, $route, $money], static fn (string $p): bool => $p !== ''));
+                    $facts[] = [__('Trip :trip', ['trip' => (string) $leg->reference]), $line !== '' ? $line : __('Cancelled')];
+
+                    continue;
+                }
+
+                $facts[] = [__('Trip no.'), (string) $leg->reference];
+                if ($when !== '') {
+                    $facts[] = [__('Pick-up'), $when];
+                }
+                foreach ([[__('Pick up'), $leg->from_location], [__('Drop off'), $leg->to_location]] as [$label, $place]) {
+                    if (trim((string) $place) !== '') {
+                        $facts[] = [$label, trim((string) $place)];
+                    }
+                }
+                if ($money !== '') {
+                    $facts[] = [__('Payment'), $money];
+                }
+            }
+
+            $kinds = array_values(array_unique($outcomes));
+            $state = match (true) {
+                $kinds === [LimoLeg::REFUND_REFUNDED] => 'refunded',
+                $kinds === [LimoLeg::REFUND_COUPON] => 'coupon',
+                $kinds === [LimoLeg::REFUND_FORFEITED] => 'kept',
+                $kinds === [LimoLeg::REFUND_NONE] || $kinds === [] => 'none',
+                default => 'mixed',
+            };
+            // One coupon covering several trips can't be named in one line.
+            if ($state === 'coupon' && $coupons->count() !== 1) {
+                $state = 'mixed';
+            }
+
+            $pdf = app(CouponVoucherPdf::class);
+            $attachments = [];
+            foreach ($coupons as $coupon) {
+                $attachments[] = ['data' => $pdf->render($coupon), 'name' => $pdf->filename($coupon)];
+            }
+            $first = $coupons->first();
+            $refund = (float) $legs->where('refund_outcome', LimoLeg::REFUND_REFUNDED)->sum('refund_amount');
+
+            $address = $this->addressOf($customer);
+            $sent = $this->mailer->send($address, CustomerDocument::fromTemplate(
+                type: 'trip_cancelled',
+                customerName: (string) ($customer->name ?? ''),
+                vars: [
+                    'reference' => $reference,
+                    'trips' => $numbers,
+                    'refund' => Currencies::format($refund),
+                    'coupon' => (string) ($first->code ?? ''),
+                    'value' => $first !== null ? Currencies::format((float) $first->amount) : '',
+                    'payment_state' => $state,
+                ],
+                facts: $facts,
+                attachments: $attachments,
+                label: __('Booking') . ' ' . (string) $booking->reference,
+                withTerms: false,
+                callout: $state === 'coupon' && $first !== null
+                    ? ['title' => (string) $first->code, 'lines' => [
+                        __('Value: :amount', ['amount' => Currencies::format((float) $first->amount)]),
+                        __('Valid until :date', ['date' => $first->expires_at?->format('d-M-Y') ?? '']),
+                    ]]
+                    : null,
+            ));
+
+            // The coupon went out with it, so the Coupons page shows it as sent.
+            if ($sent) {
+                foreach ($coupons as $coupon) {
+                    $coupon->forceFill(['sent_at' => now(), 'sent_to' => trim((string) $address)])->save();
+                }
+            }
         }, $now);
     }
 

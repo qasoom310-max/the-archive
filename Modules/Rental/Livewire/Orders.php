@@ -29,6 +29,7 @@ use Modules\Rental\Models\RentalInvoice;
 use Modules\Rental\Models\RentalOrder;
 use Modules\Rental\Models\RentalReceipt;
 use Modules\Rental\Services\RentalAgreementSender;
+use Modules\Rental\Services\RentalDocumentEmails;
 use Modules\Rental\Services\RentalOrderRows;
 
 /**
@@ -128,6 +129,7 @@ final class Orders extends Component
             }
             $order->cancelOrder();
             app(ActivityLogger::class)->logFor($order, 'cancelled');
+            app(RentalDocumentEmails::class)->orderCancelled((int) $order->id);
             $cancelled[] = $order->reference;
         }
 

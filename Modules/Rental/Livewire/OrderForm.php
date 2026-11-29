@@ -858,8 +858,12 @@ final class OrderForm extends Component
     {
         $this->guardAccess(Permission::Write);
         $this->withOrder(function (RentalOrder $o): void {
+            $wasOpen = in_array($o->state, [RentalOrder::STATE_DRAFT, RentalOrder::STATE_ACTIVE], true);
             $o->cancelOrder();
             app(ActivityLogger::class)->logFor($o, 'cancelled');
+            if ($wasOpen) {
+                app(RentalDocumentEmails::class)->orderCancelled((int) $o->id);
+            }
         });
     }
 

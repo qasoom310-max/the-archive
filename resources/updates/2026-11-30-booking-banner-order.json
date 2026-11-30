@@ -1,0 +1,55 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Booking confirmation: each trip's number now sits above its own details",
+        "ar": "تأكيد الحجز: رقم كل رحلة يظهر الآن فوق تفاصيلها"
+    },
+    "points": {
+        "en": [
+            "After saving a booking with several trips, each \"Booking done\" line is followed straight away by that trip's details.",
+            "The Copy button copies it in the same order, ready to forward to the customer.",
+            "Notes such as a receipt number now come at the end."
+        ],
+        "ar": [
+            "بعد حفظ حجز فيه عدة رحلات، يأتي بعد كل سطر «تم الحجز» تفاصيل تلك الرحلة مباشرة.",
+            "زر النسخ ينسخها بالترتيب نفسه، جاهزة لإرسالها للعميل.",
+            "الملاحظات مثل رقم الإيصال تأتي الآن في النهاية."
+        ]
+    },
+    "details": {
+        "en": [
+            "When a booking had more than one trip, the yellow message at the top of the bookings list showed every \"Booking done successfully. Ref. #\" line first, and then all the trip details underneath. Forwarded to a customer, the numbers and the trips were far apart and hard to match.",
+            "Now the message goes one trip at a time: the \"Booking done\" line for the first trip, then its date, type, passenger, pick-up, drop-off and car, then the line for the second trip and its details, and so on.",
+            "The Copy button copies exactly this order. A booking with one trip looks the same as before. A note such as the receipt that was issued now comes at the very end."
+        ],
+        "ar": [
+            "عندما كان في الحجز أكثر من رحلة، كانت الرسالة الصفراء أعلى قائمة الحجوزات تعرض كل أسطر «تم الحجز بنجاح. رقم» أولاً، ثم تفاصيل كل الرحلات تحتها. وعند إرسالها للعميل كانت الأرقام بعيدة عن رحلاتها ويصعب ربطها.",
+            "الآن تأتي الرسالة رحلة رحلة: سطر «تم الحجز» للرحلة الأولى، ثم تاريخها ونوعها والراكب والاستلام والتوصيل والسيارة، ثم سطر الرحلة الثانية وتفاصيلها، وهكذا.",
+            "زر النسخ ينسخ بهذا الترتيب نفسه. والحجز ذو الرحلة الواحدة يبقى كما كان. والملاحظة مثل الإيصال الصادر تأتي الآن في آخر الرسالة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Make or edit a booking with two or more trips and press \"Save booking\".",
+            "Back on the bookings list, read the yellow message at the top: each trip's line is followed by its details.",
+            "Press the copy icon on the right of the message.",
+            "Paste it into WhatsApp or an email to the customer."
+        ],
+        "ar": [
+            "أنشئ أو عدّل حجزاً فيه رحلتان أو أكثر واضغط «حفظ الحجز».",
+            "في قائمة الحجوزات اقرأ الرسالة الصفراء في الأعلى: بعد سطر كل رحلة تأتي تفاصيلها.",
+            "اضغط أيقونة النسخ على يمين الرسالة.",
+            "الصقها في واتساب أو في بريد إلى العميل."
+        ]
+    },
+    "images": [
+        {
+            "before": "banner-before.png",
+            "after": "banner-after.png",
+            "caption": {
+                "en": "Each trip's line now sits right above that trip's details.",
+                "ar": "سطر كل رحلة يظهر الآن مباشرة فوق تفاصيلها."
+            }
+        }
+    ]
+}

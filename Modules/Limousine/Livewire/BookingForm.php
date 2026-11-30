@@ -528,7 +528,10 @@ final class BookingForm extends Component
         // this line carries the reference the office forwards to the customer:
         // it has to stay put and be copyable, not fade out of the corner. Same
         // banner the queue's own edit uses, so create and update read alike.
-        session()->flash('booking_status', trim($this->savedMessage($wasNew, $refs) . ' ' . $creditNote . ' ' . $receiptNote));
+        // The notes on their own line, so the banner can put each trip's line
+        // above its own details and keep the notes for the end.
+        $notes = trim($creditNote . ' ' . $receiptNote);
+        session()->flash('booking_status', $this->savedMessage($wasNew, $refs) . ($notes !== '' ? "\n" . $notes : ''));
         // Lets the banner's "View" button open this booking's preview directly
         // — checking what was just booked shouldn't mean hunting for its row.
         session()->flash('booking_status_id', $booking->id);

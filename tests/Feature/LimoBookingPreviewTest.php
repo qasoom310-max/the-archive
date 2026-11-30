@@ -223,6 +223,45 @@ final class LimoBookingPreviewTest extends TestCase
         $this->assertStringContainsString('Ref. # 10021\n\nDate: 05-Sep-26', $html);
     }
 
+    /** Two trips: each "done" line sits above its own details, notes come last. */
+    public function test_each_trips_done_line_sits_above_its_own_details(): void
+    {
+        $booking = $this->booking();
+        $booking->legs()->create([
+            'sequence' => 1, 'service_type' => LimoLeg::TYPE_TRANSFER,
+            'from_location' => 'Hotel', 'to_location' => 'Stadium',
+            'start_at' => '2026-09-07 10:00:00', 'days' => 1,
+            'rate' => 45.0, 'rate_basis' => 'trip', 'net_amount' => 45.0,
+            'status' => LimoLeg::STATUS_QUEUE,
+        ]);
+        [$first, $second] = $booking->legs()->orderBy('sequence')->pluck('reference')->map(static fn ($r): string => (string) $r)->all();
+        session()->flash('booking_status', "Booking done successfully. Ref. # {$first}\nBooking done successfully. Ref. # {$second}\nReceipt RCP/00001 issued.");
+        session()->flash('booking_status_id', $booking->id);
+
+        $html = Livewire::test(Bookings::class)->html();
+
+        // On screen: line 1, trip 1, line 2, trip 2, then the note.
+        $order = array_map(static fn (string $n): int|false => strpos($html, $n), [
+            "Booking done successfully. Ref. # {$first}", 'Drop off: Hotel',
+            "Booking done successfully. Ref. # {$second}", 'Drop off: Stadium',
+            'Receipt RCP/00001 issued.',
+        ]);
+        $this->assertNotContains(false, $order);
+        $sorted = $order;
+        sort($sorted);
+        $this->assertSame($sorted, $order);
+
+        // And copied the same way.
+        $this->assertStringContainsString(
+            "Booking done successfully. Ref. # {$first}\\n\\nRef. # {$first}\\nDate: 05-Sep-26",
+            $html,
+        );
+        $this->assertStringContainsString(
+            "Drop off: Hotel",
+            (string) strstr((string) strstr($html, "Booking done successfully. Ref. # {$first}\\n\\n"), "Booking done successfully. Ref. # {$second}\\n\\nRef. # {$second}", true),
+        );
+    }
+
     /** No flashed id (a plain status message, or none at all) — no View button. */
     public function test_no_view_button_without_a_flashed_booking_id(): void
     {

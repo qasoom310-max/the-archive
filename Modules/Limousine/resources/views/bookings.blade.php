@@ -112,31 +112,73 @@
         <div class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-primary-50 px-4 py-2.5 text-sm font-medium text-chrome-800 ring-1 ring-primary-200"
              x-data="{ copied: false }">
             @php
-                // The trip details go under the message and into the copy, so
-                // what the office forwards says when, where and which car.
+                // Each trip's "done" line sits right above that trip's details
+                // (on screen and in the copy), so a forwarded message reads one
+                // trip at a time instead of every number first, then every trip.
+                // Lines naming no shown trip (a note, a cancelled trip) go last.
                 $manyTrips = count($savedTrips) > 1;
-                $bannerCopy = (string) session('booking_status');
+                $messageLines = array_values(array_filter(
+                    preg_split('/\R/', (string) session('booking_status')) ?: [],
+                    static fn (string $l): bool => trim($l) !== '',
+                ));
+                $usedLines = [];
+                $sections = [];
                 foreach ($savedTrips as $t) {
-                    $block = $manyTrips ? [__('Ref. #') . ' ' . $t['reference'], ...$t['lines']] : $t['lines'];
-                    if ($block !== []) {
-                        $bannerCopy .= "\n\n" . implode("\n", $block);
+                    $hit = null;
+                    foreach ($messageLines as $i => $line) {
+                        if (! isset($usedLines[$i]) && $t['reference'] !== ''
+                            && preg_match('/(?<!\d)' . preg_quote($t['reference'], '/') . '(?!\d)/', $line) === 1) {
+                            $hit = $i;
+                            break;
+                        }
+                    }
+                    if ($hit !== null) {
+                        $usedLines[$hit] = true;
+                    }
+                    $sections[] = [
+                        'message' => $hit !== null ? $messageLines[$hit] : null,
+                        'block' => $t['lines'] === [] ? [] : ($manyTrips ? [__('Ref. #') . ' ' . $t['reference'], ...$t['lines']] : $t['lines']),
+                    ];
+                }
+                $restLines = array_values(array_diff_key($messageLines, $usedLines));
+                // Nothing matched (an older message): message first, as before.
+                if ($usedLines === []) {
+                    $sections = array_map(static fn (array $s): array => ['message' => null, 'block' => $s['block']], $sections);
+                    array_unshift($sections, ['message' => implode("\n", $restLines), 'block' => []]);
+                    $restLines = [];
+                }
+                $copyParts = [];
+                foreach ($sections as $s) {
+                    if ($s['message'] !== null) {
+                        $copyParts[] = $s['message'];
+                    }
+                    if ($s['block'] !== []) {
+                        $copyParts[] = implode("\n", $s['block']);
                     }
                 }
+                if ($restLines !== []) {
+                    $copyParts[] = implode("\n", $restLines);
+                }
+                $bannerCopy = implode("\n\n", $copyParts);
             @endphp
             <div class="min-w-0">
-                <span class="whitespace-pre-line">{{ session('booking_status') }}</span>
-                @foreach ($savedTrips as $t)
-                    @if ($t['lines'] !== [])
-                        <div class="mt-2 border-t border-primary-200 pt-2 text-xs font-normal text-chrome-700" data-saved-trip>
-                            @if ($manyTrips)
-                                <div class="font-semibold text-chrome-800">{{ __('Ref. #') }} {{ $t['reference'] }}</div>
-                            @endif
-                            @foreach ($t['lines'] as $line)
-                                <div class="break-words">{{ $line }}</div>
-                            @endforeach
-                        </div>
-                    @endif
+                @foreach ($sections as $s)
+                    <div @class(['mt-3 border-t border-primary-200 pt-3' => ! $loop->first]) data-saved-section>
+                        @if ($s['message'] !== null)
+                            <span class="whitespace-pre-line">{{ $s['message'] }}</span>
+                        @endif
+                        @if ($s['block'] !== [])
+                            <div @class(['text-xs font-normal text-chrome-700', 'mt-2' => $s['message'] !== null]) data-saved-trip>
+                                @foreach ($s['block'] as $line)
+                                    <div @class(['break-words', 'font-semibold text-chrome-800' => $manyTrips && $loop->first])>{{ $line }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
                 @endforeach
+                @if ($restLines !== [])
+                    <div class="mt-3 border-t border-primary-200 pt-3 whitespace-pre-line">{{ implode("\n", $restLines) }}</div>
+                @endif
             </div>
             <div class="flex shrink-0 items-center gap-1">
                 <button type="button"

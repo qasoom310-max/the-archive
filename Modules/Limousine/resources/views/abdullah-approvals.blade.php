@@ -1,7 +1,7 @@
 <div wire:poll.30s data-abdullah-approvals>
     @if ($reviewer)
         <div class="mb-3 flex justify-end">
-            <a href="{{ url('/app/limousine/abdullah') }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-full bg-chrome-900 px-3 py-1 text-xs font-semibold text-primary-400 hover:bg-chrome-800" data-review-shortcut>
+            <a href="{{ url('/app/limousine/abdullah') }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-full bg-chrome-900 px-3 py-1 text-xs font-semibold text-primary-400 hover:opacity-90" data-review-shortcut>
                 <span>ع</span> {{ __('Abdullah\'s chats') }}
                 @if ($openQuestions > 0)
                     <span class="rounded-full bg-red-600 px-1.5 text-[10px] text-white">{{ $openQuestions }}</span>

@@ -113,6 +113,9 @@
                                 </button>
                                 <button type="button" wire:click="toggleSaved({{ $c->id }})" class="text-xs font-medium {{ $c->saved ? 'text-primary-700' : 'text-chrome-500' }} hover:underline">{{ $c->saved ? __('Saved ✓') : __('Save') }}</button>
                             </div>
+                            @if ($c->status === 'handed_over' && $c->handover_reason)
+                                <p class="mt-1 text-xs font-medium text-amber-800" data-handover-reason>{{ __('Why he handed over: :reason', ['reason' => $c->handover_reason]) }}</p>
+                            @endif
                             @if ($c->summary)
                                 <p class="mt-1 text-xs text-chrome-600">{{ $c->summary }}</p>
                             @endif

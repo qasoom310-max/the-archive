@@ -4233,5 +4233,6 @@
     "Answered Abdullah's question: :q": "تمت الإجابة على سؤال عبدالله: :q",
     "Saved. Abdullah uses this answer from now on.": "تم الحفظ. عبدالله يستخدم هذا الجواب من الآن.",
     "New sale from the website: :customer booked :reference for :amount. It is waiting for your approval in Limousine → Bookings.": "بيعة جديدة من الموقع: :customer حجز :reference بمبلغ :amount. بانتظار موافقتك في الليموزين ← الحجوزات.",
-    "A website customer asked me something I did not know: \":question\". Please answer it on Settings → Abdullah → On the website, so I know next time.": "عميل في الموقع سألني شي ما أعرفه: \":question\". جاوبه لو سمحت في الإعدادات ← عبدالله ← على الموقع، عشان أعرفه المرة الجاية."
+    "A website customer asked me something I did not know: \":question\". Please answer it on Settings → Abdullah → On the website, so I know next time.": "عميل في الموقع سألني شي ما أعرفه: \":question\". جاوبه لو سمحت في الإعدادات ← عبدالله ← على الموقع، عشان أعرفه المرة الجاية.",
+    "Why he handed over: :reason": "سبب التحويل: :reason"
 }

@@ -13,6 +13,8 @@
         $tile = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06] transition hover:-translate-y-0.5 hover:shadow-md';
     @endphp
 
+    @livewire(\Modules\Limousine\Livewire\AbdullahApprovals::class)
+
     {{-- ───────── Hero ───────── --}}
     <div class="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-6 shadow-pop sm:p-8">
         <div class="pointer-events-none absolute -right-10 -top-16 size-72 rounded-full bg-indigo-500/25 blur-3xl"></div>

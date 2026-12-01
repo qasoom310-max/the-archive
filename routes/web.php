@@ -231,6 +231,15 @@ Route::get('/api/v1/workspaces/{ws}/pricing', \App\Http\Controllers\PricingApiCo
     ->middleware('throttle:60,1')
     ->name('api.pricing');
 
+// Abdullah's chat on wanaan-bh.com. The browser talks to the WordPress plugin,
+// which signs each turn (path-bound HMAC, the pricing API's scheme) and passes
+// the visitor on. Every visitor arrives from the one WordPress server, so the
+// throttle here is generous; the per-visitor limit is in the controller.
+Route::post('/api/v1/workspaces/{ws}/abdullah/chat', \App\Http\Controllers\AbdullahWebChatController::class)
+    ->where('ws', '[0-9]+')
+    ->middleware('throttle:600,1')
+    ->name('api.abdullah-chat');
+
 // The cross-border empty-car offer (which departure hours are discounted),
 // read by the website's search box. Same signing, with the query string
 // signed too. Every visitor's search arrives from the one WordPress server,

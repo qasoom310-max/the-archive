@@ -23,6 +23,18 @@ final class ClaudeBrain implements Brain
 
     private const MAX_TOKENS = 4096;
 
+    /** Which line of the AI spending page this call is counted on. */
+    private string $feature = 'whatsapp';
+
+    /** The same brain, counted under another feature (e.g. the website chat). */
+    public function forFeature(string $feature): self
+    {
+        $copy = clone $this;
+        $copy->feature = $feature;
+
+        return $copy;
+    }
+
     public function respond(string $apiKey, string $model, string $system, array $messages, array $tools): BrainReply
     {
         $client = new Client(apiKey: $apiKey, requestOptions: ['timeout' => self::TIMEOUT_SECONDS, 'maxRetries' => 1]);
@@ -37,7 +49,7 @@ final class ClaudeBrain implements Brain
             fallbacks: 'default',
             betas: ['server-side-fallback-2026-07-01'],
         );
-        \App\Erp\Ai\AiUsage::record('whatsapp', $message);
+        \App\Erp\Ai\AiUsage::record($this->feature, $message);
 
         $text = '';
         $calls = [];

@@ -1,0 +1,59 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Bookings from the website wait for your approval",
+        "ar": "حجوزات الموقع تنتظر موافقتك"
+    },
+    "points": {
+        "en": [
+            "Abdullah now answers customers in the chat on wanaan-bh.com and can take their booking.",
+            "His bookings appear in a yellow box at the top of Limousine → Bookings, marked \"Abdullah's sale\".",
+            "Press Approve and the customer gets the Tap payment link straight away, in the chat and by email."
+        ],
+        "ar": [
+            "عبدالله يرد الآن على العملاء في محادثة موقع wanaan-bh.com ويقدر ياخذ حجزهم.",
+            "حجوزاته تظهر في صندوق أصفر أعلى الليموزين ← الحجوزات، وعليها علامة \"مبيعات عبدالله\".",
+            "اضغط موافقة ويوصل العميل رابط الدفع Tap على طول، في المحادثة وبالإيميل."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a customer on the website could only send a WhatsApp message and wait for someone to answer. Many asked a price and never heard back.",
+            "Now Abdullah answers on the website day and night. He gives prices from the fares page, collects every detail of the trip (many trips in one booking, round trips and chauffeur hours too) and registers the booking. It is not confirmed until the team approves it, and it does not ask for a driver until then.",
+            "You also get a message from Abdullah in the ERP and an email when a new one comes in. Anything he cannot handle, like car rental or a complaint, he sends to the office WhatsApp with a short note to the team."
+        ],
+        "ar": [
+            "في السابق كان عميل الموقع يقدر بس يرسل واتساب وينتظر أحد يرد. وكثير سألوا عن السعر وما وصلهم رد.",
+            "الآن عبدالله يرد على الموقع ليل ونهار. يعطي الأسعار من صفحة الأسعار، وياخذ كل تفاصيل الرحلة (أكثر من رحلة في حجز واحد، ذهاب وعودة، وساعات السائق) ويسجل الحجز. الحجز ما يتأكد إلا بعد موافقة الفريق، وما يطلب سائق قبلها.",
+            "يوصلك كذلك تنبيه من عبدالله في النظام وإيميل لما يجي حجز جديد. وأي شي ما يقدر عليه، مثل تأجير السيارات أو الشكاوى، يحوله لواتساب المكتب مع ملاحظة قصيرة للفريق."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings (the box is also on the Limousine home page).",
+            "Read the booking in the yellow box: customer, each trip, the price and Abdullah's short note.",
+            "Check a car and a driver are free for those times.",
+            "Press \"Approve and send payment link\". The customer gets the Tap link in the chat and by email.",
+            "If you cannot do it, press Decline, write the reason the customer will see, and press Decline again. The customer is told and given the WhatsApp number.",
+            "After approval, assign the car and driver as usual. If the customer has not paid after an hour, you get an email to call them."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الحجوزات (الصندوق موجود كذلك في صفحة الليموزين الرئيسية).",
+            "اقرأ الحجز في الصندوق الأصفر: العميل، كل رحلة، السعر، وملاحظة عبدالله القصيرة.",
+            "تأكد إن في سيارة وسائق متوفرين في هذي الأوقات.",
+            "اضغط \"موافقة وإرسال رابط الدفع\". يوصل العميل رابط Tap في المحادثة وبالإيميل.",
+            "إذا ما تقدر، اضغط رفض، واكتب السبب اللي بيشوفه العميل، واضغط رفض مرة ثانية. يتم إبلاغ العميل ويعطى رقم الواتساب.",
+            "بعد الموافقة، عيّن السيارة والسائق كالعادة. وإذا العميل ما دفع بعد ساعة، يوصلك إيميل عشان تتصل فيه."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "A booking Abdullah took on the website, waiting for approval at the top of Bookings.",
+                "ar": "حجز أخذه عبدالله من الموقع، ينتظر الموافقة أعلى صفحة الحجوزات."
+            }
+        }
+    ]
+}

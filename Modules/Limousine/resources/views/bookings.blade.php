@@ -29,6 +29,8 @@
         </x-slot:actions>
     </x-page-header>
 
+    @livewire(\Modules\Limousine\Livewire\AbdullahApprovals::class)
+
     {{-- A single day (the dashboard's Yesterday / Today / Tomorrow cards open
          the list this way): step to the day before or after without going back
          to the dashboard. Flex order mirrors under RTL, so "back" stays at the

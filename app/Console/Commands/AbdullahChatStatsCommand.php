@@ -52,6 +52,20 @@ final class AbdullahChatStatsCommand extends Command
 
     private ?int $first = null;
 
+    private int $characters = 0;
+
+    /** @var array<int, int> */
+    private array $yearCounts = [];
+
+    /** @var array<string, int> */
+    private array $messageTypes = [];
+
+    /** @var list<int> text messages in each chat */
+    private array $perChat = [];
+
+    /** @var list<int> days between a chat's first and last message */
+    private array $spanDays = [];
+
     private ?int $last = null;
 
     public function handle(): int
@@ -105,6 +119,22 @@ final class AbdullahChatStatsCommand extends Command
         $this->newLine();
         $this->line("Messages found: {$this->messages} (with Arabic letters: {$this->arabic})");
         $this->line('Dates: ' . ($this->first === null ? 'not found' : date('Y-m', $this->first) . ' to ' . date('Y-m', (int) $this->last)));
+        $this->line('Text characters: ' . $this->characters . ' (about ' . (int) ceil($this->characters / 3) . ' tokens)');
+        $this->line('Text messages per chat: ' . $this->spread($this->perChat));
+        $this->line('Days covered per chat: ' . $this->spread($this->spanDays));
+        arsort($this->messageTypes);
+        $this->line('Message types: ' . ($this->messageTypes === [] ? '-' : implode(', ', array_map(
+            fn (string $k, int $n): string => "{$k} {$n}",
+            array_keys(array_slice($this->messageTypes, 0, 10, true)),
+            array_slice($this->messageTypes, 0, 10, true),
+        ))));
+        if ($this->first !== null) {
+            $years = [];
+            foreach ($this->yearCounts as $y => $n) {
+                $years[] = "{$y}: {$n}";
+            }
+            $this->line('Messages by year: ' . implode(', ', $years));
+        }
 
         return self::SUCCESS;
     }
@@ -252,10 +282,14 @@ final class AbdullahChatStatsCommand extends Command
         }
         $textKey = null;
         $dateKey = null;
+        $typeKey = null;
         foreach (array_keys($sample) as $k) {
             $k = (string) $k;
-            if ($textKey === null && preg_match('/^(body|text|message|content|msg)$/i', $k) === 1) {
+            if ($textKey === null && preg_match('/^(message|msg)?_?(body|text|content)$|^(message|msg)$/i', $k) === 1) {
                 $textKey = $k;
+            }
+            if ($typeKey === null && preg_match('/^(message|msg)?_?type$/i', $k) === 1) {
+                $typeKey = $k;
             }
             if ($dateKey === null && preg_match('/(date|time|timestamp)/i', $k) === 1) {
                 $dateKey = $k;
@@ -265,10 +299,27 @@ final class AbdullahChatStatsCommand extends Command
             return;
         }
 
+        $inThisList = 0;
+        $from = null;
+        $to = null;
         foreach ($objects as $o) {
+            if ($typeKey !== null && is_string($o[$typeKey] ?? null)) {
+                // A message type ("text", "image"…) is schema, not content — but only print tidy words.
+                $type = preg_match('/^[A-Za-z_]{1,20}$/', $o[$typeKey]) === 1 ? strtolower($o[$typeKey]) : '*';
+                $this->messageTypes[$type] = ($this->messageTypes[$type] ?? 0) + 1;
+            }
             $t = $o[$textKey] ?? null;
-            if (! is_string($t)) {
+            if (! is_string($t) || trim($t) === '') {
                 continue;
+            }
+            $inThisList++;
+            $this->characters += mb_strlen($t);
+            if ($dateKey !== null) {
+                $when = $this->toTime($o[$dateKey] ?? null);
+                if ($when !== null) {
+                    $from = $from === null ? $when : min($from, $when);
+                    $to = $to === null ? $when : max($to, $when);
+                }
             }
             $this->messages++;
             if (preg_match('/\p{Arabic}/u', $t) === 1) {
@@ -277,6 +328,10 @@ final class AbdullahChatStatsCommand extends Command
             if ($dateKey !== null) {
                 $this->date($this->toTime($o[$dateKey] ?? null));
             }
+        }
+        $this->perChat[] = $inThisList;
+        if ($from !== null && $to !== null) {
+            $this->spanDays[] = (int) round(($to - $from) / 86400);
         }
     }
 
@@ -305,6 +360,9 @@ final class AbdullahChatStatsCommand extends Command
         if ($t === null || $t < 1_230_768_000 || $t > time() + 86_400) {
             return;
         }
+        $year = (int) date('Y', $t);
+        $this->yearCounts[$year] = ($this->yearCounts[$year] ?? 0) + 1;
+        ksort($this->yearCounts);
         $this->first = $this->first === null ? $t : min($this->first, $t);
         $this->last = $this->last === null ? $t : max($this->last, $t);
     }
@@ -325,6 +383,18 @@ final class AbdullahChatStatsCommand extends Command
     private function safeKey(string $k): string
     {
         return preg_match('/^[A-Za-z_][A-Za-z_ \-]{0,30}$/', $k) === 1 ? $k : '*';
+    }
+
+    /** @param  list<int>  $values */
+    private function spread(array $values): string
+    {
+        if ($values === []) {
+            return '-';
+        }
+        sort($values);
+        $n = count($values);
+
+        return sprintf('min %d, middle %d, max %d (%d chats)', $values[0], $values[intdiv($n, 2)], $values[$n - 1], $n);
     }
 
     private function human(int $bytes): string

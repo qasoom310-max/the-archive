@@ -6124,3 +6124,12 @@ Test: `LimoTripLockTest` (4).
 `2026_11_24_100003`, granted to the user whose first name is Via). `User::canChargeLateFees()` =
 admin or the flag; `CustomerSummary::guardCharge` uses it. Owner switch: Settings → Users ⋮ →
 "Extra rights" → Can add late fees (`UserManager::toggleLateFees`). Test: `ReportPagesTest` (+1).
+
+**Daily Summary: tap a car amount to see its payments (shipped 2026-12-01).** On
+`DailySummary`, every non-zero Limousine / Rent A Car amount (headline split and
+the 7-day table) is a button → `showDetail($section, $date)` opens a popup
+(`data-detail-modal`) listing the rows behind that figure: limo receipts (booking
+from the receipt or its invoice), rental receipts (order via invoice) plus
+`RentalOrderPayment` money kinds (Advance / Correction). Same filters as the
+totals, so the list's total always matches. Shop sales are not listed. Test:
+`DailySummaryTest::test_clicking_a_car_amount_lists_the_payments_behind_it`.

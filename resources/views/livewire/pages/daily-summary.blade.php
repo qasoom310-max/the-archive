@@ -47,7 +47,14 @@
                     @foreach ($parts as $key => $label)
                         <div class="flex justify-between gap-2">
                             <dt class="text-chrome-500">{{ $label }}</dt>
-                            <dd class="font-medium tabular-nums text-chrome-700">{{ $money($today[$key]) }}</dd>
+                            <dd class="font-medium tabular-nums text-chrome-700">
+                                @if ($key === 'pos' || (float) $today[$key] == 0.0)
+                                    {{ $money($today[$key]) }}
+                                @else
+                                    <button type="button" wire:click="showDetail('{{ $key }}', '{{ $date }}')" data-detail="{{ $key }}"
+                                        class="tabular-nums text-primary-700 underline decoration-dotted underline-offset-2 hover:text-primary-900">{{ $money($today[$key]) }}</button>
+                                @endif
+                            </dd>
                         </div>
                     @endforeach
                 </dl>
@@ -94,7 +101,15 @@
                         <td class="px-4 py-2.5 text-chrome-700">{{ $row['label'] }}</td>
                         @if ($split)
                             @foreach (array_keys($parts) as $key)
-                                <td class="px-4 py-2.5 text-end tabular-nums text-chrome-500">{{ $money($row['totals'][$key]) }}</td>
+                                <td class="px-4 py-2.5 text-end tabular-nums text-chrome-500">
+                                    @if ($key === 'pos' || (float) $row['totals'][$key] == 0.0)
+                                        {{ $money($row['totals'][$key]) }}
+                                    @else
+                                        <button type="button" wire:click="showDetail('{{ $key }}', '{{ $row['date'] }}')" data-detail="{{ $key }}-{{ $row['date'] }}"
+                                            title="{{ __('See the payments') }}"
+                                            class="tabular-nums text-primary-700 underline decoration-dotted underline-offset-2 hover:text-primary-900">{{ $money($row['totals'][$key]) }}</button>
+                                    @endif
+                                </td>
                             @endforeach
                         @endif
                         <td class="px-4 py-2.5 text-end tabular-nums text-chrome-700">{{ $money($row['totals']['sales']) }}</td>
@@ -105,4 +120,61 @@
             </tbody>
         </table>
     </div>
+
+    @if ($detail !== '')
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-chrome-900/40 p-0 sm:items-center sm:p-4"
+            wire:click.self="closeDetail" x-data x-on:keydown.escape.window="$wire.closeDetail()" data-detail-modal>
+            <div class="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+                <div class="flex items-start justify-between gap-3 border-b border-chrome-100 px-5 py-4">
+                    <div>
+                        <h2 class="text-base font-bold text-chrome-900">{{ $detail === 'limo' ? __('Limousine') : __('Rent A Car') }} · {{ __('Money received') }}</h2>
+                        <p class="text-xs text-chrome-500">{{ $detailLabel }}</p>
+                    </div>
+                    <button type="button" wire:click="closeDetail" class="rounded-lg p-1 text-chrome-400 hover:bg-chrome-100 hover:text-chrome-700" aria-label="{{ __('Close') }}">
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+                    </button>
+                </div>
+                <div class="overflow-y-auto">
+                    @if ($detailRows === [])
+                        <p class="px-5 py-8 text-center text-sm text-chrome-500">{{ __('No money was received on this day.') }}</p>
+                    @else
+                        <table class="min-w-full divide-y divide-chrome-100 text-sm">
+                            <thead class="bg-chrome-50 text-xs uppercase tracking-wide text-chrome-500">
+                                <tr>
+                                    <th class="px-4 py-2 text-start font-semibold">{{ __('Receipt') }}</th>
+                                    <th class="px-4 py-2 text-start font-semibold">{{ __('Customer') }}</th>
+                                    <th class="px-4 py-2 text-start font-semibold">{{ $detail === 'limo' ? __('Booking') : __('Order') }}</th>
+                                    <th class="px-4 py-2 text-start font-semibold">{{ __('Method') }}</th>
+                                    <th class="px-4 py-2 text-end font-semibold">{{ __('Amount') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-chrome-100">
+                                @foreach ($detailRows as $r)
+                                    <tr class="hover:bg-chrome-50" data-detail-row>
+                                        <td class="px-4 py-2 text-chrome-700">{{ $r['reference'] !== '' ? $r['reference'] : '—' }}</td>
+                                        <td class="px-4 py-2 text-chrome-700">{{ $r['customer'] !== '' ? $r['customer'] : '—' }}</td>
+                                        <td class="px-4 py-2">
+                                            @if ($r['url'] !== null)
+                                                <a href="{{ $r['url'] }}" wire:navigate class="font-medium text-primary-700 hover:underline">{{ $r['for'] !== '' ? $r['for'] : __('Open') }}</a>
+                                            @else
+                                                {{ $r['for'] !== '' ? $r['for'] : '—' }}
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-2 text-chrome-500">{{ $r['method'] }}</td>
+                                        <td class="px-4 py-2 text-end tabular-nums {{ $r['amount'] < 0 ? 'text-red-600' : 'text-chrome-800' }}">{{ $money($r['amount']) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot class="bg-chrome-50">
+                                <tr>
+                                    <td colspan="4" class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-chrome-500">{{ __('Total') }} · {{ count($detailRows) }}</td>
+                                    <td class="px-4 py-2 text-end font-bold tabular-nums text-chrome-900" data-detail-total>{{ $money(array_sum(array_column($detailRows, 'amount'))) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

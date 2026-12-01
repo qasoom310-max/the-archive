@@ -145,4 +145,32 @@ final class DailySummaryTest extends TestCase
             ->assertSee('Limousine')
             ->assertSee('Rent A Car');
     }
+
+    public function test_clicking_a_car_amount_lists_the_payments_behind_it(): void
+    {
+        app(ModuleManager::class)->install('limousine');
+        app(ModuleManager::class)->install('rental');
+        $today = Carbon::today()->toDateString();
+        \Illuminate\Support\Facades\DB::table('limo_receipts')->insert([
+            ['reference' => 'RCP/11', 'date' => $today, 'amount' => 30, 'method' => 'cash'],
+            ['reference' => 'RCP/12', 'date' => $today, 'amount' => 20, 'method' => 'transfer'],
+            ['reference' => 'RCP/13', 'date' => Carbon::yesterday()->toDateString(), 'amount' => 99, 'method' => 'cash'],
+        ]);
+        \Illuminate\Support\Facades\DB::table('rental_receipts')->insert(['reference' => 'RR/7', 'date' => $today, 'amount' => 15, 'method' => 'cash']);
+
+        Livewire::test(DailySummary::class)
+            ->assertSeeHtml('data-detail="limo"')
+            ->call('showDetail', 'limo', $today)
+            ->assertSeeHtml('data-detail-modal')
+            ->assertViewHas('detailRows', fn (array $rows): bool => count($rows) === 2 && array_sum(array_column($rows, 'amount')) === 50.0)
+            ->assertSee('RCP/11')
+            ->assertSee('Bank transfer')
+            ->assertDontSee('RCP/13')
+            ->call('showDetail', 'rental', $today)
+            ->assertViewHas('detailRows', fn (array $rows): bool => count($rows) === 1 && $rows[0]['reference'] === 'RR/7')
+            ->call('closeDetail')
+            ->assertDontSeeHtml('data-detail-modal')
+            ->call('showDetail', 'pos', $today)
+            ->assertSet('detail', '');
+    }
 }

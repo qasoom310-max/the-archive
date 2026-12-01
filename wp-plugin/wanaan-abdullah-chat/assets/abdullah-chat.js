@@ -175,7 +175,7 @@
 	}
 	close.addEventListener('click', function () { panel.hidden = true; root.classList.remove('wac-open'); session.set('wac_seen', '1'); });
 
-	// Say hello by itself once per visit, 6 seconds in: the chat opens on a
+	// Say hello by itself once per visit, 4 seconds in: the chat opens on a
 	// computer; on a phone only a small line appears beside the button, so the
 	// page is never covered (Google penalises full-screen pop-ups on phones).
 	if (!session.get('wac_seen')) {
@@ -183,7 +183,7 @@
 			if (session.get('wac_seen') || !panel.hidden) { return; }
 			session.set('wac_seen', '1');
 			if (window.matchMedia('(min-width: 768px)').matches) { openPanel(); } else { teaser.hidden = false; }
-		}, 6000);
+		}, 4000);
 	}
 
 	if (document.readyState === 'loading') {

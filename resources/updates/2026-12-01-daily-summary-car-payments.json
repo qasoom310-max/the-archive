@@ -1,0 +1,55 @@
+{
+    "app": "accounting",
+    "title": {
+        "en": "Daily Summary: tap a car amount to see the payments",
+        "ar": "الملخص اليومي: اضغط على مبلغ السيارات لترى الدفعات"
+    },
+    "points": {
+        "en": [
+            "The Limousine and Rent A Car amounts on the Daily Summary can now be tapped.",
+            "A list opens with every payment received that day: receipt, customer, booking or order, method and amount.",
+            "Each booking or order in the list opens with one tap."
+        ],
+        "ar": [
+            "مبالغ الليموزين وتأجير السيارات في الملخص اليومي أصبحت قابلة للضغط.",
+            "تفتح قائمة بكل دفعة استُلمت ذلك اليوم: الإيصال والعميل والحجز أو الطلب وطريقة الدفع والمبلغ.",
+            "كل حجز أو طلب في القائمة يُفتح بضغطة واحدة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the Daily Summary showed only a total for Limousine and Rent A Car each day. To see which payments made that total you had to search the receipts screen yourself.",
+            "Now each amount above zero is underlined. Tapping it opens a list of the payments behind that exact number, with the same total at the bottom. For Rent A Car it also lists money taken as an Advance on an order.",
+            "The booking or order number in each row is a link, so you can check the trip or the rental straight away. Shop sales are not part of this list."
+        ],
+        "ar": [
+            "في السابق كان الملخص اليومي يعرض مجموعاً فقط لليموزين ولتأجير السيارات في كل يوم. ولمعرفة الدفعات التي كوّنت هذا المجموع كان عليك البحث بنفسك في شاشة الإيصالات.",
+            "الآن كل مبلغ أكبر من صفر عليه خط. والضغط عليه يفتح قائمة بالدفعات التي كوّنت هذا الرقم بالضبط، وفي أسفلها المجموع نفسه. وفي تأجير السيارات تظهر أيضاً المبالغ المستلمة كمقدم على الطلب.",
+            "رقم الحجز أو الطلب في كل سطر رابط، فتستطيع مراجعة الرحلة أو التأجير فوراً. ومبيعات المحل ليست ضمن هذه القائمة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Reports, then Daily Summary.",
+            "In the table, tap an underlined amount under Limousine or Rent A Car.",
+            "Read the list of payments. The total at the bottom matches the amount you tapped.",
+            "Tap a booking or order number to open it, or press the X to close the list."
+        ],
+        "ar": [
+            "افتح التقارير، ثم الملخص اليومي.",
+            "في الجدول، اضغط على مبلغ عليه خط تحت الليموزين أو تأجير السيارات.",
+            "اقرأ قائمة الدفعات. المجموع في الأسفل يساوي المبلغ الذي ضغطت عليه.",
+            "اضغط على رقم الحجز أو الطلب لفتحه، أو اضغط X لإغلاق القائمة."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Tapping a Limousine amount lists the payments behind it.",
+                "ar": "الضغط على مبلغ الليموزين يعرض الدفعات التي كوّنته."
+            }
+        }
+    ]
+}

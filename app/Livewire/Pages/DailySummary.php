@@ -42,6 +42,11 @@ final class DailySummary extends Component
     #[Url(except: '')]
     public string $date = '';
 
+    /** Which section's money list is open: '', 'limo' or 'rental'. */
+    public string $detail = '';
+
+    public string $detailDate = '';
+
     public function mount(): void
     {
         $user = Auth::user();
@@ -121,6 +126,103 @@ final class DailySummary extends Component
         return $this->uses[$table] ??= Schema::hasTable($table) && Features::moduleAllowed($module);
     }
 
+    /** Open the list of money received in one car section on one day. */
+    public function showDetail(string $section, string $date): void
+    {
+        $table = ['limo' => ['limousine', 'limo_receipts'], 'rental' => ['rental', 'rental_receipts']][$section] ?? null;
+        if ($table === null || ! $this->uses($table[0], $table[1])
+            || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return;
+        }
+
+        $this->detail = $section;
+        $this->detailDate = $date;
+    }
+
+    public function closeDetail(): void
+    {
+        $this->detail = '';
+        $this->detailDate = '';
+    }
+
+    /**
+     * The payments behind one section's figure for a day — the same rows the
+     * total adds up, so the list always matches the number clicked.
+     *
+     * @return list<array{reference: string, customer: string, for: string, url: string|null, method: string, amount: float}>
+     */
+    private function detailRows(): array
+    {
+        $date = $this->detailDate;
+        $method = static function (string $value, array $options): string {
+            foreach ($options as $o) {
+                if ($o['value'] === $value) {
+                    return __($o['label']);
+                }
+            }
+
+            return $value === '' ? '—' : __(ucfirst($value));
+        };
+        $rows = [];
+
+        if ($this->detail === 'limo') {
+            $receipts = \Modules\Limousine\Models\LimoReceipt::query()
+                ->with(['customer:id,name', 'booking:id,reference', 'invoice:id,booking_id,reference', 'invoice.booking:id,reference'])
+                ->whereDate('date', $date)->orderBy('id')->get();
+            $options = \Modules\Limousine\Models\LimoReceipt::methodOptions();
+            foreach ($receipts as $r) {
+                $booking = $r->booking ?? $r->invoice?->booking;
+                $rows[] = [
+                    'reference' => (string) $r->reference,
+                    'customer' => (string) $r->customer?->name,
+                    'for' => $booking !== null ? (string) $booking->reference : (string) $r->invoice?->reference,
+                    'url' => $booking !== null ? url('/app/limousine/booking/'.$booking->id) : url('/app/limousine/receipt/'.$r->id),
+                    'method' => $method((string) $r->method, $options),
+                    'amount' => (float) $r->amount,
+                ];
+            }
+        }
+
+        if ($this->detail === 'rental') {
+            $options = \Modules\Rental\Models\RentalReceipt::methodOptions();
+            $receipts = \Modules\Rental\Models\RentalReceipt::query()
+                ->with(['customer:id,name', 'invoice:id,order_id,reference', 'invoice.order:id,reference'])
+                ->whereDate('date', $date)->orderBy('id')->get();
+            foreach ($receipts as $r) {
+                $order = $r->invoice?->order;
+                $rows[] = [
+                    'reference' => (string) $r->reference,
+                    'customer' => (string) $r->customer?->name,
+                    'for' => $order !== null ? (string) $order->reference : (string) $r->invoice?->reference,
+                    'url' => $order !== null ? url('/app/rental/order/'.$order->id) : url('/app/rental/receipt/'.$r->id),
+                    'method' => $method((string) $r->method, $options),
+                    'amount' => (float) $r->amount,
+                ];
+            }
+
+            if ($this->uses('rental', 'rental_order_payments')) {
+                $payments = \Modules\Rental\Models\RentalOrderPayment::query()
+                    ->with(['order:id,reference,customer_id', 'order.customer:id,name'])
+                    ->whereIn('kind', \Modules\Rental\Models\RentalOrderPayment::MONEY_KINDS)
+                    ->whereDate('date', $date)
+                    ->whereIn('order_id', \Modules\Rental\Models\RentalOrder::query()->select('id'))
+                    ->orderBy('id')->get();
+                foreach ($payments as $p) {
+                    $rows[] = [
+                        'reference' => $p->kind === \Modules\Rental\Models\RentalOrderPayment::KIND_CORRECTION ? __('Correction') : __('Advance'),
+                        'customer' => (string) $p->order?->customer?->name,
+                        'for' => (string) $p->order?->reference,
+                        'url' => url('/app/rental/order/'.$p->order_id),
+                        'method' => $method((string) $p->method, $options),
+                        'amount' => (float) $p->amount,
+                    ];
+                }
+            }
+        }
+
+        return $rows;
+    }
+
     public function render(): View
     {
         $selected = $this->date !== '' ? $this->date : BusinessDay::of();
@@ -147,6 +249,8 @@ final class DailySummary extends Component
                 'rental' => $this->uses('rental', 'rental_receipts'),
             ],
             'history' => $history,
+            'detailRows' => $this->detail !== '' ? $this->detailRows() : [],
+            'detailLabel' => $this->detail !== '' ? Carbon::parse($this->detailDate)->isoFormat('dddd, D MMMM YYYY') : '',
         ]);
     }
 }

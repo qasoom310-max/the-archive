@@ -4142,5 +4142,9 @@
     "Cancellation email for trip :trip sent to :email.": "أُرسل بريد إلغاء الرحلة :trip إلى :email.",
     "Customer emails are switched off for this database. Turn them on in Settings, Customer emails.": "رسائل العملاء متوقفة في قاعدة البيانات هذه. فعّلها من الإعدادات، رسائل العملاء.",
     "This customer has no email address. Add one on the customer page first.": "لا يوجد بريد إلكتروني لهذا العميل. أضفه في صفحة العميل أولاً.",
-    "Trip :ref is completed. It can still be changed until :until, then it closes.": "الرحلة :ref مكتملة. يمكن تعديلها حتى :until، ثم تُغلق."
+    "Trip :ref is completed. It can still be changed until :until, then it closes.": "الرحلة :ref مكتملة. يمكن تعديلها حتى :until، ثم تُغلق.",
+    "See the payments": "عرض الدفعات",
+    "Money received": "المبالغ المستلمة",
+    "No money was received on this day.": "لم تُستلم أي مبالغ في هذا اليوم.",
+    "Correction": "تصحيح"
 }

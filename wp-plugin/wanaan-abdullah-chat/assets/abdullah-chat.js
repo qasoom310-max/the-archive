@@ -70,7 +70,15 @@
 
 	function add(role, text, link) {
 		var row = el('div', 'wac-msg wac-' + (role === 'customer' ? 'me' : 'them'));
-		var b = el('div', 'wac-text', text);
+		var b = el('div', 'wac-text');
+		// *word* → bold, like WhatsApp. Built from text nodes, never HTML.
+		String(text || '').split(/(\*[^*\n]+\*)/).forEach(function (part) {
+			if (/^\*[^*\n]+\*$/.test(part)) {
+				b.appendChild(el('strong', '', part.slice(1, -1)));
+			} else if (part) {
+				b.appendChild(document.createTextNode(part));
+			}
+		});
 		row.appendChild(b);
 		if (link && /^https:\/\//.test(link)) {
 			var isWa = link.indexOf('wa.me') !== -1;

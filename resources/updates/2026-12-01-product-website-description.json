@@ -1,0 +1,63 @@
+{
+    "app": "website",
+    "title": {
+        "en": "Write a product's website description in the ERP",
+        "ar": "اكتب وصف المنتج على الموقع من داخل النظام"
+    },
+    "points": {
+        "en": [
+            "A product going online now has a \"Website description\" box.",
+            "What you write there becomes the product's description on the website.",
+            "The box only shows while \"Show in the online store\" is ticked.",
+            "Write it in English and Arabic with the EN / AR buttons."
+        ],
+        "ar": [
+            "المنتج المعروض على الإنترنت أصبح فيه الآن خانة «الوصف على الموقع».",
+            "ما تكتبه فيها يصبح وصف المنتج على الموقع.",
+            "تظهر الخانة فقط عندما يكون «إظهاره في المتجر الإلكتروني» محدداً.",
+            "اكتبه بالإنجليزية والعربية باستخدام زرّي EN / AR."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the ERP sent a product's name, price, stock, photos and category to the website, but not its description. The description had to be written on the website itself.",
+            "Now the product page has a \"Website description\" box under \"Show in the online store\". When the product is saved, the text goes to the website as the product's description. Line breaks are kept.",
+            "The box only appears while \"Show in the online store\" is ticked, and only in a business that is connected to a website. A shop with no website never sees it.",
+            "If you leave the box empty, the description already written on the website stays as it is. To change it, write the new text here.",
+            "The box has EN and AR buttons, like the product name. The website gets the English text; if no English is written, it gets the Arabic."
+        ],
+        "ar": [
+            "في السابق كان النظام يرسل إلى الموقع اسم المنتج وسعره ومخزونه وصوره وفئته، لكن ليس وصفه. وكان الوصف يُكتب على الموقع نفسه.",
+            "الآن في صفحة المنتج خانة «الوصف على الموقع» تحت «إظهاره في المتجر الإلكتروني». وعند حفظ المنتج يذهب النص إلى الموقع كوصف للمنتج، مع الحفاظ على الأسطر الجديدة.",
+            "تظهر الخانة فقط عندما يكون «إظهاره في المتجر الإلكتروني» محدداً، وفقط في نشاط مرتبط بموقع. والمحل الذي ليس له موقع لا يراها.",
+            "إذا تركت الخانة فارغة يبقى الوصف المكتوب على الموقع كما هو. ولتغييره اكتب النص الجديد هنا.",
+            "في الخانة زرّا EN وAR مثل اسم المنتج. يحصل الموقع على النص الإنجليزي، وإذا لم يُكتب نص إنجليزي يحصل على العربي."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Point of Sale, then Product, and open the product.",
+            "Make sure \"Show in the online store\" is ticked.",
+            "Write the description in the \"Website description\" box under it.",
+            "Press AR above the box to write the Arabic, and EN to go back.",
+            "It saves by itself. The website shows the new description a minute or two later."
+        ],
+        "ar": [
+            "افتح نقطة البيع ثم المنتجات، وافتح المنتج.",
+            "تأكد أن «إظهاره في المتجر الإلكتروني» محدد.",
+            "اكتب الوصف في خانة «الوصف على الموقع» تحته.",
+            "اضغط AR فوق الخانة لكتابة النص العربي، وEN للعودة.",
+            "يُحفظ تلقائياً، ويظهر الوصف الجديد على الموقع بعد دقيقة أو دقيقتين."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The new \"Website description\" box, in English and Arabic, under \"Show in the online store\".",
+                "ar": "خانة «الوصف على الموقع» الجديدة بالإنجليزية والعربية تحت «إظهاره في المتجر الإلكتروني»."
+            }
+        }
+    ]
+}

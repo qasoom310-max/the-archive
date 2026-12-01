@@ -2101,6 +2101,17 @@ draining), `taken_down`, `never`. "Send to website now" (`pos.product` Write) ca
 form's `record-saved`. Tests: `WooCommerceModuleTest` (+9). **When a product "doesn't reach the
 site", ask for a picture of this box first.**
 
+**Website description on the product (shipped 2026-12-01).** `pos_products.description` (text, POS migration
+`2026_12_01_700074`) is a "Website description" textarea on the engine product form, right under "Show in the
+online store". It shows only while that box is ticked (the unsaved tick counts) AND the database is connected to
+a store: new engine hook `App\Erp\Contracts\HidesFormFields::formFieldVisible($field, $form)`, which
+`FormView::render()` uses to filter the fields (hiding only takes a field off the screen; its value is kept and
+saved). Translatable (EN/AR pills, in `$translatable`). `WooCommerceService::buildPayload()` sends the English (else the
+Arabic) as the WooCommerce `description`, escaped with `e()` (line
+breaks kept; the store turns them into paragraphs), **only when not empty**, so an empty box never wipes a
+description written on the website; clearing it here therefore leaves the site's text alone. `description` is in
+`SYNCED_FIELDS`. Tests: `WooCommerceModuleTest` (+6).
+
 **Phase 18 — Cloudflare Stream video (core, shipped 2026-06-25):**
 
 Browser-direct video upload to **Cloudflare Stream** + a public share link.

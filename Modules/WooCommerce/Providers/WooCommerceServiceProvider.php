@@ -32,7 +32,7 @@ final class WooCommerceServiceProvider extends ServiceProvider
 {
     /** Product fields whose change is worth a re-push (skip irrelevant saves). */
     private const SYNCED_FIELDS = [
-        'name', 'price', 'barcode', 'stock_on_hand', 'image_path', 'gallery_images', 'pos_category_id', 'active', 'publish_online',
+        'name', 'price', 'barcode', 'stock_on_hand', 'image_path', 'gallery_images', 'pos_category_id', 'active', 'publish_online', 'description',
     ];
 
     public function register(): void

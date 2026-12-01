@@ -6,6 +6,7 @@ namespace App\Livewire\Views;
 
 use App\Erp\Activity\ActivityLogger;
 use App\Erp\Chatter\Chatterable;
+use App\Erp\Contracts\HidesFormFields;
 use App\Erp\Contracts\ProvidesFormFieldHints;
 use App\Erp\Contracts\ProvidesFormFieldWarnings;
 use App\Erp\Security\Permission;
@@ -896,8 +897,18 @@ final class FormView extends Component
             }
         }
 
+        // A model may show some fields only in certain cases, judged on the
+        // form as it stands now (unsaved), so a tick brings a field up at once.
+        $fields = $this->arch->formFields;
+        if ($record instanceof HidesFormFields) {
+            $fields = array_values(array_filter(
+                $fields,
+                fn (FormFieldDef $field): bool => $record->formFieldVisible($field->field, $this->form),
+            ));
+        }
+
         return view('livewire.views.form-view', [
-            'fields' => $this->arch->formFields,
+            'fields' => $fields,
             'cols' => $this->arch->formCols,
             'record' => $record,
             'options' => $options,

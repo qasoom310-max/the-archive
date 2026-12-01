@@ -110,6 +110,14 @@
         </div>
     @endif
 
+    {{-- A completed trip stays open for a day after it ended (the owner's rule, 2026-12-01). --}}
+    @foreach ($lock['closing'] ?? [] as $closing)
+        <div class="mb-4 flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-trip-closing>
+            <span class="text-lg">⏳</span>
+            <p>{{ __('Trip :ref is completed. It can still be changed until :until, then it closes.', ['ref' => $closing['ref'], 'until' => $closing['until']]) }}</p>
+        </div>
+    @endforeach
+
     {{-- ── Customer & passenger ── --}}
     <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6">
         <h2 class="mb-4 text-sm font-semibold text-chrome-800">{{ __('Customer & passenger') }}</h2>

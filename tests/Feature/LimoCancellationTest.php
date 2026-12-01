@@ -196,7 +196,8 @@ final class LimoCancellationTest extends TestCase
     public function test_a_completed_trip_cannot_be_edited_or_reassigned(): void
     {
         $leg = $this->trip(25, '-3 days', paid: true);
-        $leg->forceFill(['status' => LimoLeg::STATUS_COMPLETED])->save();
+        // Completed more than a day ago: closed (a completed trip stays open for a day).
+        $leg->forceFill(['status' => LimoLeg::STATUS_COMPLETED, 'completed_at' => now()->subDays(2)])->save();
 
         $component = \Livewire\Livewire::test(\Modules\Limousine\Livewire\Bookings::class);
 

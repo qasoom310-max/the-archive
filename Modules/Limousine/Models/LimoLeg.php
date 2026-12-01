@@ -62,6 +62,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $signed_ip        Where it was signed from (audit)
  * @property Carbon|null $service_order_sent_at
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $completed_at
  * @property string|null $cancellation_reason
  * @property string|null $refund_outcome   none|refunded|coupon|forfeited — what the customer got back
  * @property float $refund_amount
@@ -158,6 +159,21 @@ final class LimoLeg extends Model
 
     protected static function booted(): void
     {
+        // When a trip becomes completed, note when: it stays open to changes
+        // for a day after that (TripLock). A trip created already completed
+        // (an import) gets no time and is locked at once. Leaving completed
+        // clears it.
+        static::saving(static function (self $leg): void {
+            if (! $leg->isDirty('status')) {
+                return;
+            }
+            if ($leg->status !== self::STATUS_COMPLETED) {
+                $leg->completed_at = null;
+            } elseif ($leg->exists && $leg->completed_at === null) {
+                $leg->completed_at = Carbon::now();
+            }
+        });
+
         // An invoice is read by when its trips ran; keep that date in step.
         $serviceDates = static function (self $leg): void {
             if ($leg->wasRecentlyCreated || ! $leg->exists || $leg->wasChanged(['start_at', 'legable_id', 'legable_type'])) {
@@ -280,6 +296,7 @@ final class LimoLeg extends Model
             'signed_at' => 'datetime',
             'service_order_sent_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'completed_at' => 'datetime',
             'refund_amount' => 'float',
         ];
     }

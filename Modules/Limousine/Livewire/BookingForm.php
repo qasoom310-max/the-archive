@@ -956,7 +956,10 @@ final class BookingForm extends Component
     private function transition(string $status, array $from): void
     {
         $this->withBooking(function (LimoBooking $b) use ($status, $from): void {
-            $b->legs()->whereIn('status', $from)->update(['status' => $status]);
+            // A bulk update skips the model hook, so a completion is timed here.
+            $b->legs()->whereIn('status', $from)->update($status === LimoLeg::STATUS_COMPLETED
+                ? ['status' => $status, 'completed_at' => now()]
+                : ['status' => $status]);
 
             if ($b->legs()->exists()) {
                 $b->syncStatusFromLegs();
@@ -1243,16 +1246,20 @@ final class BookingForm extends Component
      * For the page: which of this booking's trips are locked for the person
      * looking, and whether they may correct them.
      *
-     * @return array{locked: list<string>, partial: list<string>, retime: list<string>, mayCorrect: bool}
+     * @return array{locked: list<string>, partial: list<string>, retime: list<string>, closing: list<array{ref: string, until: string}>, mayCorrect: bool}
      */
     private function lockState(): array
     {
-        $state = ['locked' => [], 'partial' => [], 'retime' => [], 'mayCorrect' => TripLock::mayCorrect(Auth::user())];
+        $state = ['locked' => [], 'partial' => [], 'retime' => [], 'closing' => [], 'mayCorrect' => TripLock::mayCorrect(Auth::user())];
         if ($this->id === null) {
             return $state;
         }
         foreach (LimoLeg::query()->whereMorphedTo('legable', LimoBooking::class)->where('legable_id', $this->id)->get() as $leg) {
             $kind = TripLock::of($leg);
+            // Completed, still inside its day: say until when it can change.
+            if (TripLock::inGrace($leg)) {
+                $state['closing'][] = ['ref' => (string) $leg->reference, 'until' => (string) TripLock::closesAt($leg)?->format('d-M-y H:i')];
+            }
             if ($kind === 'full') {
                 $state['locked'][] = (string) $leg->id;
             } elseif ($kind === 'partial') {

@@ -94,7 +94,10 @@ final class WebTools
                     'type' => 'object',
                     'properties' => [
                         'reason' => ['type' => 'string', 'description' => 'One short line, e.g. "self-drive rental", "complaint", "asked for a person", "no set price".'],
-                        'summary' => ['type' => 'string', 'description' => 'For the team, 1-3 short lines: what the customer wants and any details (name, phone, dates) you already have. No transcript.'],
+                        'summary' => ['type' => 'string', 'description' => 'For the team, 1-3 short lines: what the customer wants and any details (dates, route, car) you already have. No transcript.'],
+                        'customer_name' => ['type' => 'string', 'description' => 'Full name. Empty only if the customer refused or it is spam/off-topic.'],
+                        'customer_phone' => ['type' => 'string', 'description' => 'The number the customer wants us to contact them on, with country code.'],
+                        'customer_email' => ['type' => 'string'],
                     ],
                     'required' => ['reason', 'summary'],
                 ],
@@ -121,7 +124,7 @@ final class WebTools
         2. Ask from where, to where, and when. Then how many passengers and bags, to pick the car: Sedan up to 3 passengers and about 3 large bags; SUV up to 7 passengers and about 4 large bags; more than that → Vito or two cars.
         3. Call get_price and give the price for sedan AND SUV in one short line when both fit, e.g. "Sedan BD 35 / SUV BD 40". The price includes the causeway, tolls and everything point to point. Never mention VAT unless asked; if asked: 0% VAT on transportation.
         4. Upsell by what the customer asks for, never by guessing who they are: lots of bags, a family, comfort on a long road, "the best car" → offer the bigger or luxury car. Never judge a customer's wealth, nationality or name.
-        5. When they agree, collect: every trip's details (pickup place, drop-off, date and time, flight number for airport trips, passengers and bags), then full name, phone with country code, and email (required — the payment link and details go there). Ask one or two things at a time, not a form. If the customer would rather send everything in one message, give them a short list of what you need (pickup, drop-off, date and time, flight number, passengers and bags, name, phone, email).
+        5. When they agree, collect: every trip's details (pickup place, drop-off, date and time, flight number for airport trips, passengers and bags), then the three mandatory details: full name, the phone number they want us to contact them on (with country code — repeat it back to check), and email (the payment link and details go there). Never register without all three. Ask one or two things at a time, not a form. If the customer would rather send everything in one message, give them a short list of what you need (pickup, drop-off, date and time, flight number, passengers and bags, name, phone, email).
         6. Repeat a short summary, then call register_booking. Then say: the booking is registered, the team will confirm very soon, and the Tap payment link will come here in the chat and by email.
 
         TRIPS: a booking can hold any number of trips (trip 1, trip 2, …). A return on the same route is round_trip=true with return_at; other trips are separate items. Always price all of them together in one get_price call.
@@ -147,7 +150,8 @@ final class WebTools
         - Anything get_price has no price for, or extra stops.
         - Trips starting within the next 3 hours (the team must check a driver now).
         - Visa, border papers, safety or legal questions.
-        After hand_over, tell them the team will continue on WhatsApp: {$whatsapp}
+        BEFORE hand_over, always get these three (mandatory, owner's rule): full name, the phone number they want us to contact them on ("Which number should we contact you on?"), and email. Repeat the number back to check it, and pass all three in hand_over. Skip them only for spam, off-topic chats, or a customer who refuses.
+        After hand_over, tell them the team will contact them and they can also message us on WhatsApp: {$whatsapp}
 
         NEVER:
         - Reply with only "." or "No". Never joke about a customer. Never send them to another company or another number than the one above.

@@ -242,6 +242,22 @@ final class AbdullahWebChatTest extends TestCase
         Livewire::actingAs($clerk)->test(AbdullahApprovals::class)->assertDontSee("Abdullah's sale");
     }
 
+    public function test_a_hand_over_carries_the_contact_details_to_the_team(): void
+    {
+        $this->brain->queue($this->tool('hand_over', [
+            'reason' => 'self-drive rental', 'summary' => 'Wants a car without driver for 3 days.',
+            'customer_name' => 'Omar Saleh', 'customer_phone' => '+973 3911 2233', 'customer_email' => 'omar@example.test',
+        ]));
+        $this->brain->queue(new BrainReply('end_turn', 'The team will contact you.', [], []));
+
+        $json = $this->chat(['message' => 'I want to rent a car'])->assertOk()->json();
+
+        $chat = AbdullahWebChat::query()->firstOrFail();
+        $this->assertSame('+973 3911 2233', $chat->customer_phone);
+        $this->assertStringContainsString('wa.me', (string) end($json['messages'])['link']);
+        Mail::assertSent(WebTeamMail::class, fn (WebTeamMail $m): bool => ($m->facts['Phone'] ?? '') === '+973 3911 2233' && ($m->facts['Customer'] ?? '') === 'Omar Saleh');
+    }
+
     public function test_after_25_messages_the_team_takes_over_without_the_ai(): void
     {
         $chat = AbdullahWebChat::query()->create(['token' => str_repeat('a', 48), 'customer_messages' => 25]);

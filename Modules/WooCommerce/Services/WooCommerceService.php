@@ -349,6 +349,21 @@ final class WooCommerceService
             $payload['sku'] = $barcode;
         }
 
+        // The website description: English, or the Arabic when no English is
+        // written (one language reaches the store, as with the name). Sent
+        // only when one is written here: an empty box must not wipe a
+        // description someone wrote on the website itself. Escaped, so it
+        // reads on the site exactly as typed (the store turns line breaks
+        // into paragraphs).
+        $descriptions = $product->getTranslations('description');
+        $description = trim((string) ($descriptions['en'] ?? ''));
+        if ($description === '') {
+            $description = trim((string) ($descriptions['ar'] ?? ''));
+        }
+        if ($description !== '') {
+            $payload['description'] = e($description);
+        }
+
         // Primary photo first, then every secondary (gallery) image — so the
         // store lists them in the same order, the primary as the featured one.
         // Absolute URLs so the store can fetch each file from this server.

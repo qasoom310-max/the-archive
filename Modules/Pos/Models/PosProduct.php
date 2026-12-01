@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Pos\Models;
 
 use App\Erp\Contracts\DefinesIrModel;
+use App\Erp\Contracts\HidesFormFields;
 use App\Erp\Contracts\ProvidesFormFieldHints;
 use App\Erp\Contracts\ProvidesFormFieldWarnings;
 use App\Erp\Registry\FieldDefinition;
@@ -43,10 +44,11 @@ use Spatie\Translatable\HasTranslations;
  * @property string|null $unit  Unit of measure code: qty|kg|g|l|ml|pcs|box|pack|dozen
  * @property float|null $reorder_point  Low-stock threshold; null = global default
  * @property int|null $supplier_id  Preferred vendor (logical ref to partners)
+ * @property string|null $description  What a customer reads about it on the website (EN/AR, translatable)
  * @property-read int|null $available_servings
  * @property-read float $profit
  */
-final class PosProduct extends Model implements DefinesIrModel, ProvidesFormFieldHints, ProvidesFormFieldWarnings, TranslatableModel
+final class PosProduct extends Model implements DefinesIrModel, HidesFormFields, ProvidesFormFieldHints, ProvidesFormFieldWarnings, TranslatableModel
 {
     use HasTranslations;
 
@@ -59,12 +61,12 @@ final class PosProduct extends Model implements DefinesIrModel, ProvidesFormFiel
      *
      * @var list<string>
      */
-    public array $translatable = ['name'];
+    public array $translatable = ['name', 'description'];
 
     /** @var list<string> */
     protected $fillable = [
         'name', 'price', 'cost_price', 'tax_rate', 'barcode',
-        'pos_category_id', 'image_path', 'gallery_images', 'active', 'publish_online', 'stock_on_hand', 'unit', 'reorder_point', 'supplier_id',
+        'pos_category_id', 'image_path', 'gallery_images', 'active', 'publish_online', 'description', 'stock_on_hand', 'unit', 'reorder_point', 'supplier_id',
         'bottle_size_ml', 'store_stock',
     ];
 
@@ -610,6 +612,23 @@ final class PosProduct extends Model implements DefinesIrModel, ProvidesFormFiel
     }
 
     /**
+     * The website description shows only while the product is set to go
+     * online AND this database is connected to a store, so a cafe with no
+     * website never sees a box it has no use for. The current (unsaved)
+     * tick counts, so the box appears the moment the box is ticked.
+     *
+     * @param array<string, mixed> $form
+     */
+    public function formFieldVisible(string $field, array $form): bool
+    {
+        if ($field !== 'description') {
+            return true;
+        }
+
+        return (bool) ($form['publish_online'] ?? false) && self::onlineStoreConnected();
+    }
+
+    /**
      * Whether this database pushes products to a website at all. The
      * WooCommerce module may not be installed here, so nothing is assumed.
      */
@@ -646,6 +665,7 @@ final class PosProduct extends Model implements DefinesIrModel, ProvidesFormFiel
                 new FieldDefinition('supplier_id', 'Preferred vendor', 'many2one', relation: 'contacts.partner', sequence: 57),
                 new FieldDefinition('active', 'Active', 'boolean', sequence: 60),
                 new FieldDefinition('publish_online', 'Show in the online store', 'boolean', sequence: 62),
+                new FieldDefinition('description', 'Website description', 'text', sequence: 63),
                 // Photo. Registry type `binary` → ViewResolver auto-defaults widget=`image`;
                 // the form arch below makes it explicit. Column stays a nullable string path.
                 new FieldDefinition('image_path', 'Photo', 'binary', sequence: 65),
@@ -787,6 +807,17 @@ final class PosProduct extends Model implements DefinesIrModel, ProvidesFormFiel
                             'label' => 'Show in the online store',
                             'widget' => 'checkbox',
                             'help' => 'Untick to keep this product off the website — it still sells at the register. It also stays off on its own until the product has a name, a category, a price and a photo.',
+                        ],
+                        // Shown only while the product goes online and a store is
+                        // connected — see formFieldVisible(). Pushed to the
+                        // WooCommerce product's description.
+                        [
+                            'field' => 'description',
+                            'label' => 'Website description',
+                            'widget' => 'textarea',
+                            'translatable' => true,
+                            'placeholder' => 'What the customer reads about this product on the website',
+                            'help' => 'Shown as the product description on the website. Leave empty to keep the description already written on the website.',
                         ],
                         // Photo upload — engine FormView renders an avatar preview +
                         // file input, validates `image|max:2048`, and on save stores

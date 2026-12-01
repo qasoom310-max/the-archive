@@ -798,4 +798,115 @@ final class WooCommerceModuleTest extends TestCase
 
         $this->websiteBox($product)->assertForbidden();
     }
+
+    public function test_the_website_description_box_shows_only_while_the_product_goes_online(): void
+    {
+        $this->install();
+        $this->configure();
+        Http::fake(['*' => Http::response(['id' => 1], 200)]);
+        $product = $this->product();
+
+        $this->productForm($product)
+            ->assertSee('Website description')
+            ->set('form.publish_online', false)
+            ->assertDontSee('Website description')
+            ->set('form.publish_online', true)
+            ->assertSee('Website description')
+            ->set('form.description', 'A warm oud.')
+            ->assertHasNoErrors();
+
+        $this->assertSame('A warm oud.', $product->fresh()?->description);
+    }
+
+    public function test_no_website_description_box_where_no_store_is_connected(): void
+    {
+        $this->install();
+        $product = $this->product();
+
+        $this->productForm($product)->assertDontSee('Website description');
+    }
+
+    public function test_the_description_is_pushed_and_an_empty_one_leaves_the_websites_alone(): void
+    {
+        $this->install();
+        $this->configure();
+        $product = $this->product(['description' => "Warm oud & amber.\nLasts all day."]);
+
+        Http::fake([
+            '*/wp-json/wc/v3/products/categories*' => Http::response([['id' => 42, 'name' => 'Perfume']], 200),
+            '*/wp-json/wc/v3/products' => Http::response(['id' => 555], 201),
+            '*/wp-json/wc/v3/products/555' => Http::response(['id' => 555], 200),
+        ]);
+
+        (new SyncProductToWooCommerce((int) $product->id))->handle(app(WooCommerceService::class));
+
+        Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+            && str_ends_with((string) strtok($request->url(), '?'), '/wp-json/wc/v3/products')
+            && $request['description'] === "Warm oud &amp; amber.\nLasts all day.");
+
+        // Emptied here: the push carries no description, so the website keeps its own.
+        $product->forceFill(['description' => ''])->saveQuietly();
+        (new SyncProductToWooCommerce((int) $product->id))->handle(app(WooCommerceService::class));
+
+        Http::assertSent(fn ($request): bool => $request->method() === 'PUT'
+            && ! array_key_exists('description', $request->data()));
+    }
+
+    public function test_editing_the_description_sends_the_product_again(): void
+    {
+        $this->install();
+        $this->configure();
+        $product = $this->product();
+        $this->app->register(WooCommerceServiceProvider::class);
+        Bus::fake();
+
+        $product->description = 'New words.';
+        $product->save();
+
+        Bus::assertDispatched(SyncProductToWooCommerce::class);
+    }
+
+    public function test_the_website_description_is_written_in_english_and_arabic(): void
+    {
+        $this->install();
+        $this->configure();
+        Http::fake(['*' => Http::response(['id' => 1], 200)]);
+        $product = $this->product();
+
+        $this->productForm($product)
+            ->assertSeeHtml("switchLocale('description', 'ar')")
+            ->set('form.description', 'A warm oud.')
+            ->call('switchLocale', 'description', 'ar')
+            ->set('form.description', 'عود دافئ.')
+            ->assertHasNoErrors();
+
+        $this->assertSame(
+            ['en' => 'A warm oud.', 'ar' => 'عود دافئ.'],
+            $product->fresh()?->getTranslations('description'),
+        );
+    }
+
+    public function test_the_website_gets_the_english_description_or_the_arabic_when_there_is_no_english(): void
+    {
+        $this->install();
+        $this->configure();
+        $product = $this->product();
+        $product->setTranslations('description', ['en' => 'Warm oud.', 'ar' => 'عود دافئ.'])->saveQuietly();
+
+        Http::fake([
+            '*/wp-json/wc/v3/products/categories*' => Http::response([['id' => 42, 'name' => 'Perfume']], 200),
+            '*/wp-json/wc/v3/products' => Http::response(['id' => 555], 201),
+            '*/wp-json/wc/v3/products/555' => Http::response(['id' => 555], 200),
+        ]);
+
+        (new SyncProductToWooCommerce((int) $product->id))->handle(app(WooCommerceService::class));
+        Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+            && str_ends_with((string) strtok($request->url(), '?'), '/wp-json/wc/v3/products')
+            && $request['description'] === 'Warm oud.');
+
+        $product->setTranslations('description', ['en' => '', 'ar' => 'عود دافئ.'])->saveQuietly();
+        (new SyncProductToWooCommerce((int) $product->id))->handle(app(WooCommerceService::class));
+        Http::assertSent(fn ($request): bool => $request->method() === 'PUT'
+            && ($request->data()['description'] ?? null) === 'عود دافئ.');
+    }
 }

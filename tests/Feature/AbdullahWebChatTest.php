@@ -298,23 +298,77 @@ final class AbdullahWebChatTest extends TestCase
         $this->assertFalse(app(WebBooking::class)->isReturningCustomer('39998877', 'new@example.test'));
     }
 
-    public function test_a_question_he_could_not_answer_is_taught_by_the_owner(): void
+    public function test_a_reviewer_answers_his_question_straight_from_the_abdullah_box(): void
     {
+        $mac = User::factory()->create(['name' => 'Mac Santos']);
+        $via = User::factory()->create(['name' => 'Via Cruz']);
+        $other = User::factory()->create(['name' => 'Ali Hasan']);
+
         $this->brain->queue($this->tool('ask_the_team', ['question' => 'Do you have a baby seat for a 1-year-old?']));
         $this->brain->queue(new BrainReply('end_turn', 'The team will confirm that for you.', [], []));
         $this->chat(['message' => 'Baby seat for my 1 year old?'])->assertOk();
 
         $question = AbdullahWebQuestion::query()->firstOrFail();
-        $this->assertNull($question->answer);
+        // The owner, Mac and Via are asked in their box; nobody else.
+        foreach ([$this->owner, $mac, $via] as $reviewer) {
+            $this->assertTrue(\App\Models\AbdullahMessage::query()->where('user_id', $reviewer->id)->where('kind', 'web_question')->exists());
+        }
+        $this->assertFalse(\App\Models\AbdullahMessage::query()->where('user_id', $other->id)->where('kind', 'web_question')->exists());
 
-        Livewire::actingAs($this->owner)->test(\App\Livewire\Settings\AbdullahWebsite::class)
-            ->set('answers.' . $question->id, 'Yes, free, for ages 0-4. Ask for it when booking.')
-            ->call('answer', $question->id);
+        $message = \App\Models\AbdullahMessage::query()->where('user_id', $mac->id)->where('kind', 'web_question')->firstOrFail();
+        $message->forceFill(['body' => 'A customer asked: baby seat?'])->save();
+        Livewire::actingAs($mac)->test(\App\Livewire\Abdullah\Box::class)
+            ->set('open', true)
+            ->assertSee('Teach Abdullah')
+            ->set('answers.' . $message->id, 'Yes, free, for ages 0-4.')
+            ->call('answerQuestion', $message->id);
+
+        $this->assertSame('Yes, free, for ages 0-4.', $question->refresh()->answer);
+        $this->assertSame($mac->id, $question->answered_by);
 
         $this->brain->queue(new BrainReply('end_turn', 'Yes!', [], []));
         $this->chat(['message' => 'baby seat?'])->assertOk();
         $this->assertStringContainsString('Yes, free, for ages 0-4', $this->brain->lastSystem);
+    }
 
+    public function test_a_reviewers_comment_becomes_a_lesson_he_follows(): void
+    {
+        $via = User::factory()->create(['name' => 'Via Cruz']);
+        $chat = AbdullahWebChat::query()->create(['token' => str_repeat('c', 48), 'customer_name' => 'Sara']);
+        $chat->say('customer', 'Vito for 2 people to Dammam?');
+
+        Livewire::actingAs($via)->test(\Modules\Limousine\Livewire\AbdullahReview::class)
+            ->assertSee('Sara')
+            ->set('comments.' . $chat->id, 'For 2 people offer the sedan first, then the Vito.')
+            ->call('comment', $chat->id);
+
+        $lesson = \Modules\Limousine\Models\AbdullahWebLesson::query()->firstOrFail();
+        $this->assertSame($via->id, $lesson->author_id);
+        $this->assertTrue($chat->refresh()->saved, 'A chat with a lesson is kept.');
+
+        $this->brain->queue(new BrainReply('end_turn', 'Hello!', [], []));
+        $this->chat(['message' => 'hi'])->assertOk();
+        $this->assertStringContainsString('offer the sedan first', $this->brain->lastSystem);
+
+        Livewire::actingAs($via)->test(\Modules\Limousine\Livewire\AbdullahReview::class)->call('toggleLesson', $lesson->id);
+        $this->brain->queue(new BrainReply('end_turn', 'Hello!', [], []));
+        $this->chat(['message' => 'hi again'])->assertOk();
+        $this->assertStringNotContainsString('offer the sedan first', $this->brain->lastSystem);
+    }
+
+    public function test_only_the_reviewers_open_abdullahs_chats(): void
+    {
+        // Installing a module inside a test does not load its routes.
+        \Illuminate\Support\Facades\Route::middleware('web')->group(base_path('Modules/Limousine/routes/web.php'));
+        $clerk = User::factory()->create(['name' => 'Ali Hasan', 'is_admin' => true]);
+        $this->actingAs($clerk)->get('/app/limousine/abdullah')->assertForbidden();
+        $this->actingAs($this->owner)->get('/app/limousine/abdullah')->assertOk();
+
+        // The owner can change who reviews; then Ali gets in.
+        Livewire::actingAs($this->owner)->test(\App\Livewire\Settings\AbdullahWebsite::class)
+            ->set('reviewers', [(string) $clerk->id])
+            ->call('saveReviewers');
+        $this->actingAs($clerk)->get('/app/limousine/abdullah')->assertOk();
         $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/settings/abdullah/website')->assertForbidden();
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Limousine\AbdullahWeb;
 
 use App\Erp\Settings\Setting;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -40,6 +41,53 @@ final class WebSettings
         Cache::add($key, 0, 3700);
 
         return (int) Cache::increment($key) <= self::TEAM_EMAILS_PER_HOUR;
+    }
+
+    /**
+     * Who reviews Abdullah: answers his questions and writes lessons. The
+     * owner's choice (2026-12-02): the owner, Mac and Via. Until the owner
+     * picks on the settings page, that is every super admin plus the staff
+     * whose first name is Mac or Via.
+     *
+     * @return list<int>
+     */
+    public static function reviewerIds(): array
+    {
+        $saved = Setting::get('abdullah.web.reviewers', null);
+        if (is_array($saved)) {
+            return array_values(array_unique(array_map('intval', $saved)));
+        }
+        if (is_string($saved) && $saved !== '') {
+            $decoded = json_decode($saved, true);
+            if (is_array($decoded)) {
+                return array_values(array_unique(array_map('intval', $decoded)));
+            }
+        }
+
+        $ids = [];
+        foreach (User::query()->get(['id', 'name', 'is_super_admin']) as $user) {
+            $first = strtolower((string) strtok(trim((string) $user->name), ' '));
+            if ((bool) $user->is_super_admin || in_array($first, ['mac', 'via'], true)) {
+                $ids[] = (int) $user->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    public static function isReviewer(?User $user): bool
+    {
+        return $user instanceof User && ($user->isSuperAdmin() || in_array((int) $user->id, self::reviewerIds(), true));
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public static function reviewers(): \Illuminate\Support\Collection
+    {
+        $ids = self::reviewerIds();
+
+        return User::query()->where(static fn ($q) => $q->whereIn('id', $ids === [] ? [0] : $ids)->orWhere('is_super_admin', true))->get();
     }
 
     public static function enabled(): bool

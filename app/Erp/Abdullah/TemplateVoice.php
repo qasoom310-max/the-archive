@@ -43,7 +43,7 @@ final class TemplateVoice
                 'reference' => (string) ($facts['reference'] ?? ''),
                 'amount' => (string) ($facts['amount'] ?? ''),
             ]),
-            'web_question' => $t('A website customer asked me something I did not know: ":question". Please answer it on Settings → Abdullah → On the website, so I know next time.', [
+            'web_question' => $t('A website customer asked me something I did not know: ":question". Please type the answer under this message, so I know next time.', [
                 'question' => (string) ($facts['question'] ?? ''),
             ]),
             default => $t('I can only help a little right now. Please try again later.'),

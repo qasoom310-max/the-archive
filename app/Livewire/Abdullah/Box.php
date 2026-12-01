@@ -30,6 +30,9 @@ final class Box extends Component
     /** The newest message id this box has already shown, so it pops only for new ones. */
     public int $seenId = 0;
 
+    /** @var array<int, string> box message id => answer being typed to a website question */
+    public array $answers = [];
+
     private function me(): ?User
     {
         $user = Auth::user();
@@ -147,6 +150,52 @@ final class Box extends Component
         ]);
     }
 
+    /**
+     * A reviewer answers a website customer's question right in the box. The
+     * answer is what Abdullah tells customers from then on; the question then
+     * shows as answered for the other reviewers too.
+     */
+    public function answerQuestion(int $messageId, Abdullah $abdullah): void
+    {
+        $user = $this->me();
+        if ($user === null || ! class_exists(\Modules\Limousine\AbdullahWeb\WebSettings::class)
+            || ! \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_questions')
+            || ! \Modules\Limousine\AbdullahWeb\WebSettings::isReviewer($user)) {
+            return;
+        }
+
+        $message = AbdullahMessage::query()->where('user_id', $user->id)->where('kind', 'web_question')->find($messageId);
+        $questionId = (int) ($message?->facts['question_id'] ?? 0);
+        $text = trim(mb_substr((string) ($this->answers[$messageId] ?? ''), 0, 1000));
+        $question = $questionId > 0 ? \Modules\Limousine\Models\AbdullahWebQuestion::query()->find($questionId) : null;
+        if ($question === null || $text === '') {
+            return;
+        }
+
+        $question->forceFill(['answer' => $text, 'answered_by' => $user->id, 'answered_at' => Carbon::now(), 'active' => true])->save();
+        $abdullah->resolve('web:question:' . $question->id);
+        unset($this->answers[$messageId]);
+
+        AbdullahMessage::query()->create([
+            'user_id' => $user->id,
+            'role' => 'user',
+            'kind' => 'web_question',
+            'channel' => 'box',
+            'language' => $abdullah->languageFor($user),
+            'body' => $text,
+            'read_at' => Carbon::now(),
+        ]);
+        AbdullahMessage::query()->create([
+            'user_id' => $user->id,
+            'role' => 'abdullah',
+            'kind' => 'web_question',
+            'channel' => 'box',
+            'language' => $abdullah->languageFor($user),
+            'body' => (string) __('Thank you! I will answer customers like that from now on.'),
+            'read_at' => Carbon::now(),
+        ]);
+    }
+
     public function render(Abdullah $abdullah): View
     {
         $user = $this->me();
@@ -162,7 +211,21 @@ final class Box extends Component
             ? AbdullahAlert::query()->where('kind', 'trip')->whereNull('resolved_at')->whereNull('acknowledged_at')->pluck('key')->all()
             : [];
 
+        // Website questions in view: open ones get an answer box; answered
+        // ones say who answered.
+        $questions = [];
+        $questionIds = $messages->filter(fn (AbdullahMessage $m): bool => $m->kind === 'web_question' && isset($m->facts['question_id']))
+            ->map(fn (AbdullahMessage $m): int => (int) $m->facts['question_id'])->values()->all();
+        if ($questionIds !== [] && \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_questions')) {
+            foreach (\Modules\Limousine\Models\AbdullahWebQuestion::query()->whereIn('id', $questionIds)->get() as $q) {
+                $questions[$q->id] = $q->answer === null
+                    ? null
+                    : (string) (\App\Models\User::query()->whereKey($q->answered_by)->value('name') ?? '');
+            }
+        }
+
         return view('livewire.abdullah.box', [
+            'questions' => $questions,
             'on' => $on,
             'messages' => $messages,
             'openKeys' => $openKeys,

@@ -147,6 +147,7 @@ final class WebChat
             '+' . WebSettings::whatsapp(),
             max(0, WebSettings::maxMessages() - $chat->customer_messages),
             \Modules\Limousine\Models\AbdullahWebQuestion::knowledge(),
+            \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_lessons') ? \Modules\Limousine\Models\AbdullahWebLesson::knowledge() : '',
         );
         $messages = $this->history($chat);
 
@@ -227,8 +228,8 @@ final class WebChat
                 if ($open < 200) {
                     $q = \Modules\Limousine\Models\AbdullahWebQuestion::query()->create(['chat_id' => $chat->id, 'question' => $question]);
                     try {
-                        foreach (User::query()->where('is_super_admin', true)->get() as $owner) {
-                            app(Abdullah::class)->tell($owner, 'web_question', ['question' => $question], 'web:question:' . $q->id);
+                        foreach (WebSettings::reviewers() as $reviewer) {
+                            app(Abdullah::class)->tell($reviewer, 'web_question', ['question' => $question, 'question_id' => $q->id], 'web:question:' . $q->id);
                         }
                     } catch (Throwable) {
                     }

@@ -29,6 +29,17 @@
                                 <div class="flex flex-col items-start gap-1" wire:key="abd-{{ $m->id }}">
                                     <p dir="auto" class="max-w-[85%] whitespace-pre-line rounded-2xl rounded-es-sm bg-white px-3 py-2 text-sm text-chrome-800 ring-1 ring-chrome-900/5">{{ $m->body }}</p>
                                     @php $keys = is_array($m->facts['keys'] ?? null) ? $m->facts['keys'] : []; @endphp
+                                    @php $qid = (int) ($m->facts['question_id'] ?? 0); @endphp
+                                    @if ($m->kind === 'web_question' && $qid > 0 && array_key_exists($qid, $questions))
+                                        @if ($questions[$qid] === null)
+                                            <div class="w-full max-w-[85%] space-y-1.5" data-abdullah-question="{{ $qid }}">
+                                                <textarea wire:model="answers.{{ $m->id }}" rows="2" maxlength="1000" dir="auto" class="o-input w-full resize-none text-sm" placeholder="{{ __('The answer Abdullah should give…') }}"></textarea>
+                                                <button type="button" wire:click="answerQuestion({{ $m->id }})" wire:loading.attr="disabled" class="rounded-lg bg-primary-400 px-2.5 py-1 text-xs font-semibold text-chrome-900">{{ __('Teach Abdullah') }}</button>
+                                            </div>
+                                        @else
+                                            <span class="text-[11px] text-emerald-700" data-abdullah-answered>{{ __('Answered by :name', ['name' => $questions[$qid]]) }}</span>
+                                        @endif
+                                    @endif
                                     @if ($m->kind === 'trip' && array_intersect($keys, $openKeys) !== [])
                                         <button type="button" wire:click="handling({{ $m->id }})" class="rounded-lg bg-primary-400 px-2.5 py-1 text-xs font-semibold text-chrome-900" data-abdullah-handling>{{ __("I'm handling it") }}</button>
                                     @endif

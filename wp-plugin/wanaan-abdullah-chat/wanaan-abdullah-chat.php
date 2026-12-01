@@ -157,6 +157,15 @@ add_action(
 		if ( '1' !== (string) $s['enabled'] || is_admin() ) {
 			return;
 		}
+		// Not where the customer is paying: the bubble would cover the Pay
+		// button on a phone and pull attention away from the payment.
+		if ( ( function_exists( 'is_checkout' ) && is_checkout() ) || ( function_exists( 'is_cart' ) && is_cart() ) ) {
+			return;
+		}
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		if ( false !== strpos( $uri, '/service-order/' ) || false !== strpos( $uri, 'order-pay' ) ) {
+			return;
+		}
 		wp_enqueue_style( 'wanaan-abdullah-chat', WAC_URL . 'assets/abdullah-chat.css', array(), WAC_VERSION );
 		wp_enqueue_script( 'wanaan-abdullah-chat', WAC_URL . 'assets/abdullah-chat.js', array(), WAC_VERSION, true );
 		wp_localize_script(

@@ -23,3 +23,6 @@
 .wac .wac-input{flex:1;resize:none;border:1px solid #d4d4d8;border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;max-height:110px}
 .wac .wac-send{border:0;border-radius:10px;background:#18181b;color:#fff;font-weight:700;padding:0 14px;cursor:pointer}
 @media (max-width:480px){.wac{bottom:14px;right:14px}.wac.wac-rtl{left:14px}.wac .wac-panel{width:calc(100vw - 28px);height:calc(100vh - 110px)}}
+.wac .wac-teaser{position:absolute;bottom:62px;right:0;max-width:240px;border:0;border-radius:14px;background:#fff;color:#18181b;font:inherit;font-weight:600;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;text-align:start;white-space:nowrap}
+.wac.wac-rtl .wac-teaser{right:auto;left:0}
+.wac .wac-teaser[hidden]{display:none}

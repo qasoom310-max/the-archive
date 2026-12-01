@@ -9,11 +9,13 @@
 		open: 'تكلم مع عبدالله', title: 'عبدالله — ونان', sub: 'نرد عليك على طول',
 		hello: 'هلا والله! أنا عبدالله من ونان 👋 وين حاب تروح؟ أعطيك السعر على طول.',
 		ph: 'اكتب رسالتك…', send: 'إرسال', wa: 'كلم الفريق على واتساب', pay: 'ادفع الآن',
+		teaser: 'هلا 👋 تبي سعر؟ اسألني',
 		busy: 'لحظة…', err: 'صار خطأ بسيط، جرب مرة ثانية أو كلمنا على واتساب.'
 	} : {
 		open: 'Chat with Abdullah', title: 'Abdullah — Wanaan', sub: 'We reply right away',
 		hello: 'Hello! I\'m Abdullah from Wanaan 👋 Where would you like to go? I\'ll give you the price right away.',
 		ph: 'Type your message…', send: 'Send', wa: 'Talk to the team on WhatsApp', pay: 'Pay now',
+		teaser: 'Hello 👋 Need a price? Ask me',
 		busy: 'One moment…', err: 'Something went wrong — please try again or message us on WhatsApp.'
 	};
 
@@ -136,21 +138,53 @@
 		if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); }
 	});
 
+	var session = {
+		get: function (k) { try { return window.sessionStorage.getItem(k) || ''; } catch (e) { return ''; } },
+		set: function (k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} }
+	};
+	var teaser = el('button', 'wac-teaser', T.teaser);
+	teaser.type = 'button';
+	teaser.hidden = true;
+	root.appendChild(teaser);
+
 	var greeted = false;
+	function openPanel() {
+		teaser.hidden = true;
+		if (!panel.hidden) { return; }
+		panel.hidden = false;
+		root.classList.add('wac-open');
+		onOpen();
+	}
+	teaser.addEventListener('click', openPanel);
 	bubble.addEventListener('click', function () {
-		panel.hidden = !panel.hidden;
-		root.classList.toggle('wac-open', !panel.hidden);
+		session.set('wac_seen', '1');
+		teaser.hidden = true;
+		if (!panel.hidden) { panel.hidden = true; root.classList.remove('wac-open'); return; }
+		openPanel();
+	});
+	function onOpen() {
 		if (!panel.hidden) {
 			if (!greeted) {
 				greeted = true;
 				add('abdullah', T.hello);
 				if (token) { call('', 0).then(function (d) { after = 0; take(d); }).catch(function () {}); }
 			}
-			input.focus();
+			if (window.matchMedia('(min-width: 768px)').matches) { input.focus(); }
 			if (!pollTimer) { pollTimer = setInterval(poll, 8000); }
 		}
-	});
-	close.addEventListener('click', function () { panel.hidden = true; root.classList.remove('wac-open'); });
+	}
+	close.addEventListener('click', function () { panel.hidden = true; root.classList.remove('wac-open'); session.set('wac_seen', '1'); });
+
+	// Say hello by itself once per visit, 6 seconds in: the chat opens on a
+	// computer; on a phone only a small line appears beside the button, so the
+	// page is never covered (Google penalises full-screen pop-ups on phones).
+	if (!session.get('wac_seen')) {
+		setTimeout(function () {
+			if (session.get('wac_seen') || !panel.hidden) { return; }
+			session.set('wac_seen', '1');
+			if (window.matchMedia('(min-width: 768px)').matches) { openPanel(); } else { teaser.hidden = false; }
+		}, 6000);
+	}
 
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(root); });

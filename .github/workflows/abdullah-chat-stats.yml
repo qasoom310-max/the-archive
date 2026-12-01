@@ -1,0 +1,36 @@
+name: Abdullah chat stats (manual)
+
+# Runs `php artisan abdullah:chat-stats` on the live server: counts what is
+# inside the uploaded WhatsApp exports. The command prints ONLY counts, types,
+# field names and a month range — never a message, name or phone — because
+# this repository (and so this log) is public.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: abdullah-chat-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    name: Count chats on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run abdullah:chat-stats
+        run: |
+          set -euo pipefail
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php -d memory_limit=1536M artisan abdullah:chat-stats"

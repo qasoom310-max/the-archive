@@ -269,7 +269,8 @@ final class LimoLegEditTest extends TestCase
             ->call('openEdit', $booking->id, $live->id)
             ->set('editLeg.from_location', 'Seef Mall');
 
-        $live->forceFill(['status' => LimoLeg::STATUS_COMPLETED])->save();
+        // Closed: completed more than a day ago (a completed trip stays open for a day).
+        $live->forceFill(['status' => LimoLeg::STATUS_COMPLETED, 'completed_at' => now()->subDays(2)])->save();
 
         $component->call('saveEdit');
 

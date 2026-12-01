@@ -632,8 +632,9 @@
                         // A finished or cancelled trip is history: it can be read,
                         // printed and signed for, but nothing about it changes any
                         // more. Leaving Edit and Assign live on a done trip invites
-                        // a change that contradicts what was actually driven.
-                        $locked = in_array($row['status'], ['completed', 'cancelled'], true);
+                        // a change that contradicts what was actually driven. A
+                        // completed trip stays open for a day after it ended.
+                        $locked = \Modules\Limousine\Support\TripLock::of($leg) === 'full';
                         $mayEdit = $canAssign && ! $locked;
                     @endphp
                     {{-- `group` so the pinned Actions cell can mirror the row hover

@@ -346,11 +346,12 @@ final class Bookings extends Component
      * Whether a trip is closed to changes: completed or cancelled.
      *
      * Both are history — one was driven, the other called off — and editing
-     * either would make the record disagree with what actually happened.
+     * either would make the record disagree with what actually happened. A
+     * completed trip closes a day after it was completed (TripLock).
      */
     private function isLocked(LimoLeg $leg): bool
     {
-        return in_array($leg->status, [LimoLeg::STATUS_COMPLETED, LimoLeg::STATUS_CANCELLED], true);
+        return \Modules\Limousine\Support\TripLock::of($leg) === 'full';
     }
 
     public function closeAssign(): void

@@ -237,6 +237,19 @@ final class WebChat
                 return ['ok' => true, 'say' => 'Written down for the owner. Tell the customer the team will confirm this, and carry on with the booking if you can.'];
 
             case 'hand_over':
+                $contact = [];
+                foreach (['customer_name' => 120, 'customer_phone' => 40, 'customer_email' => 190] as $field => $max) {
+                    $value = is_scalar($input[$field] ?? null) ? trim(mb_substr((string) $input[$field], 0, $max)) : '';
+                    if ($field === 'customer_email' && filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
+                        $value = '';
+                    }
+                    if ($value !== '') {
+                        $contact[$field] = $value;
+                    }
+                }
+                if ($contact !== []) {
+                    $chat->forceFill($contact)->save();
+                }
                 $this->handOver(
                     $chat,
                     is_scalar($input['reason'] ?? null) ? mb_substr((string) $input['reason'], 0, 190) : 'handed over',

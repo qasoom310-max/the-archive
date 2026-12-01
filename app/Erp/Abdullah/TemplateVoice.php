@@ -38,6 +38,14 @@ final class TemplateVoice
                     is_array($facts['trips'] ?? null) ? $facts['trips'] : [],
                 )),
             ]),
+            'web_booking' => $t('New sale from the website: :customer booked :reference for :amount. It is waiting for your approval in Limousine → Bookings.', [
+                'customer' => (string) ($facts['customer'] ?? ''),
+                'reference' => (string) ($facts['reference'] ?? ''),
+                'amount' => (string) ($facts['amount'] ?? ''),
+            ]),
+            'web_question' => $t('A website customer asked me something I did not know: ":question". Please answer it on Settings → Abdullah → On the website, so I know next time.', [
+                'question' => (string) ($facts['question'] ?? ''),
+            ]),
             default => $t('I can only help a little right now. Please try again later.'),
         };
     }

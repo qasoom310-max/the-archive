@@ -3,10 +3,10 @@
         return $b >= 1048576 ? number_format($b / 1048576, 1) . ' MB' : number_format(max(1, $b / 1024), 0) . ' KB';
     };
     $steps = [
-        ['now' => true, 'title' => __('Learn from your chats'), 'text' => __('Upload Wanaan\'s WhatsApp chat history below. Abdullah reads it and writes a playbook: the questions customers ask, how the team answers and in what words. Names and phone numbers are left out. You read the playbook and approve it before he uses it.')],
-        ['now' => false, 'title' => __('Answer questions on wanaan-bh.com'), 'text' => __('A chat on the website. Prices come only from the ERP (website fares), never from old chats. When he is not sure, he hands the customer to the team.')],
-        ['now' => false, 'title' => __('Take booking requests'), 'text' => __('He collects the details and may lower the price only inside the limit you set. The request is emailed to the team, who call the customer and confirm. It is marked as Abdullah\'s sale.')],
-        ['now' => false, 'title' => __('Daily review'), 'text' => __('A box in the ERP with his chats. Chats are deleted after 3 days unless you save them. When you mark an answer wrong and write the right one, it becomes a lesson he follows from then on.')],
+        ['state' => 'done', 'title' => __('Learn from your chats'), 'text' => __('Done: Abdullah\'s playbook was built from 246 real conversations. Prices come only from the ERP, never from old chats.')],
+        ['state' => 'done', 'title' => __('Answer customers on wanaan-bh.com'), 'text' => __('He answers in Arabic or English like your team, prices from the fares page, and hands over to WhatsApp when he should.')],
+        ['state' => 'done', 'title' => __('Take bookings for approval'), 'text' => __('He registers the booking in Limousine → Bookings as Abdullah\'s sale. The team approves it and the customer gets the Tap link in the chat and by email.')],
+        ['state' => 'coming', 'title' => __('Daily review and lessons'), 'text' => __('Comments on his chats that become lessons. For now: answer his questions below and save the chats you want to keep.')],
     ];
 @endphp
 
@@ -26,12 +26,12 @@
         <ol class="mt-4 space-y-4">
             @foreach ($steps as $i => $step)
                 <li class="flex gap-3">
-                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold {{ $step['now'] ? 'bg-primary-400 text-chrome-900' : 'bg-chrome-100 text-chrome-500' }}">{{ $i + 1 }}</span>
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold {{ $step['state'] === 'done' ? 'bg-primary-400 text-chrome-900' : 'bg-chrome-100 text-chrome-500' }}">{{ $i + 1 }}</span>
                     <div>
-                        <p class="text-sm font-semibold {{ $step['now'] ? 'text-chrome-900' : 'text-chrome-500' }}">
+                        <p class="text-sm font-semibold {{ $step['state'] === 'done' ? 'text-chrome-900' : 'text-chrome-500' }}">
                             {{ $step['title'] }}
-                            @if ($step['now'])
-                                <span class="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{{ __('Now') }}</span>
+                            @if ($step['state'] === 'done')
+                                <span class="ms-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">{{ __('Ready') }}</span>
                             @else
                                 <span class="ms-1 rounded-full bg-chrome-100 px-2 py-0.5 text-[11px] font-medium text-chrome-500">{{ __('Coming') }}</span>
                             @endif
@@ -42,6 +42,95 @@
             @endforeach
         </ol>
     </div>
+
+    @if ($webReady)
+        {{-- On / off and where the team is reached. --}}
+        <form wire:submit="saveWeb" class="mb-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-web-switch>
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-chrome-800">{{ __('Abdullah answers on the website') }}</h2>
+                    <p class="mt-0.5 text-xs text-chrome-500">{{ __('Off: the chat box on wanaan-bh.com only shows your WhatsApp button.') }}</p>
+                </div>
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" wire:model="webEnabled" class="peer sr-only">
+                    <span class="relative h-6 w-11 rounded-full bg-chrome-200 transition peer-checked:bg-primary-500 after:absolute after:start-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5"></span>
+                </label>
+            </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <label class="block text-xs font-medium text-chrome-700">{{ __('Team email (approvals and hand-overs)') }}
+                    <input type="email" wire:model="teamEmail" dir="ltr" class="o-input mt-1 w-full">
+                    @error('teamEmail')<span class="text-xs text-red-600">{{ $message }}</span>@enderror
+                </label>
+                <label class="block text-xs font-medium text-chrome-700">{{ __('Office WhatsApp for customers') }}
+                    <input type="text" wire:model="whatsapp" dir="ltr" class="o-input mt-1 w-full">
+                    @error('whatsapp')<span class="text-xs text-red-600">{{ $message }}</span>@enderror
+                </label>
+            </div>
+            <p class="mt-3 text-xs text-chrome-500">{{ __('Each customer gets up to 25 messages, then the team takes over on WhatsApp. A safety limit stops all AI replies for the day if spam ever runs up the cost.') }}</p>
+            <div class="mt-4"><button type="submit" class="o-btn-primary">{{ __('Save') }}</button></div>
+        </form>
+
+        {{-- Questions Abdullah could not answer. --}}
+        <div class="mb-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-web-questions>
+            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Abdullah\'s questions') }}</h2>
+            <p class="mt-0.5 text-xs text-chrome-500">{{ __('Things customers asked that he did not know. Write the right answer and he uses it from then on. Your answers never change prices or your rules.') }}</p>
+            @if ($questions->isEmpty())
+                <p class="mt-4 text-sm text-chrome-400">{{ __('No questions yet.') }}</p>
+            @else
+                <ul class="mt-4 space-y-4">
+                    @foreach ($questions as $q)
+                        <li class="rounded-lg p-3 ring-1 {{ $q->answer === null ? 'bg-amber-50 ring-amber-200' : 'ring-chrome-200' }}" data-question="{{ $q->id }}">
+                            <p class="text-sm font-medium text-chrome-900">{{ $q->question }}</p>
+                            <textarea wire:model="answers.{{ $q->id }}" rows="2" maxlength="1000" class="o-input mt-2 w-full" placeholder="{{ __('The answer Abdullah should give…') }}"></textarea>
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <button type="button" wire:click="answer({{ $q->id }})" class="o-btn-primary">{{ $q->answer === null ? __('Teach Abdullah') : __('Update answer') }}</button>
+                                @if ($q->answer !== null)
+                                    <button type="button" wire:click="toggleAnswer({{ $q->id }})" class="o-btn-ghost">{{ $q->active ? __('Stop using it') : __('Use it again') }}</button>
+                                @endif
+                                <button type="button" wire:click="dropQuestion({{ $q->id }})" wire:confirm="{{ __('Delete this question?') }}" class="o-btn-ghost text-red-700">{{ __('Delete') }}</button>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+
+        {{-- The chats themselves. --}}
+        <div class="mb-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-web-chats>
+            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Website chats') }}</h2>
+            <p class="mt-0.5 text-xs text-chrome-500">{{ __('Deleted after :days days unless you save them.', ['days' => $keepDays]) }}</p>
+            @if ($chats->isEmpty())
+                <p class="mt-4 text-sm text-chrome-400">{{ __('No chats yet.') }}</p>
+            @else
+                <ul class="mt-4 divide-y divide-chrome-100">
+                    @foreach ($chats as $c)
+                        <li class="py-3" data-web-chat="{{ $c->id }}">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <button type="button" wire:click="showChat({{ $c->id }})" class="min-w-0 text-start">
+                                    <span class="text-sm font-medium text-chrome-900">{{ $c->customer_name ?: __('Visitor') }}</span>
+                                    <span class="ms-2 text-xs text-chrome-500">{{ $c->updated_at?->diffForHumans() }} · {{ __(':n messages', ['n' => $c->customer_messages]) }}</span>
+                                    <span class="ms-2 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ match ($c->status) { 'booked' => 'bg-emerald-100 text-emerald-800', 'handed_over' => 'bg-amber-100 text-amber-800', default => 'bg-chrome-100 text-chrome-600' } }}">{{ match ($c->status) { 'booked' => __('Booked'), 'handed_over' => __('With the team'), default => __('Open') } }}</span>
+                                </button>
+                                <button type="button" wire:click="toggleSaved({{ $c->id }})" class="text-xs font-medium {{ $c->saved ? 'text-primary-700' : 'text-chrome-500' }} hover:underline">{{ $c->saved ? __('Saved ✓') : __('Save') }}</button>
+                            </div>
+                            @if ($c->summary)
+                                <p class="mt-1 text-xs text-chrome-600">{{ $c->summary }}</p>
+                            @endif
+                            @if ($openChat === $c->id)
+                                <div class="mt-3 space-y-2 rounded-lg bg-chrome-50 p-3" data-web-transcript>
+                                    @foreach ($transcript as $m)
+                                        <div class="flex {{ $m->role === 'customer' ? 'justify-start' : 'justify-end' }}">
+                                            <p class="max-w-[85%] whitespace-pre-line rounded-lg px-3 py-2 text-sm {{ $m->role === 'customer' ? 'bg-white text-chrome-800 ring-1 ring-chrome-200' : 'bg-primary-100 text-chrome-900' }}">{{ $m->body }}@if ($m->link)<br><span class="text-xs text-chrome-500" dir="ltr">{{ $m->link }}</span>@endif</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    @endif
 
     {{-- Step 1: the chat history. --}}
     <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-chat-history

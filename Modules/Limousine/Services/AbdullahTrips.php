@@ -56,7 +56,9 @@ final class AbdullahTrips
             ->orderBy('start_at')
             ->get()
             ->filter(static fn (LimoLeg $leg): bool => $leg->legable instanceof LimoBooking
-                && $leg->legable->status !== LimoBooking::STATUS_CANCELLED)
+                && $leg->legable->status !== LimoBooking::STATUS_CANCELLED
+                // A website sale still waiting for the team is not a trip yet.
+                && in_array($leg->legable->getAttribute('abdullah_state'), [null, \Modules\Limousine\AbdullahWeb\WebBooking::APPROVED], true))
             ->values();
 
         // Fixed, cancelled or gone by: stop chasing.

@@ -187,6 +187,19 @@ Schedule::call(function (): void {
     });
 })->everyMinute()->name('abdullah-trip-starts')->withoutOverlapping(10);
 
+// Abdullah on the website: emails the payment link to a customer who left the
+// chat (5 min), asks the team to call when unpaid (1 hour), and clears website
+// chats older than 3 days unless saved.
+Schedule::call(function (): void {
+    \App\Erp\Tenancy\EachDatabase::run(static function (): void {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_chats')) {
+            return;
+        }
+
+        app(\Modules\Limousine\AbdullahWeb\WebFollowUp::class)->run();
+    });
+})->everyMinute()->name('abdullah-web-follow-up')->withoutOverlapping(10);
+
 // The app-store reviewers' made-up business (staff-app:review-demo): its trips
 // dated from now again and put back as they started, so a reviewer always finds
 // trips waiting for a car and driver. A no-op until the demo has been created.

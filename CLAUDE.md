@@ -6158,3 +6158,44 @@ the last piece into `storage/app/private/abdullah-chats/` (private disk; the who
 `storage/app/private/` is already deploy-excluded). Table `abdullah_chat_sources`.
 No What's new entry on purpose: owner-only page, and the plan isn't announced to staff.
 Test: `tests/Feature/AbdullahWebsiteTest.php`.
+
+**Abdullah on the website — step 2, chat + bookings for approval (shipped 2026-12-02).** The owner's
+playbook (built from 246 real WhatsApp chats, kept OUT of this public repo at the owner's
+~/Documents/Wanaan/abdullah-playbook.md) became a customer chat on wanaan-bh.com.
+- Flow: browser → WP plugin `wp-plugin/wanaan-abdullah-chat` (REST `/wp-json/wanaan/v1/abdullah`,
+  own-site Origin check, 20/min per hashed visitor, `no-store`, signs with the portal secret) →
+  `POST /api/v1/workspaces/{ws}/abdullah/chat` (`AbdullahWebChatController`, path-bound
+  `PortalSignature::verifyRequest`, unknown ws 401, 20/min per visitor) → `Modules\Limousine\AbdullahWeb\WebChat`.
+  Plugin is uploaded as a ZIP (not deployed).
+- `WebChat::handle()` order is the safety model: owner switch (`abdullah.web.enabled`, default OFF) →
+  one of `WebSettings::MAX_AT_ONCE` (3) cache-lock slots, else `busy` (widget retries; staff screens
+  never wait) → already handed over → per-chat cap (`abdullah.web.max_messages`, 25 — team history:
+  9/10 deals closed within 20) → whole-site daily cap (`abdullah.web.daily_cap`, BD 30, AI usage
+  feature `website`; owner emailed at half) → Claude (`ClaudeBrain::forFeature('website')`).
+- Prices: `WebPricing` only, never the model. Ladder from the full fare: round trip 10% (the KSA
+  `return_factor` 1.8 IS that 10%; services without one = 2×0.9), first trip 10% (`check_first_trip`
+  looks for an earlier non-cancelled, non-pending booking by phone tail or email), one extra 10% step
+  once (`give_extra_discount`) which also drops extra hours to the owner's floor
+  (`EXTRA_HOUR_FLOOR` sedan 10 / suv 15 / lsuv 20 / luxury 30). Many trips per booking
+  (`MAX_TRIPS` 20 only stops a runaway); a round trip becomes two legs; chauffeur = one trip per day.
+- Booking: `WebBooking::register()` writes `limo_bookings.abdullah_state = pending` +
+  `abdullah_chat_id` (Limousine migration `2026_12_02_950076`, also `abdullah_web_chats`,
+  `_messages`, `_questions`), legs in Queue, discounts spread over legs, NO invoice, `prepared_by`
+  "Abdullah (website)". Team told by box (`web_booking`) + `WebTeamMail` to `abdullah.web.team_email`
+  (info@wanaanbahrain.com) — a SHORT summary, never the transcript (owner's rule). Team mails are
+  capped at 30/hour (`WebSettings::mayEmailTeam`). `AbdullahTrips` skips pending/rejected sales.
+- Approval: `Modules\Limousine\Livewire\AbdullahApprovals` (top of Bookings + Limousine home,
+  `limousine.booking` Write) → `approve()` syncs the invoice, makes a `LimoPaymentLink` for the
+  balance via `ServiceOrderPortalClient::push()` and posts it in the chat; Decline cancels the legs
+  and tells the customer with the WhatsApp link. `WebFollowUp` (every minute): no chat reply 5 min
+  after the link → `WebCustomerMail`; unpaid after 60 min → team mail; purges unsaved chats after
+  3 days (never one whose booking is still pending).
+- Hand-over (`hand_over` tool, WhatsApp `abdullah.web.whatsapp` 97339991869): self-drive rental,
+  asked for a person, complaints, refunds, invoices, existing bookings/history (NEVER disclosed —
+  anyone can type another's phone), companies/events/coaches, no fare, trips within 3 h, visas.
+  Off-topic use is refused in one line; third time = hand over.
+- `ask_the_team` stores `abdullah_web_questions`; the owner answers on Settings → Abdullah → On the
+  website (box message `web_question`); active answers (≤60) go into the prompt as background facts
+  that never override prices or rules.
+- Owner page also has the on/off switch, team email, office WhatsApp, chat list with transcript + Save.
+Tests: `tests/Feature/AbdullahWebChatTest.php` (13). What's new: `2026-12-02-abdullah-website-sales`.

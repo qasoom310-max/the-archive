@@ -48,6 +48,7 @@ final class AiUsage
     public const FEATURES = [
         'abdullah' => 'Abdullah messages',
         'whatsapp' => 'WhatsApp assistant',
+        'website' => 'Abdullah on the website',
         'bill_reader' => 'Reading bills',
         'dashboard_reader' => 'Reading dashboards (KM & fuel)',
     ];

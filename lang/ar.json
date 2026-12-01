@@ -4182,5 +4182,9 @@
     "The upload went wrong. Please try again.": "حدث خطأ في الرفع. حاول مرة أخرى.",
     "This file is not a WhatsApp export (.txt or .zip), or it is too big.": "هذا الملف ليس تصدير واتساب (.txt أو .zip)، أو أنه كبير جداً.",
     "Chat history uploaded: :name": "رُفع سجل محادثات: :name",
-    "Chat history deleted: :name": "حُذف سجل محادثات: :name"
+    "Chat history deleted: :name": "حُذف سجل محادثات: :name",
+    "Only a chat export (.json, .txt, .zip or .csv) can be uploaded.": "يمكن رفع ملف تصدير محادثات فقط (.json أو .txt أو .zip أو .csv).",
+    "This file is not a chat export (.json, .txt, .zip or .csv), or it is too big.": "هذا الملف ليس تصدير محادثات (.json أو .txt أو .zip أو .csv)، أو أنه كبير جداً.",
+    ".json (best), .txt, .zip or .csv, up to :size each": ".json (الأفضل) أو .txt أو .zip أو .csv، حتى :size لكل ملف",
+    "If your export tool offers JSON, choose JSON: it keeps who wrote each message and when. Excel and HTML are not accepted.": "إذا كانت أداة التصدير تعطيك JSON فاختر JSON: فهو يحفظ من كتب كل رسالة ومتى. ملفات Excel وHTML غير مقبولة."
 }

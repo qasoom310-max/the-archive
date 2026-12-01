@@ -39,7 +39,7 @@ final class AbdullahChatUploadController
 
         $ext = strtolower(pathinfo((string) $data['name'], PATHINFO_EXTENSION));
         if (! in_array($ext, AbdullahChatSource::EXTENSIONS, true)) {
-            return response()->json(['message' => __('Only a WhatsApp export (.txt or .zip) can be uploaded.')], 422);
+            return response()->json(['message' => __('Only a chat export (.json, .txt, .zip or .csv) can be uploaded.')], 422);
         }
 
         $index = (int) $data['index'];
@@ -87,11 +87,16 @@ final class AbdullahChatUploadController
             fclose($fh);
         }
         $looksRight = $size > 0 && $size <= AbdullahChatSource::MAX_BYTES
-            && ($ext === 'zip' ? str_starts_with($head, 'PK') : ! str_contains($head, "\0"));
+            && match ($ext) {
+                'zip' => str_starts_with($head, 'PK'),
+                // A JSON export starts with [ or { (after an optional BOM / spaces).
+                'json' => in_array(substr(ltrim($head, "\xEF\xBB\xBF \t\r\n"), 0, 1), ['[', '{'], true),
+                default => ! str_contains($head, "\0"),
+            };
         if (! $looksRight) {
             $disk->delete($final);
 
-            return response()->json(['message' => __('This file is not a WhatsApp export (.txt or .zip), or it is too big.')], 422);
+            return response()->json(['message' => __('This file is not a chat export (.json, .txt, .zip or .csv), or it is too big.')], 422);
         }
 
         AbdullahChatSource::query()->create([

@@ -64,7 +64,13 @@ final class AbdullahWebsiteTest extends TestCase
 
         $this->postJson(route('abdullah.chat-upload'), $this->piece((string) Str::uuid(), 0, 1, 'photo.jpg', 'xx'))->assertStatus(422);
         $this->postJson(route('abdullah.chat-upload'), $this->piece((string) Str::uuid(), 0, 1, 'fake.zip', 'not a zip'))->assertStatus(422);
+        $this->postJson(route('abdullah.chat-upload'), $this->piece((string) Str::uuid(), 0, 1, 'fake.json', 'hello'))->assertStatus(422);
+        $this->postJson(route('abdullah.chat-upload'), $this->piece((string) Str::uuid(), 0, 1, 'chats.xlsx', 'PK..'))->assertStatus(422);
         $this->assertSame(0, AbdullahChatSource::query()->count());
+
+        $this->postJson(route('abdullah.chat-upload'), $this->piece((string) Str::uuid(), 0, 1, 'chats.json', "\xEF\xBB\xBF [{\"from\":\"customer\",\"text\":\"مرحبا\"}]"))->assertOk();
+        $this->postJson(route('abdullah.chat-upload'), $this->piece((string) Str::uuid(), 0, 1, 'chats.csv', "date,from,text\n2023-01-01,customer,hi\n"))->assertOk();
+        $this->assertSame(2, AbdullahChatSource::query()->count());
     }
 
     public function test_only_the_owner_can_open_or_upload(): void

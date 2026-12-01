@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * One chat history file (a WhatsApp export, .txt or .zip) the owner uploaded
+ * One chat history file (a WhatsApp export: .json, .txt, .zip or .csv) the owner uploaded
  * for Abdullah to learn from. Kept on the private disk, never public: it holds
  * customers' names and numbers.
  *
@@ -28,10 +28,10 @@ final class AbdullahChatSource extends Model
     public const FOLDER = 'abdullah-chats';
 
     /** Biggest file accepted, in bytes (export "without media" is far smaller). */
-    public const MAX_BYTES = 500 * 1024 * 1024;
+    public const MAX_BYTES = 1024 * 1024 * 1024;
 
     /** @var list<string> */
-    public const EXTENSIONS = ['txt', 'zip'];
+    public const EXTENSIONS = ['json', 'txt', 'zip', 'csv'];
 
     protected $table = 'abdullah_chat_sources';
 

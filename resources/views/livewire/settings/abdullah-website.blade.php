@@ -50,7 +50,7 @@
             async send(file) {
                 this.error = ''; this.done = '';
                 const ext = file.name.split('.').pop().toLowerCase();
-                if (! ['txt', 'zip'].includes(ext)) { this.error = @js(__('Only a WhatsApp export (.txt or .zip) can be uploaded.')); return; }
+                if (! ['json', 'txt', 'zip', 'csv'].includes(ext)) { this.error = @js(__('Only a chat export (.json, .txt, .zip or .csv) can be uploaded.')); return; }
                 if (file.size > {{ $maxBytes }}) { this.error = @js(__('This file is too big. Export the chat without media.')); return; }
                 this.busy = true; this.progress = 0;
                 const size = {{ $chunkBytes }};
@@ -77,6 +77,8 @@
         <h2 class="text-sm font-semibold text-chrome-800">{{ __('Chat history') }}</h2>
         <p class="mt-0.5 text-xs text-chrome-500">{{ __('Upload the chats your team had with customers. You can upload many files, one chat each or a .zip with many.') }}</p>
 
+        <p class="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800 ring-1 ring-emerald-200" data-json-best>{{ __('If your export tool offers JSON, choose JSON: it keeps who wrote each message and when. Excel and HTML are not accepted.') }}</p>
+
         <div class="mt-3 rounded-lg bg-chrome-50 p-4 text-xs text-chrome-600">
             <p class="font-semibold text-chrome-700">{{ __('How to export a chat from WhatsApp') }}</p>
             <ol class="mt-1 list-decimal space-y-0.5 ps-5">
@@ -96,8 +98,8 @@
             :class="busy && 'pointer-events-none opacity-60'" data-chat-upload>
             <svg class="h-8 w-8 text-chrome-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
             <span class="mt-2 text-sm font-semibold text-chrome-700">{{ __('Choose chat files') }}</span>
-            <span class="text-xs text-chrome-400">{{ __('.txt or .zip, up to :size each', ['size' => $size($maxBytes)]) }}</span>
-            <input type="file" class="hidden" accept=".txt,.zip,text/plain,application/zip" multiple x-on:change="pick($event)">
+            <span class="text-xs text-chrome-400">{{ __('.json (best), .txt, .zip or .csv, up to :size each', ['size' => $size($maxBytes)]) }}</span>
+            <input type="file" class="hidden" accept=".json,.txt,.zip,.csv,application/json,text/plain,text/csv,application/zip" multiple x-on:change="pick($event)">
         </label>
 
         <div x-show="busy" x-cloak class="mt-3">

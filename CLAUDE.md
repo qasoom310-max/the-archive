@@ -6152,7 +6152,7 @@ only from the ERP; negotiation only inside an owner limit; a request is EMAILED 
 team who confirm with the customer, marked as Abdullah's sale; a daily review box,
 chats auto-deleted after 3 days unless saved; owner-marked wrong answers become lessons.
 Step 1 only: `/app/settings/abdullah/website` (`AbdullahWebsite`, owner = `isSuperAdmin`)
-shows the plan and takes WhatsApp exports (.txt/.zip ≤ 500 MB) through
+shows the plan and takes WhatsApp exports (.json/.txt/.zip/.csv ≤ 1 GB) through
 `AbdullahChatUploadController` in 1.5 MB pieces (under PHP's 2 MB default), joined on
 the last piece into `storage/app/private/abdullah-chats/` (private disk; the whole
 `storage/app/private/` is already deploy-excluded). Table `abdullah_chat_sources`.

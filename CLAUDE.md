@@ -6144,3 +6144,17 @@ from the receipt or its invoice), rental receipts (order via invoice) plus
 `RentalOrderPayment` money kinds (Advance / Correction). Same filters as the
 totals, so the list's total always matches. Shop sales are not listed. Test:
 `DailySummaryTest::test_clicking_a_car_amount_lists_the_payments_behind_it`.
+
+**Abdullah on the website — step 1, chat history upload (shipped 2026-12-01).** The owner
+wants Abdullah answering customers on wanaan-bh.com (WordPress) and taking booking
+requests. Agreed shape: chats → an owner-approved playbook (no names/numbers); prices
+only from the ERP; negotiation only inside an owner limit; a request is EMAILED to the
+team who confirm with the customer, marked as Abdullah's sale; a daily review box,
+chats auto-deleted after 3 days unless saved; owner-marked wrong answers become lessons.
+Step 1 only: `/app/settings/abdullah/website` (`AbdullahWebsite`, owner = `isSuperAdmin`)
+shows the plan and takes WhatsApp exports (.txt/.zip ≤ 500 MB) through
+`AbdullahChatUploadController` in 1.5 MB pieces (under PHP's 2 MB default), joined on
+the last piece into `storage/app/private/abdullah-chats/` (private disk; the whole
+`storage/app/private/` is already deploy-excluded). Table `abdullah_chat_sources`.
+No What's new entry on purpose: owner-only page, and the plan isn't announced to staff.
+Test: `tests/Feature/AbdullahWebsiteTest.php`.

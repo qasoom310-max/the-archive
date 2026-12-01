@@ -11,6 +11,15 @@
 
     @include('partials.settings-nav', ['active' => 'abdullah'])
 
+    <a href="{{ url('/app/settings/abdullah/website') }}" wire:navigate data-website-link
+       class="mb-5 flex items-center justify-between gap-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5 hover:ring-primary-400">
+        <div>
+            <p class="text-sm font-semibold text-chrome-800">🌐 {{ __('Abdullah on the website') }}</p>
+            <p class="mt-0.5 text-xs text-chrome-500">{{ __('Teach him from your WhatsApp chats so he can answer customers on wanaan-bh.com.') }}</p>
+        </div>
+        <span class="text-chrome-400 rtl:rotate-180">→</span>
+    </a>
+
     {{-- What the AI costs: the owner's request (2026-11-24). USD as Anthropic bills it, and BD. --}}
     @php
         $usd = static fn (float $v): string => '$' . number_format($v, 2);

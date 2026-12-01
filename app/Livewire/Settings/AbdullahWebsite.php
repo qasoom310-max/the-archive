@@ -10,15 +10,12 @@ use App\Http\Controllers\AbdullahChatUploadController;
 use App\Models\AbdullahChatSource;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\AbdullahWeb\WebSettings;
-use Modules\Limousine\Models\AbdullahWebChat;
-use Modules\Limousine\Models\AbdullahWebQuestion;
 
 /**
  * Settings → Abdullah → On the website (owner only). Step 1 of putting
@@ -36,10 +33,9 @@ final class AbdullahWebsite extends Component
 
     public string $whatsapp = '';
 
-    /** @var array<int, string> question id => the owner's answer being typed */
-    public array $answers = [];
 
-    public ?int $openChat = null;
+    /** @var list<int|string> */
+    public array $reviewers = [];
 
     public function mount(): void
     {
@@ -47,11 +43,7 @@ final class AbdullahWebsite extends Component
         $this->webEnabled = WebSettings::enabled();
         $this->teamEmail = (string) Setting::get('abdullah.web.team_email', WebSettings::DEFAULT_TEAM_EMAIL);
         $this->whatsapp = (string) Setting::get('abdullah.web.whatsapp', WebSettings::DEFAULT_WHATSAPP);
-        if (self::webReady()) {
-            foreach (AbdullahWebQuestion::query()->whereNotNull('answer')->get() as $q) {
-                $this->answers[$q->id] = (string) $q->answer;
-            }
-        }
+        $this->reviewers = array_map('strval', WebSettings::reviewerIds());
     }
 
     public static function webReady(): bool
@@ -76,45 +68,13 @@ final class AbdullahWebsite extends Component
         session()->flash('toast', __('Saved.'));
     }
 
-    public function answer(int $id, ActivityLogger $activity): void
+    public function saveReviewers(ActivityLogger $activity): void
     {
         $this->authorizeOwner();
-        $text = trim(mb_substr((string) ($this->answers[$id] ?? ''), 0, 1000));
-        $question = AbdullahWebQuestion::query()->find($id);
-        if ($question === null || $text === '') {
-            return;
-        }
-        $question->forceFill(['answer' => $text, 'answered_by' => Auth::id(), 'answered_at' => Carbon::now(), 'active' => true])->save();
-        app(\App\Erp\Abdullah\Abdullah::class)->resolve('web:question:' . $id);
-        $activity->log('settings_updated', __('Abdullah'), __('Answered Abdullah\'s question: :q', ['q' => mb_substr($question->question, 0, 80)]));
-        session()->flash('toast', __('Saved. Abdullah uses this answer from now on.'));
-    }
-
-    public function toggleAnswer(int $id): void
-    {
-        $this->authorizeOwner();
-        $question = AbdullahWebQuestion::query()->find($id);
-        $question?->forceFill(['active' => ! $question->active])->save();
-    }
-
-    public function dropQuestion(int $id): void
-    {
-        $this->authorizeOwner();
-        AbdullahWebQuestion::query()->whereKey($id)->delete();
-        unset($this->answers[$id]);
-    }
-
-    public function toggleSaved(int $id): void
-    {
-        $this->authorizeOwner();
-        $chat = AbdullahWebChat::query()->find($id);
-        $chat?->forceFill(['saved' => ! $chat->saved])->save();
-    }
-
-    public function showChat(int $id): void
-    {
-        $this->authorizeOwner();
-        $this->openChat = $this->openChat === $id ? null : $id;
+        $ids = User::query()->whereIn('id', array_map('intval', $this->reviewers))->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        Setting::set('abdullah.web.reviewers', (string) json_encode(array_values($ids)));
+        $activity->log('settings_updated', __('Abdullah'), __('Abdullah reviewers changed'));
+        session()->flash('toast', __('Saved.'));
     }
 
     private function authorizeOwner(): void
@@ -145,12 +105,8 @@ final class AbdullahWebsite extends Component
             'chunkBytes' => AbdullahChatUploadController::CHUNK_BYTES,
             'maxBytes' => AbdullahChatSource::MAX_BYTES,
             'webReady' => self::webReady(),
-            'questions' => self::webReady() ? AbdullahWebQuestion::query()->orderByRaw('answer IS NOT NULL')->latest('id')->limit(100)->get() : collect(),
-            'chats' => self::webReady() ? AbdullahWebChat::query()->latest('updated_at')->limit(60)->get() : collect(),
-            'transcript' => self::webReady() && $this->openChat !== null
-                ? AbdullahWebChat::query()->find($this->openChat)?->messages()->get() ?? collect()
-                : collect(),
             'keepDays' => WebSettings::KEEP_DAYS,
+            'staff' => User::query()->orderByDesc('is_super_admin')->orderBy('name')->get(['id', 'name', 'is_super_admin']),
         ]);
     }
 }

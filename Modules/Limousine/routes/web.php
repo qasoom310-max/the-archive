@@ -100,6 +100,10 @@ Route::middleware('auth')->group(function (): void {
     // App landing — bookings dashboard.
     Route::get('/app/limousine', LimoHome::class)->name('limousine.home');
 
+    // Abdullah's website chats, questions and lessons (owner, Mac, Via —
+    // the component gates it).
+    Route::get('/app/limousine/abdullah', \Modules\Limousine\Livewire\AbdullahReview::class)->name('limousine.abdullah.review');
+
     // Service-order portal connection (admin — the component gates it). Two
     // segments so the core `/app/{module}` wildcard doesn't shadow it.
     Route::get('/app/settings/limo-portal', LimoPortalSettings::class)->name('limousine.portal.settings');

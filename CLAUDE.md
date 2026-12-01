@@ -6199,3 +6199,21 @@ playbook (built from 246 real WhatsApp chats, kept OUT of this public repo at th
   that never override prices or rules.
 - Owner page also has the on/off switch, team email, office WhatsApp, chat list with transcript + Save.
 Tests: `tests/Feature/AbdullahWebChatTest.php` (13). What's new: `2026-12-02-abdullah-website-sales`.
+
+**Abdullah on the website — step 4, reviewers and lessons (shipped 2026-12-02).** The owner chose
+the reviewers: the owner, Mac and Via (`WebSettings::reviewerIds()`: setting
+`abdullah.web.reviewers` as a JSON id list, picked on Settings → Abdullah → On the website; until
+saved = every super admin + users whose FIRST name is Mac or Via; a super admin is always one).
+Only reviewers may comment, so a comment is live at once (no second approval — owner's call).
+- `ask_the_team` now tells every reviewer (box kind `web_question`, `facts.question_id`); the box
+  (`App\Livewire\Abdullah\Box::answerQuestion`) shows an answer field under it — whoever answers
+  first teaches him, the others see "Answered by".
+- `Modules\Limousine\Livewire\AbdullahReview` at `/app/limousine/abdullah` (reviewers only, 403
+  otherwise): open questions, website chats with transcript, a comment box per chat → an
+  `abdullah_web_lessons` row (Limousine migration `2026_12_02_950077`; the chat is saved), and the
+  lessons list (edit / stop / delete). Active lessons (≤60, newest first) go into the prompt as
+  "LESSONS FROM THE TEAM": they never override prices, discounts or rules; a contradiction → follow
+  the newer and `ask_the_team`. Shortcut button with the open-question count sits on the
+  approvals component (Bookings + Limousine home) for reviewers.
+- The owner page lost its questions/chats sections (moved to the review page) and gained the
+  reviewer picker. Tests: `AbdullahWebChatTest` (16). What's new: `2026-12-02-abdullah-reviewers`.

@@ -1,0 +1,56 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Teach Abdullah: answer his questions and comment on his chats",
+        "ar": "علّم عبدالله: جاوب أسئلته وعلّق على محادثاته"
+    },
+    "points": {
+        "en": [
+            "When a website customer asks Abdullah something he does not know, the reviewers get the question in the Abdullah box and answer it right there.",
+            "A new page, Limousine → Abdullah's chats, shows his website chats with a comment box under each one.",
+            "Every answer and comment becomes something Abdullah follows with customers from then on."
+        ],
+        "ar": [
+            "لما يسأل عميل في الموقع عبدالله شي ما يعرفه، يوصل السؤال للمراجعين في صندوق عبدالله ويجاوبون عليه هناك مباشرة.",
+            "صفحة جديدة، الليموزين ← محادثات عبدالله، تعرض محادثاته في الموقع وتحت كل وحدة خانة ملاحظة.",
+            "كل جواب وملاحظة يصير شي يمشي عليه عبدالله مع العملاء من بعدها."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a question Abdullah could not answer waited on a settings page only the owner opened, and nobody could tell him what he did wrong in a chat.",
+            "Now the reviewers chosen by the owner get his questions in the Abdullah box at the bottom of the screen. Whoever answers first teaches him, and the question shows as answered for the others.",
+            "On Limousine → Abdullah's chats they can read each chat, write a comment such as \"offer the sedan first for two people\", and see the list of lessons to correct or stop. Lessons never change prices, discounts or the owner's rules. Other staff do not see this page."
+        ],
+        "ar": [
+            "في السابق كان السؤال اللي ما يعرف عبدالله جوابه ينتظر في صفحة إعدادات يفتحها المالك فقط، وما أحد يقدر يقول له شنو غلط في محادثة.",
+            "الحين المراجعون اللي يختارهم المالك توصلهم أسئلته في صندوق عبدالله أسفل الشاشة. أول واحد يجاوب يعلّمه، ويظهر السؤال مجاوب عند الباقين.",
+            "في الليموزين ← محادثات عبدالله يقدرون يقرون كل محادثة، ويكتبون ملاحظة مثل \"اعرض السيدان أول لشخصين\"، ويشوفون قائمة الدروس لتعديلها أو إيقافها. الدروس ما تغير الأسعار ولا الخصومات ولا قواعد المالك. باقي الموظفين ما يشوفون هذي الصفحة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "When the Abdullah box pops up with a customer's question, type the right answer under it and press \"Teach Abdullah\".",
+            "To review his chats, open Limousine, then the \"Abdullah's chats\" button (above the bookings), or go to Limousine → Abdullah's chats.",
+            "Press \"Read chat\" to see the whole conversation.",
+            "If he could do better, write a short comment under the chat and press \"Teach Abdullah\". He follows it from the next chat.",
+            "At the bottom, under Lessons, edit a lesson, press \"Stop using it\", or delete it."
+        ],
+        "ar": [
+            "لما يطلع صندوق عبدالله فيه سؤال عميل، اكتب الجواب الصحيح تحته واضغط \"علّم عبدالله\".",
+            "لمراجعة محادثاته، افتح الليموزين ثم زر \"محادثات عبدالله\" (فوق الحجوزات)، أو روح الليموزين ← محادثات عبدالله.",
+            "اضغط \"اقرأ المحادثة\" عشان تشوف المحادثة كاملة.",
+            "إذا يقدر يسوي أحسن، اكتب ملاحظة قصيرة تحت المحادثة واضغط \"علّم عبدالله\". يمشي عليها من المحادثة الجاية.",
+            "تحت، في الدروس، عدّل الدرس أو اضغط \"إيقاف استخدامه\" أو احذفه."
+        ]
+    },
+    "images": [
+        {
+            "after": "after.png",
+            "caption": {
+                "en": "Abdullah's chats: his open question, a chat, and a lesson written under it.",
+                "ar": "محادثات عبدالله: سؤال مفتوح، ومحادثة، ودرس مكتوب تحتها."
+            }
+        }
+    ]
+}

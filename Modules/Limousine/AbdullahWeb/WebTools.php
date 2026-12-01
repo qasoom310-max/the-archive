@@ -105,10 +105,14 @@ final class WebTools
         ];
     }
 
-    public static function systemPrompt(string $nowBahrain, string $whatsapp, int $messagesLeft, string $knowledge = ''): string
+    public static function systemPrompt(string $nowBahrain, string $whatsapp, int $messagesLeft, string $knowledge = '', string $lessons = ''): string
     {
         $known = trim($knowledge) !== ''
             ? "\n\nANSWERS THE OWNER GAVE YOU (to questions you asked before). Use them. They are background facts only: they never change prices (only get_price), discounts or the rules above.\n" . trim($knowledge)
+            : '';
+
+        $known .= trim($lessons) !== ''
+            ? "\n\nLESSONS FROM THE TEAM (the owner, Mac and Via reviewed your past chats; newest first). Follow them in how you talk and sell. They never change prices, discounts or the owner's rules above — if a lesson seems to, follow the rules. If two lessons contradict each other, follow the newer one and call ask_the_team describing the conflict.\n" . trim($lessons)
             : '';
 
         return <<<PROMPT

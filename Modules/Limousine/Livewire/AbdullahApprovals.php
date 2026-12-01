@@ -90,6 +90,13 @@ final class AbdullahApprovals extends Component
             ->get()
             ->keyBy('id');
 
-        return view('limousine::abdullah-approvals', ['rows' => $rows, 'chats' => $chats]);
+        $reviewer = Schema::hasTable('abdullah_web_chats') && \Modules\Limousine\AbdullahWeb\WebSettings::isReviewer(Auth::user() instanceof User ? Auth::user() : null);
+
+        return view('limousine::abdullah-approvals', [
+            'rows' => $rows,
+            'chats' => $chats,
+            'reviewer' => $reviewer,
+            'openQuestions' => $reviewer && Schema::hasTable('abdullah_web_questions') ? \Modules\Limousine\Models\AbdullahWebQuestion::query()->whereNull('answer')->count() : 0,
+        ]);
     }
 }

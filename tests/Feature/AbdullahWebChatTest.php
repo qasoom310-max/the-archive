@@ -387,6 +387,28 @@ final class AbdullahWebChatTest extends TestCase
         $this->assertStringNotContainsString('offer the sedan first', $this->brain->lastSystem);
     }
 
+    public function test_the_chat_list_shows_the_last_message_time_not_the_box_checking_for_news(): void
+    {
+        $this->travelTo(now()->subHours(3));
+        $quiet = AbdullahWebChat::query()->create(['token' => str_repeat('q', 48), 'customer_name' => 'Quiet visitor']);
+        $quiet->say('customer', 'Price to Khobar?');
+        $this->travelBack();
+
+        $recent = AbdullahWebChat::query()->create(['token' => str_repeat('r', 48), 'customer_name' => 'Recent visitor']);
+        $recent->say('customer', 'Airport pickup tonight?');
+
+        // The quiet visitor left the page open: the box keeps asking "anything new?".
+        $before = $quiet->refresh()->updated_at;
+        $this->travel(5)->minutes();
+        $this->chat(['token' => str_repeat('q', 48), 'message' => ''])->assertOk();
+        $this->assertTrue($quiet->refresh()->updated_at->equalTo($before), 'Checking for news is not an update.');
+        $this->assertNotNull($quiet->last_seen_at);
+
+        Livewire::actingAs(User::factory()->create(['name' => 'Via Cruz']))->test(\Modules\Limousine\Livewire\AbdullahReview::class)
+            ->assertSeeInOrder(['Recent visitor', 'Quiet visitor'])
+            ->assertSee('3 hours ago');
+    }
+
     public function test_only_the_reviewers_open_abdullahs_chats(): void
     {
         // Installing a module inside a test does not load its routes.

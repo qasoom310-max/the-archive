@@ -143,7 +143,10 @@ final class AbdullahReview extends Component
     {
         return view('limousine::abdullah-review', [
             'questions' => AbdullahWebQuestion::query()->orderByRaw('answer IS NOT NULL')->latest('id')->limit(100)->get(),
-            'chats' => AbdullahWebChat::query()->latest('updated_at')->limit(80)->get(),
+            // Newest conversation first, by its last real message — not updated_at, which the
+            // chat box's "anything new?" check moves every few seconds while the page is open.
+            'chats' => AbdullahWebChat::query()->withMax('messages', 'created_at')
+                ->orderByDesc('messages_max_created_at')->orderByDesc('id')->limit(80)->get(),
             'chatLessons' => AbdullahWebLesson::query()->whereNotNull('chat_id')->get()->groupBy('chat_id'),
             'lessonRows' => AbdullahWebLesson::query()->with('author:id,name')->latest('id')->get(),
             'transcript' => $this->openChat !== null ? (AbdullahWebChat::query()->find($this->openChat)?->messages()->get() ?? collect()) : collect(),

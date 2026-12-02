@@ -1,0 +1,45 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Abdullah's chats show when the last message was sent",
+        "ar": "محادثات عبدالله تظهر وقت آخر رسالة"
+    },
+    "points": {
+        "en": [
+            "Each chat in Limousine → Abdullah's chats now shows the date and time of its last message, newest first.",
+            "A chat no longer looks \"5 minutes ago\" just because the customer left the website open."
+        ],
+        "ar": [
+            "كل محادثة في الليموزين ← محادثات عبدالله صارت تظهر تاريخ ووقت آخر رسالة، والأحدث أولاً.",
+            "المحادثة ما عادت تظهر \"قبل ٥ دقائق\" بس لأن العميل ترك الموقع مفتوح."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the time next to each chat was the last time anything about the chat changed. The chat box on the website checks every few seconds whether Abdullah has a new message, and that check counted as a change, so a chat stayed at \"a few minutes ago\" for as long as the customer kept the page open, even with nobody writing.",
+            "Now the time is the last message actually sent, by the customer or by Abdullah, shown as the date and time with how long ago it was, and the list is in that order. Unsaved chats are still deleted 3 days after their last real message."
+        ],
+        "ar": [
+            "في السابق كان الوقت جنب كل محادثة هو آخر مرة تغيّر فيها أي شي في المحادثة. صندوق المحادثة في الموقع يتأكد كل كم ثانية إذا عند عبدالله رسالة جديدة، وهذا التأكد كان يُحسب تغيير، فالمحادثة تبقى \"قبل دقائق\" طول ما العميل تارك الصفحة مفتوحة، حتى لو ما أحد يكتب.",
+            "الآن الوقت هو آخر رسالة انرسلت فعلاً، من العميل أو من عبدالله، يظهر بالتاريخ والوقت وكم صار له، والقائمة مرتبة على هذا. والمحادثات اللي ما انحفظت تنحذف بعد ٣ أيام من آخر رسالة فعلية، مثل قبل."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then the \"Abdullah's chats\" button above the bookings.",
+            "Under Website chats, the newest conversation is at the top; next to the name you see when its last message was sent.",
+            "Press \"Read chat\" to open it."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم زر \"محادثات عبدالله\" فوق الحجوزات.",
+            "تحت محادثات الموقع، أحدث محادثة في الأعلى، وجنب الاسم وقت آخر رسالة.",
+            "اضغط \"اقرأ المحادثة\" عشان تفتحها."
+        ]
+    },
+    "images": [
+        {
+            "after": "chats-after.png",
+            "caption": { "en": "Each chat with the time of its last message.", "ar": "كل محادثة مع وقت آخر رسالة فيها." }
+        }
+    ]
+}

@@ -33,6 +33,9 @@ final class WebChat
 
     private const HISTORY = 24;
 
+    /** Hand-overs that stay closed: the safety stops. Every other one reopens when the customer writes again. */
+    private const FINAL_HANDOVERS = ['message limit reached', 'daily AI cap reached', 'AI not set up', 'spam', 'off-topic'];
+
     public function __construct(
         private readonly FareCalculator $fares,
         private readonly WebPricing $pricing,
@@ -104,12 +107,18 @@ final class WebChat
 
     private function turn(AbdullahWebChat $chat): void
     {
+        // A customer who writes again after a hand-over gets a second chance:
+        // Abdullah picks the chat back up (owner's call — they may still book).
+        // Only the safety stops stay closed.
         if ($chat->status === AbdullahWebChat::STATUS_HANDED_OVER) {
-            $chat->say(AbdullahWebMessage::ROLE_ABDULLAH, $chat->language === 'ar'
-                ? 'الفريق بيكمل وياك على واتساب، اضغط هنا 👇'
-                : 'The team will continue with you on WhatsApp — tap here 👇', WebSettings::whatsappLink());
+            if (in_array($chat->handover_reason, self::FINAL_HANDOVERS, true)) {
+                $chat->say(AbdullahWebMessage::ROLE_ABDULLAH, $chat->language === 'ar'
+                    ? 'الفريق بيكمل وياك على واتساب، اضغط هنا 👇'
+                    : 'The team will continue with you on WhatsApp — tap here 👇', WebSettings::whatsappLink());
 
-            return;
+                return;
+            }
+            $chat->forceFill(['status' => $chat->booking_id !== null ? AbdullahWebChat::STATUS_BOOKED : AbdullahWebChat::STATUS_OPEN])->save();
         }
 
         if ($chat->customer_messages > WebSettings::maxMessages()) {
@@ -321,7 +330,8 @@ final class WebChat
 
     public function handOver(AbdullahWebChat $chat, string $reason, string $summary, bool $say = true): void
     {
-        $first = $chat->status !== AbdullahWebChat::STATUS_HANDED_OVER;
+        // One email to the team per chat, however often it is handed over.
+        $first = $chat->handover_reason === null;
         $chat->forceFill([
             'status' => AbdullahWebChat::STATUS_HANDED_OVER,
             'handover_reason' => $reason,

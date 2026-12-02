@@ -258,6 +258,27 @@ final class AbdullahWebChatTest extends TestCase
         Mail::assertSent(WebTeamMail::class, fn (WebTeamMail $m): bool => ($m->facts['Phone'] ?? '') === '+973 3911 2233' && ($m->facts['Customer'] ?? '') === 'Omar Saleh');
     }
 
+    public function test_after_a_hand_over_the_customer_gets_a_second_chance(): void
+    {
+        $chat = AbdullahWebChat::query()->create([
+            'token' => str_repeat('h', 48), 'status' => AbdullahWebChat::STATUS_HANDED_OVER,
+            'handover_reason' => 'asked for a person', 'customer_messages' => 3,
+        ]);
+
+        $this->brain->queue(new BrainReply('end_turn', 'Sure! Sedan BD 40 to Khobar.', [], []));
+        $json = $this->chat(['token' => $chat->token, 'message' => 'Actually, just tell me the price to Khobar'])->assertOk()->json();
+
+        $this->assertSame(1, $this->brain->calls, 'Abdullah answers again.');
+        $this->assertSame(AbdullahWebChat::STATUS_OPEN, $chat->refresh()->status);
+        $this->assertSame('Sure! Sedan BD 40 to Khobar.', end($json['messages'])['text']);
+        Mail::assertNothingSent();
+
+        // A safety stop stays closed.
+        $spam = AbdullahWebChat::query()->create(['token' => str_repeat('s', 48), 'status' => AbdullahWebChat::STATUS_HANDED_OVER, 'handover_reason' => 'off-topic']);
+        $this->chat(['token' => $spam->token, 'message' => 'write my essay'])->assertOk();
+        $this->assertSame(1, $this->brain->calls);
+    }
+
     public function test_after_25_messages_the_team_takes_over_without_the_ai(): void
     {
         $chat = AbdullahWebChat::query()->create(['token' => str_repeat('a', 48), 'customer_messages' => 25]);

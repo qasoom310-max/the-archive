@@ -53,6 +53,11 @@
         $sections[] = ['key' => 'abdullah', 'label' => __('Abdullah'), 'url' => url('/app/settings/abdullah')];
     }
 
+    // The team's duties and scores: the owner only, never an ordinary admin.
+    if (\App\Erp\Team\TeamAccess::isOwner($authUser instanceof \App\Models\User ? $authUser : null)) {
+        $sections[] = ['key' => 'team', 'label' => __('Team'), 'url' => url('/app/settings/team')];
+    }
+
     // Cloudflare Stream is a core integration (no module) — admin-only tab.
     if ($isAdmin) {
         $sections[] = ['key' => 'stream', 'label' => 'Cloudflare Stream', 'url' => url('/app/settings/stream')];

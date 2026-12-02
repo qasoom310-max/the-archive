@@ -156,6 +156,32 @@ final class AbdullahTest extends TestCase
         $this->assertSame($this->staff->id, AbdullahAlert::query()->where('kind', 'trip')->value('acknowledged_by'));
     }
 
+    public function test_the_box_shows_numbered_task_links_and_drops_links_to_other_sites(): void
+    {
+        AbdullahMessage::query()->create([
+            'user_id' => $this->staff->id, 'role' => 'abdullah', 'kind' => 'duties', 'channel' => 'box',
+            'language' => 'en', 'body' => 'Three things left today:',
+            'facts' => ['tasks' => [
+                ['label' => 'Attach the original bill: EXP/0412', 'url' => '/app/limousine/expense/12'],
+                ['label' => 'Evil', 'url' => 'https://evil.example/steal'],
+                ['label' => 'Sneaky', 'url' => '//evil.example/x'],
+                ['label' => 'Script', 'url' => 'javascript:alert(1)'],
+                ['label' => 'Close the trip <b>LB/9</b>', 'url' => config('app.url') . '/app/limousine/booking/9'],
+            ]],
+        ]);
+
+        Livewire::test(Box::class)
+            ->call('tick')
+            ->assertSet('open', true)
+            ->assertSeeHtml('data-abdullah-tasks')
+            ->assertSeeHtml('href="/app/limousine/expense/12"')
+            ->assertSee('Attach the original bill: EXP/0412')
+            ->assertSee('Close the trip <b>LB/9</b>')
+            ->assertDontSeeHtml('<b>LB/9</b>')
+            ->assertDontSeeHtml('evil.example')
+            ->assertDontSeeHtml('javascript:');
+    }
+
     public function test_trips_coming_due_at_different_times_share_one_email(): void
     {
         $trips = app(AbdullahTrips::class);

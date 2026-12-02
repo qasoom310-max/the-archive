@@ -193,6 +193,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/settings/stream', \App\Livewire\Settings\StreamSettings::class)->name('stream.settings');
     Route::get('/app/settings/ai-office', \App\Livewire\Settings\OfficeKeys::class)->name('ai-office.settings');
     Route::get('/app/settings/abdullah', \App\Livewire\Settings\AbdullahSettings::class)->name('abdullah.settings');
+    Route::get('/app/settings/team', \App\Livewire\Team\TeamPage::class)->name('team.settings');
+    Route::get('/my-tasks', \App\Livewire\Team\MyTasks::class)->name('team.my_tasks');
     Route::get('/app/settings/abdullah/website', \App\Livewire\Settings\AbdullahWebsite::class)->name('abdullah.website');
     Route::post('/app/settings/abdullah/website/upload', \App\Http\Controllers\AbdullahChatUploadController::class)
         ->middleware('throttle:600,1')->name('abdullah.chat-upload');

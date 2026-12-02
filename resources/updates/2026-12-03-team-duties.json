@@ -1,0 +1,65 @@
+{
+    "app": "system",
+    "title": {
+        "en": "My tasks: your open work in one numbered list, with a link to each page",
+        "ar": "مهامي: شغلك المفتوح في قائمة مرقّمة، وكل سطر يفتح صفحته"
+    },
+    "points": {
+        "en": [
+            "A new page, \"My tasks\", lists the work still open from your duties. Each line opens the exact page where it gets done.",
+            "A line goes away by itself once the work is done. There is nothing to tick.",
+            "Two hours before your day closes, Abdullah sends you the same numbered list in his box. The bell also shows how many tasks are open.",
+            "If work is still open after closing, your lead is told, and then the owner."
+        ],
+        "ar": [
+            "صفحة جديدة \"مهامي\" فيها الشغل اللي لسه مفتوح من مهامك. كل سطر يفتح الصفحة اللي يخلص فيها الشغل بالضبط.",
+            "السطر يختفي بروحه أول ما يخلص الشغل. ما في شي تعلّم عليه.",
+            "قبل نهاية دوامك بساعتين، عبدالله يرسل لك نفس القائمة المرقّمة في صندوقه. والجرس بعد يبيّن كم مهمة مفتوحة.",
+            "إذا بقى شغل مفتوح بعد نهاية الدوام، ينبلّغ مسؤولك، وبعدين المالك."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, nobody had a list of their own work. The owner had to remember who should confirm payments, settle deposits, check traffic fines, take back cars or give a trip a driver, and chase each person himself.",
+            "Now the owner gives each person their duties. The ERP looks at its own records every ten minutes and finds what is still undone, for example a payment not confirmed yet or a deposit whose hold has ended. You see it on \"My tasks\" as a numbered list, and each line opens that record. When you do the work, the line disappears; you never mark anything as done.",
+            "Two hours before your day closes, Abdullah writes the list in his box. An hour after closing, what is still open goes to your lead, and in the evening the owner gets one list of what is left. Only work from the day this was switched on is followed, not old history. Each person sees only their own list."
+        ],
+        "ar": [
+            "في السابق ما كان عند أحد قائمة بشغله. المالك كان لازم يتذكر منو المفروض يأكد الدفعات، ويسوّي التأمين، ويفحص المخالفات، ويستلم السيارات، ويحدد سايق للرحلة، ويلاحق كل واحد بنفسه.",
+            "الحين المالك يعطي كل واحد مهامه. النظام يشوف سجلاته كل عشر دقايق ويلقى الشي اللي ما خلص، مثلاً دفعة ما تأكدت أو تأمين خلصت مدة حجزه. تشوفه في \"مهامي\" كقائمة مرقّمة، وكل سطر يفتح السجل. لما تخلص الشغل، السطر يختفي، وما تحتاج تعلّم على شي إنه خلص.",
+            "قبل نهاية دوامك بساعتين، عبدالله يكتب القائمة في صندوقه. وبعد نهاية الدوام بساعة، اللي لسه مفتوح يروح لمسؤولك، وبالليل توصل المالك قائمة وحدة بالباقي. النظام يتابع الشغل من يوم ما تشغّل بس، مو التاريخ القديم. وكل واحد يشوف قائمته بس."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open \"My tasks\" from the bell at the top (the line \"You have … tasks still open\"), or from the list in Abdullah's box.",
+            "Press a line. The page where that work is done opens.",
+            "Do the work there as usual, for example confirm the payment and save.",
+            "Go back to \"My tasks\": the line is gone. When the list is empty it says \"All done\".",
+            "If you see \"No duties are given to you yet\", the owner has not given you any duties yet."
+        ],
+        "ar": [
+            "افتح \"مهامي\" من الجرس فوق (سطر \"عندك … مهام مفتوحة\")، أو من القائمة في صندوق عبدالله.",
+            "اضغط على سطر. تنفتح الصفحة اللي يخلص فيها هالشغل.",
+            "سوّ الشغل هناك مثل العادة، مثلاً أكّد الدفعة واحفظ.",
+            "ارجع لـ\"مهامي\": السطر اختفى. ولما تفضى القائمة تكتب \"كل شي خلص\".",
+            "إذا شفت \"ما عندك مهام لحد الحين\"، يعني المالك ما عطاك مهام بعد."
+        ]
+    },
+    "images": [
+        {
+            "after": "my-tasks.png",
+            "caption": {
+                "en": "My tasks: each line opens the page where the work is done.",
+                "ar": "مهامي: كل سطر يفتح الصفحة اللي يخلص فيها الشغل."
+            }
+        },
+        {
+            "after": "abdullah-list.png",
+            "caption": {
+                "en": "Two hours before closing, Abdullah sends the same list.",
+                "ar": "قبل نهاية الدوام بساعتين، عبدالله يرسل نفس القائمة."
+            }
+        }
+    ]
+}

@@ -271,3 +271,16 @@ Schedule::call(function (): void {
         app(\App\Erp\Push\PushAlerts::class)->run();
     });
 })->everyMinute()->name('push-alerts')->withoutOverlapping(5);
+
+// The team page's duty checks: every ten minutes, in every database. Reminds the
+// person before their day closes, then their lead, then the owner once a day;
+// the Sunday score. Same 10-minute lock expiry as the jobs above.
+Schedule::call(function (): void {
+    \App\Erp\Tenancy\EachDatabase::run(static function (): void {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('team_duty_items')) {
+            return;
+        }
+
+        app(\App\Erp\Team\TeamRun::class)->run();
+    });
+})->everyTenMinutes()->name('team-duties')->withoutOverlapping(10);

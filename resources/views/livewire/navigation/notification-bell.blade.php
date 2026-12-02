@@ -1,4 +1,5 @@
-<div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" wire:poll.90s>
+{{-- data-unread-count: the installed app copies this number onto its icon. --}}
+<div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" wire:poll.90s data-unread-count="{{ $count }}">
     <button type="button" @click="open = !open"
         class="relative flex size-9 items-center justify-center rounded-md text-chrome-800 hover:bg-black/10"
         title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
@@ -44,6 +45,17 @@
                     <p class="mt-2 text-sm text-chrome-400">{{ __('You’re all caught up.') }}</p>
                 </div>
             @endforelse
+        </div>
+
+        {{-- Offer pop-ups on this computer (only where the browser supports them and they are off). --}}
+        <div x-data="{ push: 'unsupported', busy: false }"
+             x-init="window.erpPush && window.erpPush.state().then(s => push = s)"
+             x-show="push === 'off'" x-cloak wire:ignore
+             class="flex items-center justify-between gap-2 border-t border-chrome-100 bg-chrome-50 px-3 py-2.5">
+            <span class="text-xs text-chrome-600">{{ __('Get these as pop-ups on this computer') }}</span>
+            <button type="button" class="o-btn-primary shrink-0 px-2.5 py-1 text-xs" :disabled="busy"
+                    @click="busy = true; window.erpPush.enable().then(s => push = s).catch(() => {}).finally(() => busy = false)"
+                    data-push-enable>{{ __('Turn on') }}</button>
         </div>
     </div>
 </div>

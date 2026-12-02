@@ -263,3 +263,11 @@ Schedule::call(function (): void {
 // the same hPanel schedule:run cron as the other daily tasks.
 Schedule::command('backups:run')
     ->dailyAt('00:05')->name('backup-databases')->withoutOverlapping();
+
+// Pop-up notifications: every minute, for every database, send each person's
+// NEW bell alerts to the computers where they turned pop-ups on (PushAlerts).
+Schedule::call(function (): void {
+    \App\Erp\Tenancy\EachDatabase::run(static function (): void {
+        app(\App\Erp\Push\PushAlerts::class)->run();
+    });
+})->everyMinute()->name('push-alerts')->withoutOverlapping(5);

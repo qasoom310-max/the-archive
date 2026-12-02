@@ -39,6 +39,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Installable as an app (Chrome / Edge "Install"): name, icon, title-bar colour. --}}
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#191919">
+    <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="Wanaan">
     <title>{{ $title ?? 'OpenERP' }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('brand/openerp-mark.svg') }}">
     <style>[x-cloak]{display:none!important}</style>
@@ -349,6 +354,10 @@
                         </svg>
                         {{ __('Settings') }}
                     </a>
+                    <button type="button" data-install-app hidden onclick="window.erpInstall()" class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-chrome-100">
+                        <svg class="size-4 text-chrome-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
+                        {{ __('Install the app') }}
+                    </button>
                     {{-- Switch to one of the new looks (Classic is always one click away from them too). --}}
                     @if (\App\Erp\Branding\GlassUi::maySwitch($authUser))
                         @foreach (['glass' => __('Switch to Glass'), 'modern' => __('Switch to Modern')] as $look => $label)

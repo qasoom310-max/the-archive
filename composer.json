@@ -13,6 +13,7 @@
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^2.9",
         "livewire/livewire": "^3.0",
+        "minishlink/web-push": "^11.0",
         "phpoffice/phpspreadsheet": "*",
         "spatie/laravel-translatable": "^6.11"
     },

@@ -4298,5 +4298,20 @@
     "Vehicle class tile, for landing pages only.": "بطاقة فئة السيارات، للصفحات الرئيسية فقط.",
     "Switch to Modern": "التبديل إلى العصري",
     "Modern": "العصري",
-    "Only you see this choice, and you can change it any time. The till, kitchen screen and floor plan always stay Classic.": "هذا الاختيار يظهر لك وحدك ويمكنك تغييره في أي وقت. شاشة البيع وشاشة المطبخ ومخطط الطاولات تبقى دائمًا بالمظهر الكلاسيكي."
+    "Only you see this choice, and you can change it any time. The till, kitchen screen and floor plan always stay Classic.": "هذا الاختيار يظهر لك وحدك ويمكنك تغييره في أي وقت. شاشة البيع وشاشة المطبخ ومخطط الطاولات تبقى دائمًا بالمظهر الكلاسيكي.",
+    ":count new alerts": ":count تنبيهات جديدة",
+    "Get these as pop-ups on this computer": "استقبلها كتنبيهات منبثقة على هذا الجهاز",
+    "Turn on": "تشغيل",
+    "Turn off": "إيقاف",
+    "This computer": "هذا الجهاز",
+    "These settings are for the computer you are using now. Do them once on each computer.": "هذه الإعدادات للجهاز اللي تستخدمه الآن. سوّها مرة وحدة على كل جهاز.",
+    "Install as an app": "التثبيت كتطبيق",
+    "You are using the installed app.": "أنت تستخدم التطبيق المثبّت.",
+    "Opens in its own window with the Wanaan icon in the Dock or taskbar. Works in Chrome and Edge.": "يفتح في نافذته الخاصة مع أيقونة وانان في شريط المهام. يعمل على كروم وإيدج.",
+    "Install the app": "تثبيت التطبيق",
+    "Pop-up notifications": "التنبيهات المنبثقة",
+    "On. New alerts from the bell pop up on this computer, even when the ERP is closed.": "مفعّلة. التنبيهات الجديدة من الجرس تظهر على هذا الجهاز حتى لو النظام مسكّر.",
+    "Off. Turn on to get new alerts from the bell as pop-ups on this computer.": "متوقفة. شغّلها عشان توصلك تنبيهات الجرس الجديدة على هذا الجهاز.",
+    "Blocked by the browser. Allow notifications for this site in the browser settings, then come back here.": "المتصفح حاجبها. اسمح بالتنبيهات لهذا الموقع من إعدادات المتصفح، ثم ارجع هنا.",
+    "This browser cannot show pop-ups. Use Chrome or Edge.": "هذا المتصفح ما يدعم التنبيهات المنبثقة. استخدم كروم أو إيدج."
 }

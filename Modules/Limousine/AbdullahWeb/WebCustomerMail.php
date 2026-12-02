@@ -33,7 +33,7 @@ final class WebCustomerMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->language === 'ar'
-            ? 'حجزك مع ونان ' . $this->reference . ' — رابط الدفع'
+            ? 'حجزك مع وانان ' . $this->reference . ' — رابط الدفع'
             : 'Your Wanaan booking ' . $this->reference . ' — payment link');
     }
 

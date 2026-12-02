@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Wanaan — Abdullah chat
  * Description: Abdullah, Wanaan's sales assistant, in a chat bubble on the website. Every message is signed and passed to the Wanaan ERP, which answers, prices from the fares page and registers bookings for the team to approve.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Wanaan
  * Requires PHP: 7.4
  * Text Domain: wanaan-abdullah-chat
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WAC_VERSION', '1.0.1' );
+define( 'WAC_VERSION', '1.0.2' );
 define( 'WAC_URL', plugin_dir_url( __FILE__ ) );
 define( 'WAC_OPT', 'wac_settings' );
 

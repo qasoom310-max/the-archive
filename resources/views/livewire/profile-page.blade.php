@@ -193,4 +193,18 @@
             </button>
         </div>
     </form>
+    {{-- Interface look — Modern (default), Glass or Classic. Each person's own choice. --}}
+    @if (\App\Erp\Branding\GlassUi::maySwitch(auth()->user()))
+        @php($currentUi = \App\Erp\Branding\GlassUi::chosenBy(auth()->user()))
+        <div class="mt-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-interface-switch>
+            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Interface') }}</h2>
+            <p class="text-xs text-chrome-400">{{ __('Only you see this choice, and you can change it any time. The till, kitchen screen and floor plan always stay Classic.') }}</p>
+            <form method="POST" action="{{ route('interface') }}" class="mt-3 flex flex-wrap gap-2">
+                @csrf
+                <button type="submit" name="theme" value="modern" @class(['o-btn', 'o-btn-primary' => $currentUi === 'modern', 'o-btn-ghost ring-1 ring-chrome-200' => $currentUi !== 'modern']) @if ($currentUi === 'modern') aria-pressed="true" @endif>{{ __('Modern') }}</button>
+                <button type="submit" name="theme" value="glass" @class(['o-btn', 'o-btn-primary' => $currentUi === 'glass', 'o-btn-ghost ring-1 ring-chrome-200' => $currentUi !== 'glass']) @if ($currentUi === 'glass') aria-pressed="true" @endif>{{ __('Glass') }}</button>
+                <button type="submit" name="theme" value="classic" @class(['o-btn', 'o-btn-primary' => $currentUi === 'classic', 'o-btn-ghost ring-1 ring-chrome-200' => $currentUi !== 'classic']) @if ($currentUi === 'classic') aria-pressed="true" @endif>{{ __('Classic') }}</button>
+            </form>
+        </div>
+    @endif
 </div>

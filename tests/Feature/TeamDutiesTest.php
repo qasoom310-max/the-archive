@@ -390,4 +390,18 @@ final class TeamDutiesTest extends TestCase
         $neverStarted->forceFill(['status' => 'completed'])->save();
         $this->assertCount(1, app(TeamTasks::class)->for($this->ali));
     }
+
+    public function test_the_team_page_warns_when_the_server_timer_is_off(): void
+    {
+        $this->actingAs($this->owner);
+        \Illuminate\Support\Facades\Cache::store('file')->forget('scheduler:heartbeat');
+        Livewire::test(TeamPage::class)->call('switchOn', true)->assertSeeHtml('data-timer-off');
+
+        \App\Erp\Team\SchedulerHeartbeat::beat();
+        Livewire::test(TeamPage::class)->assertDontSeeHtml('data-timer-off');
+        $this->artisan('team:status')->expectsOutputToContain('Server timer on: yes')->assertSuccessful();
+
+        Carbon::setTestNow(now()->addMinutes(20));
+        $this->assertFalse(\App\Erp\Team\SchedulerHeartbeat::running());
+    }
 }

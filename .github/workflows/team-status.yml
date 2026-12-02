@@ -1,0 +1,57 @@
+name: Check team duty checks and the server timer (manual)
+
+# Read-only. Says whether the hPanel cron (schedule:run) is set and running,
+# and whether the team duty checks are on, with counts only: no names, no
+# paths, no records, because this repository's logs are public.
+#
+# Manual only (workflow_dispatch). It never runs on push.
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: 'Workspace id to check (Wanaan is 7; blank = main database)'
+        required: false
+        default: '7'
+
+concurrency:
+  group: team-status
+  cancel-in-progress: false
+
+jobs:
+  status:
+    name: Check on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run team:status
+        env:
+          WORKSPACE: ${{ inputs.workspace }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$WORKSPACE" ] && ! [[ "$WORKSPACE" =~ ^[0-9]+$ ]]; then
+            echo "Workspace must be a number."
+            exit 1
+          fi
+
+          FLAG=""
+          if [ -n "$WORKSPACE" ]; then
+            FLAG="--workspace=$WORKSPACE"
+          fi
+
+          # Only counts are printed: never the crontab lines themselves (they hold paths).
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "echo \"Cron lines running schedule:run: \$(crontab -l 2>/dev/null | grep -v '^#' | grep -c 'schedule:run' || true)\"; cd ${{ secrets.DEPLOY_PATH }} && php artisan team:status $FLAG"

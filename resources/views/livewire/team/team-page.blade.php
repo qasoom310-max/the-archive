@@ -24,6 +24,13 @@
             </button>
         </div>
 
+        @if ($on && ! $timerOn)
+            <div class="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" data-timer-off>
+                <p class="font-semibold">{{ __('The server\'s timer is not running, so nothing is checked or sent yet.') }}</p>
+                <p class="mt-1 text-xs">{{ __('Staff still see their tasks on My tasks, but this page stays empty and Abdullah sends no reminders, end-of-day list or Sunday score until the timer (the cron job in hPanel) is switched on.') }}</p>
+            </div>
+        @endif
+
         <form wire:submit="saveTimes" class="{{ $card }} mb-5 grid gap-4 sm:grid-cols-3 sm:items-end">
             <div>
                 <label class="{{ $lbl }}" for="team-owner-time">{{ __('Your end-of-day list at') }}</label>

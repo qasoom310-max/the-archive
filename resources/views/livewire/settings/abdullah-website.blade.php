@@ -70,6 +70,27 @@
             <div class="mt-4"><button type="submit" class="o-btn-primary">{{ __('Save') }}</button></div>
         </form>
 
+        {{-- What he costs. --}}
+        @if ($cost)
+            <div class="mb-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-web-cost>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('What Abdullah costs on the website') }}</h2>
+                <p class="mt-0.5 text-xs text-chrome-500">{{ __('The AI cost of his website chats only. All of Abdullah\'s AI spending is on the Abdullah page.') }}</p>
+                <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div class="rounded-lg bg-chrome-50 p-3"><dt class="text-xs text-chrome-500">{{ __('Today') }}</dt><dd class="mt-1 text-base font-semibold tabular-nums text-chrome-900" data-cost-today>{{ number_format($cost['today'], 3) }} BD</dd></div>
+                    <div class="rounded-lg bg-chrome-50 p-3"><dt class="text-xs text-chrome-500">{{ __('This month') }}</dt><dd class="mt-1 text-base font-semibold tabular-nums text-chrome-900" data-cost-month>{{ number_format($cost['month'], 3) }} BD</dd></div>
+                    <div class="rounded-lg bg-chrome-50 p-3"><dt class="text-xs text-chrome-500">{{ __('Last month') }}</dt><dd class="mt-1 text-base font-semibold tabular-nums text-chrome-900">{{ number_format($cost['last_month'], 3) }} BD</dd></div>
+                    <div class="rounded-lg bg-chrome-50 p-3"><dt class="text-xs text-chrome-500">{{ __('Per chat (this month)') }}</dt><dd class="mt-1 text-base font-semibold tabular-nums text-chrome-900">{{ $cost['chats'] > 0 ? number_format($cost['per_chat'], 3) . ' BD' : '—' }}</dd></div>
+                </dl>
+                <div class="mt-4">
+                    <div class="flex justify-between text-xs text-chrome-500">
+                        <span>{{ __('Today\'s safety limit used') }}</span>
+                        <span class="tabular-nums">{{ $cost['cap_used'] }}% · {{ __('limit :cap BD', ['cap' => number_format($cost['cap'], 0)]) }}</span>
+                    </div>
+                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-chrome-100"><div class="h-full rounded-full {{ $cost['cap_used'] >= 50 ? 'bg-amber-500' : 'bg-emerald-500' }}" style="width: {{ max(1, $cost['cap_used']) }}%"></div></div>
+                </div>
+            </div>
+        @endif
+
         {{-- Who reviews him. --}}
         <form wire:submit="saveReviewers" class="mb-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-web-reviewers>
             <h2 class="text-sm font-semibold text-chrome-800">{{ __('Who reviews Abdullah') }}</h2>

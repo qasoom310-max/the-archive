@@ -77,6 +77,33 @@ final class AbdullahWebsite extends Component
         session()->flash('toast', __('Saved.'));
     }
 
+    /**
+     * What Abdullah's website chats cost, in BD (the AI usage feature
+     * `website`), with the chats behind it and the day's safety limit.
+     *
+     * @return array{today: float, month: float, last_month: float, chats: int, per_chat: float, cap: float, cap_used: int}
+     */
+    private function cost(): array
+    {
+        $bd = static fn (array $spend): float => round((float) ($spend['features']['website']['cost'] ?? 0.0) * \App\Erp\Ai\AiUsage::BHD_PER_USD, 3);
+        $now = \Illuminate\Support\Carbon::now();
+        $today = $bd(\App\Erp\Ai\AiUsage::between($now->copy()->startOfDay(), $now));
+        $month = $bd(\App\Erp\Ai\AiUsage::between($now->copy()->startOfMonth(), $now));
+        $last = $bd(\App\Erp\Ai\AiUsage::between($now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()));
+        $chats = WebSettings::chatsThisMonth();
+        $cap = WebSettings::dailyCapBhd();
+
+        return [
+            'today' => $today,
+            'month' => $month,
+            'last_month' => $last,
+            'chats' => $chats,
+            'per_chat' => $chats > 0 ? round($month / $chats, 3) : 0.0,
+            'cap' => $cap,
+            'cap_used' => $cap > 0 ? (int) min(100, round($today / $cap * 100)) : 0,
+        ];
+    }
+
     private function authorizeOwner(): void
     {
         $user = Auth::user();
@@ -106,6 +133,7 @@ final class AbdullahWebsite extends Component
             'maxBytes' => AbdullahChatSource::MAX_BYTES,
             'webReady' => self::webReady(),
             'keepDays' => WebSettings::KEEP_DAYS,
+            'cost' => self::webReady() ? $this->cost() : null,
             'staff' => User::query()->orderByDesc('is_super_admin')->orderBy('name')->get(['id', 'name', 'is_super_admin']),
         ]);
     }

@@ -1,0 +1,54 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Chauffeur: 3-hour package, new extra-hour prices, 6 bags in the Expedition and the Vito",
+        "ar": "السائق: باقة ٣ ساعات، أسعار جديدة للساعة الإضافية، و٦ شنط في الإكسبديشن والفيتو"
+    },
+    "points": {
+        "en": [
+            "The chauffeur fares have a new \"3 hours\" package. It is switched off until its prices are typed in.",
+            "An extra chauffeur hour now costs 10 BD (Sedan), 15 (SUV), 20 (Luxury SUV) and 30 (Luxury), the same as Abdullah quotes.",
+            "The Ford Expedition and the Mercedes Vito now show 6 large bags, with all seats in use."
+        ],
+        "ar": [
+            "أسعار خدمة السائق فيها باقة جديدة \"٣ ساعات\". تبقى مطفأة إلى أن تُكتب أسعارها.",
+            "الساعة الإضافية مع السائق صارت ١٠ د.ب (سيدان)، ١٥ (دفع رباعي)، ٢٠ (دفع رباعي فاخر) و٣٠ (فاخرة)، نفس اللي يسعّر فيه عبدالله.",
+            "الفورد إكسبديشن والمرسيدس فيتو صارت تظهر ٦ شنط كبيرة، مع كل المقاعد."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the shortest chauffeur booking on the fares page was 4 hours, while the shortest booking we take is 3 hours. The Expedition showed 4 bags and the Vito 5, which is less than they really carry. An extra hour cost 12, 17, 19 and 45 BD on the fares page while Abdullah was told 10, 15, 20 and 30.",
+            "Now there is a 3-hour row in Website fares → Chauffeur in Bahrain. It starts switched off and empty, so nothing is offered at 0: once the four prices are typed in and \"Shown\" is ticked, it appears on the website and Abdullah can quote it. The Expedition and the Vito show 6 large bags with all seats in use. The extra-hour prices are changed for you, shown in the activity log as one saved change, and sent to the website."
+        ],
+        "ar": [
+            "في السابق كانت أقصر باقة سائق في صفحة الأسعار ٤ ساعات، بينما أقصر حجز نأخذه ٣ ساعات. والإكسبديشن كان يظهر ٤ شنط والفيتو ٥، وهذا أقل مما تحمله فعلاً. والساعة الإضافية كانت ١٢ و١٧ و١٩ و٤٥ د.ب في صفحة الأسعار بينما عبدالله كان يعرف ١٠ و١٥ و٢٠ و٣٠.",
+            "الآن صار في صف ٣ ساعات في أسعار الموقع ← ليموزين داخل البحرين. يبدأ مطفأ وفاضي، عشان ما ينعرض شي بصفر: لما تنكتب الأسعار الأربعة وتتفعل \"ظاهر\"، يظهر في الموقع ويقدر عبدالله يسعّر عليه. والإكسبديشن والفيتو يظهرون ٦ شنط كبيرة مع كل المقاعد. أسعار الساعة الإضافية تغيرت تلقائياً، وتظهر في سجل النشاط كحفظ واحد، وانرسلت للموقع."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Website fares and press the tab \"Chauffeur in Bahrain\".",
+            "In the row \"3 hours\", type the price for Sedan, SUV, Luxury SUV and Luxury.",
+            "Tick \"Shown\" at the end of that row.",
+            "Press Save. The 3-hour package goes to the website and Abdullah straight away.",
+            "Nothing else to do: the extra-hour prices and the bags are already changed."
+        ],
+        "ar": [
+            "افتح أسعار الموقع واضغط تبويب \"ليموزين داخل البحرين\".",
+            "في صف \"٣ ساعات\" اكتب السعر للسيدان، الدفع الرباعي، الدفع الرباعي الفاخر، والفاخرة.",
+            "فعّل \"ظاهر\" في آخر الصف.",
+            "اضغط حفظ. باقة الـ٣ ساعات توصل للموقع ولعبدالله على طول.",
+            "ما في شي ثاني: أسعار الساعة الإضافية والشنط تغيرت من قبل."
+        ]
+    },
+    "images": [
+        {
+            "after": "fares-after.png",
+            "caption": {
+                "en": "The new 3-hour row, switched off and empty until it is priced.",
+                "ar": "صف الـ٣ ساعات الجديد، مطفأ وفاضي إلى أن يتسعّر."
+            }
+        }
+    ]
+}

@@ -357,4 +357,37 @@ final class TeamDutiesTest extends TestCase
         $this->assertSame(1, app(TeamRun::class)->run()['seen']);
         Livewire::actingAs($this->prej)->test(MyTasks::class)->assertSeeHtml('data-my-tasks');
     }
+
+    public function test_operations_close_the_trips_drivers_left_open(): void
+    {
+        $this->team();
+        TeamDuty::query()->create(['user_id' => $this->ali->id, 'duty_key' => 'limo.trip_close']);
+        TeamMember::query()->create(['user_id' => $this->ali->id]);
+        $trip = function (string $time, float $hours, string $status = 'confirmed'): \Modules\Limousine\Models\LimoLeg {
+            $booking = \Modules\Limousine\Models\LimoBooking::query()->create([
+                'customer_id' => LimoCustomer::query()->create(['name' => 'Demo Co ' . uniqid(), 'type' => 'company'])->id, 'fare' => 20,
+            ]);
+
+            return $booking->legs()->create([
+                'sequence' => 0, 'service_type' => 'transfer', 'status' => $status, 'from_location' => 'Airport', 'to_location' => 'Hotel',
+                'start_at' => '2026-12-03 ' . $time . ':00', 'hours' => $hours, 'days' => 1, 'rate' => 20, 'rate_basis' => 'trip', 'net_amount' => 20,
+            ]);
+        };
+        $neverStarted = $trip('09:00', 3);
+        $started = $trip('10:00', 2);
+        \Illuminate\Support\Facades\DB::table('limo_trip_runs')->insert(['leg_id' => $started->id, 'driver_id' => 1, 'started_at' => '2026-12-03 10:05:00', 'created_at' => now(), 'updated_at' => now()]);
+        $trip('09:00', 3, 'completed');
+        $stillRunning = $trip('13:00', 3);
+
+        $this->at('15:00');
+        $items = collect(app(TeamTasks::class)->for($this->ali))->keyBy('key');
+        $this->assertSame('/app/limousine/booking/' . $neverStarted->legable_id, $items[(string) $neverStarted->id]->url);
+        $this->assertSame('/app/limousine/trip-record/' . $started->id, $items[(string) $started->id]->url);
+        $this->assertCount(2, $items);
+        $this->assertArrayNotHasKey((string) $stillRunning->id, $items->all());
+
+        // Operations ends it for the driver: it drops off the list.
+        $neverStarted->forceFill(['status' => 'completed'])->save();
+        $this->assertCount(1, app(TeamTasks::class)->for($this->ali));
+    }
 }

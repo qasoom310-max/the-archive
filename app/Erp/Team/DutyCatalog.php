@@ -32,6 +32,9 @@ final class DutyCatalog
     /** A sent quotation is followed up after this many days without an answer. */
     public const QUOTE_FOLLOW_UP_DAYS = 2;
 
+    /** A trip counts as left open this long after its time is over. */
+    public const TRIP_CLOSE_GRACE_HOURS = 2;
+
     /**
      * key => what the owner sees, who it usually fits, the line for each item,
      * the permission that record needs, and the table it reads.
@@ -48,6 +51,7 @@ final class DutyCatalog
         'limo.web_approvals' => ['name' => "Approve Abdullah's website sales", 'fits' => 'Customer service', 'item' => "Approve or refuse Abdullah's website sale: :ref", 'model' => 'limousine.booking', 'table' => 'limo_bookings'],
         'limo.quote_followup' => ['name' => 'Follow up sent quotations (limousine)', 'fits' => 'Customer service', 'item' => 'Follow up the quotation: :ref', 'model' => 'limousine.quotation', 'table' => 'limo_quotations'],
         'rental.quote_followup' => ['name' => 'Follow up sent quotations (rent a car)', 'fits' => 'Rent a car', 'item' => 'Follow up the quotation: :ref', 'model' => 'rental.quotation', 'table' => 'rental_quotations'],
+        'limo.trip_close' => ['name' => 'Close trips the drivers left open', 'fits' => 'Operations', 'item' => 'Close the trip the driver left open: :ref', 'model' => 'limousine.booking', 'table' => 'limo_legs'],
         'limo.crew_assign' => ['name' => "Put a car and a driver on the next day's trips", 'fits' => 'Operations', 'item' => 'Give the trip a car and a driver: :ref', 'model' => 'limousine.booking', 'table' => 'limo_legs'],
         'rental.maintenance_approve' => ['name' => 'Approve or refuse car maintenance', 'fits' => 'Operations', 'item' => 'Approve or refuse the maintenance: :ref', 'model' => 'rental.maintenance', 'table' => 'rental_maintenance'],
     ];
@@ -129,6 +133,8 @@ final class DutyCatalog
 
             'limo.crew_assign' => $this->crewLegs($now),
 
+            'limo.trip_close' => $this->openTrips($now, $since),
+
             'rental.maintenance_approve' => $this->since(DB::table('rental_maintenance')->where('status', 'pending'), 'created_at', $since)
                 ->orderBy('id')->limit(self::LIMIT)->get(['id', 'reference'])
                 ->map(static fn (object $r): array => [(int) $r->id, (string) ($r->reference ?? $r->id), '/app/rental/maintenance/' . $r->id]),
@@ -170,6 +176,58 @@ final class DutyCatalog
     }
 
     /** Only rows on or after the switch-on day (a date column gets the day as Y-m-d). */
+    /**
+     * Trips whose time is over but which nobody closed. The driver closes his
+     * trip from his trip link when it ends; when he does not, operations closes
+     * it: "End this trip for the driver" on the trip page when he started it,
+     * else on the booking. A trip is over at its start plus its hours (or its
+     * days, for a chauffeur over several days), with two hours' grace.
+     *
+     * @return \Illuminate\Support\Collection<int, array{0: int, 1: string, 2: string}>
+     */
+    private function openTrips(Carbon $now, ?Carbon $since): \Illuminate\Support\Collection
+    {
+        if (! Schema::hasTable('limo_bookings') || ! class_exists(\Modules\Limousine\Models\LimoLeg::class)) {
+            return collect();
+        }
+
+        $grace = self::TRIP_CLOSE_GRACE_HOURS;
+        $columns = ['limo_legs.id', 'limo_legs.reference', 'limo_legs.start_at', 'limo_legs.hours', 'limo_legs.days', 'limo_bookings.reference as booking_ref', 'limo_bookings.id as booking_id'];
+        if ($this->hasColumn('limo_legs', 'estimated_hours')) {
+            $columns[] = 'limo_legs.estimated_hours';
+        }
+        $query = $this->since(DB::table('limo_legs'), 'limo_legs.start_at', $since)
+            ->join('limo_bookings', 'limo_bookings.id', '=', 'limo_legs.legable_id')
+            ->where('limo_legs.legable_type', \Modules\Limousine\Models\LimoBooking::class)
+            ->whereIn('limo_legs.status', \Modules\Limousine\Models\LimoLeg::OPEN_STATUSES)
+            ->where('limo_bookings.status', '!=', \Modules\Limousine\Models\LimoBooking::STATUS_CANCELLED)
+            ->where('limo_legs.start_at', '<=', $now->copy()->subHours($grace + 1));
+        if ($this->hasColumn('limo_bookings', 'abdullah_state')) {
+            $query->where(static fn (Builder $q) => $q->whereNull('limo_bookings.abdullah_state')->orWhere('limo_bookings.abdullah_state', 'approved'));
+        }
+
+        $legs = $query->orderBy('limo_legs.start_at')->limit(self::LIMIT * 4)->get($columns)
+            ->filter(static function (object $r) use ($now, $grace): bool {
+                $hours = max((float) ($r->hours ?? 0), (float) ($r->estimated_hours ?? 0));
+                if ($hours <= 0) {
+                    $hours = (int) ($r->days ?? 1) > 1 ? (int) $r->days * 24 : 1;
+                }
+
+                return Carbon::parse((string) $r->start_at)->addMinutes((int) round(($hours + $grace) * 60))->lessThanOrEqualTo($now);
+            })
+            ->take(self::LIMIT)->values();
+
+        $started = Schema::hasTable('limo_trip_runs') && $legs->isNotEmpty()
+            ? DB::table('limo_trip_runs')->whereIn('leg_id', $legs->pluck('id'))->whereNotNull('started_at')->pluck('leg_id')->map(static fn ($id): int => (int) $id)->all()
+            : [];
+
+        return $legs->map(static fn (object $r): array => [
+            (int) $r->id,
+            (string) ($r->reference ?? $r->booking_ref ?? $r->id),
+            in_array((int) $r->id, $started, true) ? '/app/limousine/trip-record/' . $r->id : '/app/limousine/booking/' . $r->booking_id,
+        ]);
+    }
+
     private function since(Builder $query, string $column, Carbon|string|null $since): Builder
     {
         return $since === null ? $query : $query->where($column, '>=', $since);

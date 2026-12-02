@@ -4376,5 +4376,7 @@
     "{1} You have 1 task still open|[2,*] You have :count tasks still open": "{1} عندك مهمة وحدة مفتوحة|[2,*] عندك :count مهام مفتوحة",
     "Still open: :count. Please finish before :time. Each line opens the right page:": "باقي شغل مفتوح (:count). خلّصه قبل :time لو سمحت. كل سطر يفتح الصفحة الصحيحة:",
     "Your team left work open after closing (:count). Please make sure it gets done:": "فريقك ترك شغل مفتوح بعد نهاية الدوام (:count). تأكد إنه يخلص لو سمحت:",
-    "End of the day, still open: :count. The team page has the details:": "نهاية اليوم، باقي شغل مفتوح (:count). التفاصيل في صفحة الفريق:"
+    "End of the day, still open: :count. The team page has the details:": "نهاية اليوم، باقي شغل مفتوح (:count). التفاصيل في صفحة الفريق:",
+    "Close trips the drivers left open": "إغلاق الرحلات اللي تركها السواق مفتوحة",
+    "Close the trip the driver left open: :ref": "سكّر الرحلة اللي تركها السايق مفتوحة: :ref"
 }

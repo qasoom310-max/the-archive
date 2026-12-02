@@ -82,6 +82,7 @@ final class WebChat
                     'language' => $this->isArabic($text) ? 'ar' : 'en',
                     'visitor_hash' => $visitor !== '' ? hash('sha256', $visitor) : null,
                 ]);
+                WebSettings::countChat();
             }
 
             $before = $this->lastId($chat);

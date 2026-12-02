@@ -372,6 +372,22 @@ final class AbdullahWebChatTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/settings/abdullah/website')->assertForbidden();
     }
 
+    public function test_the_owner_sees_what_the_website_chats_cost(): void
+    {
+        $this->brain->queue(new BrainReply('end_turn', 'Hello!', [], []));
+        $this->chat(['message' => 'hi'])->assertOk();
+        \Illuminate\Support\Facades\DB::table('ai_usage')->insert([
+            'feature' => 'website', 'model' => 'claude-opus-5', 'input_tokens' => 1000, 'output_tokens' => 100,
+            'cache_write_tokens' => 0, 'cache_read_tokens' => 0, 'cost_usd' => 0.5, 'created_at' => Carbon::now(),
+        ]);
+
+        Livewire::actingAs($this->owner)->test(\App\Livewire\Settings\AbdullahWebsite::class)
+            ->assertSee('What Abdullah costs on the website')
+            ->assertSeeHtml('data-cost-today')
+            ->assertSee('0.188 BD');
+        $this->assertSame(1, \Modules\Limousine\AbdullahWeb\WebSettings::chatsThisMonth());
+    }
+
     public function test_chats_are_cleared_after_three_days_unless_saved(): void
     {
         $old = AbdullahWebChat::query()->create(['token' => str_repeat('o', 48)]);

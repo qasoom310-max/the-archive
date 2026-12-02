@@ -90,6 +90,21 @@ final class WebSettings
         return User::query()->where(static fn ($q) => $q->whereIn('id', $ids === [] ? [0] : $ids)->orWhere('is_super_admin', true))->get();
     }
 
+    /**
+     * Chats started this month, kept apart from the chats themselves, which
+     * are deleted after 3 days — so the owner's "cost per chat" stays right.
+     */
+    public static function countChat(): void
+    {
+        $key = 'abdullah.web.chats.' . date('Ym');
+        Setting::set($key, (int) Setting::get($key, 0) + 1);
+    }
+
+    public static function chatsThisMonth(): int
+    {
+        return (int) Setting::get('abdullah.web.chats.' . date('Ym'), 0);
+    }
+
     public static function enabled(): bool
     {
         return (bool) Setting::get('abdullah.web.enabled', false);

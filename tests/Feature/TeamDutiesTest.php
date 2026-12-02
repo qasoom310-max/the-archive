@@ -404,4 +404,27 @@ final class TeamDutiesTest extends TestCase
         Carbon::setTestNow(now()->addMinutes(20));
         $this->assertFalse(\App\Erp\Team\SchedulerHeartbeat::running());
     }
+
+    public function test_the_team_page_shows_who_really_did_each_duty_and_work_nobody_owns(): void
+    {
+        $this->team();
+        $done = $this->receipt();
+        // Ali confirmed a payment, though the duty is Prej's.
+        $done->forceFill(['confirmed_at' => now(), 'confirmed_by' => 'Ali Ops'])->save();
+        app(\App\Erp\Activity\ActivityLogger::class)->logFor($done, 'updated', null, $this->prej);
+
+        $insights = collect(app(\App\Erp\Team\TeamInsights::class)->duties(now(), null))->keyBy('duty');
+        $this->assertSame([$this->ali->id => 1], $insights['limo.receipts_confirm']['doneBy']);
+        $this->assertSame([$this->prej->id], $insights['limo.receipts_confirm']['owners']);
+        $this->assertNull($insights['rental.web_bookings']['doneBy']);
+
+        $this->actingAs($this->owner);
+        Livewire::test(TeamPage::class)
+            ->assertSeeHtml('data-insight="limo.receipts_confirm"')
+            ->assertSeeHtml('data-done-by-others')
+            ->assertSee('Done by: Ali Ops (1)')
+            ->assertSee('Given to nobody')
+            ->assertSee('What they did in the last 30 days')
+            ->assertSee('Receipt · Updated');
+    }
 }

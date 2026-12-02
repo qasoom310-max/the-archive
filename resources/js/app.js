@@ -1,5 +1,6 @@
 import './bootstrap';
 import './receipt-printer';
+import './app-install';
 
 /**
  * Bring the first field that failed validation into view and focus it.

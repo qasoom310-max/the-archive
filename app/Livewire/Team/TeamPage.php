@@ -123,7 +123,7 @@ final class TeamPage extends Component
         }
     }
 
-    public function render(SettingManager $settings, DutyCatalog $catalog): View
+    public function render(SettingManager $settings, DutyCatalog $catalog, \App\Erp\Team\TeamInsights $insights, TeamTasks $tasks): View
     {
         $this->guard();
         $ready = TeamTasks::ready() && \Illuminate\Support\Facades\Schema::hasTable('team_duty_items');
@@ -147,7 +147,12 @@ final class TeamPage extends Component
             ];
         }
 
+        $now = Carbon::now();
+
         return view('livewire.team.team-page', [
+            'insights' => $ready ? $insights->duties($now, $tasks->since()) : [],
+            'activity' => $ready ? collect($userIds)->mapWithKeys(static fn (int $id): array => [$id => $insights->activity($id, $now)])->all() : [],
+            'names' => \App\Erp\Team\TeamInsights::names(),
             'ready' => $ready,
             'on' => (string) $settings->get(TeamRun::ENABLED, '0') === '1',
             'timerOn' => \App\Erp\Team\SchedulerHeartbeat::running(),
@@ -157,7 +162,7 @@ final class TeamPage extends Component
             'scores' => $scores,
             'duties' => array_filter(DutyCatalog::DUTIES, static fn (string $k): bool => $catalog->available($k), ARRAY_FILTER_USE_KEY),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'now' => Carbon::now(),
+            'now' => $now,
         ]);
     }
 }

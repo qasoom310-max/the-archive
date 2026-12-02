@@ -1,0 +1,46 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Team page: who really did each duty, and work nobody owns",
+        "ar": "صفحة الفريق: منو فعلاً سوّى كل مهمة، والشغل اللي ما له مسؤول"
+    },
+    "points": {
+        "en": [
+            "The team page shows, for each duty, who it is given to, who really did that work in the last 30 days, and how much is waiting now.",
+            "Duties with work waiting that are given to nobody are shown in red.",
+            "Under each person, \"What they did in the last 30 days\" lists their work from the activity log."
+        ],
+        "ar": [
+            "صفحة الفريق صارت تبيّن لكل مهمة: لمنو معطاة، ومنو فعلاً سوّى هالشغل في آخر ٣٠ يوم، وكم شي ينتظر الحين.",
+            "المهام اللي فيها شغل ينتظر وما انعطت لأحد تطلع بالأحمر.",
+            "تحت كل شخص، \"شنو سوّى في آخر ٣٠ يوم\" يبيّن شغله من سجل النشاط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the owner gave duties from memory, with no way to see whether the person really does that work or whether some work had no owner at all.",
+            "Now the team page reads the records (who confirmed a payment, settled a deposit, checked fines, approved maintenance, ended a trip for a driver) and the activity log. For each duty it shows who did it lately, so a duty given to the wrong person, or done by someone else, is easy to spot. Some work does not record who did it; the page says so instead of guessing. Only the owner sees this page."
+        ],
+        "ar": [
+            "في السابق المالك كان يوزّع المهام من ذاكرته، وما في طريقة يشوف فيها إذا الشخص فعلاً يسوي هالشغل، أو إذا في شغل ما له مسؤول أبد.",
+            "الحين صفحة الفريق تقرا السجلات (منو أكّد الدفعة، منو سوّى التأمين، منو فحص المخالفات، منو وافق على الصيانة، منو سكّر الرحلة بدال السايق) وسجل النشاط. ولكل مهمة تبيّن منو سوّاها مؤخراً، فيسهل تشوف مهمة معطاة للشخص الغلط أو يسويها غيره. بعض الشغل ما يسجّل منو سوّاه، والصفحة تقول هالشي بدل ما تخمّن. هالصفحة يشوفها المالك بس."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Settings, then the Team tab.",
+            "Read the box \"Who really did each duty in the last 30 days\".",
+            "Where a duty is given to nobody and work is waiting (in red), tick it for the right person below.",
+            "Where it is done by someone else, give the duty to that person, or speak to the person it is given to.",
+            "Open \"What they did in the last 30 days\" under a person to see work their duties do not cover yet."
+        ],
+        "ar": [
+            "افتح الإعدادات، وبعدين تبويب الفريق.",
+            "اقرا المربع \"منو فعلاً سوّى كل مهمة في آخر ٣٠ يوم\".",
+            "إذا مهمة ما انعطت لأحد وفيها شغل ينتظر (بالأحمر)، علّم عليها للشخص الصح تحت.",
+            "إذا يسويها شخص ثاني، أعطه المهمة، أو كلّم الشخص اللي معطاة له.",
+            "افتح \"شنو سوّى في آخر ٣٠ يوم\" تحت أي شخص عشان تشوف الشغل اللي مهامه ما تغطيه لحد الحين."
+        ]
+    },
+    "images": []
+}

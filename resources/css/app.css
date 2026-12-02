@@ -689,7 +689,7 @@ html.ui-glass .g-menu a:hover,
 html.ui-glass .g-menu button:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-1); }
 html.ui-glass .g-menu .is-danger { color: var(--bad); }
 
-html.ui-glass .g-main { flex: 1; min-width: 0; padding: 8px 22px 32px; color: var(--text-2); }
+html.ui-glass .g-main { flex: 1; min-width: 0; padding: 8px 22px 104px; /* room under the last button for Abdullah's bubble */ color: var(--text-2); }
 
 /* ── Existing pages inside the panel ──
    Surfaces become glass cards (higher specificity than the .dark remaps).
@@ -1181,7 +1181,7 @@ html.ui-glass.ui-modern .g-tile-violet .g-chip:first-child { background: rgba(17
     html.ui-glass .g-user-chip { padding: 3px; }
     html.ui-glass .g-tabs { order: 3; flex-basis: 100%; flex-wrap: wrap; justify-content: flex-start; }
     html.ui-glass .g-tab { padding: 6px 12px; font-size: 13px; }
-    html.ui-glass .g-main { padding: 12px 16px 24px; }
+    html.ui-glass .g-main { padding: 12px 16px 88px; }
     html.ui-glass .g-rail {
         top: auto; bottom: 10px; inset-inline: 10px; transform: none; width: auto;
         flex-direction: row; overflow-x: auto; padding: 8px; scrollbar-width: none;

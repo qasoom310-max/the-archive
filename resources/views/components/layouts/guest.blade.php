@@ -12,6 +12,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Installable as an app (Chrome / Edge "Install"): name, icon, title-bar colour. --}}
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#191919">
+    <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="Wanaan">
     <title>{{ $title ?? __('Sign in') }} · {{ __('OpenERP') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('brand/openerp-mark.svg') }}">
     <style>[x-cloak]{display:none!important}</style>

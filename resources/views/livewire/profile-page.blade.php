@@ -207,4 +207,35 @@
             </form>
         </div>
     @endif
+
+    {{-- This computer: install the ERP as an app, and pop-up notifications. --}}
+    <div class="mt-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" wire:ignore data-this-computer
+         x-data="{ push: 'unsupported', busy: false, installed: window.matchMedia('(display-mode: standalone)').matches }"
+         x-init="window.erpPush && window.erpPush.state().then(s => push = s)">
+        <h2 class="text-sm font-semibold text-chrome-800">{{ __('This computer') }}</h2>
+        <p class="text-xs text-chrome-400">{{ __('These settings are for the computer you are using now. Do them once on each computer.') }}</p>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-chrome-100 pt-4">
+            <div>
+                <p class="text-sm font-medium text-chrome-800">{{ __('Install as an app') }}</p>
+                <p class="text-xs text-chrome-500" x-show="installed">{{ __('You are using the installed app.') }}</p>
+                <p class="text-xs text-chrome-500" x-show="! installed">{{ __('Opens in its own window with the Wanaan icon in the Dock or taskbar. Works in Chrome and Edge.') }}</p>
+            </div>
+            <button type="button" class="o-btn-primary" data-install-app hidden onclick="window.erpInstall()">{{ __('Install the app') }}</button>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-chrome-100 pt-4">
+            <div>
+                <p class="text-sm font-medium text-chrome-800">{{ __('Pop-up notifications') }}</p>
+                <p class="text-xs text-chrome-500" x-show="push === 'on'">{{ __('On. New alerts from the bell pop up on this computer, even when the ERP is closed.') }}</p>
+                <p class="text-xs text-chrome-500" x-show="push === 'off'">{{ __('Off. Turn on to get new alerts from the bell as pop-ups on this computer.') }}</p>
+                <p class="text-xs text-chrome-500" x-show="push === 'blocked'">{{ __('Blocked by the browser. Allow notifications for this site in the browser settings, then come back here.') }}</p>
+                <p class="text-xs text-chrome-500" x-show="push === 'unsupported'">{{ __('This browser cannot show pop-ups. Use Chrome or Edge.') }}</p>
+            </div>
+            <button type="button" class="o-btn-primary" x-show="push === 'off'" :disabled="busy" data-push-enable
+                    @click="busy = true; window.erpPush.enable().then(s => push = s).catch(() => {}).finally(() => busy = false)">{{ __('Turn on') }}</button>
+            <button type="button" class="o-btn-ghost ring-1 ring-chrome-200" x-show="push === 'on'" :disabled="busy" data-push-disable
+                    @click="busy = true; window.erpPush.disable().then(s => push = s).catch(() => {}).finally(() => busy = false)">{{ __('Turn off') }}</button>
+        </div>
+    </div>
 </div>

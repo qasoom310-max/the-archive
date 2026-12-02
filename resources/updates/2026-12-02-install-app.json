@@ -1,0 +1,65 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Install the system as an app, and get pop-up alerts",
+        "ar": "ثبّت النظام كتطبيق، وخلّ التنبيهات تطلع لك على الشاشة"
+    },
+    "points": {
+        "en": [
+            "You can now install the system as an app on your Mac or Windows computer, with its own window and the Wanaan icon.",
+            "The number on the bell also shows on the app icon, so you see new alerts even when the window is behind others.",
+            "Turn on pop-ups and new alerts from the bell appear on your screen, even when the system is closed."
+        ],
+        "ar": [
+            "تقدر الآن تثبّت النظام كتطبيق على جهاز الماك أو الويندوز، بنافذته الخاصة وأيقونة وانان.",
+            "رقم الجرس يظهر كذلك على أيقونة التطبيق، عشان تشوف التنبيهات الجديدة حتى لو النافذة ورا غيرها.",
+            "شغّل التنبيهات المنبثقة وكل تنبيه جديد من الجرس يطلع على شاشتك، حتى لو النظام مسكّر."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the system was only a website in a browser tab. It was easy to lose among other tabs or close by mistake, and you only saw a new alert if you were looking at the bell.",
+            "Now Chrome and Edge can install it as an app: it opens in its own window with the Wanaan icon in the Dock (Mac) or taskbar (Windows), without the address bar and tabs, so there is more room for your work. It is the same system with the same login and the same speed; nothing else changes.",
+            "The number on the bell is copied onto the app icon. And if you turn on pop-ups, every new alert from the bell (a new booking from Abdullah, car papers expiring, and so on) pops up on your screen once, even when the system is closed. Alerts that were already there when you turned it on are not sent again.",
+            "Both are set per computer: do them once on each computer you use. The pop-ups work in Chrome and Edge."
+        ],
+        "ar": [
+            "في السابق كان النظام موقع بس داخل تبويب في المتصفح. كان سهل يضيع بين التبويبات أو ينسكّر بالغلط، وما تشوف التنبيه الجديد إلا إذا كنت تطالع الجرس.",
+            "الآن كروم وإيدج يقدرون يثبّتونه كتطبيق: يفتح في نافذته الخاصة مع أيقونة وانان في شريط الماك أو شريط مهام الويندوز، بدون شريط العنوان والتبويبات، فتصير المساحة أكبر لشغلك. نفس النظام بنفس الدخول ونفس السرعة، وما يتغير شي ثاني.",
+            "رقم الجرس ينتقل على أيقونة التطبيق. وإذا شغّلت التنبيهات المنبثقة، كل تنبيه جديد من الجرس (حجز جديد من عبدالله، أوراق سيارة بتنتهي، وغيرها) يطلع على شاشتك مرة وحدة، حتى لو النظام مسكّر. والتنبيهات اللي كانت موجودة قبل ما تشغّلها ما تنرسل مرة ثانية.",
+            "الاثنين يتسوون لكل جهاز: سوّها مرة وحدة على كل جهاز تستخدمه. التنبيهات المنبثقة تشتغل على كروم وإيدج."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the system in Google Chrome or Microsoft Edge on your computer.",
+            "Press your name at the top right, then Profile.",
+            "In the box \"This computer\", press \"Install the app\", then Install. (If you don't see the button, use the install icon at the end of the browser's address bar.)",
+            "The system opens in its own window. From now on, open it from the Wanaan icon in the Dock or taskbar.",
+            "Still in Profile → This computer, press \"Turn on\" next to Pop-up notifications, then press Allow when the browser asks.",
+            "You can also turn pop-ups on from the bell: open the bell and press \"Turn on\" at the bottom.",
+            "To make the app open by itself when the computer starts: in Chrome go to chrome://apps, right-click Wanaan ERP and tick \"Start app when you sign in\". In Edge go to edge://apps, open the ⋯ menu next to Wanaan ERP and choose \"Auto-start on device login\".",
+            "To stop pop-ups on a computer, go back to Profile → This computer and press \"Turn off\"."
+        ],
+        "ar": [
+            "افتح النظام في متصفح جوجل كروم أو مايكروسوفت إيدج على جهازك.",
+            "اضغط على اسمك أعلى الشاشة، ثم الملف الشخصي.",
+            "في صندوق \"هذا الجهاز\" اضغط \"تثبيت التطبيق\"، ثم تثبيت. (إذا ما شفت الزر، استخدم أيقونة التثبيت في آخر شريط العنوان في المتصفح.)",
+            "النظام يفتح في نافذته الخاصة. من الحين وطالع افتحه من أيقونة وانان في الشريط.",
+            "في نفس الصفحة ← هذا الجهاز، اضغط \"تشغيل\" جنب التنبيهات المنبثقة، ثم اضغط سماح لما يسألك المتصفح.",
+            "تقدر كذلك تشغّلها من الجرس: افتح الجرس واضغط \"تشغيل\" تحت.",
+            "عشان التطبيق يفتح بروحه لما يشتغل الجهاز: في كروم روح chrome://apps، اضغط باليمين على Wanaan ERP وفعّل \"Start app when you sign in\". في إيدج روح edge://apps، افتح قائمة ⋯ جنب Wanaan ERP واختر \"Auto-start on device login\".",
+            "عشان توقف التنبيهات على جهاز، ارجع للملف الشخصي ← هذا الجهاز واضغط \"إيقاف\"."
+        ]
+    },
+    "images": [
+        {
+            "after": "this-computer-after.png",
+            "caption": { "en": "Profile → This computer: install the app and turn on pop-ups.", "ar": "الملف الشخصي ← هذا الجهاز: ثبّت التطبيق وشغّل التنبيهات." }
+        },
+        {
+            "after": "bell-after.png",
+            "caption": { "en": "The bell offers to turn pop-ups on.", "ar": "الجرس يعرض عليك تشغيل التنبيهات المنبثقة." }
+        }
+    ]
+}

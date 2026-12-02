@@ -634,7 +634,7 @@ html.ui-glass .g-bell {
     display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill);
     background: var(--glass-card); border: 1px solid var(--border-glass); color: var(--text-1);
 }
-html.ui-glass .g-bell button, html.ui-glass .g-bell a { color: var(--text-1); background: transparent; }
+html.ui-glass .g-bell > div > button:first-of-type { color: var(--text-1); background: transparent; }
 html.ui-glass .g-user { position: relative; }
 html.ui-glass .g-user-chip {
     display: inline-flex; align-items: center; gap: 10px; height: 44px;
@@ -1099,3 +1099,7 @@ html.ui-glass.ui-modern .g-tile-violet .g-chip:first-child { background: rgba(17
     html.ui-glass .g-shell { background: none !important; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; min-height: 0; }
     html.ui-glass .g-main { padding: 0; }
 }
+
+/* "Install the app" buttons stay hidden until the browser offers installing
+   (their own flex/inline-flex/menu styles would otherwise override `hidden`). */
+[data-install-app][hidden] { display: none !important; }

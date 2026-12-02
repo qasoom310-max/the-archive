@@ -4,40 +4,84 @@ declare(strict_types=1);
 
 namespace App\Erp\Push;
 
-use App\Erp\Settings\Setting;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use Minishlink\WebPush\VAPID;
+use RuntimeException;
 
 /**
- * The key pair that signs this database's pop-up notifications (VAPID).
- * Made once, on first use, and kept in this database's settings — the private
- * half encrypted with the app key — so nothing has to be set up on the server.
+ * The ONE key pair that signs pop-up notifications for the whole site (VAPID).
+ *
+ * One for the site, not one per database: every database is served from the
+ * same address, and a browser holds a single push subscription tied to one key.
+ * Kept in storage/app/private (never touched by deploys), private half encrypted
+ * with the app key. Made once, under a file lock so two first requests can't
+ * each make a different pair.
  */
 final class PushKeys
 {
-    public const PUBLIC = 'push.vapid_public';
+    public const FILE = 'push-vapid.json';
 
-    public const PRIVATE = 'push.vapid_private';
+    /** @var array{public: string, private: string}|null */
+    private ?array $cached = null;
 
     /** @return array{public: string, private: string} */
     public function get(): array
     {
-        $public = Setting::get(self::PUBLIC);
-        $private = Setting::get(self::PRIVATE);
-
-        if (is_string($public) && $public !== '' && is_string($private) && $private !== '') {
-            return ['public' => $public, 'private' => Crypt::decryptString($private)];
+        if ($this->cached !== null) {
+            return $this->cached;
         }
 
-        $keys = VAPID::createVapidKeys();
-        Setting::set(self::PUBLIC, $keys['publicKey']);
-        Setting::set(self::PRIVATE, Crypt::encryptString($keys['privateKey']));
+        $disk = Storage::disk('local');
+        $stored = $this->read();
+        if ($stored === null) {
+            $lockPath = $disk->path(self::FILE . '.lock');
+            @mkdir(dirname($lockPath), 0775, true);
+            $lock = fopen($lockPath, 'c');
+            if ($lock === false) {
+                throw new RuntimeException('Cannot lock the pop-up key file.');
+            }
+            try {
+                flock($lock, LOCK_EX);
+                $stored = $this->read(); // another request may have made it meanwhile
+                if ($stored === null) {
+                    $keys = VAPID::createVapidKeys();
+                    $disk->put(self::FILE, (string) json_encode([
+                        'public' => $keys['publicKey'],
+                        'private' => Crypt::encryptString($keys['privateKey']),
+                    ]));
+                    $stored = $this->read();
+                }
+            } finally {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        }
 
-        return ['public' => $keys['publicKey'], 'private' => $keys['privateKey']];
+        if ($stored === null) {
+            throw new RuntimeException('The pop-up key could not be stored.');
+        }
+
+        return $this->cached = $stored;
     }
 
     public function publicKey(): string
     {
         return $this->get()['public'];
+    }
+
+    /** @return array{public: string, private: string}|null */
+    private function read(): ?array
+    {
+        $disk = Storage::disk('local');
+        if (! $disk->exists(self::FILE)) {
+            return null;
+        }
+        $data = json_decode((string) $disk->get(self::FILE), true);
+        if (! is_array($data) || ! is_string($data['public'] ?? null) || ! is_string($data['private'] ?? null)) {
+            return null;
+        }
+
+        return ['public' => $data['public'], 'private' => Crypt::decryptString($data['private'])];
     }
 }

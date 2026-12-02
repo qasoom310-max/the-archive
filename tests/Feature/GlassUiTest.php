@@ -38,6 +38,35 @@ final class GlassUiTest extends TestCase
         $this->assertStringContainsString('data-glass-shell', $html);
     }
 
+    public function test_the_new_look_keeps_every_link_the_classic_header_has(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        $html = (string) $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('data-glass-shell', $html);
+        $this->assertStringContainsString('data-updates-link', $html);   // What's new
+        $this->assertStringContainsString('data-activity-link', $html);  // Activity log (admin)
+        $this->assertStringContainsString('data-my-database', $html);    // My database (admin)
+    }
+
+    public function test_staff_do_not_get_the_admin_links(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $html = (string) $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('data-updates-link', $html);
+        $this->assertStringNotContainsString('data-activity-link', $html);
+        $this->assertStringNotContainsString('data-my-database', $html);
+    }
+
+    public function test_pages_print_as_black_on_white_in_the_new_looks(): void
+    {
+        $css = (string) file_get_contents(resource_path('css/app.css'));
+        $print = substr($css, (int) strrpos($css, '@media print {'));
+        $this->assertStringContainsString('html.ui-glass .g-main *', $print);
+        $this->assertStringContainsString('color: #000 !important', $print);
+    }
+
     public function test_staff_can_switch_to_classic_and_back(): void
     {
         $staff = User::factory()->create();

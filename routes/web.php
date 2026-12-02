@@ -126,12 +126,14 @@ Route::middleware('auth')->group(function (): void {
     // in the topbar. Role display is read-only here; the admin user
     // resource is the entry point for editing other users' roles.
     Route::get('/profile', ProfilePage::class)->name('profile');
-    // Classic ⇄ Glass interface (per person; super admins while on trial).
+    // The look each person picks: Modern (default), Glass or Classic.
     Route::post('/interface', \App\Http\Controllers\InterfaceController::class)->name('interface');
     // Pop-up notifications on this computer (installed app or browser).
     Route::get('/push/key', [\App\Http\Controllers\PushController::class, 'key'])->name('push.key');
     Route::post('/push/subscribe', [\App\Http\Controllers\PushController::class, 'subscribe'])->middleware('throttle:20,1')->name('push.subscribe');
     Route::post('/push/unsubscribe', [\App\Http\Controllers\PushController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('push.unsubscribe');
+    Route::post('/push/status', [\App\Http\Controllers\PushController::class, 'status'])->middleware('throttle:60,1')->name('push.status');
+    Route::get('/push/open/{workspace}', [\App\Http\Controllers\PushController::class, 'open'])->whereNumber('workspace')->name('push.open');
     // The Glass component kit, every component in every state (super admins).
     Route::get('/app/_ui', \App\Livewire\Pages\GlassStyleGuide::class)->name('glass.guide');
 

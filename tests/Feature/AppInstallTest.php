@@ -9,11 +9,11 @@ use App\Erp\Notifications\NotificationItem;
 use App\Erp\Push\PushAlerts;
 use App\Erp\Push\PushKeys;
 use App\Erp\Push\PushSender;
-use App\Erp\Settings\Setting;
 use App\Models\PushSubscription;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -32,6 +32,7 @@ final class AppInstallTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         $this->sender = new FakePushSender();
         $this->app->instance(PushSender::class, $this->sender);
         app(NotificationCenter::class)->register(fn (Authenticatable $u): array => $this->alerts);
@@ -68,18 +69,56 @@ final class AppInstallTest extends TestCase
             ->assertSee('data-install-app', false);
     }
 
-    public function test_the_key_is_made_once_and_kept_encrypted(): void
+    public function test_one_key_for_the_whole_site_made_once_and_kept_encrypted(): void
     {
         $this->actingAs(User::factory()->create());
 
         $first = $this->getJson(route('push.key'))->assertOk()->json('key');
-        $second = $this->getJson(route('push.key'))->json('key');
+        $second = (new PushKeys())->publicKey(); // a fresh instance reads the same file
 
         $this->assertIsString($first);
         $this->assertSame($first, $second);
-        $stored = Setting::get(PushKeys::PRIVATE);
-        $this->assertIsString($stored);
-        $this->assertNotSame(app(PushKeys::class)->get()['private'], $stored);
+        $file = json_decode((string) Storage::disk('local')->get(PushKeys::FILE), true);
+        $this->assertIsArray($file);
+        $this->assertNotSame((new PushKeys())->get()['private'], $file['private']); // stored encrypted
+    }
+
+    public function test_only_real_browser_push_services_are_accepted(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson(route('push.subscribe'), $this->subscription('https://169.254.169.254/latest'))->assertUnprocessable();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://evil.example.com/a'))->assertUnprocessable();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://wns2-par02p.notify.windows.com/w/?token=x'))->assertOk();
+    }
+
+    public function test_status_is_per_person_and_drops_a_previous_persons_registration(): void
+    {
+        $a = User::factory()->create();
+        $this->actingAs($a);
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/shared'))->assertOk();
+        $status = $this->postJson(route('push.status'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/shared'])->assertJson(['registered' => true]);
+        $this->assertSame((new PushKeys())->publicKey(), $status->json('key')); // lets the browser spot an old-key address
+
+        // A signed out (or was signed out for being idle); B signs in on the same computer.
+        $this->actingAs(User::factory()->create());
+        $this->postJson(route('push.status'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/shared'])->assertJson(['registered' => false]);
+        $this->assertSame(0, PushSubscription::query()->count()); // A's alerts no longer go to this computer
+    }
+
+    public function test_a_pop_up_click_enters_the_database_it_came_from(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('push.open', ['workspace' => 7, 'to' => '/app/rental/maintenance/12']))
+            ->assertRedirect(route('workspaces.enter', ['workspace' => 7]));
+        $this->assertSame(url('/app/rental/maintenance/12'), session('url.intended'));
+
+        // Never another site.
+        foreach (['//evil.example.com/x', 'https://evil.example.com/x', '/\\evil.example.com', 'javascript:alert(1)'] as $bad) {
+            $this->get(route('push.open', ['workspace' => 7, 'to' => $bad]));
+            $this->assertSame(url('/'), session('url.intended'), $bad);
+        }
     }
 
     public function test_a_computer_can_turn_pop_ups_on_and_off(): void
@@ -87,19 +126,19 @@ final class AppInstallTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        $this->postJson(route('push.subscribe'), $this->subscription('https://push.example.com/a'))->assertOk();
-        $this->postJson(route('push.subscribe'), $this->subscription('https://push.example.com/a'))->assertOk();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
         $this->assertSame(1, PushSubscription::query()->where('user_id', $user->id)->count());
 
         $this->postJson(route('push.subscribe'), $this->subscription('http://insecure.example.com/a'))->assertUnprocessable();
 
         // Someone else cannot remove it.
         $this->actingAs(User::factory()->create());
-        $this->postJson(route('push.unsubscribe'), ['endpoint' => 'https://push.example.com/a'])->assertOk();
+        $this->postJson(route('push.unsubscribe'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/a'])->assertOk();
         $this->assertSame(1, PushSubscription::query()->count());
 
         $this->actingAs($user);
-        $this->postJson(route('push.unsubscribe'), ['endpoint' => 'https://push.example.com/a'])->assertOk();
+        $this->postJson(route('push.unsubscribe'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/a'])->assertOk();
         $this->assertSame(0, PushSubscription::query()->count());
     }
 
@@ -107,7 +146,7 @@ final class AppInstallTest extends TestCase
     {
         $user = User::factory()->create();
         $this->actingAs($user);
-        $this->postJson(route('push.subscribe'), $this->subscription('https://push.example.com/a'))->assertOk();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
 
         $this->alerts = [new NotificationItem('Old alert', '', '/app/rental')];
         $alerts = app(PushAlerts::class);
@@ -119,18 +158,73 @@ final class AppInstallTest extends TestCase
         $this->assertSame(1, $alerts->run());
         $payload = $this->sender->sent[0]['payload'];
         $this->assertSame('Abdullah has a booking', $payload['title']);
-        $this->assertSame('/app/limousine/booking?tab=queue', $payload['url']); // never another site
+        // Opens the database it came from, then the page — never another site.
+        $this->assertStringEndsWith('?to=' . rawurlencode('/app/limousine/booking?tab=queue'), $payload['url']);
+        $this->assertStringStartsWith('/push/open/', $payload['url']);
         $this->assertSame(2, $payload['count']);
 
         // Same alerts next minute: nothing new.
         $this->assertSame(0, $alerts->run());
     }
 
+    public function test_a_number_going_down_is_not_news_but_going_up_is(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
+        $alerts = app(PushAlerts::class);
+
+        $this->alerts = [new NotificationItem('Work orders', '3 awaiting your approval', '/app/rental/maintenance')];
+        $alerts->run(); // first look
+
+        $this->alerts = [new NotificationItem('Work orders', '2 awaiting your approval', '/app/rental/maintenance')];
+        $this->assertSame(0, $alerts->run(), 'approving one of three must not pop up');
+
+        $this->alerts = [new NotificationItem('Work orders', '4 awaiting your approval', '/app/rental/maintenance')];
+        $this->assertSame(1, $alerts->run(), 'a new one arriving does');
+        $this->assertSame('4 awaiting your approval', $this->sender->sent[0]['payload']['body']);
+
+        $this->assertSame(0, $alerts->run());
+    }
+
+    public function test_a_pop_up_is_written_in_the_persons_language(): void
+    {
+        $user = User::factory()->create(['language' => 'ar']);
+        $this->actingAs($user);
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
+        $show = false;
+        app(NotificationCenter::class)->register(function (Authenticatable $u) use (&$show): array {
+            return $show ? [new NotificationItem(app()->getLocale() === 'ar' ? 'بالعربي' : 'English')] : [];
+        });
+        $alerts = app(PushAlerts::class);
+        app()->setLocale('en');
+        $alerts->run(); // first look, nothing there yet
+
+        $show = true; // a new alert appears
+        $alerts->run();
+
+        $titles = array_map(static fn (array $m): string => (string) $m['payload']['title'], $this->sender->sent);
+        $this->assertContains('بالعربي', $titles);
+        $this->assertNotContains('English', $titles);
+        $this->assertSame('en', app()->getLocale()); // the run puts the language back
+    }
+
+    public function test_older_saved_state_counts_as_a_first_look_not_a_burst(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
+        \Illuminate\Support\Facades\DB::table('push_alert_states')->insert(['user_id' => $user->id, 'fingerprints' => json_encode(['oldhash1', 'oldhash2']), 'created_at' => now(), 'updated_at' => now()]);
+        $this->alerts = [new NotificationItem('A'), new NotificationItem('B')];
+
+        $this->assertSame(0, app(PushAlerts::class)->run());
+    }
+
     public function test_many_new_alerts_become_one_summary(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
-        $this->postJson(route('push.subscribe'), $this->subscription('https://push.example.com/a'))->assertOk();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
         $alerts = app(PushAlerts::class);
         $alerts->run();
 
@@ -139,18 +233,18 @@ final class AppInstallTest extends TestCase
         }
 
         $this->assertSame(1, $alerts->run());
-        $this->assertSame('erp-summary', $this->sender->sent[0]['payload']['tag']);
+        $this->assertStringStartsWith('erp-summary', $this->sender->sent[0]['payload']['tag']);
     }
 
     public function test_a_computer_the_browser_says_is_gone_is_removed(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
-        $this->postJson(route('push.subscribe'), $this->subscription('https://push.example.com/gone'))->assertOk();
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/gone'))->assertOk();
         $alerts = app(PushAlerts::class);
         $alerts->run();
 
-        $this->sender->gone = [PushSubscription::hashOf('https://push.example.com/gone')];
+        $this->sender->gone = [PushSubscription::hashOf('https://fcm.googleapis.com/fcm/send/gone')];
         $this->alerts[] = new NotificationItem('New one');
         $alerts->run();
 

@@ -360,7 +360,7 @@ final class SettingsPage extends Component
             return false;
         }
 
-        // The keys that sign pop-up notifications: made automatically, never edited.
+        // Pop-up notification keys (older test copies kept them here): never shown.
         if (str_starts_with($key, 'push.')) {
             return false;
         }

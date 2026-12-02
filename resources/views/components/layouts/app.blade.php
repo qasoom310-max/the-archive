@@ -15,6 +15,14 @@
     // wire:navigate's <html> morph natively (no flash). `system` can only be
     // resolved client-side (matchMedia), so the head script handles that.
     $htmlClass = 'h-full' . ($themePref === 'dark' ? ' dark' : '');
+    // Glass interface (a person's own choice; Classic stays untouched). Glass is
+    // always dark: the `.dark` remaps give light text, glass.css the surfaces.
+    $uiLook = \App\Erp\Branding\GlassUi::look();
+    $glassUi = $uiLook !== 'classic';
+    if ($glassUi) {
+        // Modern shares the Glass layout and kit; `ui-modern` swaps glass for solid colours.
+        $htmlClass = 'h-full dark ui-glass' . ($uiLook === 'modern' ? ' ui-modern' : '');
+    }
     // The active database's accent (brand) colour. Server-rendered on <html>;
     // the CSS `[data-accent="…"]` remaps the `primary` palette immediately (no
     // FOUC, and wire:navigate keeps the attribute).
@@ -58,7 +66,7 @@
         (function () {
             window.applyTheme = function (pref) {
                 var mql = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-                var dark = pref === 'dark' || (pref !== 'light' && mql && mql.matches);
+                var dark = document.documentElement.classList.contains('ui-glass') || pref === 'dark' || (pref !== 'light' && mql && mql.matches);
                 document.documentElement.classList.toggle('dark', dark);
                 document.documentElement.dataset.themePref = pref;
             };
@@ -182,7 +190,10 @@
     $activeModule = ($segments[0] ?? null) === 'app' ? ($segments[1] ?? null) : null;
 @endphp
 
-<div class="flex h-full flex-col">
+<div class="{{ $glassUi ? 'g-root' : 'flex h-full flex-col' }}">
+@if ($glassUi)
+    @include('components.layouts.glass-shell', ['activeModule' => $activeModule, 'slot' => $slot])
+@else
 
     {{-- ───────────────────────── Top navigation bar ───────────────────────── --}}
     {{-- Brand chrome is the bright #F5EF1A; white text is unreadable on it, so
@@ -338,6 +349,19 @@
                         </svg>
                         {{ __('Settings') }}
                     </a>
+                    {{-- Switch to one of the new looks (Classic is always one click away from them too). --}}
+                    @if (\App\Erp\Branding\GlassUi::maySwitch($authUser))
+                        @foreach (['glass' => __('Switch to Glass'), 'modern' => __('Switch to Modern')] as $look => $label)
+                            <form method="POST" action="{{ route('interface') }}">
+                                @csrf
+                                <input type="hidden" name="theme" value="{{ $look }}">
+                                <button type="submit" data-switch-{{ $look }} class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-chrome-100">
+                                    <svg class="size-4 text-chrome-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 1ZM5.05 3.05a.75.75 0 0 1 1.06 0l1.062 1.06A.75.75 0 1 1 6.11 5.173L5.05 4.11a.75.75 0 0 1 0-1.06ZM14.95 3.05a.75.75 0 0 1 0 1.06l-1.06 1.062a.75.75 0 0 1-1.062-1.061l1.061-1.06a.75.75 0 0 1 1.06 0ZM3 8a7 7 0 1 1 14 0 7 7 0 0 1-14 0Z"/></svg>
+                                    {{ $label }}
+                                </button>
+                            </form>
+                        @endforeach
+                    @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="block w-full px-3 py-2 text-start text-sm text-red-600 hover:bg-chrome-100">
@@ -447,6 +471,7 @@
     <main class="min-h-0 flex-1 overflow-y-auto">
         {{ $slot }}
     </main>
+@endif
 
     {{-- Global command palette (⌘K) --}}
     <livewire:navigation.command-palette />

@@ -126,6 +126,10 @@ Route::middleware('auth')->group(function (): void {
     // in the topbar. Role display is read-only here; the admin user
     // resource is the entry point for editing other users' roles.
     Route::get('/profile', ProfilePage::class)->name('profile');
+    // Classic ⇄ Glass interface (per person; super admins while on trial).
+    Route::post('/interface', \App\Http\Controllers\InterfaceController::class)->name('interface');
+    // The Glass component kit, every component in every state (super admins).
+    Route::get('/app/_ui', \App\Livewire\Pages\GlassStyleGuide::class)->name('glass.guide');
 
     // Multi-database ("My database") manager — admin-only. List/create/delete
     // is the Livewire page; switching is a plain GET so the cookie rides the

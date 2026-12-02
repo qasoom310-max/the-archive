@@ -279,6 +279,16 @@ final class AbdullahWebChatTest extends TestCase
         $this->assertSame(1, $this->brain->calls);
     }
 
+    public function test_the_steady_instructions_come_before_the_per_turn_part_so_they_can_be_cached(): void
+    {
+        $this->brain->queue(new BrainReply('end_turn', 'Hello!', [], []));
+        $this->chat(['message' => 'hi'])->assertOk();
+
+        [$steady, $perTurn] = explode(\Modules\WhatsApp\Assistant\Brain\ClaudeBrain::PER_TURN, $this->brain->lastSystem, 2);
+        $this->assertStringNotContainsString('Now in Bahrain', $steady);
+        $this->assertStringContainsString('Now in Bahrain', $perTurn);
+    }
+
     public function test_after_25_messages_the_team_takes_over_without_the_ai(): void
     {
         $chat = AbdullahWebChat::query()->create(['token' => str_repeat('a', 48), 'customer_messages' => 25]);

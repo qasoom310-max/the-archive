@@ -6,13 +6,13 @@
 
 	var ar = (document.documentElement.lang || '').toLowerCase().indexOf('ar') === 0;
 	var T = ar ? {
-		open: 'تكلم مع عبدالله', title: 'عبدالله — وانان', sub: 'نرد عليك على طول',
+		open: 'احجز مع عبدالله', title: 'عبدالله — وانان', sub: 'نرد عليك على طول',
 		hello: 'هلا والله! أنا عبدالله من وانان 👋 وين حاب تروح؟ أعطيك السعر على طول.',
 		ph: 'اكتب رسالتك…', send: 'إرسال', wa: 'كلم الفريق على واتساب', pay: 'ادفع الآن',
 		teaser: 'هلا 👋 تبي سعر؟ اسألني',
 		busy: 'لحظة…', err: 'صار خطأ بسيط، جرب مرة ثانية أو كلمنا على واتساب.'
 	} : {
-		open: 'Chat with Abdullah', title: 'Abdullah — Wanaan', sub: 'We reply right away',
+		open: 'Book with Abdullah', title: 'Abdullah — Wanaan', sub: 'We reply right away',
 		hello: 'Hello! I\'m Abdullah from Wanaan 👋 Where would you like to go? I\'ll give you the price right away.',
 		ph: 'Type your message…', send: 'Send', wa: 'Talk to the team on WhatsApp', pay: 'Pay now',
 		teaser: 'Hello 👋 Need a price? Ask me',

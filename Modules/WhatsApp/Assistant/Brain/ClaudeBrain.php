@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\WhatsApp\Assistant\Brain;
 
 use Anthropic\Beta\Messages\BetaTextBlock;
+use Anthropic\Beta\Messages\BetaTextBlockParam;
 use Anthropic\Beta\Messages\BetaToolUseBlock;
 use Anthropic\Client;
 
@@ -23,6 +24,15 @@ final class ClaudeBrain implements Brain
 
     private const MAX_TOKENS = 4096;
 
+    /**
+     * Put this between the part of a system prompt that is the same on every
+     * call and the part that changes (the time, a counter). Everything before
+     * it — the tools and that steady part — is then cached by Anthropic and
+     * re-read at a tenth of the price on the next calls (prompt caching). A
+     * prompt without the marker is sent as before, uncached.
+     */
+    public const PER_TURN = "\n\n[[per-turn context]]\n";
+
     /** Which line of the AI spending page this call is counted on. */
     private string $feature = 'whatsapp';
 
@@ -39,16 +49,37 @@ final class ClaudeBrain implements Brain
     {
         $client = new Client(apiKey: $apiKey, requestOptions: ['timeout' => self::TIMEOUT_SECONDS, 'maxRetries' => 1]);
 
-        $message = $client->beta->messages->create(
+        $systemParam = $system;
+        if (str_contains($system, self::PER_TURN)) {
+            [$steady, $perTurn] = explode(self::PER_TURN, $system, 2);
+            $systemParam = [
+                BetaTextBlockParam::with(text: $steady, cacheControl: ['type' => 'ephemeral']),
+                BetaTextBlockParam::with(text: $perTurn),
+            ];
+        }
+
+        $send = fn (string|array $systemValue) => $client->beta->messages->create(
             maxTokens: self::MAX_TOKENS,
             messages: $messages,
             model: $model,
-            system: $system,
+            system: $systemValue,
             tools: $tools,
             outputConfig: ['effort' => 'low'],
             fallbacks: 'default',
             betas: ['server-side-fallback-2026-07-01'],
         );
+
+        try {
+            $message = $send($systemParam);
+        } catch (\Throwable $e) {
+            // Caching is a saving, never a reason to fail: if the cached form
+            // is refused, send the plain text once, as before.
+            if ($systemParam === $system) {
+                throw $e;
+            }
+            \Illuminate\Support\Facades\Log::warning('Prompt caching refused, sent uncached', ['error' => $e->getMessage()]);
+            $message = $send(str_replace(self::PER_TURN, "\n\n", $system));
+        }
         \App\Erp\Ai\AiUsage::record($this->feature, $message);
 
         $text = '';

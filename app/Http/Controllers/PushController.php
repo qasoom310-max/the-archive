@@ -39,7 +39,7 @@ final class PushController
      * idle, and another person signed in), that registration is removed: their
      * alerts must not keep popping up on this computer.
      */
-    public function status(Request $request): JsonResponse
+    public function status(Request $request, PushKeys $keys): JsonResponse
     {
         $data = $request->validate(['endpoint' => ['required', 'string', 'max:2000']]);
         $row = PushSubscription::query()->where('endpoint_hash', PushSubscription::hashOf($data['endpoint']))->first();
@@ -49,7 +49,8 @@ final class PushController
             $row = null;
         }
 
-        return response()->json(['registered' => $row !== null]);
+        // The key lets the browser spot an address made with an older key.
+        return response()->json(['registered' => $row !== null, 'key' => $keys->publicKey()]);
     }
 
     public function subscribe(Request $request): JsonResponse

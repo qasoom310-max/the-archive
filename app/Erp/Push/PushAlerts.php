@@ -200,8 +200,8 @@ final class PushAlerts
         if (! is_array($data)) {
             return null;
         }
-        if (array_is_list($data)) { // older format: a plain list of fingerprints
-            return array_fill_keys(array_map('strval', $data), null);
+        if ($data !== [] && array_is_list($data)) {
+            return null; // older format (different fingerprints): treat as a first look, never a burst
         }
         $out = [];
         foreach ($data as $fp => $n) {

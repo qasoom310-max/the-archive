@@ -76,6 +76,12 @@ async function post(url, body) {
     return res;
 }
 
+function subscriptionKey(sub) {
+    const raw = sub && sub.options && sub.options.applicationServerKey;
+    if (!raw) return null;
+    return btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 async function browserSubscription() {
     const reg = await navigator.serviceWorker.getRegistration('/');
     return reg ? reg.pushManager.getSubscription() : null;
@@ -99,8 +105,10 @@ window.erpPush = {
         if (!sub) return 'off';
         try {
             const res = await post('/push/status', { endpoint: sub.endpoint });
-            const { registered } = await res.json();
-            return registered && Notification.permission === 'granted' ? 'on' : 'off';
+            const { registered, key } = await res.json();
+            // An address made with an older key can no longer receive: treat as off.
+            const sameKey = !subscriptionKey(sub) || subscriptionKey(sub) === key;
+            return registered && sameKey && Notification.permission === 'granted' ? 'on' : 'off';
         } catch (e) {
             return 'off';
         }
@@ -115,8 +123,7 @@ window.erpPush = {
             const { key } = await (await fetch('/push/key', { credentials: 'same-origin', headers: { Accept: 'application/json' } })).json();
             let sub = await reg.pushManager.getSubscription();
             // An address made with a different key can't be used — make a new one.
-            const current = sub && sub.options && sub.options.applicationServerKey;
-            if (sub && current && btoa(String.fromCharCode(...new Uint8Array(current))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== key) {
+            if (sub && subscriptionKey(sub) && subscriptionKey(sub) !== key) {
                 await sub.unsubscribe();
                 sub = null;
             }

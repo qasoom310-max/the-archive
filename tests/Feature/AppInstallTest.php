@@ -97,7 +97,8 @@ final class AppInstallTest extends TestCase
         $a = User::factory()->create();
         $this->actingAs($a);
         $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/shared'))->assertOk();
-        $this->postJson(route('push.status'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/shared'])->assertJson(['registered' => true]);
+        $status = $this->postJson(route('push.status'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/shared'])->assertJson(['registered' => true]);
+        $this->assertSame((new PushKeys())->publicKey(), $status->json('key')); // lets the browser spot an old-key address
 
         // A signed out (or was signed out for being idle); B signs in on the same computer.
         $this->actingAs(User::factory()->create());
@@ -206,6 +207,17 @@ final class AppInstallTest extends TestCase
         $this->assertContains('بالعربي', $titles);
         $this->assertNotContains('English', $titles);
         $this->assertSame('en', app()->getLocale()); // the run puts the language back
+    }
+
+    public function test_older_saved_state_counts_as_a_first_look_not_a_burst(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->postJson(route('push.subscribe'), $this->subscription('https://fcm.googleapis.com/fcm/send/a'))->assertOk();
+        \Illuminate\Support\Facades\DB::table('push_alert_states')->insert(['user_id' => $user->id, 'fingerprints' => json_encode(['oldhash1', 'oldhash2']), 'created_at' => now(), 'updated_at' => now()]);
+        $this->alerts = [new NotificationItem('A'), new NotificationItem('B')];
+
+        $this->assertSame(0, app(PushAlerts::class)->run());
     }
 
     public function test_many_new_alerts_become_one_summary(): void

@@ -154,7 +154,12 @@
                 input.value = token ? token.getAttribute('content') : '';
                 form.appendChild(input);
                 document.body.appendChild(form);
-                form.submit();
+                // Pop-ups stop for this person on this computer before signing out
+                // (an idle sign-out must not leave their alerts on a shared desk).
+                var go = function () { form.submit(); };
+                if (window.erpPush && window.Notification && Notification.permission === 'granted') {
+                    Promise.race([window.erpPush.disable(), new Promise(function (r) { setTimeout(r, 1500); })]).finally(go);
+                } else { go(); }
             };
             var check = function () {
                 if (exempt()) { touch(); return; }

@@ -38,7 +38,9 @@ final class WebPushSender implements PushSender
         $gone = [];
         try {
             foreach ($push->flush() as $report) {
-                if ($report->isSubscriptionExpired()) {
+                $status = $report->getResponse()?->getStatusCode();
+                // Gone (404/410), or made with a key we no longer sign with (401/403).
+                if ($report->isSubscriptionExpired() || in_array($status, [401, 403], true)) {
                     $gone[] = PushSubscription::hashOf($report->getEndpoint());
                 } elseif (! $report->isSuccess()) {
                     Log::warning('Pop-up notification not delivered', ['reason' => $report->getReason()]);

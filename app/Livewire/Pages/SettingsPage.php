@@ -360,6 +360,11 @@ final class SettingsPage extends Component
             return false;
         }
 
+        // Pop-up notification keys (older test copies kept them here): never shown.
+        if (str_starts_with($key, 'push.')) {
+            return false;
+        }
+
         // The POS receipt printer is set on the POS app's own Settings tab.
         if (str_starts_with($key, 'pos.printer.')) {
             return false;

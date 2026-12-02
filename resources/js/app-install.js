@@ -42,8 +42,8 @@ window.erpInstall = async () => {
 function syncBadge() {
     if (!('setAppBadge' in navigator)) return;
     const el = document.querySelector('[data-unread-count]');
-    if (!el) return;
-    const n = parseInt(el.getAttribute('data-unread-count') || '0', 10) || 0;
+    // No bell on the page (signed out, login screen): nothing to count.
+    const n = el ? (parseInt(el.getAttribute('data-unread-count') || '0', 10) || 0) : 0;
     (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 
@@ -76,6 +76,17 @@ async function post(url, body) {
     return res;
 }
 
+async function browserSubscription() {
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    return reg ? reg.pushManager.getSubscription() : null;
+}
+
+/*
+ * One browser has ONE push address for the whole site, but each database keeps
+ * its own list of who receives there. So "on" means: this browser has a push
+ * address AND this database has it registered for the person signed in. The
+ * server also drops a registration that belongs to someone else (signed out).
+ */
 window.erpPush = {
     supported() {
         return swSupported && 'PushManager' in window && 'Notification' in window;
@@ -84,31 +95,60 @@ window.erpPush = {
     async state() {
         if (!this.supported()) return 'unsupported';
         if (Notification.permission === 'denied') return 'blocked';
-        const reg = await navigator.serviceWorker.getRegistration('/');
-        const sub = reg ? await reg.pushManager.getSubscription() : null;
-        return sub && Notification.permission === 'granted' ? 'on' : 'off';
+        const sub = await browserSubscription();
+        if (!sub) return 'off';
+        try {
+            const res = await post('/push/status', { endpoint: sub.endpoint });
+            const { registered } = await res.json();
+            return registered && Notification.permission === 'granted' ? 'on' : 'off';
+        } catch (e) {
+            return 'off';
+        }
     },
+    /** Resolves to the new state; 'error' when the server could not save it. */
     async enable() {
         if (!this.supported()) return 'unsupported';
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off';
-        const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(() => navigator.serviceWorker.ready);
-        const { key } = await (await fetch('/push/key', { credentials: 'same-origin', headers: { Accept: 'application/json' } })).json();
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-            sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
+        try {
+            const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(() => navigator.serviceWorker.ready);
+            const { key } = await (await fetch('/push/key', { credentials: 'same-origin', headers: { Accept: 'application/json' } })).json();
+            let sub = await reg.pushManager.getSubscription();
+            // An address made with a different key can't be used — make a new one.
+            const current = sub && sub.options && sub.options.applicationServerKey;
+            if (sub && current && btoa(String.fromCharCode(...new Uint8Array(current))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== key) {
+                await sub.unsubscribe();
+                sub = null;
+            }
+            if (!sub) {
+                sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
+            }
+            await post('/push/subscribe', sub.toJSON());
+            return 'on';
+        } catch (e) {
+            return 'error';
         }
-        await post('/push/subscribe', sub.toJSON());
-        return 'on';
     },
+    /** Off for this person in this database. The browser keeps its address (other databases may use it). */
     async disable() {
         if (!this.supported()) return 'unsupported';
-        const reg = await navigator.serviceWorker.getRegistration('/');
-        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        const sub = await browserSubscription();
         if (sub) {
-            try { await post('/push/unsubscribe', { endpoint: sub.endpoint }); } catch (e) {}
-            await sub.unsubscribe();
+            try { await post('/push/unsubscribe', { endpoint: sub.endpoint }); } catch (e) { return 'error'; }
         }
         return 'off';
     },
 };
+
+// Signing out turns pop-ups off for that person on this computer first, so the
+// next person at this computer never receives their alerts.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.dataset.pushChecked) return;
+    if (!/\/logout$/.test(new URL(form.action, location.href).pathname)) return;
+    if (!window.erpPush.supported() || Notification.permission !== 'granted') return;
+    event.preventDefault();
+    form.dataset.pushChecked = '1';
+    const done = () => form.submit();
+    Promise.race([window.erpPush.disable(), new Promise((r) => setTimeout(r, 1500))]).finally(done);
+}, true);

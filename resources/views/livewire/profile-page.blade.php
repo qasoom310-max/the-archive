@@ -231,8 +231,9 @@
                 <p class="text-xs text-chrome-500" x-show="push === 'off'">{{ __('Off. Turn on to get new alerts from the bell as pop-ups on this computer.') }}</p>
                 <p class="text-xs text-chrome-500" x-show="push === 'blocked'">{{ __('Blocked by the browser. Allow notifications for this site in the browser settings, then come back here.') }}</p>
                 <p class="text-xs text-chrome-500" x-show="push === 'unsupported'">{{ __('This browser cannot show pop-ups. Use Chrome or Edge.') }}</p>
+                <p class="text-xs text-red-600" x-show="push === 'error'">{{ __('Could not turn them on. Check the internet connection and try again.') }}</p>
             </div>
-            <button type="button" class="o-btn-primary" x-show="push === 'off'" :disabled="busy" data-push-enable
+            <button type="button" class="o-btn-primary" x-show="push === 'off' || push === 'error'" :disabled="busy" data-push-enable
                     @click="busy = true; window.erpPush.enable().then(s => push = s).catch(() => {}).finally(() => busy = false)">{{ __('Turn on') }}</button>
             <button type="button" class="o-btn-ghost ring-1 ring-chrome-200" x-show="push === 'on'" :disabled="busy" data-push-disable
                     @click="busy = true; window.erpPush.disable().then(s => push = s).catch(() => {}).finally(() => busy = false)">{{ __('Turn off') }}</button>

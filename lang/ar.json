@@ -4313,5 +4313,8 @@
     "On. New alerts from the bell pop up on this computer, even when the ERP is closed.": "مفعّلة. التنبيهات الجديدة من الجرس تظهر على هذا الجهاز حتى لو النظام مسكّر.",
     "Off. Turn on to get new alerts from the bell as pop-ups on this computer.": "متوقفة. شغّلها عشان توصلك تنبيهات الجرس الجديدة على هذا الجهاز.",
     "Blocked by the browser. Allow notifications for this site in the browser settings, then come back here.": "المتصفح حاجبها. اسمح بالتنبيهات لهذا الموقع من إعدادات المتصفح، ثم ارجع هنا.",
-    "This browser cannot show pop-ups. Use Chrome or Edge.": "هذا المتصفح ما يدعم التنبيهات المنبثقة. استخدم كروم أو إيدج."
+    "This browser cannot show pop-ups. Use Chrome or Edge.": "هذا المتصفح ما يدعم التنبيهات المنبثقة. استخدم كروم أو إيدج.",
+    "Could not turn them on. Check the internet connection and try again.": "ما قدرنا نشغّلها. تأكد من الإنترنت وحاول مرة ثانية.",
+    "Could not turn them on. Try again.": "ما قدرنا نشغّلها. حاول مرة ثانية.",
+    "This is not a browser push address.": "هذا ليس عنوان تنبيهات متصفح."
 }

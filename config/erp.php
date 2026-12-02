@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
 
     /*
+    | The look a person gets until they pick one (Profile → Interface):
+    | modern (default), glass or classic. Tests pin it to classic so the
+    | existing screen tests keep checking the classic header.
+    */
+    'ui_default' => env('ERP_UI_DEFAULT', 'modern'),
+
+    /*
     |--------------------------------------------------------------------------
     | Modular Addon System (Odoo "addons" paradigm)
     |--------------------------------------------------------------------------

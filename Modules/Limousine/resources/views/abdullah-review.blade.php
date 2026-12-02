@@ -39,7 +39,8 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <button type="button" wire:click="showChat({{ $c->id }})" class="min-w-0 text-start">
                                 <span class="text-sm font-medium text-chrome-900">{{ $c->customer_name ?: __('Visitor') }}</span>
-                                <span class="ms-2 text-xs text-chrome-500">{{ $c->updated_at?->diffForHumans() }} · {{ __(':n messages', ['n' => $c->customer_messages]) }}</span>
+                                @php($lastAt = $c->messages_max_created_at ? \Illuminate\Support\Carbon::parse($c->messages_max_created_at)->timezone(config('app.timezone')) : $c->created_at)
+                                <span class="ms-2 text-xs text-chrome-500" data-last-message>{{ $lastAt?->format('j M, H:i') }} ({{ $lastAt?->diffForHumans() }}) · {{ __(':n messages', ['n' => $c->customer_messages]) }}</span>
                                 <span class="ms-2 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ match ($c->status) { 'booked' => 'bg-emerald-100 text-emerald-800', 'handed_over' => 'bg-amber-100 text-amber-800', default => 'bg-chrome-100 text-chrome-600' } }}">{{ match ($c->status) { 'booked' => __('Booked'), 'handed_over' => __('With the team'), default => __('Open') } }}</span>
                                 <span class="ms-2 text-xs font-medium text-primary-700">{{ $openChat === $c->id ? __('Hide chat') : __('Read chat') }}</span>
                             </button>

@@ -81,6 +81,7 @@
                 <div x-show="open" x-cloak class="g-menu" role="menu">
                     <a href="{{ route('profile') }}" wire:navigate role="menuitem">{{ __('Profile') }}</a>
                     <a href="{{ url('/app/settings') }}" wire:navigate role="menuitem">{{ __('Settings') }}</a>
+                    <button type="button" role="menuitem" data-install-app hidden onclick="window.erpInstall()">{{ __('Install the app') }}</button>
                     @if (\App\Erp\Branding\GlassUi::maySeeGuide($me))
                         <a href="{{ route('glass.guide') }}" wire:navigate role="menuitem">{{ __('Glass components') }}</a>
                     @endif

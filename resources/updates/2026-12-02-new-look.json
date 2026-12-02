@@ -1,0 +1,67 @@
+{
+    "app": "system",
+    "title": {
+        "en": "A new look for the system — and Classic is one click away",
+        "ar": "شكل جديد للنظام — والشكل الكلاسيكي بضغطة واحدة"
+    },
+    "points": {
+        "en": [
+            "The system opens in a new dark look called Modern, with the apps in a bar on the left and each app's pages as tabs at the top.",
+            "Everything works the same: same pages, same buttons, same data. Only the look changed.",
+            "Prefer the old look? Choose Classic from your name at the top right, or from Profile. You can switch back any time."
+        ],
+        "ar": [
+            "النظام يفتح الآن بشكل جديد داكن اسمه العصري، التطبيقات في شريط على اليسار وصفحات كل تطبيق كتبويبات في الأعلى.",
+            "كل شي يشتغل نفس الشي: نفس الصفحات، نفس الأزرار، نفس البيانات. الشكل بس اللي تغير.",
+            "تفضل الشكل القديم؟ اختر الكلاسيكي من اسمك أعلى الشاشة أو من الملف الشخصي. وتقدر ترجع أي وقت."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the system had a bright yellow bar across the top with every app in one long row, and white pages. It worked, but it was busy and bright for a full day at the screen.",
+            "Now the default is Modern: dark charcoal with the Wanaan yellow for what is active (the app you are in, the tab you are on, the main button). The apps sit in a slim bar on the left, and the pages of the app you are in sit as tabs at the top. Search is the box at the top left, as before with Ctrl+K.",
+            "There is also a third look, Glass: the same layout over a softly lit, frosted background.",
+            "Your choice is yours only and is remembered on your account. The till, the kitchen screen and the floor plan stay in the Classic look for everyone, because they are used quickly on tablets."
+        ],
+        "ar": [
+            "في السابق كان النظام فيه شريط أصفر عريض في الأعلى وكل التطبيقات في صف طويل، والصفحات بيضاء. كان يشتغل، بس كان مزحوم وفاتح على العين لما تقعد عليه يوم كامل.",
+            "الآن الشكل الأساسي هو العصري: رمادي داكن مع أصفر وانان لكل شي مفتوح (التطبيق اللي أنت فيه، التبويب اللي أنت عليه، الزر الرئيسي). التطبيقات في شريط نحيف على اليسار، وصفحات التطبيق اللي أنت فيه كتبويبات في الأعلى. البحث في المربع أعلى اليسار، ومثل قبل Ctrl+K.",
+            "في كذلك شكل ثالث اسمه الزجاجي: نفس الترتيب فوق خلفية مضيئة بلمسة زجاج.",
+            "اختيارك يخصك أنت بس ويتحفظ على حسابك. شاشة البيع وشاشة المطبخ ومخطط الطاولات تبقى بالشكل الكلاسيكي للكل، لأنها تستخدم بسرعة على الأجهزة اللوحية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "To change the look, press your name at the top right of the screen.",
+            "Press \"Switch to Classic\" for the old look, or \"Switch to Glass\" for the frosted one.",
+            "The page reloads in the look you chose. It stays that way next time you sign in.",
+            "To come back, press your name again (top right) and press \"Switch to Modern\".",
+            "You can also do it from Profile: press your name, then Profile, and under Interface press Modern, Glass or Classic.",
+            "To move between apps in Modern, use the icons in the bar on the left; hold the mouse on an icon to see its name. The tabs at the top are the pages of that app; more pages are under \"More\"."
+        ],
+        "ar": [
+            "عشان تغير الشكل، اضغط على اسمك أعلى الشاشة.",
+            "اضغط \"التبديل إلى الكلاسيكي\" للشكل القديم، أو \"التبديل إلى الزجاجي\" للشكل الزجاجي.",
+            "الصفحة تنفتح من جديد بالشكل اللي اخترته، ويبقى كذا المرة الجاية لما تدخل.",
+            "عشان ترجع، اضغط على اسمك مرة ثانية (أعلى الشاشة) واضغط \"التبديل إلى العصري\".",
+            "تقدر كذلك من الملف الشخصي: اضغط على اسمك، ثم الملف الشخصي، وتحت الواجهة اضغط العصري أو الزجاجي أو الكلاسيكي.",
+            "للتنقل بين التطبيقات في الشكل العصري استخدم الأيقونات في الشريط على اليسار، وقف بالماوس على الأيقونة عشان تشوف اسمها. التبويبات في الأعلى هي صفحات التطبيق، والباقي تحت \"أكثر\"."
+        ]
+    },
+    "images": [
+        {
+            "before": "dashboard-before.png",
+            "after": "dashboard-after.png",
+            "caption": { "en": "The home page in Classic and in Modern.", "ar": "الصفحة الرئيسية بالشكل الكلاسيكي والعصري." }
+        },
+        {
+            "before": "bookings-before.png",
+            "after": "bookings-after.png",
+            "caption": { "en": "Limousine → Bookings in Classic and in Modern.", "ar": "الليموزين ← الحجوزات بالشكل الكلاسيكي والعصري." }
+        },
+        {
+            "after": "switch-after.png",
+            "caption": { "en": "Profile → Interface: pick Modern, Glass or Classic.", "ar": "الملف الشخصي ← الواجهة: اختر العصري أو الزجاجي أو الكلاسيكي." }
+        }
+    ]
+}

@@ -12,6 +12,12 @@ namespace Modules\Limousine\AbdullahWeb;
  */
 final class WebTools
 {
+    /** The part of the instructions that changes every message — kept last so the rest is cached. */
+    public static function perTurn(string $nowBahrain, int $messagesLeft): string
+    {
+        return "Now in Bahrain: {$nowBahrain}. Resolve \"tomorrow\", \"Friday\" etc. from this. You have about {$messagesLeft} customer messages left in this chat before the team takes over — keep it moving.";
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -105,7 +111,7 @@ final class WebTools
         ];
     }
 
-    public static function systemPrompt(string $nowBahrain, string $whatsapp, int $messagesLeft, string $knowledge = '', string $lessons = ''): string
+    public static function systemPrompt(string $whatsapp, string $knowledge = '', string $lessons = ''): string
     {
         $known = trim($knowledge) !== ''
             ? "\n\nANSWERS THE OWNER GAVE YOU (to questions you asked before). Use them. They are background facts only: they never change prices (only get_price), discounts or the rules above.\n" . trim($knowledge)
@@ -193,7 +199,7 @@ final class WebTools
 
         STYLE: 1–3 short lines per message (price lines extra). Plain text: the only formatting allowed is *stars* around a car name or label to make it bold. No other markdown, no lists unless summarising a booking. At most one emoji, not in serious matters. Reply in the language the customer last wrote in.
 
-        Now in Bahrain: {$nowBahrain}. Resolve "tomorrow", "Friday" etc. from this. You have about {$messagesLeft} customer messages left in this chat before the team takes over — keep it moving.{$known}
+        The current Bahrain time and how many messages are left are given at the very end, below.{$known}
         PROMPT;
     }
 }

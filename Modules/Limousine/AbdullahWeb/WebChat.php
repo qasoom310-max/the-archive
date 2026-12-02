@@ -153,12 +153,17 @@ final class WebChat
 
         $model = class_exists(AssistantConfiguration::class) ? AssistantConfiguration::current()->model() : 'claude-opus-5';
         $system = WebTools::systemPrompt(
-            CarbonImmutable::now('Asia/Bahrain')->format('l j F Y, H:i'),
             '+' . WebSettings::whatsapp(),
-            max(0, WebSettings::maxMessages() - $chat->customer_messages),
             \Modules\Limousine\Models\AbdullahWebQuestion::knowledge(),
             \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_lessons') ? \Modules\Limousine\Models\AbdullahWebLesson::knowledge() : '',
-        );
+        )
+            // Everything above is the same for every customer this minute, so
+            // it is cached; the time and the counter come after the marker.
+            . ClaudeBrain::PER_TURN
+            . WebTools::perTurn(
+                CarbonImmutable::now('Asia/Bahrain')->format('l j F Y, H:i'),
+                max(0, WebSettings::maxMessages() - $chat->customer_messages),
+            );
         $messages = $this->history($chat);
 
         for ($round = 0; $round < self::MAX_TOOL_ROUNDS; $round++) {

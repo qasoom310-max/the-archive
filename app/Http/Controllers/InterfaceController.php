@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 
-/** Switch this person's interface between Classic and Glass. */
+/** Switch this person's look: Modern, Glass or Classic. Anyone signed in may. */
 final class InterfaceController
 {
     public function __invoke(Request $request): RedirectResponse

@@ -6,16 +6,20 @@ namespace App\Erp\Push;
 
 use App\Erp\Notifications\NotificationCenter;
 use App\Erp\Notifications\NotificationItem;
+use App\Erp\Tenancy\WorkspaceManager;
 use App\Models\PushSubscription;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Turns the bell's alerts into pop-ups. The bell works its alerts out live, so
- * this remembers, per person, which ones were already seen and sends only the
- * NEW ones — never the backlog that was there when they turned pop-ups on.
- * Run every minute for every database (routes/console.php).
+ * this remembers, per person, which alerts were already seen (and the number in
+ * each) and sends only an alert that is NEW, or whose number went UP — never the
+ * backlog that was there when pop-ups were turned on, and never a number going
+ * down (approving one of three is not news). Composed in each person's language;
+ * a click opens the right database first. Run every minute for every database.
  */
 final class PushAlerts
 {
@@ -25,6 +29,7 @@ final class PushAlerts
     public function __construct(
         private readonly NotificationCenter $center,
         private readonly PushSender $sender,
+        private readonly WorkspaceManager $workspaces,
     ) {}
 
     /** @return int pop-ups sent */
@@ -39,35 +44,59 @@ final class PushAlerts
             return 0;
         }
 
+        [$workspaceId, $databaseName] = $this->database();
+
         $messages = [];
-        foreach ($byUser as $userId => $subscriptions) {
-            $user = User::query()->find((int) $userId);
-            if (! $user instanceof User) {
-                PushSubscription::query()->where('user_id', (int) $userId)->delete();
-                continue;
-            }
+        $previousLocale = app()->getLocale();
+        try {
+            foreach ($byUser as $userId => $subscriptions) {
+                $user = User::query()->find((int) $userId);
+                if (! $user instanceof User) {
+                    PushSubscription::query()->where('user_id', (int) $userId)->delete();
+                    continue;
+                }
 
-            $items = $this->center->forUser($user);
-            $current = array_map(fn (NotificationItem $i): string => $this->fingerprint($i), $items);
+                app()->setLocale(in_array($user->language, ['en', 'ar'], true) ? (string) $user->language : (string) config('app.locale', 'en'));
 
-            $state = DB::table('push_alert_states')->where('user_id', $user->id)->first();
-            $seen = $state !== null ? json_decode((string) $state->fingerprints, true) : null;
+                $items = $this->center->forUser($user);
+                $current = [];
+                foreach ($items as $item) {
+                    $current[$this->fingerprint($item)] = $this->number($item);
+                }
 
-            $this->remember($user->id, $current, $state !== null);
-            if (! is_array($seen)) {
-                continue; // first look: everything already there counts as seen
-            }
+                $state = DB::table('push_alert_states')->where('user_id', $user->id)->first();
+                $seen = $state !== null ? $this->decodeState((string) $state->fingerprints) : null;
+                $this->remember($user->id, $current, $state !== null);
 
-            $new = array_values(array_filter($items, fn (NotificationItem $i): bool => ! in_array($this->fingerprint($i), $seen, true)));
-            if ($new === []) {
-                continue;
-            }
+                if ($seen === null) {
+                    continue; // first look: everything already there counts as seen
+                }
 
-            foreach ($this->payloads($new, count($items)) as $payload) {
-                foreach ($subscriptions as $subscription) {
-                    $messages[] = ['subscription' => $subscription, 'payload' => $payload];
+                $new = [];
+                foreach ($items as $item) {
+                    $fp = $this->fingerprint($item);
+                    $now = $current[$fp];
+                    if (! array_key_exists($fp, $seen)) {
+                        $new[] = $item; // an alert that was not there before
+                        continue;
+                    }
+                    $was = $seen[$fp];
+                    if ($now !== null && $was !== null && $now > $was) {
+                        $new[] = $item;
+                    }
+                }
+                if ($new === []) {
+                    continue;
+                }
+
+                foreach ($this->payloads($new, count($items), $workspaceId, $databaseName) as $payload) {
+                    foreach ($subscriptions as $subscription) {
+                        $messages[] = ['subscription' => $subscription, 'payload' => $payload];
+                    }
                 }
             }
+        } finally {
+            app()->setLocale($previousLocale);
         }
 
         $gone = $this->sender->send($messages);
@@ -82,34 +111,53 @@ final class PushAlerts
         return count($messages);
     }
 
+    /** Identity of an alert: NOT its description, which carries changing counts. */
     public function fingerprint(NotificationItem $item): string
     {
-        return sha1($item->group . '|' . $item->title . '|' . $item->description . '|' . $item->url);
+        return sha1($item->group . '|' . $item->title . '|' . $item->url);
+    }
+
+    /** The largest number in the alert's text ("5 expired" → 5), or null. */
+    private function number(NotificationItem $item): ?int
+    {
+        if (preg_match_all('/\d+/', $item->title . ' ' . $item->description, $m) < 1) {
+            return null;
+        }
+
+        return max(array_map('intval', $m[0]));
     }
 
     /**
      * @param  list<NotificationItem>  $new
      * @return list<array<string, mixed>>
      */
-    private function payloads(array $new, int $total): array
+    private function payloads(array $new, int $total, ?int $workspaceId, ?string $databaseName): array
     {
+        $prefix = $databaseName !== null ? $databaseName . ' · ' : '';
+
         if (count($new) > self::MAX_SINGLE) {
             return [[
-                'title' => __(':count new alerts', ['count' => count($new)]),
+                'title' => $prefix . __(':count new alerts', ['count' => count($new)]),
                 'body' => implode(' · ', array_map(static fn (NotificationItem $i): string => $i->title, array_slice($new, 0, 3))) . ' …',
-                'url' => '/',
-                'tag' => 'erp-summary',
+                'url' => $this->openUrl('/', $workspaceId),
+                'tag' => 'erp-summary-' . ($workspaceId ?? 0),
                 'count' => $total,
             ]];
         }
 
         return array_map(fn (NotificationItem $i): array => [
-            'title' => $i->title,
+            'title' => $prefix . $i->title,
             'body' => $i->description,
-            'url' => $this->localUrl($i->url),
+            'url' => $this->openUrl($this->localUrl($i->url), $workspaceId),
             'tag' => 'erp-' . substr($this->fingerprint($i), 0, 12),
             'count' => $total,
         ], $new);
+    }
+
+    /** A click opens THIS database first (the browser may be on another one). */
+    private function openUrl(string $path, ?int $workspaceId): string
+    {
+        return $workspaceId === null ? $path : '/push/open/' . $workspaceId . '?to=' . rawurlencode($path);
     }
 
     /** Only ever a path on this site: a notification must never open somewhere else. */
@@ -124,10 +172,49 @@ final class PushAlerts
         return '/' . ltrim($path, '/') . (is_string($query) && $query !== '' ? '?' . $query : '');
     }
 
-    /** @param  list<string>  $fingerprints */
-    private function remember(int $userId, array $fingerprints, bool $exists): void
+    /**
+     * The database being run, and its name when there is more than one (so a
+     * pop-up says which database it is about).
+     *
+     * @return array{0: ?int, 1: ?string}
+     */
+    private function database(): array
     {
-        $row = ['fingerprints' => json_encode(array_values(array_unique($fingerprints))), 'updated_at' => now()];
+        try {
+            $id = $this->workspaces->activeWorkspaceId();
+            if ($id === null || $this->workspaces->all()->count() < 2) {
+                return [$id, null];
+            }
+            $name = $this->workspaces->find($id)?->name;
+
+            return [$id, is_string($name) && $name !== '' ? $name : null];
+        } catch (Throwable) {
+            return [null, null];
+        }
+    }
+
+    /** @return array<string, int|null>|null */
+    private function decodeState(string $json): ?array
+    {
+        $data = json_decode($json, true);
+        if (! is_array($data)) {
+            return null;
+        }
+        if (array_is_list($data)) { // older format: a plain list of fingerprints
+            return array_fill_keys(array_map('strval', $data), null);
+        }
+        $out = [];
+        foreach ($data as $fp => $n) {
+            $out[(string) $fp] = is_int($n) ? $n : null;
+        }
+
+        return $out;
+    }
+
+    /** @param  array<string, int|null>  $current */
+    private function remember(int $userId, array $current, bool $exists): void
+    {
+        $row = ['fingerprints' => json_encode($current === [] ? new \stdClass() : $current), 'updated_at' => now()];
         if ($exists) {
             DB::table('push_alert_states')->where('user_id', $userId)->update($row);
         } else {

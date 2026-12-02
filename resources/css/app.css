@@ -635,6 +635,15 @@ html.ui-glass .g-bell {
     background: var(--glass-card); border: 1px solid var(--border-glass); color: var(--text-1);
 }
 html.ui-glass .g-bell > div > button:first-of-type { color: var(--text-1); background: transparent; }
+html.ui-glass .g-circle {
+    position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill);
+    background: var(--glass-card); border: 1px solid var(--border-glass); color: var(--text-1);
+    transition: background-color var(--dur) var(--ease);
+}
+html.ui-glass .g-circle:hover { background: var(--glass-card-hover); }
+html.ui-glass .g-circle:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+html.ui-glass .g-circle svg { width: 20px; height: 20px; }
+html.ui-glass .g-dot { position: absolute; top: 8px; inset-inline-end: 9px; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 2px var(--glass-shell); }
 html.ui-glass .g-user { position: relative; }
 html.ui-glass .g-user-chip {
     display: inline-flex; align-items: center; gap: 10px; height: 44px;
@@ -878,7 +887,7 @@ html.ui-glass .g-main :is([class~='border-primary-100/40'],[class~='border-prima
    light Classic page; in the new looks they turn muddy. Remove the glows and
    coloured/heavy shadows (rings stay), and give dark hero banners the theme surface. */
 html.ui-glass .g-main :is(.blur-2xl, .blur-3xl) { display: none; }
-html.ui-glass .g-main [class*='shadow']:not(.absolute):not(.fixed) { --tw-shadow: 0 0 #0000; --tw-shadow-colored: 0 0 #0000; }
+html.ui-glass .g-main [class*='shadow']:not(.absolute, .fixed, .sticky, td, th, .fixed *, .absolute *) { --tw-shadow: 0 0 #0000; --tw-shadow-colored: 0 0 #0000; }
 html.ui-glass .g-main [class*='bg-gradient-to'][class*='from-chrome-9'] {
     background-image: none;
     background-color: rgba(0, 0, 0, 0.28);
@@ -942,7 +951,7 @@ html.ui-glass .g-main tr:is([class~='bg-primary-50'],[class~='bg-primary-100'],[
 html.ui-glass .g-main tr:is([class~='bg-primary-50'],[class~='bg-primary-100'],[class~='bg-primary-50/20'],[class~='bg-primary-50/30'],[class~='bg-primary-50/40'],[class~='bg-primary-50/50'],[class~='bg-primary-50/60'],[class~='bg-primary-50/70'],[class~='bg-primary-50/80'],[class~='bg-primary-50/90'],[class~='bg-primary-100/20'],[class~='bg-primary-100/30'],[class~='bg-primary-100/40'],[class~='bg-primary-100/50'],[class~='bg-primary-100/60'],[class~='bg-primary-100/70'],[class~='bg-primary-100/80'],[class~='bg-primary-100/90']) > :first-child { box-shadow: inset 3px 0 0 rgba(245,239,26,0.75); }
 html.ui-glass[dir='rtl'] .g-main tr:is([class~='bg-primary-50'],[class~='bg-primary-100'],[class~='bg-primary-50/20'],[class~='bg-primary-50/30'],[class~='bg-primary-50/40'],[class~='bg-primary-50/50'],[class~='bg-primary-50/60'],[class~='bg-primary-50/70'],[class~='bg-primary-50/80'],[class~='bg-primary-50/90'],[class~='bg-primary-100/20'],[class~='bg-primary-100/30'],[class~='bg-primary-100/40'],[class~='bg-primary-100/50'],[class~='bg-primary-100/60'],[class~='bg-primary-100/70'],[class~='bg-primary-100/80'],[class~='bg-primary-100/90']) > :first-child { box-shadow: inset -3px 0 0 rgba(245,239,26,0.75); }
 
-html.ui-glass .g-main table:has(tr[class*='bg-'][class*='-50']) :is(td, th):first-child { padding-inline-start: 14px; }
+html.ui-glass .g-main table:has(> tbody > tr:is([class~='bg-amber-50'],[class~='bg-amber-100'],[class~='bg-emerald-50'],[class~='bg-emerald-100'],[class~='bg-green-50'],[class~='bg-green-100'],[class~='bg-red-50'],[class~='bg-red-100'],[class~='bg-rose-50'],[class~='bg-rose-100'],[class~='bg-indigo-50'],[class~='bg-indigo-100'],[class~='bg-sky-50'],[class~='bg-sky-100'],[class~='bg-blue-50'],[class~='bg-blue-100'],[class~='bg-violet-50'],[class~='bg-violet-100'],[class~='bg-purple-50'],[class~='bg-purple-100'],[class~='bg-orange-50'],[class~='bg-orange-100'],[class~='bg-yellow-50'],[class~='bg-yellow-100'],[class~='bg-teal-50'],[class~='bg-teal-100'],[class~='bg-cyan-50'],[class~='bg-cyan-100'],[class~='bg-pink-50'],[class~='bg-pink-100'],[class~='bg-lime-50'],[class~='bg-lime-100'],[class~='bg-primary-50'],[class~='bg-primary-100'],[class~='bg-amber-50/20'],[class~='bg-amber-50/30'],[class~='bg-amber-50/40'],[class~='bg-amber-50/50'],[class~='bg-amber-50/60'],[class~='bg-amber-50/70'],[class~='bg-amber-50/80'],[class~='bg-amber-50/90'],[class~='bg-emerald-50/20'],[class~='bg-emerald-50/30'],[class~='bg-emerald-50/40'],[class~='bg-emerald-50/50'],[class~='bg-emerald-50/60'],[class~='bg-emerald-50/70'],[class~='bg-emerald-50/80'],[class~='bg-emerald-50/90'],[class~='bg-green-50/20'],[class~='bg-green-50/30'],[class~='bg-green-50/40'],[class~='bg-green-50/50'],[class~='bg-green-50/60'],[class~='bg-green-50/70'],[class~='bg-green-50/80'],[class~='bg-green-50/90'],[class~='bg-red-50/20'],[class~='bg-red-50/30'],[class~='bg-red-50/40'],[class~='bg-red-50/50'],[class~='bg-red-50/60'],[class~='bg-red-50/70'],[class~='bg-red-50/80'],[class~='bg-red-50/90'],[class~='bg-rose-50/20'],[class~='bg-rose-50/30'],[class~='bg-rose-50/40'],[class~='bg-rose-50/50'],[class~='bg-rose-50/60'],[class~='bg-rose-50/70'],[class~='bg-rose-50/80'],[class~='bg-rose-50/90'],[class~='bg-indigo-50/20'],[class~='bg-indigo-50/30'],[class~='bg-indigo-50/40'],[class~='bg-indigo-50/50'],[class~='bg-indigo-50/60'],[class~='bg-indigo-50/70'],[class~='bg-indigo-50/80'],[class~='bg-indigo-50/90'],[class~='bg-sky-50/20'],[class~='bg-sky-50/30'],[class~='bg-sky-50/40'],[class~='bg-sky-50/50'],[class~='bg-sky-50/60'],[class~='bg-sky-50/70'],[class~='bg-sky-50/80'],[class~='bg-sky-50/90'],[class~='bg-blue-50/20'],[class~='bg-blue-50/30'],[class~='bg-blue-50/40'],[class~='bg-blue-50/50'],[class~='bg-blue-50/60'],[class~='bg-blue-50/70'],[class~='bg-blue-50/80'],[class~='bg-blue-50/90'],[class~='bg-violet-50/20'],[class~='bg-violet-50/30'],[class~='bg-violet-50/40'],[class~='bg-violet-50/50'],[class~='bg-violet-50/60'],[class~='bg-violet-50/70'],[class~='bg-violet-50/80'],[class~='bg-violet-50/90'],[class~='bg-purple-50/20'],[class~='bg-purple-50/30'],[class~='bg-purple-50/40'],[class~='bg-purple-50/50'],[class~='bg-purple-50/60'],[class~='bg-purple-50/70'],[class~='bg-purple-50/80'],[class~='bg-purple-50/90'],[class~='bg-orange-50/20'],[class~='bg-orange-50/30'],[class~='bg-orange-50/40'],[class~='bg-orange-50/50'],[class~='bg-orange-50/60'],[class~='bg-orange-50/70'],[class~='bg-orange-50/80'],[class~='bg-orange-50/90'],[class~='bg-yellow-50/20'],[class~='bg-yellow-50/30'],[class~='bg-yellow-50/40'],[class~='bg-yellow-50/50'],[class~='bg-yellow-50/60'],[class~='bg-yellow-50/70'],[class~='bg-yellow-50/80'],[class~='bg-yellow-50/90'],[class~='bg-teal-50/20'],[class~='bg-teal-50/30'],[class~='bg-teal-50/40'],[class~='bg-teal-50/50'],[class~='bg-teal-50/60'],[class~='bg-teal-50/70'],[class~='bg-teal-50/80'],[class~='bg-teal-50/90'],[class~='bg-cyan-50/20'],[class~='bg-cyan-50/30'],[class~='bg-cyan-50/40'],[class~='bg-cyan-50/50'],[class~='bg-cyan-50/60'],[class~='bg-cyan-50/70'],[class~='bg-cyan-50/80'],[class~='bg-cyan-50/90'],[class~='bg-pink-50/20'],[class~='bg-pink-50/30'],[class~='bg-pink-50/40'],[class~='bg-pink-50/50'],[class~='bg-pink-50/60'],[class~='bg-pink-50/70'],[class~='bg-pink-50/80'],[class~='bg-pink-50/90'],[class~='bg-lime-50/20'],[class~='bg-lime-50/30'],[class~='bg-lime-50/40'],[class~='bg-lime-50/50'],[class~='bg-lime-50/60'],[class~='bg-lime-50/70'],[class~='bg-lime-50/80'],[class~='bg-lime-50/90'],[class~='bg-primary-50/20'],[class~='bg-primary-50/30'],[class~='bg-primary-50/40'],[class~='bg-primary-50/50'],[class~='bg-primary-50/60'],[class~='bg-primary-50/70'],[class~='bg-primary-50/80'],[class~='bg-primary-50/90'])) > :is(thead, tbody) > tr > :is(td, th):first-child { padding-inline-start: 14px; }
 
 /* Dark hero banners in any dark colour (slate/indigo/chrome gradients). */
 html.ui-glass .g-main [class*='bg-gradient-to']:is([class*='from-slate-9'], [class*='from-gray-9'], [class*='from-zinc-9'], [class*='from-neutral-9'], [class*='from-indigo-9']) {
@@ -950,6 +959,9 @@ html.ui-glass .g-main [class*='bg-gradient-to']:is([class*='from-slate-9'], [cla
     background-color: var(--glass-card);
     border: 1px solid var(--border-glass);
 }
+
+/* Error panels keep a light red so a problem still looks like a problem. */
+html.ui-glass .g-main :is(.bg-red-50, .bg-rose-50, [class~='bg-red-50/50'], [class~='bg-red-50/60'], [class~='bg-red-50/70'], [class~='bg-rose-50/60']):not(tr):not(.rounded-full) { background-color: rgba(248, 113, 113, 0.10); }
 
 /* Small pills/tags keep a clear tint of their own colour (big panels above stay faint). */
 html.ui-glass .g-main :is(span, a, button):is(.rounded-full, .rounded-md):is(.bg-amber-50, .bg-amber-100) { background-color: rgba(251,191,36,0.16); }
@@ -1186,6 +1198,17 @@ html.ui-glass.ui-modern .g-tile-violet .g-chip:first-child { background: rgba(17
     html.ui-glass .g-root { padding: 0; }
     html.ui-glass .g-shell { background: none !important; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; min-height: 0; }
     html.ui-glass .g-main { padding: 0; }
+    /* Every page printed from Modern/Glass comes out as plain black on white. */
+    html.ui-glass { color-scheme: light; }
+    html.ui-glass .g-main,
+    html.ui-glass .g-main * {
+        color: #000 !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        border-color: #d4d4d4 !important;
+        text-shadow: none !important;
+    }
 }
 
 /* "Install the app" buttons stay hidden until the browser offers installing

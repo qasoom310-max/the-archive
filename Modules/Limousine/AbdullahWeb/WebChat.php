@@ -54,7 +54,8 @@ final class WebChat
         // Only looking for new lines (the payment link after approval).
         if ($text === '') {
             if ($chat !== null) {
-                $chat->forceFill(['last_seen_at' => Carbon::now()])->save();
+                // Not an update to the chat: the box asks "anything new?" every few seconds.
+                AbdullahWebChat::withoutTimestamps(fn () => $chat->forceFill(['last_seen_at' => Carbon::now()])->save());
             }
 
             return $this->answer($chat, $after);

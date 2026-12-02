@@ -28,6 +28,21 @@
                             @else
                                 <div class="flex flex-col items-start gap-1" wire:key="abd-{{ $m->id }}">
                                     <p dir="auto" class="max-w-[85%] whitespace-pre-line rounded-2xl rounded-es-sm bg-white px-3 py-2 text-sm text-chrome-800 ring-1 ring-chrome-900/5">{{ $m->body }}</p>
+                                    @php $tasks = \App\Erp\Abdullah\TaskLinks::from($m->facts); @endphp
+                                    @if ($tasks !== [])
+                                        <ol class="w-full max-w-[85%] space-y-1" data-abdullah-tasks>
+                                            @foreach ($tasks as $i => $task)
+                                                <li>
+                                                    <a href="{{ $task['url'] }}" wire:navigate.hover dir="auto"
+                                                       class="flex items-start gap-2 rounded-xl bg-white px-3 py-2 text-sm text-chrome-800 ring-1 ring-chrome-900/5 hover:ring-primary-400">
+                                                        <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-400 text-[11px] font-bold text-chrome-900">{{ $i + 1 }}</span>
+                                                        <span class="min-w-0 flex-1">{{ $task['label'] }}</span>
+                                                        <span class="shrink-0 text-xs font-semibold text-chrome-500">{{ __('Open') }} <span class="inline-block rtl:rotate-180">→</span></span>
+                                                    </a>
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    @endif
                                     @php $keys = is_array($m->facts['keys'] ?? null) ? $m->facts['keys'] : []; @endphp
                                     @php $qid = (int) ($m->facts['question_id'] ?? 0); @endphp
                                     @if ($m->kind === 'web_question' && $qid > 0 && array_key_exists($qid, $questions))

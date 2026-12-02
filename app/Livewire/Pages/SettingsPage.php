@@ -360,6 +360,11 @@ final class SettingsPage extends Component
             return false;
         }
 
+        // The team page's settings live on the team page (owner only).
+        if (str_starts_with($key, 'team.')) {
+            return false;
+        }
+
         // Pop-up notification keys (older test copies kept them here): never shown.
         if (str_starts_with($key, 'push.')) {
             return false;

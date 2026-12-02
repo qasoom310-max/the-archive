@@ -44,6 +44,12 @@ final class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The person's own open duties on the bell (and so as a pop-up when the
+        // number rises). Read from what the ten-minute check last saw: one query.
+        $this->app->make(NotificationCenter::class)->register(
+            static fn (\Illuminate\Contracts\Auth\Authenticatable $user): array => \App\Erp\Team\TeamBell::for($user),
+        );
+
         // Configure Spatie's translation fallback so a model with a
         // value only in one locale still renders cleanly in the other.
         // Default: try the configured fallback locale; if that's missing

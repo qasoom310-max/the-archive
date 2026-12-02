@@ -4378,5 +4378,7 @@
     "Your team left work open after closing (:count). Please make sure it gets done:": "فريقك ترك شغل مفتوح بعد نهاية الدوام (:count). تأكد إنه يخلص لو سمحت:",
     "End of the day, still open: :count. The team page has the details:": "نهاية اليوم، باقي شغل مفتوح (:count). التفاصيل في صفحة الفريق:",
     "Close trips the drivers left open": "إغلاق الرحلات اللي تركها السواق مفتوحة",
-    "Close the trip the driver left open: :ref": "سكّر الرحلة اللي تركها السايق مفتوحة: :ref"
+    "Close the trip the driver left open: :ref": "سكّر الرحلة اللي تركها السايق مفتوحة: :ref",
+    "The server's timer is not running, so nothing is checked or sent yet.": "مؤقّت السيرفر مو شغّال، فما في شي ينفحص أو ينرسل لحد الحين.",
+    "Staff still see their tasks on My tasks, but this page stays empty and Abdullah sends no reminders, end-of-day list or Sunday score until the timer (the cron job in hPanel) is switched on.": "الموظفين يشوفون مهامهم في \"مهامي\"، بس هالصفحة تظل فاضية وعبدالله ما يرسل تذكيرات ولا قائمة آخر اليوم ولا نتيجة الأحد إلى أن يتشغّل المؤقّت (مهمة الـcron في hPanel)."
 }

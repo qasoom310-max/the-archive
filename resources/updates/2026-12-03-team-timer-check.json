@@ -1,0 +1,36 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Team page: a warning when the server's timer is off",
+        "ar": "صفحة الفريق: تنبيه لما يكون مؤقّت السيرفر مطفأ"
+    },
+    "points": {
+        "en": [
+            "The team page now warns the owner when the server's timer is not running, because then no reminders or lists are sent."
+        ],
+        "ar": [
+            "صفحة الفريق صارت تنبّه المالك لما يكون مؤقّت السيرفر مو شغّال، لأن وقتها ما تنرسل تذكيرات ولا قوائم."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, if the server's timer was off, the team page simply stayed empty and nobody knew why. Now a yellow box at the top of the page says the timer is off and what that stops, until it runs again."
+        ],
+        "ar": [
+            "في السابق لو كان مؤقّت السيرفر مطفأ، صفحة الفريق تظل فاضية وما أحد يعرف ليش. الحين في مربع أصفر فوق الصفحة يقول إن المؤقّت مطفأ وشنو يوقف بسببه، إلى أن يرجع يشتغل."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Settings, then the Team tab.",
+            "If a yellow box says the server's timer is not running, ask whoever manages the hosting to switch on the cron job in hPanel.",
+            "Within a few minutes of the timer running, the box goes away and the page starts filling in."
+        ],
+        "ar": [
+            "افتح الإعدادات، وبعدين تبويب الفريق.",
+            "إذا طلع مربع أصفر يقول إن مؤقّت السيرفر مو شغّال، اطلب من المسؤول عن الاستضافة يشغّل مهمة الـcron في hPanel.",
+            "خلال دقايق من تشغيل المؤقّت، المربع يختفي والصفحة تبدأ تتعبّى."
+        ]
+    },
+    "images": []
+}

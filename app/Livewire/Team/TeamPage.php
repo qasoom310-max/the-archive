@@ -150,6 +150,7 @@ final class TeamPage extends Component
         return view('livewire.team.team-page', [
             'ready' => $ready,
             'on' => (string) $settings->get(TeamRun::ENABLED, '0') === '1',
+            'timerOn' => \App\Erp\Team\SchedulerHeartbeat::running(),
             'members' => $members,
             'owned' => $owned,
             'open' => $open,

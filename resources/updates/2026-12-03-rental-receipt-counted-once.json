@@ -1,0 +1,47 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "A Rent A Car payment is recorded once: the receipt updates the order by itself",
+        "ar": "دفعة تأجير السيارات تُسجَّل مرة واحدة: الإيصال يحدّث الطلب تلقائياً"
+    },
+    "points": {
+        "en": [
+            "Making a receipt now adds the money to the order's Received by itself. Do not type it on the order as well.",
+            "If the order already shows the money as received, the receipt is saved as the customer's paper only and the money is not counted again.",
+            "The receipt's amount now starts at what the order still owes, and the Daily Summary counts each payment once."
+        ],
+        "ar": [
+            "إنشاء الإيصال يضيف المبلغ الآن إلى «المستلَم» في الطلب تلقائياً. لا تكتبه في الطلب أيضاً.",
+            "إذا كان الطلب يُظهر أن المبلغ مستلَم بالفعل، يُحفظ الإيصال كورقة للعميل فقط ولا يُحسب المبلغ مرة ثانية.",
+            "مبلغ الإيصال يبدأ الآن بما تبقّى على الطلب، والملخص اليومي يحسب كل دفعة مرة واحدة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a receipt only updated its invoice. The order's Received and Balance did not change, so the team typed the payment on the order too. The same money was then recorded twice, once on the order and once on the receipt, and the Daily Summary added both, showing more money in than really came in.",
+            "Now the receipt is the one place to record money paid against an invoice. When you save it, the part the order still owed is added to the order's Received, and the order's balance and payment status follow. If the order had already received that money (typed earlier, or paid online), the receipt is kept as the paper for the customer and nothing is counted twice. A message tells you when this happens.",
+            "The receipt's amount box now starts at what the order still owes, not the whole invoice. Deleting a receipt takes its money back off the order. Receipts made before today are not changed."
+        ],
+        "ar": [
+            "في السابق كان الإيصال يحدّث الفاتورة فقط. لم يتغير «المستلَم» و«المتبقي» في الطلب، فكان الفريق يكتب الدفعة في الطلب أيضاً. فتُسجَّل الدفعة نفسها مرتين، مرة في الطلب ومرة في الإيصال، ويجمع الملخص اليومي الاثنين فيُظهر مبلغاً وارداً أكبر من الحقيقي.",
+            "الآن الإيصال هو المكان الوحيد لتسجيل مبلغ مدفوع على فاتورة. عند حفظه، يُضاف الجزء المتبقي على الطلب إلى «المستلَم» في الطلب، ويتبعه المتبقي وحالة الدفع. وإذا كان الطلب قد استلم المبلغ من قبل (مكتوباً سابقاً أو مدفوعاً أونلاين)، يُحفظ الإيصال كورقة للعميل ولا يُحسب شيء مرتين. وتظهر لك رسالة عندما يحدث ذلك.",
+            "خانة مبلغ الإيصال تبدأ الآن بما تبقّى على الطلب، لا بكامل الفاتورة. وحذف الإيصال يُرجع مبلغه من الطلب. الإيصالات المنشأة قبل اليوم لا تتغير."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then the invoice of the order, and press to add a receipt (or open Receipts and press New).",
+            "Choose the invoice. The amount shows what the order still owes. Change it only if the customer paid a different amount.",
+            "Choose how they paid and press Save. The order's Received and Balance update by themselves.",
+            "Do not type the same payment in the order's Received as well.",
+            "Need a receipt paper for money the order already shows as received? Make the receipt anyway: you will see \"Receipt saved as the paper only\" and nothing is counted twice."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم فاتورة الطلب، واضغط لإضافة إيصال (أو افتح الإيصالات واضغط «جديد»).",
+            "اختر الفاتورة. يظهر في المبلغ ما تبقّى على الطلب. غيّره فقط إذا دفع العميل مبلغاً مختلفاً.",
+            "اختر طريقة الدفع واضغط «حفظ». يتحدّث «المستلَم» و«المتبقي» في الطلب تلقائياً.",
+            "لا تكتب الدفعة نفسها في «المستلَم» في الطلب أيضاً.",
+            "تحتاج ورقة إيصال لمبلغ يُظهره الطلب مستلَماً بالفعل؟ أنشئ الإيصال على أي حال: سترى «حُفظ الإيصال كورقة فقط» ولا يُحسب شيء مرتين."
+        ]
+    }
+}

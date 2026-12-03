@@ -54,8 +54,12 @@ final class OfficeMoneyController
                 ->leftJoin('rental_invoices as i', 'i.id', '=', 'r.invoice_id')
                 ->whereDate('r.date', '>=', $from)->whereDate('r.date', '<=', $to)
                 ->orderBy('r.date')->orderBy('r.id')
-                ->get(['r.reference', 'r.date', 'r.amount', 'r.method', 'c.name as customer', 'i.reference as invoice']);
+                ->get(['r.reference', 'r.date', Schema::hasColumn('rental_receipts', 'new_money') ? DB::raw('COALESCE(r.new_money, r.amount) as amount') : 'r.amount', 'r.method', 'c.name as customer', 'i.reference as invoice']);
             foreach ($query as $r) {
+                // A receipt for money its order had already received is the paper only.
+                if (abs((float) $r->amount) < 0.0005) {
+                    continue;
+                }
                 $rows[] = [
                     'source' => 'rent-a-car receipt', 'reference' => $r->reference, 'date' => substr((string) $r->date, 0, 10),
                     'amount' => round((float) $r->amount, 3), 'method' => $r->method, 'customer' => $r->customer, 'invoice' => $r->invoice,

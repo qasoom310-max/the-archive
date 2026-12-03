@@ -4,24 +4,30 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Erp\Abdullah\AbdullahMail;
 use App\Erp\Modules\ModuleManager;
 use App\Erp\Settings\Setting;
 use App\Mail\CustomerDocumentMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Modules\Limousine\Livewire\Bookings;
+use Modules\Limousine\Livewire\DriverTripReport;
 use Modules\Limousine\Livewire\TripRecord;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoTripRun;
+use Modules\Limousine\Services\AbdullahTripStarts;
 use Modules\Limousine\Services\LimoQueueRows;
 use Modules\Limousine\Support\DashboardReader;
+use Modules\Limousine\Support\DriverBillLink;
 use Modules\Limousine\Support\DriverTripLink;
 use Modules\Rental\Models\Vehicle;
 use Modules\WhatsApp\Models\AssistantConfiguration;
@@ -62,7 +68,8 @@ final class LimoDriverTripLinkTest extends TestCase
         Setting::set('mail.customer_documents', true);
         self::$km = 52340;
 
-        app()->instance(DashboardReader::class, new class implements DashboardReader {
+        app()->instance(DashboardReader::class, new class implements DashboardReader
+        {
             public function read(string $apiKey, string $model, string $image, string $mime): array
             {
                 return ['readable' => true, 'km' => LimoDriverTripLinkTest::$km, 'fuel_eighths' => 6, 'fuel_readable' => true];
@@ -102,7 +109,7 @@ final class LimoDriverTripLinkTest extends TestCase
     {
         $text = app(LimoQueueRows::class)->whatsappText($this->leg);
 
-        $this->assertStringContainsString('*Ref. # ' . $this->leg->reference . '*', $text);
+        $this->assertStringContainsString('*Ref. # '.$this->leg->reference.'*', $text);
         $this->assertStringContainsString((string) $this->leg->start_at?->isoFormat('HH:mm'), $text);
         // English only in the message; the Arabic is on the pages.
         $this->assertDoesNotMatchRegularExpression('/\p{Arabic}/u', $text);
@@ -113,7 +120,7 @@ final class LimoDriverTripLinkTest extends TestCase
         $this->assertStringNotContainsString('+97330000000', app(LimoQueueRows::class)->whatsappText($this->leg));
         $this->assertMatchesRegularExpression('#/d/[0-9a-z]+\.[0-9a-z]+\.[0-9a-z]+\.[A-Za-z0-9xy]{12}#', $text);
         $this->assertMatchesRegularExpression('#/b/[0-9a-z.]+\.[A-Za-z0-9xy]{12}#', $text);
-        $this->assertStringContainsString(\Modules\Limousine\Support\DriverBillLink::NOTE_EN, $text);
+        $this->assertStringContainsString(DriverBillLink::NOTE_EN, $text);
         $this->assertStringNotContainsString('Demo Hotel', $text);
         $this->assertStringNotContainsString('signature=', $text);
 
@@ -122,11 +129,32 @@ final class LimoDriverTripLinkTest extends TestCase
         $this->assertLessThan(70, strlen($short));
         $target = $this->get($short)->assertRedirect()->headers->get('Location');
         $this->get((string) $target)->assertOk()->assertSeeHtml('data-trip-step="start"');
-        $this->get(substr($short, 0, -1) . (str_ends_with($short, 'a') ? 'b' : 'a'))->assertNotFound();
+        $this->get(substr($short, 0, -1).(str_ends_with($short, 'a') ? 'b' : 'a'))->assertNotFound();
 
-        $bills = (string) \Modules\Limousine\Support\DriverBillLink::short($this->leg);
+        $bills = (string) DriverBillLink::short($this->leg);
         $billsTarget = $this->get($bills)->assertRedirect()->headers->get('Location');
         $this->get((string) $billsTarget)->assertOk()->assertSee('Send your bills');
+    }
+
+    public function test_the_reference_copies_the_link_message_right_after_a_driver_is_assigned(): void
+    {
+        // A trip without a driver copies the full message; once a driver is
+        // assigned (a Livewire refresh, no page reload) the reference must copy
+        // the link message. The text is read from data-copy on the press, so a
+        // refreshed row hands over the new one, not the message from page load.
+        $this->leg->forceFill(['driver_id' => null, 'driver' => null, 'status' => LimoLeg::STATUS_QUEUE])->save();
+        $list = Livewire::withQueryParams(['tab' => 'all'])->test(Bookings::class);
+        $this->assertStringContainsString('data-copy="*Ref. # '.$this->leg->reference.'*'."\n", $list->html());
+        $this->assertStringNotContainsString('🚗 Trip:', $list->html());
+
+        $list->call('openAssign', $this->leg->id)
+            ->set('assignCar', (string) $this->car->id)
+            ->set('assignDriver', (string) $this->driver->id)
+            ->call('saveAssign')
+            ->assertHasNoErrors();
+
+        $this->assertStringContainsString('🚗 Trip: '.DriverTripLink::short($this->leg->refresh()), $list->html());
+        $this->assertStringContainsString('$store.limoTrip.copy($el.dataset.copy)', $list->html());
     }
 
     public function test_the_address_and_phone_stay_hidden_until_the_driver_starts(): void
@@ -169,27 +197,27 @@ final class LimoDriverTripLinkTest extends TestCase
     public function test_abdullah_tells_operations_once_when_a_trip_is_not_started(): void
     {
         Mail::fake();
-        \App\Erp\Settings\Setting::set('abdullah.ops_email', 'ops@wanaan.test');
-        $this->leg->forceFill(['start_at' => \Illuminate\Support\Carbon::now()->subMinutes(20)])->save();
-        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-11-26 10:00:00'));
-        $this->leg->forceFill(['start_at' => \Illuminate\Support\Carbon::now()->subMinutes(20)])->save();
+        Setting::set('abdullah.ops_email', 'ops@wanaan.test');
+        $this->leg->forceFill(['start_at' => Carbon::now()->subMinutes(20)])->save();
+        Carbon::setTestNow(Carbon::parse('2026-11-26 10:00:00'));
+        $this->leg->forceFill(['start_at' => Carbon::now()->subMinutes(20)])->save();
 
-        $starts = app(\Modules\Limousine\Services\AbdullahTripStarts::class);
+        $starts = app(AbdullahTripStarts::class);
         $this->assertSame(1, $starts->run());
         $this->assertSame(0, $starts->run());
-        Mail::assertSent(\App\Erp\Abdullah\AbdullahMail::class, static fn ($m): bool => $m->hasTo('ops@wanaan.test'));
+        Mail::assertSent(AbdullahMail::class, static fn ($m): bool => $m->hasTo('ops@wanaan.test'));
 
         // A trip the driver started is never reported.
         $other = $this->trip();
-        $other->forceFill(['start_at' => \Illuminate\Support\Carbon::now()->subMinutes(30)])->save();
-        LimoTripRun::query()->create(['leg_id' => $other->id, 'driver_id' => $this->driver->id, 'started_at' => \Illuminate\Support\Carbon::now()->subMinutes(35)]);
+        $other->forceFill(['start_at' => Carbon::now()->subMinutes(30)])->save();
+        LimoTripRun::query()->create(['leg_id' => $other->id, 'driver_id' => $this->driver->id, 'started_at' => Carbon::now()->subMinutes(35)]);
         $this->assertSame(0, $starts->run());
-        \Illuminate\Support\Carbon::setTestNow();
+        Carbon::setTestNow();
     }
 
     public function test_the_monthly_driver_record_counts_each_kind(): void
     {
-        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-20 12:00:00'));
+        Carbon::setTestNow(Carbon::parse('2026-12-20 12:00:00'));
         $done = $this->trip();
         $missed = $this->trip();
         $done->forceFill(['start_at' => '2026-12-05 09:00:00'])->save();
@@ -198,12 +226,12 @@ final class LimoDriverTripLinkTest extends TestCase
         LimoTripRun::query()->create(['leg_id' => $done->id, 'driver_id' => $this->driver->id, 'started_at' => '2026-12-05 08:50:00', 'ended_at' => '2026-12-05 10:00:00', 'start_km' => 100, 'end_km' => 160]);
 
         $this->grantEveryone('limousine.booking');
-        Livewire::test(\Modules\Limousine\Livewire\DriverTripReport::class)
+        Livewire::test(DriverTripReport::class)
             ->set('month', '2026-12')
             ->assertViewHas('rows', fn (array $rows): bool => count($rows) === 1
                 && $rows[0]['trips'] === 2 && $rows[0]['done'] === 1 && $rows[0]['missed'] === 1 && $rows[0]['km'] === 60)
             ->assertSee('50%');
-        \Illuminate\Support\Carbon::setTestNow();
+        Carbon::setTestNow();
     }
 
     public function test_start_and_end_record_km_fuel_location_and_update_the_car(): void
@@ -270,6 +298,6 @@ final class LimoDriverTripLinkTest extends TestCase
         $this->leg->forceFill(['driver_id' => LimoDriver::query()->create(['name' => 'Other'])->id])->save();
 
         $this->get($link)->assertStatus(410)->assertSeeHtml('data-trip-invalid');
-        $this->get(str_replace('/driver-trip/' . $this->leg->id, '/driver-trip/999', $link))->assertStatus(410);
+        $this->get(str_replace('/driver-trip/'.$this->leg->id, '/driver-trip/999', $link))->assertStatus(410);
     }
 }

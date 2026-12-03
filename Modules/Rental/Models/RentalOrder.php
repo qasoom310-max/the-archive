@@ -91,6 +91,7 @@ use Illuminate\Support\Facades\Schema;
  * @property-read Vehicle|null $vehicle
  * @property-read Driver|null $driver
  * @property-read Branch|null $branch
+ * @property Carbon|null $updated_at
  */
 final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCredit
 {

@@ -7,6 +7,10 @@
         <a href="{{ url('/app/limousine/booking') }}" wire:navigate class="text-sm font-medium text-primary-700 hover:underline">{{ __('Back to bookings') }}</a>
     </div>
 
+    @if ($leg->legable_type === \Modules\Limousine\Models\LimoBooking::class)
+        @livewire(\Modules\Limousine\Livewire\TripCrewPanel::class, ['booking' => (int) $leg->legable_id, 'leg' => (int) $leg->id], key('trip-crew-leg-' . $leg->id))
+    @endif
+
     @if ($link)
         <div class="mb-4 rounded-xl bg-white p-3 text-xs text-chrome-500 shadow-sm ring-1 ring-chrome-900/5">
             {{ __("Driver's trip link") }}: <a href="{{ $link }}" target="_blank" rel="noopener" class="break-all text-primary-700 underline">{{ \Illuminate\Support\Str::limit($link, 90) }}</a>

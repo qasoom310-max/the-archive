@@ -1,0 +1,64 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Record the commission for whoever brought a job",
+        "ar": "سجّل عمولة من جاء إلينا بالعمل"
+    },
+    "points": {
+        "en": [
+            "Each trip now has a Commission box: who brought the job and what we pay them.",
+            "A new Commissions page shows what each person is owed, trip by trip, and lets you mark it paid."
+        ],
+        "ar": [
+            "كل رحلة فيها الآن خانة «العمولة»: من جاء بالعمل وكم ندفع له.",
+            "صفحة «العمولات» الجديدة تعرض المستحق لكل شخص، رحلة برحلة، ويمكن تحديده كمدفوع."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, there was nowhere to write down that a hotel desk, a travel agent or a friend of the business had brought us a job, or how much we promised them. It was kept in people's heads or on paper, so nobody could say what we owed each person.",
+            "Now every trip, on the booking and the quotation, has a Commission box under Extras. Choose who brought the job and type what we pay them for that trip. Each trip has its own figure, because what was agreed for one job is not always what was agreed for the next. If the person is not on the list yet, press \"New person\" and add them there.",
+            "The commission is our cost only. It is not added to the customer's price, the invoice or anything the customer sees.",
+            "The Commissions page (Limousine home → Commissions) lists each person, every trip of theirs in the month, and what they are owed now. A trip counts as owed once its time has come; a trip still ahead shows as Upcoming, and a cancelled trip earns nothing. The owner and the Accountant press \"Mark paid\" when the money is handed over. A paid commission can no longer be changed on the trip."
+        ],
+        "ar": [
+            "في السابق لم يكن هناك مكان نكتب فيه أن مكتب فندق أو وكيل سفر أو صديقاً للعمل جاء إلينا بعمل، ولا كم وعدناه. كان ذلك في الذاكرة أو على الورق، فلم يكن أحد يعرف كم ندين لكل شخص.",
+            "الآن في كل رحلة، في الحجز وعرض السعر، خانة «العمولة» تحت «إضافات». اختر من جاء بالعمل واكتب ما ندفعه له عن هذه الرحلة. لكل رحلة مبلغها، لأن ما اتُّفق عليه في عمل ليس دائماً ما اتُّفق عليه في العمل التالي. وإذا لم يكن الشخص في القائمة بعد، اضغط «شخص جديد» وأضفه من هناك.",
+            "العمولة تكلفة علينا فقط. لا تُضاف إلى سعر العميل ولا إلى الفاتورة ولا إلى أي شيء يراه العميل.",
+            "صفحة «العمولات» (الصفحة الرئيسية لليموزين ← العمولات) تعرض كل شخص وكل رحلاته في الشهر والمستحق له الآن. تُحسب الرحلة مستحقة عندما يحين وقتها؛ والرحلة التي لم يأتِ وقتها تظهر «قادم»، والرحلة الملغاة لا عمولة لها. يضغط المالك أو المحاسب «تحديد كمدفوعة» عند تسليم المبلغ. والعمولة المدفوعة لا يمكن تغييرها بعد ذلك في الرحلة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the booking (or quotation) and scroll to the trip.",
+            "Under Extras, in the Commission box, choose the person in \"Brought by\". If they are not on the list, press \"New person\", type the name (and phone if you have it) and press \"Add and choose\".",
+            "Type the amount in \"Commission (BHD)\" and press Save.",
+            "To see what each person is owed, open Limousine, then Commissions. Use the arrows to change the month.",
+            "When the money is handed over, the owner or the Accountant presses \"Mark paid\" beside the person's name. Pressed by mistake? Press \"Undo\" on the trip."
+        ],
+        "ar": [
+            "افتح الحجز (أو عرض السعر) وانزل إلى الرحلة.",
+            "تحت «إضافات»، في خانة «العمولة»، اختر الشخص في «جاء به». إذا لم يكن في القائمة، اضغط «شخص جديد» واكتب الاسم (والهاتف إن وُجد) ثم اضغط «أضف واختر».",
+            "اكتب المبلغ في «العمولة (د.ب)» واضغط حفظ.",
+            "لمعرفة المستحق لكل شخص، افتح الليموزين ثم «العمولات». استخدم الأسهم لتغيير الشهر.",
+            "عند تسليم المبلغ، يضغط المالك أو المحاسب «تحديد كمدفوعة» بجانب اسم الشخص. ضغطته بالخطأ؟ اضغط «تراجع» على الرحلة."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "A trip on the booking, before and after: the new Commission box under Extras.",
+                "ar": "رحلة في الحجز، قبل وبعد: خانة «العمولة» الجديدة تحت «إضافات»."
+            }
+        },
+        {
+            "after": "commissions-after.png",
+            "caption": {
+                "en": "The Commissions page: what one person is owed now, and their trips.",
+                "ar": "صفحة «العمولات»: المستحق لشخص الآن ورحلاته."
+            }
+        }
+    ]
+}

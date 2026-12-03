@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Modules\Limousine\Models\LimoAgent;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoExtra;
@@ -75,6 +76,8 @@ trait HandlesTripLegs
             'rate_basis' => LimoLeg::BASIS_TRIP, 'discount' => '', 'vat' => '',
             // The price agreed with the customer; blank = worked out from the rate.
             'final_amount' => '',
+            // Who brought the job and what we pay them; our cost, not the price.
+            'agent_id' => '', 'agent_commission' => '',
         ];
     }
 
@@ -273,6 +276,89 @@ trait HandlesTripLegs
     }
 
     /**
+     * "+ New person" under "Brought by": add someone who is not on the list yet
+     * and put them on this trip. The same name (any case) is reused, never
+     * doubled, or one person's commissions would split across two names.
+     */
+    public function addAgent(int $i, string $name, string $phone = ''): void
+    {
+        if (! isset($this->legs[$i])) {
+            return;
+        }
+
+        abort_unless($this->mayAddAgent(), 403);
+
+        $name = trim((string) preg_replace('/\s+/u', ' ', $name));
+        $phone = trim($phone);
+        if ($name === '' || mb_strlen($name) > 120 || mb_strlen($phone) > 40) {
+            return;
+        }
+
+        $agent = LimoAgent::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first();
+        if ($agent instanceof LimoAgent) {
+            if (! $agent->active) {
+                $agent->active = true;
+                $agent->save();
+            }
+        } else {
+            $agent = LimoAgent::query()->create(['name' => $name, 'phone' => $phone !== '' ? $phone : null]);
+            app(ActivityLogger::class)->log('created', __('Commission agent'), $name);
+        }
+
+        $this->legs[$i]['agent_id'] = (string) $agent->id;
+    }
+
+    /** Anyone who may save this booking or quotation may name who brought it. */
+    private function mayAddAgent(): bool
+    {
+        return app(AccessControl::class)->allows(Auth::user(), $this->accessModelKey(), Permission::Write)
+            || app(AccessControl::class)->allows(Auth::user(), $this->accessModelKey(), Permission::Create);
+    }
+
+    /**
+     * The people offered under "Brought by": the active ones, plus anyone
+     * already on a trip of this form (switched off since, but still theirs).
+     *
+     * @return list<array{value: int, label: string}>
+     */
+    private function agentOptions(): array
+    {
+        $selected = collect($this->legs)->pluck('agent_id')->filter()->map(static fn (mixed $x): int => (int) $x)->all();
+
+        return LimoAgent::query()
+            ->where(static function ($q) use ($selected): void {
+                $q->where('active', true);
+                if ($selected !== []) {
+                    $q->orWhereIn('id', $selected);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'phone'])
+            ->map(static fn (LimoAgent $a): array => [
+                'value' => $a->id,
+                'label' => $a->name . ($a->phone !== null && $a->phone !== '' ? ' · ' . $a->phone : ''),
+            ])
+            ->all();
+    }
+
+    /**
+     * Trips on this form whose commission is already paid: shown, not editable.
+     *
+     * @return array<string, string>  leg id => "3-Dec-2026 by Name"
+     */
+    private function agentPaidLegs(): array
+    {
+        $ids = array_values(array_filter(array_map(static fn (array $l): int => (int) ($l['id'] ?? 0), $this->legs)));
+        if ($ids === []) {
+            return [];
+        }
+
+        return LimoLeg::query()->whereKey($ids)->whereNotNull('agent_paid_at')->get(['id', 'agent_paid_at', 'agent_paid_by'])
+            ->mapWithKeys(static fn (LimoLeg $l): array => [(string) $l->id => trim($l->agent_paid_at?->format('j-M-Y') . ' ' . ($l->agent_paid_by !== null ? __('by :name', ['name' => $l->agent_paid_by]) : ''))])
+            ->all();
+    }
+
+    /**
      * Saved place name (lower case) → its country, to work out the country of
      * a trip saved before trips had one.
      *
@@ -462,6 +548,8 @@ trait HandlesTripLegs
             'discount' => (string) $l->discount,
             'vat' => (string) $l->vat,
             'final_amount' => $l->final_amount !== null ? (string) $l->final_amount : '',
+            'agent_id' => $l->agent_id !== null ? (string) $l->agent_id : '',
+            'agent_commission' => $l->agent_commission !== null ? (string) $l->agent_commission : '',
         ];
     }
 
@@ -498,8 +586,9 @@ trait HandlesTripLegs
 
     /**
      * Validation rules for the legs (per-index so transfer vs chauffeur differ).
+     * Strings, rule objects and closures.
      *
-     * @return array<string, list<string>>
+     * @return array<string, array<int, mixed>>
      */
     protected function legRules(): array
     {
@@ -571,6 +660,15 @@ trait HandlesTripLegs
                     $fail(__('The final deal cannot be more than the price worked out from the rate (:amount). To charge more, raise the rate.', ['amount' => \App\Erp\Views\ValueFormat::money($ceiling)]));
                 } elseif ((float) $value < $floor - 0.0005) {
                     $fail(__('The final deal cannot be less than the VAT and extras on this trip (:amount).', ['amount' => \App\Erp\Views\ValueFormat::money($floor)]));
+                }
+            }];
+
+            // A commission is owed to somebody: an amount with no name could
+            // never be paid or added up.
+            $rules["legs.$i.agent_id"] = ['nullable', 'integer', Rule::exists('limo_agents', 'id')];
+            $rules["legs.$i.agent_commission"] = ['nullable', 'numeric', 'min:0', 'max:100000', function (string $attribute, mixed $value, \Closure $fail) use ($leg): void {
+                if (is_numeric($value) && (float) $value > 0 && trim((string) ($leg['agent_id'] ?? '')) === '') {
+                    $fail(__('Choose who brought this job, or clear the commission.'));
                 }
             }];
 
@@ -799,6 +897,15 @@ trait HandlesTripLegs
 
             $row = $id > 0 ? $existing->get($id) : null;
 
+            // Who brought the job. Once their commission is paid the figure is
+            // history: the form cannot rewrite what was handed over.
+            if (! ($row instanceof LimoLeg && $row->agent_paid_at !== null)) {
+                $agentId = ($leg['agent_id'] ?? '') !== '' ? (int) $leg['agent_id'] : null;
+                $commission = trim((string) ($leg['agent_commission'] ?? ''));
+                $attributes['agent_id'] = $agentId;
+                $attributes['agent_commission'] = $agentId !== null && is_numeric($commission) ? round((float) $commission, 3) : null;
+            }
+
             if ($row instanceof LimoLeg) {
                 $row->fill($attributes)->save();
                 $keptIds[] = $row->id;
@@ -973,6 +1080,9 @@ trait HandlesTripLegs
             'locationsByCountry' => $this->locationSuggestions(),
             'countryOptions' => LimoLocation::countryOptions(),
             'canAddLocation' => $this->mayAddLocation(),
+            'agentOptions' => $this->agentOptions(),
+            'canAddAgent' => $this->mayAddAgent(),
+            'agentPaid' => $this->agentPaidLegs(),
             'grandTotal' => $this->grandTotal(),
             'currencyOptions' => $this->currencyOptions(),
             'extraOptions' => $this->extraCatalogue()

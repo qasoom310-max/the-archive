@@ -3003,6 +3003,28 @@ commission driver keeps their amount; switching them to Company still clears it
 (`HasDriverPay`). Tests: `DriverRecordTest::{test_the_driver_forms_do_not_offer_a_commission_box,
 test_editing_a_commission_driver_keeps_their_amount}` (replaced the two form tests).
 
+**Commission for whoever brought a job (shipped 2026-12-03).** NOT the driver's pay above
+(`driver_payment`): this is what we pay the person who brought the job or customer (a hotel desk,
+a travel agent). People = engine model `limousine.agent` (`LimoAgent`, `limo_agents`: name, phone,
+notes, active) at `/app/limousine/agent`. Per trip: `limo_legs.agent_id` (logical ref),
+`agent_commission` (decimal 10,3), `agent_paid_at` / `agent_paid_by` (Limousine migration
+`2026_12_03_950078`). A "Commission" box under Extras on every trip of the booking AND quotation
+forms (`partials/legs`, `data-trip-commission`): "Brought by" picker (active people + any already on
+the form) and the amount; an amount with no person is refused. "+ New person" →
+`HandlesTripLegs::addAgent()` (Write or Create on the host form's model; same name in any case is
+reused, never doubled). **Our cost only: never in fare/net_amount/invoices/PDFs/copied texts.**
+Once `agent_paid_at` is set, `persistLegs()` ignores the form's agent fields (the box shows "Paid …"
+and is disabled). Follows the trip lock like every other leg field (`legRow()`), so a staff member
+can't add it to an active/closed trip; owner/accountant correct with a reason. Quote → booking
+copies who and how much, never the paid mark. Page `/app/limousine/commissions`
+(`Commissions`, linked from the Limousine home; `OutsideDrivers::roleMayView()` + `limousine.booking`
+Read, re-checked on every action) built by `Support\TripCommissions`: booking legs only; cancelled
+earns nothing unless already paid; OWED = unpaid, amount > 0, start_at ≤ now
+(`TripCommissions::owedQuery()`); a future trip is "upcoming", not owed; a person with no amount is
+counted as missing. "Mark paid" (`canConfirmPayments()`: owner + Accountant) pays exactly
+`owedQuery()` for that person (all months), activity-logged; "Undo" per trip. No commission
+payments ledger: paid = a mark on each trip. Tests: `LimoTripCommissionTest` (9).
+
 **Another company's car on a trip, driven by our driver (shipped 2026-11-04).** The
 Assign car & driver dialog has an "Our car / Another company's car" switch
 (`Bookings::$assignCarSource`). The other-company option takes the company, the car as typed

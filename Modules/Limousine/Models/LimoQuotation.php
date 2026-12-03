@@ -200,6 +200,8 @@ final class LimoQuotation extends Model implements DefinesIrModel
                 'signature_path', 'signed_at', 'signed_name', 'signed_ip',
                 'service_order_sent_at',
                 'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount',
+                // Who brought the job and their figure come across; a payment does not.
+                'agent_paid_at', 'agent_paid_by',
             ]);
             $copy->legable_type = $booking->getMorphClass();
             $copy->legable_id = $booking->id;

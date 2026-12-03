@@ -55,6 +55,10 @@ use Illuminate\Support\Facades\Storage;
  * @property float $extras_total  Sum of `extras`; already inside net_amount
  * @property float $net_amount
  * @property float|null $final_amount  The price agreed with the customer ("final deal"), VAT and extras included; null = worked out from the rate
+ * @property int|null $agent_id  Who brought this job ({@see LimoAgent}); a logical reference
+ * @property float|null $agent_commission  What we pay them for it (BD): our cost, never part of the customer's price
+ * @property \Illuminate\Support\Carbon|null $agent_paid_at  When that commission was handed over
+ * @property string|null $agent_paid_by  Who recorded it as paid
  * @property string|null $notes
  * @property string|null $signature_path   Customer's drawn signature (public disk)
  * @property Carbon|null $signed_at        When they signed — the proof's timestamp
@@ -152,7 +156,7 @@ final class LimoLeg extends Model
     protected $fillable = [
         'legable_type', 'legable_id', 'sequence', 'reference', 'status', 'service_type',
         'car_id', 'outside_company', 'outside_cost', 'driver_id', 'driver', 'driver_payment', 'from_location', 'from_country', 'from_location_url', 'to_location', 'to_country', 'to_location_url', 'start_at', 'hours', 'estimated_hours', 'days', 'units', 'vehicle',
-        'vehicle_details', 'rate', 'currency', 'quote_rate', 'exchange_rate', 'rate_basis', 'discount', 'vat', 'line_total', 'extras', 'extras_total', 'net_amount', 'final_amount', 'notes',
+        'vehicle_details', 'rate', 'currency', 'quote_rate', 'exchange_rate', 'rate_basis', 'discount', 'vat', 'line_total', 'extras', 'extras_total', 'net_amount', 'final_amount', 'agent_id', 'agent_commission', 'notes',
         'signature_path', 'signed_at', 'signed_name', 'signed_ip', 'service_order_sent_at',
         'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount',
     ];
@@ -293,6 +297,9 @@ final class LimoLeg extends Model
             'extras_total' => 'float',
             'net_amount' => 'float',
             'final_amount' => 'float',
+            'agent_id' => 'integer',
+            'agent_commission' => 'float',
+            'agent_paid_at' => 'datetime',
             'signed_at' => 'datetime',
             'service_order_sent_at' => 'datetime',
             'cancelled_at' => 'datetime',
@@ -492,6 +499,16 @@ final class LimoLeg extends Model
     public function legable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Who brought this job and is paid a commission for it.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<LimoAgent, $this>
+     */
+    public function agent(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(LimoAgent::class, 'agent_id');
     }
 
     /**

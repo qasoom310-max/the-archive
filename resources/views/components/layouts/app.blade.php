@@ -359,23 +359,8 @@
                         </svg>
                         {{ __('Settings') }}
                     </a>
-                    <button type="button" data-install-app hidden onclick="window.erpInstall()" class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-chrome-100">
-                        <svg class="size-4 text-chrome-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
-                        {{ __('Install the app') }}
-                    </button>
-                    {{-- Switch to one of the new looks (Classic is always one click away from them too). --}}
-                    @if (\App\Erp\Branding\GlassUi::maySwitch($authUser))
-                        @foreach (['glass' => __('Switch to Glass'), 'modern' => __('Switch to Modern')] as $look => $label)
-                            <form method="POST" action="{{ route('interface') }}">
-                                @csrf
-                                <input type="hidden" name="theme" value="{{ $look }}">
-                                <button type="submit" data-switch-{{ $look }} class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-chrome-100">
-                                    <svg class="size-4 text-chrome-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 1ZM5.05 3.05a.75.75 0 0 1 1.06 0l1.062 1.06A.75.75 0 1 1 6.11 5.173L5.05 4.11a.75.75 0 0 1 0-1.06ZM14.95 3.05a.75.75 0 0 1 0 1.06l-1.06 1.062a.75.75 0 0 1-1.062-1.061l1.061-1.06a.75.75 0 0 1 1.06 0ZM3 8a7 7 0 1 1 14 0 7 7 0 0 1-14 0Z"/></svg>
-                                    {{ $label }}
-                                </button>
-                            </form>
-                        @endforeach
-                    @endif
+                    {{-- Install the app and the look switch live on the Profile
+                         page only (owner's call, 2026-12-03). --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="block w-full px-3 py-2 text-start text-sm text-red-600 hover:bg-chrome-100">

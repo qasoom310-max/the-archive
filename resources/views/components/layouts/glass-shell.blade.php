@@ -105,20 +105,8 @@
                         <a href="{{ route('workspaces.choose') }}" role="menuitem">{{ __('Switch database') }}</a>
                     @endif
                     <a href="{{ url('/app/settings') }}" wire:navigate role="menuitem">{{ __('Settings') }}</a>
-                    <button type="button" role="menuitem" data-install-app hidden onclick="window.erpInstall()">{{ __('Install the app') }}</button>
-                    @if (\App\Erp\Branding\GlassUi::maySeeGuide($me))
-                        <a href="{{ route('glass.guide') }}" wire:navigate role="menuitem">{{ __('Glass components') }}</a>
-                    @endif
-                    @if (\App\Erp\Branding\GlassUi::maySwitch($me))
-                        @php($currentLook = \App\Erp\Branding\GlassUi::chosenBy($me))
-                        @foreach (['classic' => __('Switch to Classic'), 'glass' => __('Switch to Glass'), 'modern' => __('Switch to Modern')] as $look => $label)
-                            @continue($look === $currentLook)
-                            <form method="POST" action="{{ route('interface') }}">@csrf
-                                <input type="hidden" name="theme" value="{{ $look }}">
-                                <button type="submit" role="menuitem" data-switch-{{ $look }}>{{ $label }}</button>
-                            </form>
-                        @endforeach
-                    @endif
+                    {{-- Install the app, the look switch and the Glass components
+                         guide live on the Profile page only (owner's call, 2026-12-03). --}}
                     <form method="POST" action="{{ route('logout') }}">@csrf
                         <button type="submit" role="menuitem" class="is-danger">{{ __('Sign out') }}</button>
                     </form>

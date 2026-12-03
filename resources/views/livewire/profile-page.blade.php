@@ -205,6 +205,9 @@
                 <button type="submit" name="theme" value="glass" @class(['o-btn', 'o-btn-primary' => $currentUi === 'glass', 'o-btn-ghost ring-1 ring-chrome-200' => $currentUi !== 'glass']) @if ($currentUi === 'glass') aria-pressed="true" @endif>{{ __('Glass') }}</button>
                 <button type="submit" name="theme" value="classic" @class(['o-btn', 'o-btn-primary' => $currentUi === 'classic', 'o-btn-ghost ring-1 ring-chrome-200' => $currentUi !== 'classic']) @if ($currentUi === 'classic') aria-pressed="true" @endif>{{ __('Classic') }}</button>
             </form>
+            @if (\App\Erp\Branding\GlassUi::maySeeGuide(auth()->user()))
+                <a href="{{ route('glass.guide') }}" wire:navigate class="mt-3 inline-block text-xs font-medium text-primary-700 hover:underline" data-glass-guide-link>{{ __('Glass components') }} →</a>
+            @endif
         </div>
     @endif
 

@@ -296,6 +296,14 @@ stay (`done=true` → Done) and a `log` message is posted, so nothing vanishes.
   **Rule for new chrome: any solid `bg-primary-400/500` fill carries
   `text-chrome-900`, never `text-white`.**
 
+**User menu kept short (2026-12-03, the owner's call).** The menu under the user's name
+(`glass-shell.blade.php` for Modern/Glass, `app.blade.php` for Classic) holds Profile,
+My database / Switch database, Settings and Sign out only. "Install the app"
+(`data-install-app`), the look switch (`data-switch-*`, `route('interface')`) and the
+super-admin "Glass components" link (`data-glass-guide-link`) live on the Profile page
+only (`profile-page.blade.php`, Interface and This computer boxes). Do not add them back to
+the menu. Tests: `GlassUiTest`, `AppInstallTest`.
+
 **Phase 4 — implemented view engine (where things live):**
 
 | Concern | Location |

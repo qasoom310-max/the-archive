@@ -1,5 +1,22 @@
 import './bootstrap';
 import './receipt-printer';
+
+/**
+ * Expired page (HTTP 419, stale CSRF token): reload quietly instead of
+ * Livewire's default, which asks "This page has expired" in a confirm() and
+ * THEN always opens its error dialog with our blank 419 page inside a dark
+ * iframe — the black screen staff saw when signing in on a login page left
+ * open past the session (e.g. overnight after the idle sign-out). Loaded by
+ * both layouts, so the sign-in screen and the app behave the same.
+ */
+const reloadOnExpiry = () => window.Livewire.hook('request', ({ fail }) => {
+    fail(({ status, preventDefault }) => {
+        if (status !== 419) return;
+        preventDefault();
+        window.location.reload();
+    });
+});
+if (window.Livewire) { reloadOnExpiry(); } else { document.addEventListener('livewire:init', reloadOnExpiry, { once: true }); }
 import './app-install';
 
 /**

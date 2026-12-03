@@ -47,22 +47,6 @@
     <title>{{ $title ?? 'OpenERP' }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('brand/openerp-mark.svg') }}">
     <style>[x-cloak]{display:none!important}</style>
-    {{-- Silent reload on CSRF token mismatch — installed BEFORE any other
-         script so Livewire's request loop (which calls `confirm(…)` for
-         419 via a global bareword lookup) hits our override. Touching any
-         other confirm() call is left untouched. --}}
-    <script>
-        (function () {
-            const originalConfirm = window.confirm.bind(window);
-            window.confirm = function (message) {
-                if (typeof message === 'string' && message.indexOf('This page has expired') !== -1) {
-                    window.location.reload();
-                    return false;
-                }
-                return originalConfirm(message);
-            };
-        })();
-    </script>
     {{-- Dark mode: apply the theme class BEFORE the stylesheet loads so there's
          no light-mode flash. `applyTheme` is exposed globally so the settings
          page can re-apply it live (via the `theme-changed` event) without a

@@ -23,6 +23,21 @@
     {{-- Forget the idle-sign-out clock (see layouts/app.blade.php) so the next
          sign-in starts fresh instead of inheriting a stale timestamp. --}}
     <script>try { window.localStorage.removeItem('erp.lastActivity'); } catch (e) {}</script>
+    {{-- A sign-in screen left open for hours (signed out at night, back next
+         morning) holds a security token the server may have dropped. Reload it
+         when someone comes back to it, BEFORE they type, so the first sign-in
+         works instead of bouncing them to type it all again. --}}
+    <script>
+        (function () {
+            var opened = Date.now();
+            var STALE = 30 * 60 * 1000;
+            var freshen = function () {
+                if (! document.hidden && Date.now() - opened > STALE) { window.location.reload(); }
+            };
+            document.addEventListener('visibilitychange', freshen);
+            window.addEventListener('focus', freshen);
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>

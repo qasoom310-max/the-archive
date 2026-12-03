@@ -1,0 +1,66 @@
+name: Check a Rent A Car order's payment (manual)
+
+# Read-only. Explains why a Rent A Car order's money looks wrong: how the
+# order, its invoices, receipts, advance changes and payment links agree, as
+# states, counts and less/equal/more only. No amounts, no names, no phone
+# numbers, because this repository's logs are public.
+#
+# Manual only (workflow_dispatch). It never runs on push.
+on:
+  workflow_dispatch:
+    inputs:
+      reference:
+        description: 'Order number, e.g. RO/01677'
+        required: true
+      workspace:
+        description: 'Workspace id to check (Wanaan is 7; blank = main database)'
+        required: false
+        default: '7'
+
+concurrency:
+  group: rental-check-order
+  cancel-in-progress: false
+
+jobs:
+  status:
+    name: Check on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run rental:check-order
+        env:
+          WORKSPACE: ${{ inputs.workspace }}
+          REFERENCE: ${{ inputs.reference }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$WORKSPACE" ] && ! [[ "$WORKSPACE" =~ ^[0-9]+$ ]]; then
+            echo "Workspace must be a number."
+            exit 1
+          fi
+
+          if ! [[ "$REFERENCE" =~ ^[A-Za-z]{1,6}/[0-9]{1,8}$ ]]; then
+            echo "The order number must look like RO/01677."
+            exit 1
+          fi
+
+          FLAG=""
+          if [ -n "$WORKSPACE" ]; then
+            FLAG="--workspace=$WORKSPACE"
+          fi
+
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan rental:check-order '$REFERENCE' $FLAG"

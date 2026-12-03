@@ -7,6 +7,7 @@ namespace Modules\Rental\Providers;
 use App\Erp\Notifications\NotificationCenter;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\ServiceProvider;
+use Modules\Rental\Console\CheckOrderCommand;
 use Modules\Rental\Console\FixOrderFiguresCommand;
 use Modules\Rental\Console\ImportCarsCommand;
 use Modules\Rental\Console\ImportCustomersCommand;
@@ -34,7 +35,7 @@ final class RentalServiceProvider extends ServiceProvider
         );
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ImportCustomersCommand::class, ImportCarsCommand::class, FixOrderFiguresCommand::class]);
+            $this->commands([ImportCustomersCommand::class, ImportCarsCommand::class, FixOrderFiguresCommand::class, CheckOrderCommand::class]);
         }
     }
 }

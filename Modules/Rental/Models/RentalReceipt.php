@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $notes
  * @property-read RentalInvoice|null $invoice
  * @property-read RentalCustomer|null $customer
+ * @property Carbon|null $created_at
  */
 final class RentalReceipt extends Model implements DefinesIrModel
 {

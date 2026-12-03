@@ -24,6 +24,13 @@
             </button>
         </div>
 
+        @if ($on && ! $timerOn)
+            <div class="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" data-timer-off>
+                <p class="font-semibold">{{ __('The server\'s timer is not running, so nothing is checked or sent yet.') }}</p>
+                <p class="mt-1 text-xs">{{ __('Staff still see their tasks on My tasks, but this page stays empty and Abdullah sends no reminders, end-of-day list or Sunday score until the timer (the cron job in hPanel) is switched on.') }}</p>
+            </div>
+        @endif
+
         <form wire:submit="saveTimes" class="{{ $card }} mb-5 grid gap-4 sm:grid-cols-3 sm:items-end">
             <div>
                 <label class="{{ $lbl }}" for="team-owner-time">{{ __('Your end-of-day list at') }}</label>
@@ -40,6 +47,53 @@
                 @if (session('team-saved')) <span class="text-xs text-emerald-700">{{ session('team-saved') }}</span> @endif
             </div>
         </form>
+
+        {{-- Who really did each duty lately, and work nobody owns. --}}
+        @if ($insights !== [])
+            <div class="{{ $card }} mb-5" data-team-insights>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Who really did each duty in the last 30 days') }}</h2>
+                <p class="mt-0.5 text-xs text-chrome-500">{{ __('From the records and the activity log. Use it to check that each duty is given to the person who actually does it, and that no work is left without an owner.') }}</p>
+                <div class="mt-3 divide-y divide-chrome-100">
+                    @foreach ($insights as $row)
+                        @php
+                            $ownerNames = collect($row['owners'])->map(fn ($id) => $names[$id] ?? '')->filter()->all();
+                            $doers = $row['doneBy'];
+                            $others = $doers === null ? [] : array_diff_key($doers, array_flip($row['owners']));
+                            arsort($others);
+                            $ownersDid = $doers === null ? 0 : array_sum(array_intersect_key($doers, array_flip($row['owners'])));
+                        @endphp
+                        <div class="grid gap-1 py-2.5 text-sm sm:grid-cols-[1.4fr_1fr_1.6fr_auto] sm:items-start sm:gap-3" data-insight="{{ $row['duty'] }}">
+                            <p class="font-medium text-chrome-800">{{ __(\App\Erp\Team\DutyCatalog::DUTIES[$row['duty']]['name']) }}</p>
+                            <p class="text-xs {{ $ownerNames === [] ? ($row['waiting'] > 0 ? 'font-semibold text-red-600' : 'text-chrome-400') : 'text-chrome-600' }}">
+                                {{ $ownerNames === [] ? __('Given to nobody') : implode(', ', $ownerNames) }}
+                            </p>
+                            <p class="text-xs text-chrome-600">
+                                @if ($doers === null)
+                                    <span class="text-chrome-400">{{ __('The ERP does not record who does this.') }}</span>
+                                @elseif ($doers === [])
+                                    <span class="text-chrome-400">{{ __('Nobody did it in the last 30 days.') }}</span>
+                                @else
+                                    @if ($row['owners'] !== [])
+                                        <span class="{{ $ownersDid === 0 ? 'font-semibold text-amber-700' : '' }}">{{ __('Their own: :count', ['count' => $ownersDid]) }}</span>
+                                    @endif
+                                    @if ($others !== [])
+                                        <span class="block {{ $row['owners'] !== [] ? 'text-amber-700' : '' }}" data-done-by-others>
+                                            {{ __('Done by:') }} {{ collect($others)->take(4)->map(fn ($n, $id) => ($names[$id] ?? '?') . ' (' . $n . ')')->implode(', ') }}
+                                        </span>
+                                    @endif
+                                    @if (in_array($row['duty'], \App\Erp\Team\TeamInsights::ROUGH, true))
+                                        <span class="block text-[11px] text-chrome-400">{{ __('Rough: counted from edits to those records.') }}</span>
+                                    @endif
+                                @endif
+                            </p>
+                            <p class="text-xs sm:text-end {{ $row['waiting'] > 0 && $ownerNames === [] ? 'font-semibold text-red-600' : 'text-chrome-500' }}">
+                                {{ __(':count waiting', ['count' => $row['waiting']]) }}
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <div class="space-y-4">
             @forelse ($members as $member)
@@ -102,6 +156,21 @@
                             </label>
                         @endforeach
                     </div>
+
+                    @php $did = $activity[$member->user_id] ?? []; @endphp
+                    <details class="mt-4" data-member-activity>
+                        <summary class="cursor-pointer text-sm font-semibold text-chrome-700">{{ __('What they did in the last 30 days') }}</summary>
+                        @if ($did === [])
+                            <p class="mt-2 text-xs text-chrome-500">{{ __('Nothing in the activity log.') }}</p>
+                        @else
+                            <ul class="mt-2 space-y-1 text-sm">
+                                @foreach ($did as $line)
+                                    <li class="flex justify-between gap-3"><span class="text-chrome-700">{{ __($line['what']) }} · {{ __($line['action']) }}</span><span class="text-chrome-500">{{ $line['count'] }}</span></li>
+                                @endforeach
+                            </ul>
+                            <p class="mt-2 text-[11px] text-chrome-400">{{ __('Work here that none of their duties covers may be a duty to add, or work to hand to someone else.') }}</p>
+                        @endif
+                    </details>
 
                     @if ($rows->isNotEmpty())
                         <details class="mt-4">

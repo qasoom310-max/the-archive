@@ -4429,5 +4429,10 @@
     "How they bring us work, or how they like to be paid.": "كيف يأتون إلينا بالعمل، أو كيف يفضّلون أن يُدفع لهم.",
     "Untick to stop offering this person on new trips. Their past trips stay.": "ألغِ التحديد لإيقاف عرض هذا الشخص في الرحلات الجديدة. تبقى رحلاته السابقة.",
     "Edit commission agent": "تعديل وسيط العمولة",
-    "New commission agent": "وسيط عمولة جديد"
+    "New commission agent": "وسيط عمولة جديد",
+    "Assign them below — the customer is sent their driver automatically as soon as you do.": "عيّنهما من الأسفل — وسيتم إرسال تفاصيل السائق للعميل تلقائياً فور ذلك.",
+    "Car & driver": "السيارة والسائق",
+    "Change car & driver": "تغيير السيارة والسائق",
+    "More actions in the Bookings list": "إجراءات أخرى في قائمة الحجوزات",
+    "No trips on this booking yet.": "لا توجد رحلات في هذا الحجز بعد."
 }

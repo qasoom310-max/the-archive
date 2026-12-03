@@ -89,6 +89,13 @@
         </div>
     @endif
 
+    {{-- Who drives and in which car, with the trip's own buttons (assign,
+         start, complete, end for the driver): operations open bookings from
+         their task list and must be able to finish the job from here. --}}
+    @if ($isEditing)
+        @livewire(\Modules\Limousine\Livewire\TripCrewPanel::class, ['booking' => $id], key('trip-crew-' . $id))
+    @endif
+
     @php
         $lockedIds = [...($lock['locked'] ?? []), ...($lock['partial'] ?? [])];
         $hasLock = $lockedIds !== [];

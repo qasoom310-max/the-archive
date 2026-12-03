@@ -1,0 +1,43 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The trip number copies the driver's link message straight after you assign him",
+        "ar": "رقم الرحلة ينسخ رسالة رابط السائق مباشرة بعد تعيينه"
+    },
+    "points": {
+        "en": [
+            "Pressing a trip number in the Bookings list now always copies the latest message.",
+            "Right after you assign a car and driver, it copies the short message with his trip and bills links, with no need to reload the page."
+        ],
+        "ar": [
+            "الضغط على رقم الرحلة في قائمة الحجوزات ينسخ الآن آخر رسالة دائماً.",
+            "مباشرة بعد تعيين السيارة والسائق، يُنسخ الرسالة القصيرة مع رابط الرحلة ورابط الفواتير، بدون إعادة تحميل الصفحة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the trip number remembered the message it had when the page first opened. A trip without a driver copies the full trip message (that is how a trip is offered round), so after you assigned a driver from the list, pressing the number still copied that old full message instead of the short message with the driver's links. Only reloading the page fixed it.",
+            "Now the trip number reads the message at the moment you press it. As soon as the driver is saved, the number copies the short message: trip number, date and time, thanks, the trip link and the bills link.",
+            "Nothing else changes: a trip with no driver yet still copies the full message, and a locked trip still shows the lock until a car and driver are on it."
+        ],
+        "ar": [
+            "في السابق كان رقم الرحلة يحتفظ بالرسالة التي كانت له عند فتح الصفحة أول مرة. الرحلة التي بلا سائق تنسخ رسالة الرحلة الكاملة (وهكذا تُعرض الرحلة على السائقين)، فبعد تعيين السائق من القائمة كان الضغط على الرقم ينسخ الرسالة الكاملة القديمة بدل الرسالة القصيرة مع روابط السائق. ولم يكن يحل ذلك إلا إعادة تحميل الصفحة.",
+            "الآن يقرأ رقم الرحلة الرسالة لحظة الضغط عليه. فبمجرد حفظ السائق، ينسخ الرقم الرسالة القصيرة: رقم الرحلة، التاريخ والوقت، الشكر، رابط الرحلة ورابط الفواتير.",
+            "لا شيء آخر يتغير: الرحلة التي ليس لها سائق بعد ما زالت تنسخ الرسالة الكاملة، والرحلة المقفلة ما زالت تُظهر القفل حتى تُعيَّن لها سيارة وسائق."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings.",
+            "Press Assign on the trip, choose the car and the driver, and press Save.",
+            "Press the trip number. You see \"Copied\".",
+            "Paste it in WhatsApp to the driver: it is the short message with his trip and bills links."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الحجوزات.",
+            "اضغط «تعيين» على الرحلة، واختر السيارة والسائق، ثم اضغط «حفظ».",
+            "اضغط رقم الرحلة. سترى «تم النسخ».",
+            "الصقها في واتساب للسائق: هي الرسالة القصيرة مع رابط الرحلة ورابط الفواتير."
+        ]
+    }
+}

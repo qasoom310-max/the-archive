@@ -657,9 +657,14 @@
                                 <span class="font-medium text-chrome-700" data-copy-locked
                                       title="{{ __('Assign a car and a driver to copy this trip') }}">🔒 {{ $row['reference'] ?: '—' }}</span>
                             @else
+                                {{-- The text rides in data-copy and is read on the press: a
+                                     Livewire refresh (a driver just assigned) updates the
+                                     attribute, but never the click handler Alpine bound on
+                                     first load — which kept copying the old message. --}}
                                 <button type="button" x-data="{ done: false }"
+                                        data-copy="{{ $whatsapp[$leg->id] ?? '' }}"
                                         x-on:click="
-                                            $store.limoTrip.copy(@js($whatsapp[$leg->id] ?? ''));
+                                            $store.limoTrip.copy($el.dataset.copy);
                                             done = true; setTimeout(() => done = false, 1500)
                                         "
                                         title="{{ __('Copy trip details for WhatsApp') }}"
@@ -1860,8 +1865,9 @@
                                             <td class="px-3 py-2 font-medium">
                                                 <button type="button"
                                                         x-data="{ done: false }"
+                                                        data-copy="{{ $previewWhatsapp[$pl->id] ?? '' }}"
                                                         x-on:click="
-                                                            $store.limoTrip.copy(@js($previewWhatsapp[$pl->id] ?? ''));
+                                                            $store.limoTrip.copy($el.dataset.copy);
                                                             done = true; setTimeout(() => done = false, 1500)
                                                         "
                                                         title="{{ __('Copy trip details for WhatsApp') }}"

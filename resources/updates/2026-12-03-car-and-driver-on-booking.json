@@ -1,0 +1,68 @@
+{
+    "app": "limousine",
+    "title": { "en": "Car, driver and trip buttons inside the booking", "ar": "السيارة والسائق وأزرار الرحلة داخل الحجز" },
+    "points": {
+        "en": [
+            "Every booking now shows each trip's car and driver at the top, with the driver's phone and WhatsApp.",
+            "Assign, confirm, start and complete a trip right there, without going back to the Bookings list.",
+            "The trip record page shows the same box for its trip, and a booking waiting for a driver can be assigned in place."
+        ],
+        "ar": [
+            "كل حجز يعرض الآن سيارة وسائق كل رحلة في الأعلى، مع هاتف السائق وواتساب.",
+            "عيّن الرحلة وأكّدها وابدأها وأكملها من نفس المكان، دون الرجوع إلى قائمة الحجوزات.",
+            "صفحة سجل الرحلة تعرض نفس المربع لرحلتها، والحجز الذي ينتظر سائقاً يمكن تعيينه في مكانه."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before: the tasks to close trips and to assign drivers open the booking or the trip record. Neither page showed which car and driver were on the trip, and the buttons to assign, start or complete a trip were only in the 3-dot menu on the Bookings list. A booking still waiting for its driver showed a locked page that sent you back to the list. Every task meant searching for the trip again in the list.",
+            "Now: a Car & driver box sits at the top of the booking page, one row per trip. It shows the car and plate, the driver's name, a button to call him and a WhatsApp button, and the trip's status. Under it are the same buttons as the list's menu: Assign car & driver, Confirm, Start trip, Complete trip, End trip for the driver (when the driver forgot), Trip record, Service order and Send to sign. The trip record page has the same box for its one trip. On a booking still waiting for a driver, you assign the car and driver in the box, and the full booking opens as soon as every trip has them.",
+            "Cancelling one trip, taking a payment and payment links stay in the Bookings list; the box has a link straight to that booking in the list."
+        ],
+        "ar": [
+            "سابقاً: مهام إغلاق الرحلات وتعيين السائقين تفتح الحجز أو سجل الرحلة. ولم تكن أي من الصفحتين تعرض السيارة والسائق، وكانت أزرار التعيين والبدء والإكمال موجودة فقط في قائمة النقاط الثلاث في قائمة الحجوزات. والحجز الذي ينتظر سائقاً كان يعرض صفحة مقفلة تعيدك إلى القائمة. فكانت كل مهمة تعني البحث عن الرحلة من جديد في القائمة.",
+            "الآن: يوجد مربع «السيارة والسائق» في أعلى صفحة الحجز، سطر لكل رحلة. يعرض السيارة ورقم اللوحة واسم السائق وزر الاتصال به وزر واتساب وحالة الرحلة. وتحته نفس أزرار قائمة الحجوزات: تعيين سيارة وسائق، تأكيد، بدء الرحلة، إكمال الرحلة، إنهاء الرحلة عن السائق (إذا نسي)، سجل الرحلة، أمر الخدمة، وإرسال للتوقيع. وصفحة سجل الرحلة فيها نفس المربع لرحلتها. وفي الحجز الذي ينتظر سائقاً، تعيّن السيارة والسائق من المربع، ويفتح الحجز كاملاً بمجرد أن تحصل كل رحلة عليهما.",
+            "إلغاء رحلة واحدة واستلام دفعة وروابط الدفع تبقى في قائمة الحجوزات؛ والمربع فيه رابط مباشر لهذا الحجز في القائمة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open a trip from your task list (or open any booking).",
+            "Look at the Car & driver box at the top: each trip shows its car, driver and status.",
+            "No driver yet? Press Assign car & driver, pick the car and the driver, then press Save.",
+            "To call the driver, press his phone number, or press WhatsApp.",
+            "When the trip starts, press Start trip. When it has ended, press Complete trip.",
+            "If the driver forgot to end his trip, press End trip for the driver, write the reason, then press End trip for the driver again.",
+            "For anything else (cancel one trip, take a payment), press More actions in the Bookings list."
+        ],
+        "ar": [
+            "افتح الرحلة من قائمة مهامك (أو افتح أي حجز).",
+            "انظر إلى مربع «السيارة والسائق» في الأعلى: كل رحلة تعرض سيارتها وسائقها وحالتها.",
+            "لا يوجد سائق بعد؟ اضغط «تعيين سيارة وسائق»، واختر السيارة والسائق، ثم اضغط «حفظ».",
+            "للاتصال بالسائق اضغط رقم هاتفه، أو اضغط «واتساب».",
+            "عند بدء الرحلة اضغط «بدء الرحلة». وعند انتهائها اضغط «إكمال الرحلة».",
+            "إذا نسي السائق إنهاء رحلته، اضغط «إنهاء الرحلة عن السائق»، واكتب السبب، ثم اضغط «إنهاء الرحلة عن السائق» مرة أخرى.",
+            "لأي شيء آخر (إلغاء رحلة واحدة، استلام دفعة)، اضغط «إجراءات أخرى في قائمة الحجوزات»."
+        ]
+    },
+    "images": [
+        {
+            "before": "booking-before.png",
+            "after": "booking-after.png",
+            "caption": { "en": "The top of a booking: the new Car & driver box.", "ar": "أعلى صفحة الحجز: مربع «السيارة والسائق» الجديد." }
+        },
+        {
+            "after": "booking-phone.png",
+            "caption": { "en": "The same box on a phone.", "ar": "نفس المربع على الهاتف." }
+        },
+        {
+            "after": "assign-dialog.png",
+            "caption": { "en": "Assign car & driver, opened from the booking.", "ar": "تعيين سيارة وسائق، مفتوح من الحجز." }
+        },
+        {
+            "before": "trip-record-before.png",
+            "after": "trip-record-after.png",
+            "caption": { "en": "The trip record page now shows the trip's car, driver and buttons.", "ar": "صفحة سجل الرحلة تعرض الآن سيارة الرحلة وسائقها وأزرارها." }
+        }
+    ]
+}

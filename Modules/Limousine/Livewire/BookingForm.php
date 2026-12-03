@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\Livewire\Concerns\HandlesTripLegs;
@@ -1022,6 +1023,17 @@ final class BookingForm extends Component
     }
 
     /**
+     * A trip was assigned, started or completed in the Car & driver box
+     * (TripCrewPanel): the status badge and the buttons above follow it.
+     */
+    #[On('trip-crew-changed')]
+    public function refreshFromTrips(): void
+    {
+        $this->withBooking(static function (LimoBooking $booking): void {
+        });
+    }
+
+    /**
      * A held-back booking has nothing in this component to act on (it was never
      * loaded), so every request back to it is refused — saving it would write
      * blanks over the real booking.
@@ -1278,6 +1290,7 @@ final class BookingForm extends Component
         if ($this->crewLocked) {
             return view('limousine::booking-locked', [
                 'trips' => $this->lockedTrips,
+                'bookingId' => (int) $this->id,
                 'bookingsUrl' => url('/app/limousine/booking') . '?' . http_build_query(['tab' => 'all', 'search' => $this->reference]),
             ]);
         }

@@ -104,8 +104,11 @@
                     @endif
                     @if ($mayPay && $agent['owed_now'] > 0)
                         <button type="button" wire:click="markPaid({{ $agent['id'] }})"
-                            wire:confirm="{{ __('Record :amount as paid to :name? This marks every trip owed to them now as paid.', ['amount' => $money($agent['owed_now']), 'name' => $agent['name']]) }}"
+                            wire:confirm="{{ __('Record :amount as paid to :name? This marks every trip owed to them now as paid and adds it to Expenses under Commission.', ['amount' => $money($agent['owed_now']), 'name' => $agent['name']]) }}"
                             class="mt-1 rounded-lg bg-primary-400 px-2.5 py-1 text-xs font-semibold text-chrome-900 print:hidden" data-mark-paid="{{ $agent['id'] }}">{{ __('Mark paid') }}</button>
+                        <button type="button" wire:click="markPaid({{ $agent['id'] }}, true)"
+                            wire:confirm="{{ __('Record :amount as paid to :name WITHOUT adding an expense? Use this only when the commission was already typed in Expenses by hand.', ['amount' => $money($agent['owed_now']), 'name' => $agent['name']]) }}"
+                            class="mt-1 block text-[11px] text-chrome-500 underline print:hidden" data-mark-paid-by-hand="{{ $agent['id'] }}">{{ __('Already in Expenses') }}</button>
                     @endif
                 </div>
             </header>

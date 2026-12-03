@@ -1,0 +1,47 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Paying a commission adds it to Expenses by itself",
+        "ar": "دفع العمولة يضيفها إلى المصروفات تلقائياً"
+    },
+    "points": {
+        "en": [
+            "Customer service only types the commission figure on the trip. Accounts pay it from the Commissions page.",
+            "When Accounts press Mark paid, one expense is added under Commission, so it comes off the reports' net. The customer's price is never touched.",
+            "Only Accounts can record commission. Do not type it in Expenses by hand any more."
+        ],
+        "ar": [
+            "خدمة العملاء تكتب مبلغ العمولة على الرحلة فقط. والحسابات تدفعها من صفحة العمولات.",
+            "عندما تضغط الحسابات «تحديد كمدفوع»، يُضاف مصروف واحد تحت «عمولة»، فيُخصم من الصافي في التقارير. ولا يتغير سعر العميل أبداً.",
+            "الحسابات فقط تسجّل العمولة. لا تكتبها في المصروفات يدوياً بعد الآن."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, marking a commission paid only ticked the trips. Nothing reached Expenses, so the cost only appeared in the books when someone typed it in by hand, and the reports' net did not show it otherwise.",
+            "Now Mark paid on the Commissions page writes one expense under the new Commission category: the person as payee, the amount paid, and the trip numbers in the notes. It is our cost, kept outside the customer's total, and it comes off the net in the reports like any other expense.",
+            "If a commission was already typed in Expenses by hand, Accounts press \"Already in Expenses\" under Mark paid: the trips are marked paid and no second expense is added. Undoing a paid trip takes its share off the expense again. Only Accounts may pay commission or file an expense under Commission."
+        ],
+        "ar": [
+            "في السابق كان تحديد العمولة كمدفوعة يضع علامة على الرحلات فقط. لم يصل شيء إلى المصروفات، فلم تظهر التكلفة في الحسابات إلا إذا كتبها أحد يدوياً، ولم يُظهرها الصافي في التقارير غير ذلك.",
+            "الآن زر «تحديد كمدفوع» في صفحة العمولات يكتب مصروفاً واحداً تحت الفئة الجديدة «عمولة»: الشخص كمستفيد، والمبلغ المدفوع، وأرقام الرحلات في الملاحظات. إنها تكلفة علينا، خارج إجمالي العميل، وتُخصم من الصافي في التقارير مثل أي مصروف آخر.",
+            "إذا كانت العمولة مكتوبة في المصروفات يدوياً من قبل، تضغط الحسابات «موجودة في المصروفات» تحت «تحديد كمدفوع»: تُحدَّد الرحلات كمدفوعة ولا يُضاف مصروف ثانٍ. وإلغاء رحلة مدفوعة يُرجع حصتها من المصروف. والحسابات فقط يمكنها دفع العمولة أو تسجيل مصروف تحت «عمولة»."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Customer service: on the trip, under Extras, choose who brought the job and type the commission. That is all.",
+            "Accounts: open Limousine, then Commissions, to see what each person is owed now.",
+            "When the money is handed over, press Mark paid beside the person's name. The expense is added under Commission by itself.",
+            "If Mohmd or anyone already typed this commission in Expenses, press \"Already in Expenses\" instead, so it is not recorded twice.",
+            "Paid by mistake? Press Undo on the trip: it is owed again and its amount comes off the expense."
+        ],
+        "ar": [
+            "خدمة العملاء: في الرحلة، تحت «إضافات»، اختر من جاء بالعمل واكتب العمولة. هذا كل شيء.",
+            "الحسابات: افتح الليموزين، ثم العمولات، لترى المستحق لكل شخص الآن.",
+            "عند تسليم المبلغ، اضغط «تحديد كمدفوع» بجانب اسم الشخص. يُضاف المصروف تحت «عمولة» تلقائياً.",
+            "إذا كان محمد أو أي شخص قد كتب هذه العمولة في المصروفات من قبل، اضغط «موجودة في المصروفات» بدلاً من ذلك، حتى لا تُسجَّل مرتين.",
+            "دُفعت بالخطأ؟ اضغط «تراجع» على الرحلة: تعود مستحقة ويُخصم مبلغها من المصروف."
+        ]
+    }
+}

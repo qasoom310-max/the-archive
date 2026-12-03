@@ -59,6 +59,7 @@ use Illuminate\Support\Facades\Storage;
  * @property float|null $agent_commission  What we pay them for it (BD): our cost, never part of the customer's price
  * @property \Illuminate\Support\Carbon|null $agent_paid_at  When that commission was handed over
  * @property string|null $agent_paid_by  Who recorded it as paid
+ * @property int|null $agent_expense_id  The Commission expense it was paid through (null: entered by hand, or older)
  * @property string|null $notes
  * @property string|null $signature_path   Customer's drawn signature (public disk)
  * @property Carbon|null $signed_at        When they signed — the proof's timestamp

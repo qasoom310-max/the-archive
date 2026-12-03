@@ -4378,5 +4378,19 @@
     "Your team left work open after closing (:count). Please make sure it gets done:": "فريقك ترك شغل مفتوح بعد نهاية الدوام (:count). تأكد إنه يخلص لو سمحت:",
     "End of the day, still open: :count. The team page has the details:": "نهاية اليوم، باقي شغل مفتوح (:count). التفاصيل في صفحة الفريق:",
     "Close trips the drivers left open": "إغلاق الرحلات اللي تركها السواق مفتوحة",
-    "Close the trip the driver left open: :ref": "سكّر الرحلة اللي تركها السايق مفتوحة: :ref"
+    "Close the trip the driver left open: :ref": "سكّر الرحلة اللي تركها السايق مفتوحة: :ref",
+    "The server's timer is not running, so nothing is checked or sent yet.": "مؤقّت السيرفر مو شغّال، فما في شي ينفحص أو ينرسل لحد الحين.",
+    "Staff still see their tasks on My tasks, but this page stays empty and Abdullah sends no reminders, end-of-day list or Sunday score until the timer (the cron job in hPanel) is switched on.": "الموظفين يشوفون مهامهم في \"مهامي\"، بس هالصفحة تظل فاضية وعبدالله ما يرسل تذكيرات ولا قائمة آخر اليوم ولا نتيجة الأحد إلى أن يتشغّل المؤقّت (مهمة الـcron في hPanel).",
+    "Who really did each duty in the last 30 days": "منو فعلاً سوّى كل مهمة في آخر ٣٠ يوم",
+    "From the records and the activity log. Use it to check that each duty is given to the person who actually does it, and that no work is left without an owner.": "من السجلات وسجل النشاط. استخدمه عشان تتأكد إن كل مهمة معطاة للشخص اللي فعلاً يسويها، وإن ما في شغل بدون مسؤول.",
+    "Given to nobody": "ما انعطت لأحد",
+    "The ERP does not record who does this.": "النظام ما يسجّل منو يسوي هالشي.",
+    "Nobody did it in the last 30 days.": "ما أحد سوّاها في آخر ٣٠ يوم.",
+    "Their own: :count": "منهم: :count",
+    "Done by:": "سوّاها:",
+    "Rough: counted from edits to those records.": "تقريبي: محسوب من التعديلات على هالسجلات.",
+    ":count waiting": ":count تنتظر",
+    "What they did in the last 30 days": "شنو سوّى في آخر ٣٠ يوم",
+    "Nothing in the activity log.": "ما في شي في سجل النشاط.",
+    "Work here that none of their duties covers may be a duty to add, or work to hand to someone else.": "الشغل اللي هني وما تغطيه مهامه، يمكن يكون مهمة تنضاف له، أو شغل ينعطى لغيره."
 }

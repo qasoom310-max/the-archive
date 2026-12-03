@@ -284,3 +284,6 @@ Schedule::call(function (): void {
         app(\App\Erp\Team\TeamRun::class)->run();
     });
 })->everyTenMinutes()->name('team-duties')->withoutOverlapping(10);
+
+// Proof the server's timer is on: the team page warns the owner when it is not.
+Schedule::call(static fn () => \App\Erp\Team\SchedulerHeartbeat::beat())->everyMinute()->name('scheduler-heartbeat');

@@ -111,7 +111,6 @@
                     @endif
                     @if ($trip['next'] !== null)
                         <button type="button" wire:click="advanceLeg({{ $leg->id }}, '{{ $trip['next'][0] }}')" wire:loading.attr="disabled"
-                                @if ($trip['next'][0] === 'completed') wire:confirm="{{ __('Mark this trip as completed?') }}" @endif
                                 class="o-btn-primary text-sm" data-crew-next="{{ $trip['next'][0] }}">
                             {{ $trip['next'][1] }}
                         </button>
@@ -131,13 +130,28 @@
                     @if ($canWrite)
                         @if ($leg->isSigned())
                             <span class="inline-flex items-center px-1 text-xs font-medium text-emerald-600">✓ {{ __('Signed') }}</span>
-                        @elseif ($leg->service_order_sent_at)
-                            <span class="inline-flex items-center px-1 text-xs font-medium text-emerald-600">✓ {{ $trip['signable'] ? __('Sent to sign') : __('Company notified') }}</span>
-                            <button type="button" wire:click="sendServiceOrder({{ $leg->id }})" wire:confirm="{{ __('Send this again?') }}" class="{{ $btn }}">{{ __('Resend') }}</button>
                         @else
-                            <button type="button" wire:click="sendServiceOrder({{ $leg->id }})"
-                                    wire:confirm="{{ $trip['signable'] ? __('Email the customer a link to sign this service order?') : __('Email the company that the driver has reached their customer?') }}"
-                                    class="{{ $btn }}">{{ $trip['signable'] ? __('Send to sign') : __('Notify company') }}</button>
+                            {{-- Asked in the page, No first then Yes, never with the
+                                 browser's own OK / Cancel box (the office's rule). --}}
+                            @php
+                                $sent = $leg->service_order_sent_at !== null;
+                                $question = $sent
+                                    ? __('Send this again?')
+                                    : ($trip['signable'] ? __('Email the customer a link to sign this service order?') : __('Email the company that the driver has reached their customer?'));
+                            @endphp
+                            @if ($sent)
+                                <span class="inline-flex items-center px-1 text-xs font-medium text-emerald-600">✓ {{ $trip['signable'] ? __('Sent to sign') : __('Company notified') }}</span>
+                            @endif
+                            <span x-data="{ asking: false }" class="inline-flex flex-wrap items-center gap-2" data-crew-send>
+                                <button type="button" x-show="! asking" x-on:click="asking = true" class="{{ $btn }}">
+                                    {{ $sent ? __('Resend') : ($trip['signable'] ? __('Send to sign') : __('Notify company')) }}
+                                </button>
+                                <span x-show="asking" x-cloak class="inline-flex flex-wrap items-center gap-2 rounded-lg bg-chrome-50 px-2 py-1 text-xs text-chrome-700">
+                                    {{ $question }}
+                                    <button type="button" x-on:click="asking = false" class="o-btn-ghost text-xs">{{ __('No') }}</button>
+                                    <button type="button" x-on:click="asking = false" wire:click="sendServiceOrder({{ $leg->id }})" wire:loading.attr="disabled" class="o-btn-primary text-xs">{{ __('Yes') }}</button>
+                                </span>
+                            </span>
                         @endif
                     @endif
                 </div>

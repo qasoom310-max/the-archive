@@ -4436,5 +4436,11 @@
     "More actions in the Bookings list": "إجراءات أخرى في قائمة الحجوزات",
     "No trips on this booking yet.": "لا توجد رحلات في هذا الحجز بعد.",
     "Receipt saved as the paper only: :order already shows this money received, so it is not counted again.": "حُفظ الإيصال كورقة فقط: الطلب :order يُظهر أن هذا المبلغ مستلَم بالفعل، فلا يُحسب مرة ثانية.",
-    "Receipt saved. Only :amount was still owed on :order, so only that is counted as new money.": "حُفظ الإيصال. كان المتبقي على الطلب :order هو :amount فقط، فلا يُحسب كمبلغ جديد إلا هذا."
+    "Receipt saved. Only :amount was still owed on :order, so only that is counted as new money.": "حُفظ الإيصال. كان المتبقي على الطلب :order هو :amount فقط، فلا يُحسب كمبلغ جديد إلا هذا.",
+    "Record :amount as paid to :name? This marks every trip owed to them now as paid and adds it to Expenses under Commission.": "تسجيل :amount كمدفوع إلى :name؟ سيتم تحديد كل رحلة مستحقة له الآن كمدفوعة وإضافتها إلى المصروفات تحت «عمولة».",
+    "Record :amount as paid to :name WITHOUT adding an expense? Use this only when the commission was already typed in Expenses by hand.": "تسجيل :amount كمدفوع إلى :name بدون إضافة مصروف؟ استخدم هذا فقط إذا كانت العمولة مكتوبة في المصروفات يدوياً من قبل.",
+    "Already in Expenses": "موجودة في المصروفات",
+    "Only Accounts record commission: they pay it from the Commissions page.": "الحسابات فقط تسجّل العمولة: يدفعونها من صفحة العمولات.",
+    "Expense :ref added under Commission.": "أُضيف المصروف :ref تحت «عمولة».",
+    "No expense added: it was already entered by hand.": "لم يُضف مصروف: كان مُدخلاً يدوياً من قبل."
 }

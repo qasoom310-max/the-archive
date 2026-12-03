@@ -8,8 +8,15 @@ use App\Erp\Contracts\DefinesIrModel;
 use App\Erp\Registry\FieldDefinition;
 use App\Erp\Registry\ModelDefinition;
 use App\Erp\Registry\ViewDefinition;
+use App\Models\Concerns\HasReference;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Modules\Limousine\Services\PettyCash;
 
 /**
  * A limousine running expense (fuel, driver pay, …). Engine-driven CRUD.
@@ -18,26 +25,26 @@ use Illuminate\Support\Carbon;
  * @property string|null $reference
  * @property Carbon|null $date
  * @property string $category
- * @property float $amount      the total paid: before VAT + VAT
- * @property float $net_amount  the amount before VAT, as typed
- * @property int $vat_rate      0, 10 or 15 (percent)
- * @property float $vat_amount  worked out from the two above
+ * @property float $amount the total paid: before VAT + VAT
+ * @property float $net_amount the amount before VAT, as typed
+ * @property int $vat_rate 0, 10 or 15 (percent)
+ * @property float $vat_amount worked out from the two above
  * @property string|null $payee
  * @property int|null $booking_id
- * @property Carbon|null $original_received_at  when the office confirmed it holds the paper bill
+ * @property Carbon|null $original_received_at when the office confirmed it holds the paper bill
  * @property string|null $original_received_by
- * @property int|null $driver_id  the driver whose bill this is; null for an office bill
+ * @property int|null $driver_id the driver whose bill this is; null for an office bill
  * @property-read LimoDriver|null $driver
  * @property-read string $driver_name
  * @property string|null $notes
- * @property string|null $bill_path  the photo this expense was scanned from (private disk)
- * @property string $bill_currency    the currency printed on the bill; 'BHD' means nothing was converted
- * @property float|null $bill_amount  the amount before VAT in that currency (null for BHD)
- * @property float|null $bill_rate    BHD value of 1 unit of that currency, as used for the conversion
+ * @property string|null $bill_path the photo this expense was scanned from (private disk)
+ * @property string $bill_currency the currency printed on the bill; 'BHD' means nothing was converted
+ * @property float|null $bill_amount the amount before VAT in that currency (null for BHD)
+ * @property float|null $bill_rate BHD value of 1 unit of that currency, as used for the conversion
  */
 final class LimoExpense extends Model implements DefinesIrModel
 {
-    use \App\Models\Concerns\HasReference;
+    use HasReference;
 
     protected $table = 'limo_expenses';
 
@@ -86,9 +93,9 @@ final class LimoExpense extends Model implements DefinesIrModel
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<LimoDriver, $this>
+     * @return BelongsTo<LimoDriver, $this>
      */
-    public function driver(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function driver(): BelongsTo
     {
         return $this->belongsTo(LimoDriver::class, 'driver_id');
     }
@@ -135,7 +142,7 @@ final class LimoExpense extends Model implements DefinesIrModel
     {
         $highest = self::REFERENCE_START - 1;
         foreach ([self::REFERENCE_PREFIX, ...self::EARLIER_PREFIXES] as $prefix) {
-            foreach (self::query()->where('reference', 'like', $prefix . '%')->pluck('reference') as $reference) {
+            foreach (self::query()->where('reference', 'like', $prefix.'%')->pluck('reference') as $reference) {
                 // LIKE ignores case on some databases; the prefix must match exactly.
                 if (! str_starts_with((string) $reference, $prefix)) {
                     continue;
@@ -147,7 +154,7 @@ final class LimoExpense extends Model implements DefinesIrModel
             }
         }
 
-        return self::REFERENCE_PREFIX . ($highest + 1);
+        return self::REFERENCE_PREFIX.($highest + 1);
     }
 
     /**
@@ -156,24 +163,41 @@ final class LimoExpense extends Model implements DefinesIrModel
      */
     public bool $countOnPettyCash = true;
 
+    /** What we pay the people who bring us jobs. Only Accounts record it. */
+    public const CATEGORY_COMMISSION = 'commission';
+
     protected static function booted(): void
     {
+        // Commission is paid by Accounts only (the owner, 2026-12-03): customer
+        // service types the figure on the trip, Accounts pays it, and paying
+        // writes this expense. Nobody else files or moves money under it.
+        self::saving(static function (LimoExpense $expense): void {
+            $touches = $expense->category === self::CATEGORY_COMMISSION || $expense->getOriginal('category') === self::CATEGORY_COMMISSION;
+            $user = Auth::user();
+            if ($touches && $expense->isDirty(['category', 'amount', 'net_amount'])
+                && $user instanceof User && ! $user->canConfirmPayments()) {
+                throw ValidationException::withMessages([
+                    'form.category' => __('Only Accounts record commission: they pay it from the Commissions page.'),
+                ]);
+            }
+        });
+
         // A bill saved for a driver comes off the cash he holds, by itself —
         // also when a driver is chosen later on an older bill.
-        static::saved(static function (LimoExpense $expense): void {
+        self::saved(static function (LimoExpense $expense): void {
             if (! $expense->countOnPettyCash || $expense->driver_id === null
                 || ! ($expense->wasRecentlyCreated || $expense->wasChanged('driver_id'))
-                || ! \Illuminate\Support\Facades\Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+                || ! Schema::hasColumn('limo_petty_lines', 'expense_id')) {
                 return;
             }
 
-            app(\Modules\Limousine\Services\PettyCash::class)->countForDriver($expense);
+            app(PettyCash::class)->countForDriver($expense);
         });
 
         // Numbered before the row is written, so HasReference (which only
         // fills a blank reference) leaves it alone. A reference given by an
         // import is kept.
-        static::creating(static function (LimoExpense $expense): void {
+        self::creating(static function (LimoExpense $expense): void {
             if (trim((string) $expense->reference) === '') {
                 $expense->reference = self::nextReference();
             }
@@ -181,8 +205,8 @@ final class LimoExpense extends Model implements DefinesIrModel
 
         // A scanned receipt counted against a driver's petty cash: if its
         // amount is corrected, the advance follows, until it is settled.
-        static::saved(static function (LimoExpense $expense): void {
-            if ($expense->wasChanged('amount') && \Illuminate\Support\Facades\Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+        self::saved(static function (LimoExpense $expense): void {
+            if ($expense->wasChanged('amount') && Schema::hasColumn('limo_petty_lines', 'expense_id')) {
                 LimoPettyLine::query()
                     ->where('expense_id', $expense->id)
                     ->whereHas('advance', static fn ($q) => $q->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED))
@@ -192,13 +216,13 @@ final class LimoExpense extends Model implements DefinesIrModel
 
         // Gone from Expenses: the receipt still counts against the driver's
         // cash, and settling writes it back as an expense of its own.
-        static::deleted(static function (LimoExpense $expense): void {
-            if (\Illuminate\Support\Facades\Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+        self::deleted(static function (LimoExpense $expense): void {
+            if (Schema::hasColumn('limo_petty_lines', 'expense_id')) {
                 LimoPettyLine::query()->where('expense_id', $expense->id)->update(['expense_id' => null]);
             }
         });
 
-        static::saving(static function (LimoExpense $expense): void {
+        self::saving(static function (LimoExpense $expense): void {
             $rate = (int) $expense->vat_rate;
             if (! in_array($rate, self::VAT_RATES, true)) {
                 $rate = 0;
@@ -251,6 +275,9 @@ final class LimoExpense extends Model implements DefinesIrModel
             ['value' => 'salaries', 'label' => 'Salaries'],
             ['value' => 'rent', 'label' => 'Rent'],
             ['value' => 'fees', 'label' => 'Fees'],
+            // Written by Accounts' "Mark paid" on the Commissions page; only
+            // Accounts may file an expense under it (see booted()).
+            ['value' => self::CATEGORY_COMMISSION, 'label' => 'Commission'],
             ['value' => 'other', 'label' => 'Other'],
         ];
     }

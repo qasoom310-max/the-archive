@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Limousine\Livewire\BookingForm;
@@ -18,6 +19,7 @@ use Modules\Limousine\Livewire\Commissions;
 use Modules\Limousine\Models\LimoAgent;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
+use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoQuotation;
 use Modules\Limousine\Support\TripCommissions;
@@ -176,6 +178,50 @@ final class LimoTripCommissionTest extends TestCase
         // A mistake can be undone.
         Livewire::test(Commissions::class)->call('undoPaid', $ran->id);
         $this->assertNull($ran->refresh()->agent_paid_at);
+    }
+
+    public function test_paying_writes_one_commission_expense_and_undo_lowers_it(): void
+    {
+        $ahmed = $this->agent('Ahmed Travel');
+        $first = $this->trip($ahmed, '2026-12-01 09:00', 5);
+        $second = $this->trip($ahmed, '2026-12-02 09:00', 3);
+
+        Livewire::test(Commissions::class)->call('markPaid', $ahmed->id)->assertSee('added under Commission');
+
+        // One expense for what was paid: outside the customers' totals, in Expenses.
+        $expense = LimoExpense::query()->sole();
+        $this->assertSame(LimoExpense::CATEGORY_COMMISSION, $expense->category);
+        $this->assertSame(8.0, (float) $expense->amount);
+        $this->assertSame('Ahmed Travel', $expense->payee);
+        $this->assertSame($expense->id, $first->refresh()->agent_expense_id);
+        $this->assertSame(40.0, (float) $first->net_amount, 'The trip price is never touched.');
+
+        // Undoing one trip takes its share off; undoing the last removes it.
+        Livewire::test(Commissions::class)->call('undoPaid', $first->id);
+        $this->assertSame(3.0, (float) $expense->refresh()->amount);
+        Livewire::test(Commissions::class)->call('undoPaid', $second->id);
+        $this->assertSame(0, LimoExpense::query()->count());
+    }
+
+    public function test_already_in_expenses_pays_without_a_second_expense(): void
+    {
+        $ahmed = $this->agent('Ahmed Travel');
+        $trip = $this->trip($ahmed, '2026-12-01 09:00', 5);
+
+        Livewire::test(Commissions::class)->call('markPaid', $ahmed->id, true)->assertSee('No expense added');
+
+        $this->assertNotNull($trip->refresh()->agent_paid_at);
+        $this->assertSame(0, LimoExpense::query()->count());
+    }
+
+    public function test_only_accounts_may_file_a_commission_expense(): void
+    {
+        $supervisor = User::factory()->create(['is_admin' => false]);
+        app(UserProvisioner::class)->grantApps($supervisor, ['limousine'], StaffRole::Supervisor);
+        $this->actingAs($supervisor);
+
+        $this->expectException(ValidationException::class);
+        LimoExpense::query()->create(['date' => '2026-12-03', 'category' => LimoExpense::CATEGORY_COMMISSION, 'amount' => 5, 'net_amount' => 5]);
     }
 
     public function test_a_paid_commission_cannot_be_changed_on_the_booking(): void

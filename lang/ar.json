@@ -4434,5 +4434,7 @@
     "Car & driver": "السيارة والسائق",
     "Change car & driver": "تغيير السيارة والسائق",
     "More actions in the Bookings list": "إجراءات أخرى في قائمة الحجوزات",
-    "No trips on this booking yet.": "لا توجد رحلات في هذا الحجز بعد."
+    "No trips on this booking yet.": "لا توجد رحلات في هذا الحجز بعد.",
+    "Receipt saved as the paper only: :order already shows this money received, so it is not counted again.": "حُفظ الإيصال كورقة فقط: الطلب :order يُظهر أن هذا المبلغ مستلَم بالفعل، فلا يُحسب مرة ثانية.",
+    "Receipt saved. Only :amount was still owed on :order, so only that is counted as new money.": "حُفظ الإيصال. كان المتبقي على الطلب :order هو :amount فقط، فلا يُحسب كمبلغ جديد إلا هذا."
 }

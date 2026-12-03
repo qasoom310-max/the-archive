@@ -72,22 +72,24 @@ final class CheckOrderCommand extends Command
         $invoices = RentalInvoice::query()->where('order_id', $order->id)->orderBy('id')->get();
         $this->line('  Invoices: '.$invoices->count());
         $receiptTotal = 0.0;
+        $olderTotal = 0.0;
         foreach ($invoices as $invoice) {
             $receipts = RentalReceipt::query()->where('invoice_id', $invoice->id)->get();
             $paid = round((float) $receipts->sum('amount'), 3);
             $receiptTotal += $paid;
+            $olderTotal += (float) $receipts->whereNull('new_money')->sum('amount');
             $this->line('    '.$invoice->reference.': status '.$invoice->status
                 .' · invoice total vs order total: '.$this->compare((float) $invoice->total, $total)
                 .' · receipts '.$receipts->count()
                 .' · receipts vs invoice total: '.$this->compare($paid, (float) $invoice->total)
                 .' · stored "paid" matches the receipts: '.$this->yes(abs((float) $invoice->amount_paid - $paid) < 0.0005));
             foreach ($receipts as $receipt) {
-                $this->line('      '.$receipt->reference.' dated '.($receipt->date?->toDateString() ?? '—').', made '.($receipt->created_at?->toDateTimeString() ?? '—').', method '.$receipt->method.', amount above zero: '.$this->yes((float) $receipt->amount > 0.0005));
+                $this->line('      '.$receipt->reference.' dated '.($receipt->date?->toDateString() ?? '—').', made '.($receipt->created_at?->toDateTimeString() ?? '—').', method '.$receipt->method.', amount above zero: '.$this->yes((float) $receipt->amount > 0.0005).', '.($receipt->new_money === null ? 'older receipt (not on the order)' : 'new money vs amount: '.$this->compare((float) $receipt->new_money, (float) $receipt->amount)));
             }
         }
         if ($invoices->isNotEmpty()) {
             $this->line('  All receipts vs order total: '.$this->compare($receiptTotal, $total));
-            $this->line('  Received + all receipts vs order total: '.$this->compare($advance + $receiptTotal, $total).' (more = the same money may be counted twice)');
+            $this->line('  Received + older receipts vs order total: '.$this->compare($advance + $olderTotal, $total).' (more = the same money may be counted twice)');
         }
 
         if (Schema::hasTable('limo_payment_links') && Schema::hasColumn('limo_payment_links', 'rental_order_id')) {

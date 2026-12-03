@@ -16,10 +16,14 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Modules\Limousine\Models\LimoReceipt;
 use Modules\Pos\Enums\OrderState;
 use Modules\Pos\Models\PosOrder;
 use Modules\Purchases\Enums\PurchaseState;
 use Modules\Purchases\Models\Purchase;
+use Modules\Rental\Models\RentalOrder;
+use Modules\Rental\Models\RentalOrderPayment;
+use Modules\Rental\Models\RentalReceipt;
 
 /**
  * Daily Summary — a one-glance owner's CASH-FLOW view for a day: money IN
@@ -82,7 +86,7 @@ final class DailySummary extends Component
         $rental = $this->receipts('rental', 'rental_receipts', $date);
         // Money taken on rental orders (the Advance), dated since 23 Nov 2026.
         if ($this->uses('rental', 'rental_order_payments')) {
-            $rental = round($rental + \Modules\Rental\Models\RentalOrderPayment::moneyOn($date), 2);
+            $rental = round($rental + RentalOrderPayment::moneyOn($date), 2);
         }
 
         $purchases = 0.0;
@@ -112,6 +116,13 @@ final class DailySummary extends Component
     {
         if (! $this->uses($module, $table)) {
             return 0.0;
+        }
+
+        // A rental receipt counts only the NEW money it brought (new_money): a
+        // receipt for money its order had already received is the paper only,
+        // and that money is counted once, on the order. Older receipts: amount.
+        if ($table === 'rental_receipts' && Schema::hasColumn($table, 'new_money')) {
+            return round((float) DB::table($table)->whereDate('date', $date)->sum(DB::raw('COALESCE(new_money, amount)')), 2);
         }
 
         return round((float) DB::table($table)->whereDate('date', $date)->sum('amount'), 2);
@@ -166,10 +177,10 @@ final class DailySummary extends Component
         $rows = [];
 
         if ($this->detail === 'limo') {
-            $receipts = \Modules\Limousine\Models\LimoReceipt::query()
+            $receipts = LimoReceipt::query()
                 ->with(['customer:id,name', 'booking:id,reference', 'invoice:id,booking_id,reference', 'invoice.booking:id,reference'])
                 ->whereDate('date', $date)->orderBy('id')->get();
-            $options = \Modules\Limousine\Models\LimoReceipt::methodOptions();
+            $options = LimoReceipt::methodOptions();
             foreach ($receipts as $r) {
                 $booking = $r->booking ?? $r->invoice?->booking;
                 $rows[] = [
@@ -184,11 +195,16 @@ final class DailySummary extends Component
         }
 
         if ($this->detail === 'rental') {
-            $options = \Modules\Rental\Models\RentalReceipt::methodOptions();
-            $receipts = \Modules\Rental\Models\RentalReceipt::query()
+            $options = RentalReceipt::methodOptions();
+            $receipts = RentalReceipt::query()
                 ->with(['customer:id,name', 'invoice:id,order_id,reference', 'invoice.order:id,reference'])
                 ->whereDate('date', $date)->orderBy('id')->get();
             foreach ($receipts as $r) {
+                // Same rule as the total: only the new money a receipt brought.
+                $counted = (float) ($r->new_money ?? $r->amount);
+                if (abs($counted) < 0.0005) {
+                    continue;
+                }
                 $order = $r->invoice?->order;
                 $rows[] = [
                     'reference' => (string) $r->reference,
@@ -196,20 +212,20 @@ final class DailySummary extends Component
                     'for' => $order !== null ? (string) $order->reference : (string) $r->invoice?->reference,
                     'url' => $order !== null ? url('/app/rental/order/'.$order->id) : url('/app/rental/receipt/'.$r->id),
                     'method' => $method((string) $r->method, $options),
-                    'amount' => (float) $r->amount,
+                    'amount' => $counted,
                 ];
             }
 
             if ($this->uses('rental', 'rental_order_payments')) {
-                $payments = \Modules\Rental\Models\RentalOrderPayment::query()
+                $payments = RentalOrderPayment::query()
                     ->with(['order:id,reference,customer_id', 'order.customer:id,name'])
-                    ->whereIn('kind', \Modules\Rental\Models\RentalOrderPayment::MONEY_KINDS)
+                    ->whereIn('kind', RentalOrderPayment::MONEY_KINDS)
                     ->whereDate('date', $date)
-                    ->whereIn('order_id', \Modules\Rental\Models\RentalOrder::query()->select('id'))
+                    ->whereIn('order_id', RentalOrder::query()->select('id'))
                     ->orderBy('id')->get();
                 foreach ($payments as $p) {
                     $rows[] = [
-                        'reference' => $p->kind === \Modules\Rental\Models\RentalOrderPayment::KIND_CORRECTION ? __('Correction') : __('Advance'),
+                        'reference' => $p->kind === RentalOrderPayment::KIND_CORRECTION ? __('Correction') : __('Advance'),
                         'customer' => (string) $p->order?->customer?->name,
                         'for' => (string) $p->order?->reference,
                         'url' => url('/app/rental/order/'.$p->order_id),

@@ -35,6 +35,13 @@ final class RentalOrderPayment extends Model
 
     public const KIND_CREDIT = 'credit';
 
+    /**
+     * Money a receipt brought onto the order. Not in MONEY_KINDS: the receipt
+     * itself is counted (its new_money), so counting this line too would count
+     * the same payment twice.
+     */
+    public const KIND_RECEIPT = 'receipt';
+
     /** Kinds that are real money moving (in, or back out). */
     public const MONEY_KINDS = [self::KIND_PAYMENT, self::KIND_CORRECTION];
 

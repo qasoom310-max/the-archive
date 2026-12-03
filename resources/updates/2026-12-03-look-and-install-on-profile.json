@@ -1,0 +1,58 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Install the app and change the look from your Profile",
+        "ar": "ثبّت التطبيق وغيّر المظهر من ملفك الشخصي"
+    },
+    "points": {
+        "en": [
+            "The menu under your name is shorter.",
+            "\"Install the app\" and the choice between Modern, Glass and Classic are now on your Profile page only."
+        ],
+        "ar": [
+            "القائمة تحت اسمك أصبحت أقصر.",
+            "«تثبيت التطبيق» والاختيار بين المظهر العصري والزجاجي والكلاسيكي أصبحت في صفحة ملفك الشخصي فقط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the menu under your name also had \"Install the app\" and two \"Switch to …\" buttons for the look of the system. These are things you do once, but they sat in a menu you open many times a day and made it long.",
+            "Now they are only on your Profile page. The look is in the \"Interface\" box (Modern, Glass or Classic), and installing the app is in the \"This computer\" box, next to pop-up notifications.",
+            "Nothing else changed: your chosen look stays as it is, and an app you already installed keeps working."
+        ],
+        "ar": [
+            "في السابق كانت القائمة تحت اسمك تحتوي أيضاً على «تثبيت التطبيق» وزرّين «التبديل إلى …» لمظهر النظام. هذه أشياء تفعلها مرة واحدة، لكنها كانت في قائمة تفتحها مرات كثيرة في اليوم فجعلتها طويلة.",
+            "الآن أصبحت في صفحة ملفك الشخصي فقط. المظهر في خانة «الواجهة» (العصري أو الزجاجي أو الكلاسيكي)، وتثبيت التطبيق في خانة «هذا الجهاز» بجانب الإشعارات المنبثقة.",
+            "لم يتغيّر شيء آخر: المظهر الذي اخترته يبقى كما هو، والتطبيق الذي ثبّتّه يستمر في العمل."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Press your name at the top of the screen, then Profile.",
+            "To change the look, press Modern, Glass or Classic in the \"Interface\" box.",
+            "To install the app, press \"Install the app\" in the \"This computer\" box. If you don't see the button, the app is already installed or your browser doesn't offer it (use Chrome or Edge)."
+        ],
+        "ar": [
+            "اضغط على اسمك في أعلى الشاشة، ثم الملف الشخصي.",
+            "لتغيير المظهر اضغط العصري أو الزجاجي أو الكلاسيكي في خانة «الواجهة».",
+            "لتثبيت التطبيق اضغط «تثبيت التطبيق» في خانة «هذا الجهاز». إذا لم ترَ الزر فالتطبيق مثبّت أصلاً أو أن متصفحك لا يتيحه (استخدم Chrome أو Edge)."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The menu under your name, before and after.",
+                "ar": "القائمة تحت اسمك، قبل وبعد."
+            }
+        },
+        {
+            "after": "profile-after.png",
+            "caption": {
+                "en": "Where they are now: the Interface and This computer boxes on the Profile page.",
+                "ar": "مكانها الآن: خانتا «الواجهة» و«هذا الجهاز» في صفحة الملف الشخصي."
+            }
+        }
+    ]
+}

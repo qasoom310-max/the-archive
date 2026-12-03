@@ -78,15 +78,17 @@ final class GlassUiTest extends TestCase
         $classic = (string) $this->get('/')->assertOk()->getContent();
         $this->assertFalse($this->htmlHas('ui-glass', $classic));
         $this->assertStringNotContainsString('data-glass-shell', $classic);
-        // Classic offers the way back from the user menu.
-        $this->assertStringContainsString('data-switch-modern', $classic);
-        $this->assertStringContainsString('data-switch-glass', $classic);
+        // The way back is on the Profile page, not in the user menu.
+        $this->assertStringNotContainsString('data-switch-', $classic);
+        $this->assertStringNotContainsString('data-install-app', $classic);
+        $this->get(route('profile'))->assertOk()->assertSee('data-interface-switch', false);
 
         $this->post(route('interface'), ['theme' => 'modern'])->assertRedirect();
         $modern = (string) $this->get('/')->getContent();
         $this->assertTrue($this->htmlHas('ui-modern', $modern));
-        // …and the new look offers Classic.
-        $this->assertStringContainsString('data-switch-classic', $modern);
+        // …and the new look's menu carries none of it either.
+        $this->assertStringNotContainsString('data-switch-', $modern);
+        $this->assertStringNotContainsString('data-install-app', $modern);
     }
 
     public function test_glass_is_the_same_layout_without_the_modern_colours(): void
@@ -122,8 +124,13 @@ final class GlassUiTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         Livewire::test(GlassStyleGuide::class)->assertNotFound();
 
+        $this->get(route('profile'))->assertOk()->assertDontSee('data-glass-guide-link', false);
+
         $this->actingAs(User::factory()->create(['is_super_admin' => true, 'is_admin' => true]));
         $this->get('/app/_ui')->assertOk()->assertSee('g-card-hero', false);
+        // Its link sits on the Profile page, not in the user menu.
+        $this->get(route('profile'))->assertOk()->assertSee('data-glass-guide-link', false);
+        $this->get('/')->assertOk()->assertDontSee(route('glass.guide'), false);
     }
 
     public function test_the_profile_page_offers_all_three_looks_to_everyone(): void

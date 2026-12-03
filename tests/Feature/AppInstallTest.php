@@ -66,7 +66,10 @@ final class AppInstallTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('rel="manifest"', false)
             ->assertSee('data-unread-count="1"', false)
-            ->assertSee('data-install-app', false);
+            ->assertDontSee('data-install-app', false);
+
+        // Installing lives on the Profile page only.
+        $this->get(route('profile'))->assertOk()->assertSee('data-install-app', false);
     }
 
     public function test_one_key_for_the_whole_site_made_once_and_kept_encrypted(): void

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Livewire;
 
+use App\Erp\Money\Currencies;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Livewire\Concerns\ScrollsToFirstError;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -87,12 +89,23 @@ final class ReceiptForm extends Component
         $this->syncFromInvoice();
     }
 
-    /** Default the amount to the invoice's outstanding balance. */
+    /**
+     * Default the amount to what is still owed: the invoice's balance, but never
+     * more than its order still owes, since money already received on the order
+     * (typed there, or paid online) must not be entered again.
+     */
     private function syncFromInvoice(): void
     {
-        $invoice = $this->invoice_id !== null ? RentalInvoice::query()->find($this->invoice_id) : null;
+        $invoice = $this->invoice_id !== null ? RentalInvoice::query()->with('order')->find($this->invoice_id) : null;
         if ($invoice !== null) {
-            $this->amount = (string) max(0.0, $invoice->balance());
+            $owed = max(0.0, $invoice->balance());
+            if ($invoice->order !== null) {
+                $orderOwes = max(0.0, round((float) $invoice->order->total - (float) $invoice->order->advance_amount, 3));
+                // Nothing left on the order: this receipt is the paper for money
+                // already received, so offer the invoice's amount to print on it.
+                $owed = $orderOwes > 0.0005 ? min($owed, $orderOwes) : $owed;
+            }
+            $this->amount = (string) $owed;
         }
     }
 
@@ -121,29 +134,55 @@ final class ReceiptForm extends Component
         }
 
         $isNew = $this->id === null;
-        $receipt = $this->id !== null ? RentalReceipt::query()->find($this->id) : new RentalReceipt();
+        $receipt = $this->id !== null ? RentalReceipt::query()->find($this->id) : new RentalReceipt;
         if ($receipt === null) {
             return;
         }
 
-        $receipt->invoice_id = $invoice->id;
-        $receipt->customer_id = $invoice->customer_id;
-        $receipt->date = Carbon::parse($this->date);
-        $receipt->amount = (float) $this->amount;
-        $receipt->method = $this->method;
-        $receipt->notes = $this->notes !== '' ? $this->notes : null;
-        $receipt->save();
+        // What the receipt was before an edit, so its order moves by the difference.
+        // Receipts from before the one-record rule (new_money null) never touched
+        // their order and still don't.
+        $previousInvoiceId = $receipt->invoice_id;
+        $previousOrderId = $receipt->invoice?->order_id;
+        $previousNew = $receipt->new_money;
+        $onOrder = $isNew || $previousNew !== null;
 
-        // created-hook recomputes on insert; do it explicitly so edits also
-        // re-settle the invoice.
-        $invoice->refresh()->recomputePaid();
+        DB::transaction(function () use ($receipt, $invoice, $previousInvoiceId, $previousOrderId, $previousNew, $onOrder): void {
+            $receipt->invoice_id = $invoice->id;
+            $receipt->customer_id = $invoice->customer_id;
+            $receipt->date = Carbon::parse($this->date);
+            $receipt->amount = (float) $this->amount;
+            $receipt->method = $this->method;
+            $receipt->notes = $this->notes !== '' ? $this->notes : null;
+            $receipt->save();
+
+            // created-hook recomputes on insert; do it explicitly so edits also
+            // re-settle the invoice, and the old one when it moved.
+            $invoice->refresh()->recomputePaid();
+            if ($previousInvoiceId !== null && $previousInvoiceId !== $invoice->id) {
+                RentalInvoice::query()->find($previousInvoiceId)?->recomputePaid();
+            }
+
+            if ($onOrder) {
+                $receipt->refresh()->syncOnOrder($previousOrderId, $previousNew);
+            }
+        });
+
+        $message = __('Payment recorded.');
+        $order = $invoice->order;
+        $new = (float) ($receipt->new_money ?? $receipt->amount);
+        if ($onOrder && $order !== null && $new < (float) $receipt->amount - 0.0005) {
+            $message = $new <= 0.0005
+                ? __('Receipt saved as the paper only: :order already shows this money received, so it is not counted again.', ['order' => (string) $order->reference])
+                : __('Receipt saved. Only :amount was still owed on :order, so only that is counted as new money.', ['amount' => Currencies::format($new), 'order' => (string) $order->reference]);
+        }
 
         if ($isNew) {
             app(RentalDocumentEmails::class)->paymentReceived((int) $receipt->id);
         }
 
-        session()->flash('toast', __('Payment recorded.'));
-        $this->redirect('/app/rental/invoice/' . $invoice->id, navigate: true);
+        session()->flash('toast', $message);
+        $this->redirect('/app/rental/invoice/'.$invoice->id, navigate: true);
     }
 
     public function render(): View

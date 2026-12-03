@@ -72,7 +72,7 @@ final class Receipts extends Component
         // can never disagree about which rows are in scope.
         $query = app(RentalReceiptRows::class)->query($this->search);
 
-        $total = (float) RentalReceipt::query()->sum('amount');
+        $total = (float) RentalReceipt::query()->sum(RentalReceipt::countedSql());
         $user = Auth::user();
 
         return view('rental::receipts', [

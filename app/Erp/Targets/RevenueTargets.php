@@ -188,7 +188,10 @@ final class RevenueTargets
                 DB::table('rental_receipts as r')
                     ->join('rental_invoices as i', 'i.id', '=', 'r.invoice_id')
                     ->join('rental_orders as o', 'o.id', '=', 'i.order_id')
-                    ->whereIn('o.state', ['active', 'closed']),
+                    ->whereIn('o.state', ['active', 'closed'])
+                    // A receipt with new_money already put its money on the
+                    // order's Received; only older receipts are added to it.
+                    ->when(Schema::hasColumn('rental_receipts', 'new_money'), static fn ($q) => $q->whereNull('r.new_money')),
                 'o.start_date', $from, $to,
             )
                 ->groupBy('i.order_id')
@@ -368,7 +371,7 @@ final class RevenueTargets
         // Owned and active only: a car rented in from outside earns for its
         // owner, and a retired car should not still be carrying a target.
         // Each car's month is its share of its yearly target.
-        $targets = new CarTargets();
+        $targets = new CarTargets;
         $coverage = $targets->coverage((int) $now->year);
 
         if ($coverage['fleet'] === 0) {

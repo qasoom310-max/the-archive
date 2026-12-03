@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Livewire;
 
-use App\Erp\Targets\CarTargets;
 use App\Erp\Security\Permission;
+use App\Erp\Targets\CarTargets;
 use App\Livewire\Concerns\GuardsModelAccess;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -86,7 +86,7 @@ final class Reports extends Component
         $report = new SalesReport($this->targetYear);
         $matrix = $report->plateMatrix();               // [plate => [month => net revenue]]
         $wholeYear = $this->targetMonth < 1 || $this->targetMonth > 12;
-        $carTargets = new CarTargets();
+        $carTargets = new CarTargets;
 
         // Our own, active cars — the basis for both the table and the year chart.
         $vehicles = Vehicle::query()
@@ -202,7 +202,7 @@ final class Reports extends Component
      * Fleet net revenue per month for a year, restricted to the given (owned)
      * plates — used for the current year and the prior-year comparison overlay.
      *
-     * @param  \Illuminate\Support\Collection<string, int>  $ownedPlates
+     * @param  Collection<string, int>  $ownedPlates
      * @return array<int, float>
      */
     private function ownedMonthly(int $year, $ownedPlates): array
@@ -226,7 +226,7 @@ final class Reports extends Component
     private function summaryData(): array
     {
         $ordersInRange = RentalOrder::query()
-            ->whereBetween('start_date', [$this->from, $this->to . ' 23:59:59']);
+            ->whereBetween('start_date', [$this->from, $this->to.' 23:59:59']);
 
         $unpaid = RentalInvoice::query()->where('status', '!=', RentalInvoice::STATUS_PAID);
         $outstanding = (float) $unpaid->sum('total') - (float) (clone $unpaid)->sum('amount_paid');
@@ -235,10 +235,10 @@ final class Reports extends Component
             'ordersCount' => (clone $ordersInRange)->count(),
             'ordersRevenue' => (float) (clone $ordersInRange)->sum('total'),
             'activeNow' => RentalOrder::query()->where('state', RentalOrder::STATE_ACTIVE)->count(),
-            'invoiced' => (float) RentalInvoice::query()->whereBetween('issue_date', [$this->from, $this->to . ' 23:59:59'])->sum('total'),
-            'collected' => (float) RentalReceipt::query()->whereBetween('date', [$this->from, $this->to . ' 23:59:59'])->sum('amount'),
+            'invoiced' => (float) RentalInvoice::query()->whereBetween('issue_date', [$this->from, $this->to.' 23:59:59'])->sum('total'),
+            'collected' => (float) RentalReceipt::query()->whereBetween('date', [$this->from, $this->to.' 23:59:59'])->sum(RentalReceipt::countedSql()),
             'outstanding' => round($outstanding, 3),
-            'maintenanceSpend' => (float) RentalMaintenance::query()->whereBetween('date', [$this->from, $this->to . ' 23:59:59'])->sum('cost'),
+            'maintenanceSpend' => (float) RentalMaintenance::query()->whereBetween('date', [$this->from, $this->to.' 23:59:59'])->sum('cost'),
         ];
     }
 
@@ -259,12 +259,12 @@ final class Reports extends Component
         } elseif ($this->tab === 'orders') {
             $data['orders'] = RentalOrder::query()
                 ->with(['customer:id,name', 'vehicle:id,name,plate_no,color'])
-                ->whereBetween('start_date', [$this->from, $this->to . ' 23:59:59'])
+                ->whereBetween('start_date', [$this->from, $this->to.' 23:59:59'])
                 ->orderBy('start_date')
                 ->get();
         } elseif ($this->tab === 'vehicles') {
             $rows = RentalOrder::query()
-                ->whereBetween('start_date', [$this->from, $this->to . ' 23:59:59'])
+                ->whereBetween('start_date', [$this->from, $this->to.' 23:59:59'])
                 ->whereNotNull('vehicle_id')
                 ->selectRaw('vehicle_id, COUNT(*) as orders_count, SUM(total) as revenue, SUM(days) as days_out')
                 ->groupBy('vehicle_id')
@@ -285,7 +285,7 @@ final class Reports extends Component
         } elseif ($this->tab === 'customers') {
             $data['customers'] = RentalOrder::query()
                 ->with('customer:id,name,phone')
-                ->whereBetween('start_date', [$this->from, $this->to . ' 23:59:59'])
+                ->whereBetween('start_date', [$this->from, $this->to.' 23:59:59'])
                 ->whereNotNull('customer_id')
                 ->selectRaw('customer_id, COUNT(*) as orders_count, SUM(total) as revenue')
                 ->groupBy('customer_id')

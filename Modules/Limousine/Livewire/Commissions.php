@@ -6,6 +6,7 @@ namespace Modules\Limousine\Livewire;
 
 use App\Erp\Activity\ActivityLogger;
 use App\Erp\Security\Permission;
+use App\Erp\Views\ValueFormat;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -17,6 +18,8 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Modules\Limousine\Models\LimoAgent;
+use Modules\Limousine\Models\LimoBooking;
+use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Support\TripCommissions;
 
@@ -72,9 +75,13 @@ final class Commissions extends Component
 
     /**
      * Record everything this person is owed right now as paid: the same trips
-     * the "Owed now" figure beside the button adds up.
+     * the "Owed now" figure beside the button adds up. Accounts only. Paying
+     * writes ONE Commission expense for those trips (the owner, 2026-12-03), so
+     * the cost reaches Expenses and the reports' net by itself. When the
+     * expense was already typed by hand, $enteredByHand records the trips as
+     * paid without a second expense.
      */
-    public function markPaid(int $agentId): void
+    public function markPaid(int $agentId, bool $enteredByHand = false): void
     {
         $this->guardRole();
         $this->guardPay();
@@ -87,18 +94,36 @@ final class Commissions extends Component
         $user = Auth::user();
         $name = $user instanceof User ? (string) $user->name : null;
 
-        [$count, $total, $refs] = DB::transaction(function () use ($agent, $name): array {
-            $legs = TripCommissions::owedQuery()->where('agent_id', $agent->id)->lockForUpdate()->get(['id', 'reference', 'agent_commission']);
+        [$count, $total, $refs, $expense] = DB::transaction(function () use ($agent, $name, $enteredByHand): array {
+            $legs = TripCommissions::owedQuery()->where('agent_id', $agent->id)->lockForUpdate()->get(['id', 'reference', 'agent_commission', 'legable_type', 'legable_id']);
             if ($legs->isEmpty()) {
-                return [0, 0.0, []];
+                return [0, 0.0, [], null];
+            }
+
+            $sum = round((float) $legs->sum('agent_commission'), 3);
+            $expense = null;
+            if (! $enteredByHand && $sum > 0.0) {
+                $bookings = $legs->where('legable_type', (new LimoBooking)->getMorphClass())->pluck('legable_id')->unique()->values();
+                $expense = LimoExpense::query()->create([
+                    'date' => Carbon::today()->toDateString(),
+                    'category' => LimoExpense::CATEGORY_COMMISSION,
+                    'amount' => $sum,
+                    'net_amount' => $sum,
+                    'vat_rate' => 0,
+                    'vat_amount' => 0,
+                    'payee' => mb_substr((string) $agent->name, 0, 190),
+                    'booking_id' => $bookings->count() === 1 ? (int) $bookings->first() : null,
+                    'notes' => mb_substr('Commission for trips '.implode(', ', $legs->pluck('reference')->filter()->all()), 0, 1000),
+                ]);
             }
 
             LimoLeg::query()->whereKey($legs->pluck('id')->all())->update([
                 'agent_paid_at' => Carbon::now(),
                 'agent_paid_by' => $name,
+                'agent_expense_id' => $expense?->id,
             ]);
 
-            return [$legs->count(), round((float) $legs->sum('agent_commission'), 3), $legs->pluck('reference')->filter()->all()];
+            return [$legs->count(), $sum, $legs->pluck('reference')->filter()->all(), $expense];
         });
 
         if ($count === 0) {
@@ -107,8 +132,11 @@ final class Commissions extends Component
             return;
         }
 
-        app(ActivityLogger::class)->log('updated', __('Commission paid'), $agent->name . ': ' . \App\Erp\Views\ValueFormat::money($total) . ' · ' . implode(', ', $refs));
-        $this->message = __(':amount recorded as paid to :name for :count trips.', ['amount' => \App\Erp\Views\ValueFormat::money($total), 'name' => $agent->name, 'count' => $count]);
+        app(ActivityLogger::class)->log('updated', __('Commission paid'), $agent->name.': '.ValueFormat::money($total).' · '.implode(', ', $refs));
+        $this->message = __(':amount recorded as paid to :name for :count trips.', ['amount' => ValueFormat::money($total), 'name' => $agent->name, 'count' => $count])
+            .' '.($expense instanceof LimoExpense
+                ? __('Expense :ref added under Commission.', ['ref' => (string) $expense->reference])
+                : __('No expense added: it was already entered by hand.'));
     }
 
     /** A trip recorded as paid by mistake goes back to owed. */
@@ -122,7 +150,22 @@ final class Commissions extends Component
             return;
         }
 
-        $leg->forceFill(['agent_paid_at' => null, 'agent_paid_by' => null])->saveQuietly();
+        DB::transaction(function () use ($leg): void {
+            // The trip's share comes off the Commission expense it was paid through.
+            $expense = $leg->agent_expense_id !== null ? LimoExpense::query()->lockForUpdate()->find($leg->agent_expense_id) : null;
+            if ($expense instanceof LimoExpense) {
+                $left = round((float) $expense->amount - (float) $leg->agent_commission, 3);
+                if ($left <= 0.0005) {
+                    $expense->delete();
+                } else {
+                    $expense->amount = $left;
+                    $expense->net_amount = $left;
+                    $expense->save();
+                }
+            }
+
+            $leg->forceFill(['agent_paid_at' => null, 'agent_paid_by' => null, 'agent_expense_id' => null])->saveQuietly();
+        });
         app(ActivityLogger::class)->log('updated', __('Commission paid'), __('Undone for trip :ref', ['ref' => (string) $leg->reference]));
         $this->message = __('Trip :ref is owed again.', ['ref' => (string) $leg->reference]);
     }
@@ -168,7 +211,7 @@ final class Commissions extends Component
     private function monthStart(): Carbon
     {
         try {
-            return Carbon::createFromFormat('Y-m-d', $this->month . '-01')?->startOfDay() ?? Carbon::now()->startOfMonth();
+            return Carbon::createFromFormat('Y-m-d', $this->month.'-01')?->startOfDay() ?? Carbon::now()->startOfMonth();
         } catch (\Throwable) {
             return Carbon::now()->startOfMonth();
         }

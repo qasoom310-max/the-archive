@@ -1,0 +1,36 @@
+{
+    "app": "system",
+    "title": { "en": "Signing in after a long break works first time", "ar": "تسجيل الدخول بعد غياب طويل ينجح من أول مرة" },
+    "points": {
+        "en": [
+            "The sign-in screen no longer turns black when it was left open for a long time.",
+            "If the screen has gone stale, it refreshes itself before you type."
+        ],
+        "ar": [
+            "شاشة تسجيل الدخول لم تعد تتحول إلى السواد إذا بقيت مفتوحة لوقت طويل.",
+            "إذا كانت الشاشة قديمة فإنها تتحدث تلقائياً قبل أن تبدأ الكتابة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before: on a computer the system signs you out after 1 hour without use. If the sign-in screen then stayed open for a long time (for example overnight) and you signed in without refreshing first, a black box covered the screen. You had to refresh the page and type your name and password again.",
+            "Now: when you come back to a sign-in screen that has been open for more than 30 minutes, it refreshes itself first, so your first sign-in works. If a page has still expired, the system refreshes it quietly instead of showing the black box. Nothing to look at here, so there are no pictures: the black box simply no longer appears."
+        ],
+        "ar": [
+            "سابقاً: على الكمبيوتر يُسجّل النظام خروجك بعد ساعة بدون استخدام. وإذا بقيت شاشة الدخول مفتوحة لوقت طويل (مثلاً طوال الليل) ثم سجّلت الدخول دون تحديث الصفحة، كان مربع أسود يغطي الشاشة، وكان عليك تحديث الصفحة وكتابة اسمك وكلمة المرور من جديد.",
+            "الآن: عند العودة إلى شاشة دخول مفتوحة منذ أكثر من 30 دقيقة، تتحدث الشاشة تلقائياً أولاً فينجح الدخول من أول مرة. وإذا انتهت صلاحية صفحة رغم ذلك، يحدّثها النظام بهدوء بدلاً من إظهار المربع الأسود. لا توجد صور لهذا التغيير لأن المربع الأسود ببساطة لم يعد يظهر."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Come back to the computer and click on the sign-in screen.",
+            "If it was open for a long time, it refreshes by itself for a second.",
+            "Type your user name and password, then press Sign in."
+        ],
+        "ar": [
+            "عد إلى الكمبيوتر واضغط على شاشة تسجيل الدخول.",
+            "إذا كانت مفتوحة لوقت طويل فإنها تتحدث تلقائياً لثانية.",
+            "اكتب اسم المستخدم وكلمة المرور ثم اضغط تسجيل الدخول."
+        ]
+    }
+}

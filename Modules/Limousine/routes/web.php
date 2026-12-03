@@ -163,6 +163,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/extra', \Modules\Limousine\Livewire\Extras::class)->name('limousine.extra.index');
     Route::get('/app/limousine/extra/new', \Modules\Limousine\Livewire\ExtraForm::class)->name('limousine.extra.create');
     Route::get('/app/limousine/extra/{id}', \Modules\Limousine\Livewire\ExtraForm::class)->whereNumber('id')->name('limousine.extra.edit');
+    // People who bring us jobs, and the commission owed to each.
+    Route::get('/app/limousine/agent', \Modules\Limousine\Livewire\Agents::class)->name('limousine.agent.index');
+    Route::get('/app/limousine/agent/new', \Modules\Limousine\Livewire\AgentForm::class)->name('limousine.agent.create');
+    Route::get('/app/limousine/agent/{id}', \Modules\Limousine\Livewire\AgentForm::class)->whereNumber('id')->name('limousine.agent.edit');
+    Route::get('/app/limousine/commissions', \Modules\Limousine\Livewire\Commissions::class)->name('limousine.commissions');
 
     // Bookings — trips.
     // Queue downloads. Registered BEFORE the `{id}` route, or "export" would be

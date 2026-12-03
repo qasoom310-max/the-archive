@@ -1230,7 +1230,7 @@ final class BookingForm extends Component
             $skip = TripLock::of($leg) === 'partial' ? ['id', 'car_id', 'car_details'] : ['id'];
             foreach ($expected as $key => $value) {
                 if (! in_array($key, $skip, true) && ! $same($value, $given[$key] ?? '')) {
-                    $changes[] = "trip {$ref} " . str_replace('_', ' ', $key);
+                    $changes[] = "trip {$ref} " . (['agent_id' => 'brought by', 'agent_commission' => 'commission'][$key] ?? str_replace('_', ' ', $key));
                 }
             }
             $norm = static fn (array $rows): string => json_encode(array_map(static fn (array $e): array => [(string) ($e['extra'] ?? ''), (int) ($e['qty'] ?? 1), (string) ($e['name'] ?? ''), round((float) ($e['price'] ?? 0), 3)], array_values($rows))) ?: '';

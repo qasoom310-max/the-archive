@@ -349,6 +349,49 @@
                 </button>
             </div>
 
+            {{-- Who brought this job and the commission we pay them. Our cost:
+                 it never touches the customer's price or papers. Once paid it
+                 is history and cannot be changed here. --}}
+            @php $agentPaidOn = ($agentPaid ?? [])[(string) ($leg['id'] ?? '')] ?? null; @endphp
+            <div class="mt-4 rounded-xl border border-chrome-200 p-3" wire:key="leg-{{ $i }}-commission" data-trip-commission
+                 x-data="{ adding: false, name: '', phone: '' }">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm font-medium text-chrome-700">{{ __('Commission') }}</p>
+                    @if ($agentPaidOn !== null)
+                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800" data-commission-paid>{{ __('Paid :when', ['when' => $agentPaidOn]) }}</span>
+                    @endif
+                </div>
+                <fieldset @disabled($agentPaidOn !== null) class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="{{ $lbl }} !mb-0">{{ __('Brought by') }}</label>
+                            @if (($canAddAgent ?? false) && $agentPaidOn === null)
+                                <button type="button" x-on:click="adding = ! adding" class="text-xs font-medium text-primary-700 hover:underline" data-new-agent>+ {{ __('New person') }}</button>
+                            @endif
+                        </div>
+                        <x-searchable-select wire:model="legs.{{ $i }}.agent_id" class="o-input w-full"
+                            :options="$agentOptions ?? []"
+                            :empty="__('No one on the list yet')"
+                            :search-placeholder="__('Search a name…')" />
+                        @error('legs.'.$i.'.agent_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }}">{{ __('Commission (BHD)') }}</label>
+                        <input type="number" step="0.001" min="0" inputmode="decimal" placeholder="0" wire:model="legs.{{ $i }}.agent_commission" class="o-input w-full" data-commission-amount>
+                        @error('legs.'.$i.'.agent_commission') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                </fieldset>
+                @if (($canAddAgent ?? false) && $agentPaidOn === null)
+                    <div x-show="adding" x-cloak class="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-chrome-50 p-2 sm:grid-cols-3">
+                        <input type="text" maxlength="120" x-model="name" class="o-input" placeholder="{{ __('Name') }}" x-on:keydown.enter.prevent="if (name.trim() !== '') { $wire.addAgent({{ $i }}, name, phone); adding = false; name = ''; phone = '' }">
+                        <input type="text" maxlength="40" x-model="phone" class="o-input" placeholder="{{ __('Phone (optional)') }}">
+                        <button type="button" class="o-btn-primary justify-center" x-bind:disabled="name.trim() === ''"
+                            x-on:click="$wire.addAgent({{ $i }}, name, phone); adding = false; name = ''; phone = ''">{{ __('Add and choose') }}</button>
+                    </div>
+                @endif
+                <p class="mt-2 text-xs text-chrome-500">{{ __('What we pay the person who brought this job. It is not added to the customer\'s price.') }}</p>
+            </div>
+
             {{-- Chauffeur day-by-day schedule preview (auto-generated). The date
                  is still being typed half the time this renders, so it waits for
                  a real one rather than failing on a half-typed value. --}}

@@ -86,6 +86,13 @@
                             && app(\App\Erp\Security\AccessControl::class)->allows($viewer, 'limousine.driver', \App\Erp\Security\Permission::Read)) {
                             $quickLinks[] = ['Outside drivers', '/app/limousine/outside-drivers'];
                         }
+                        // Commission owed to the people who bring us jobs: the same
+                        // people who see what drivers are paid.
+                        if ($viewer instanceof \App\Models\User
+                            && \Modules\Limousine\Livewire\OutsideDrivers::roleMayView($viewer)
+                            && app(\App\Erp\Security\AccessControl::class)->allows($viewer, 'limousine.booking', \App\Erp\Security\Permission::Read)) {
+                            $quickLinks[] = ['Commissions', '/app/limousine/commissions'];
+                        }
                         if ($viewer instanceof \App\Models\User
                             && app(\App\Erp\Security\AccessControl::class)->allows($viewer, 'limousine.booking', \App\Erp\Security\Permission::Read)) {
                             $quickLinks[] = ['Driver trip records', '/app/limousine/driver-trips'];

@@ -32,6 +32,13 @@ final class DriverTrip
     /** A KM change bigger than this between readings is worth a look. */
     public const KM_JUMP = 1500;
 
+    /**
+     * A dashboard photo older than this cannot start or end the trip: the
+     * photo is saved before the button is pressed, so without a limit a photo
+     * taken mid-trip could stand for the end (the owner's call, 2026-12-04).
+     */
+    public const PHOTO_FRESH_MINUTES = 10;
+
     public function run(LimoLeg $leg, int $driverId): LimoTripRun
     {
         return LimoTripRun::query()->firstOrCreate(
@@ -72,7 +79,20 @@ final class DriverTrip
             }
         }
 
-        $run->forceFill([$stage . '_photo' => $path, $stage . '_read' => $read])->save();
+        // A retake keeps the photo it replaces, so the office can still see it.
+        $history = $run->photo_history ?? [];
+        $old = $run->getAttribute($stage . '_photo');
+        if (is_string($old) && $old !== '') {
+            $oldAt = $run->getAttribute($stage . '_photo_at');
+            $history[] = ['stage' => $stage, 'path' => $old, 'at' => $oldAt instanceof Carbon ? $oldAt->toIso8601String() : null];
+        }
+
+        $run->forceFill([
+            $stage . '_photo' => $path,
+            $stage . '_photo_at' => Carbon::now(),
+            $stage . '_read' => $read,
+            'photo_history' => $history !== [] ? $history : null,
+        ])->save();
 
         return $read;
     }
@@ -87,6 +107,9 @@ final class DriverTrip
         }
         if ($run->start_photo === null) {
             return 'Take the dashboard photo first. / صوّر لوحة العدادات أولاً.';
+        }
+        if (! self::photoFresh($run, 'start')) {
+            return self::STALE_PHOTO;
         }
         if ($km <= 0) {
             return 'Type the KM. / اكتب عدد الكيلومترات.';
@@ -141,6 +164,9 @@ final class DriverTrip
         }
         if ($run->end_photo === null) {
             return 'Take the dashboard photo first. / صوّر لوحة العدادات أولاً.';
+        }
+        if (! self::photoFresh($run, 'end')) {
+            return self::STALE_PHOTO;
         }
         if ($km <= 0) {
             return 'Type the KM. / اكتب عدد الكيلومترات.';
@@ -291,6 +317,23 @@ final class DriverTrip
         } catch (Throwable $e) {
             Log::warning('Driver on the way email failed: ' . $e->getMessage());
         }
+    }
+
+    public const STALE_PHOTO = 'The dashboard photo is more than ' . self::PHOTO_FRESH_MINUTES . ' minutes old. Take it again now. / صورة لوحة العدادات أقدم من ' . self::PHOTO_FRESH_MINUTES . ' دقائق. صوّرها مرة أخرى الآن.';
+
+    /**
+     * The stage's photo was taken within the last PHOTO_FRESH_MINUTES. A photo
+     * from before its time was recorded (2026-12-04) has no time and counts as
+     * fresh, so a trip already in progress at the deploy can still end.
+     */
+    public static function photoFresh(LimoTripRun $run, string $stage): bool
+    {
+        $at = $run->getAttribute($stage . '_photo_at');
+        if (! $at instanceof Carbon) {
+            return true;
+        }
+
+        return $at->greaterThanOrEqualTo(Carbon::now()->subMinutes(self::PHOTO_FRESH_MINUTES));
     }
 
     public static function ready(): bool

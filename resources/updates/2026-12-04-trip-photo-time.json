@@ -1,0 +1,57 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Driver dashboard photos now show when they were taken",
+        "ar": "صور لوحة العدادات من السائق تُظهر الآن وقت التقاطها"
+    },
+    "points": {
+        "en": [
+            "The trip record shows the time each dashboard photo was taken, and says when a photo was taken but End trip was not pressed.",
+            "A driver can no longer start or end a trip with a photo more than 10 minutes old. He is asked to take it again.",
+            "When a driver takes the photo again, the earlier photo is kept and can be opened from the trip record."
+        ],
+        "ar": [
+            "سجل الرحلة يُظهر وقت التقاط كل صورة للوحة العدادات، ويوضح عندما تُلتقط الصورة دون الضغط على «إنهاء الرحلة».",
+            "لم يعد بإمكان السائق بدء الرحلة أو إنهاؤها بصورة أقدم من 10 دقائق، ويُطلب منه إعادة التصوير.",
+            "عندما يعيد السائق التصوير تبقى الصورة السابقة محفوظة ويمكن فتحها من سجل الرحلة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the driver's page saved the dashboard photo the moment he took it, and the trip only ended when he pressed End trip. Nothing stopped him taking the end photo early, in the middle of the trip, and pressing End much later. The trip record showed both the start and the end photo while the trip was still running, with no time on the photos, so the office could not tell an old photo from a real one. If he took the photo again, the first one was replaced and lost.",
+            "Now every photo carries the time it was taken, shown under it on the trip record. If the end photo is there but End trip was not pressed, the record says so in yellow. Start trip and End trip are refused when the photo is more than 10 minutes old, so the photo always matches the real start and end of the trip. Photos replaced by a retake stay on the record under \"Earlier photos\".",
+            "Trips already running when this update went live are not blocked: their photos have no time recorded, so they can still be ended as before."
+        ],
+        "ar": [
+            "في السابق كانت صفحة السائق تحفظ صورة لوحة العدادات لحظة التقاطها، ولا تنتهي الرحلة إلا عند الضغط على «إنهاء الرحلة». لم يكن هناك ما يمنعه من التقاط صورة النهاية مبكراً في منتصف الرحلة ثم الضغط على الإنهاء بعد وقت طويل. كان سجل الرحلة يعرض صورة البداية وصورة النهاية والرحلة ما زالت جارية، دون وقت على الصور، فلا يستطيع المكتب التمييز بين صورة قديمة وصورة حقيقية. وإذا أعاد التصوير كانت الصورة الأولى تُستبدل وتضيع.",
+            "الآن تحمل كل صورة وقت التقاطها، ويظهر تحتها في سجل الرحلة. إذا وُجدت صورة النهاية ولم يُضغط «إنهاء الرحلة» يوضح السجل ذلك باللون الأصفر. يُرفض «بدء الرحلة» و«إنهاء الرحلة» إذا كانت الصورة أقدم من 10 دقائق، فتطابق الصورة دائماً البداية والنهاية الحقيقيتين للرحلة. الصور التي استُبدلت بإعادة التصوير تبقى في السجل تحت «صور سابقة».",
+            "الرحلات التي كانت جارية عند تشغيل هذا التحديث لا تُمنع: صورها بلا وقت مسجل، لذلك يمكن إنهاؤها كما في السابق."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, and open the trip record of a trip.",
+            "Under each dashboard photo you see \"Photo taken\" with the date and time.",
+            "If you see the yellow line \"Photo taken, End trip not pressed yet\", the driver has not finished the trip. Call him to press End trip.",
+            "If you see \"Earlier photos (retaken)\", press a time to open the photo he replaced.",
+            "Drivers: take the dashboard photo when you arrive, then press End trip straight away. If the page says the photo is more than 10 minutes old, take it again."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الحجوزات، وافتح سجل الرحلة.",
+            "تحت كل صورة للوحة العدادات تجد «التُقطت الصورة» مع التاريخ والوقت.",
+            "إذا رأيت السطر الأصفر «تم التقاط الصورة، ولم يُضغط «إنهاء الرحلة» بعد» فالسائق لم ينهِ الرحلة. اتصل به ليضغط «إنهاء الرحلة».",
+            "إذا رأيت «صور سابقة (أُعيد التصوير)» اضغط على الوقت لفتح الصورة التي استبدلها.",
+            "للسائقين: صوّر لوحة العدادات عند الوصول ثم اضغط «إنهاء الرحلة» مباشرة. إذا قالت الصفحة إن الصورة أقدم من 10 دقائق فأعد التصوير."
+        ]
+    },
+    "images": [
+        {
+            "before": "record-before.png",
+            "after": "record-after.png",
+            "caption": {
+                "en": "A trip record while the trip is still running, with an end photo already taken.",
+                "ar": "سجل رحلة ما زالت جارية، وقد التُقطت صورة النهاية مسبقاً."
+            }
+        }
+    ]
+}

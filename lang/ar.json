@@ -4442,5 +4442,9 @@
     "Already in Expenses": "موجودة في المصروفات",
     "Only Accounts record commission: they pay it from the Commissions page.": "الحسابات فقط تسجّل العمولة: يدفعونها من صفحة العمولات.",
     "Expense :ref added under Commission.": "أُضيف المصروف :ref تحت «عمولة».",
-    "No expense added: it was already entered by hand.": "لم يُضف مصروف: كان مُدخلاً يدوياً من قبل."
+    "No expense added: it was already entered by hand.": "لم يُضف مصروف: كان مُدخلاً يدوياً من قبل.",
+    "Photo taken, End trip not pressed yet.": "تم التقاط الصورة، ولم يُضغط «إنهاء الرحلة» بعد.",
+    "Photo taken, Start trip not pressed yet.": "تم التقاط الصورة، ولم يُضغط «بدء الرحلة» بعد.",
+    "Photo taken :time": "التُقطت الصورة :time",
+    "Earlier photos (retaken):": "صور سابقة (أُعيد التصوير):"
 }

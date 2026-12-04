@@ -43,7 +43,12 @@
         $ended = $run?->isEnded() ?? false;
         $stage = $started ? 'end' : 'start';
         $read = $run?->getAttribute($stage . '_read');
-        $hasPhoto = ($run?->getAttribute($stage . '_photo') ?? null) !== null;
+        // A photo too old to start / end with counts as not taken: he takes it again.
+        $hasPhoto = $run !== null && $run->getAttribute($stage . '_photo') !== null
+            && \Modules\Limousine\Services\DriverTrip::photoFresh($run, $stage);
+        if (! $hasPhoto) {
+            $read = null;
+        }
         $fuelNow = (int) ($read['fuel_eighths'] ?? 4);
         $status = $ended ? ['Finished', 'انتهت', 'bg-emerald-400 text-emerald-950']
             : ($started ? ['On the trip', 'في الرحلة', 'bg-sky-300 text-sky-950'] : ['Not started', 'لم تبدأ', 'bg-primary-400 text-chrome-900']);

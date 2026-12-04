@@ -1,0 +1,41 @@
+{
+    "app": "system",
+    "title": {
+        "en": "The ERP updates itself on a phone that stays signed in",
+        "ar": "النظام يحدّث نفسه على الهاتف الذي يبقى مسجّل الدخول"
+    },
+    "points": {
+        "en": [
+            "After a new update, a page left open for days now reloads itself, so you always use the latest version.",
+            "It happens when you come back to the app or open another screen, never while you are typing."
+        ],
+        "ar": [
+            "بعد أي تحديث جديد، الصفحة المفتوحة منذ أيام تُعيد تحميل نفسها الآن، فتستخدم دائماً آخر نسخة.",
+            "يحدث ذلك عند رجوعك إلى التطبيق أو فتح شاشة أخرى، ولا يحدث أبداً أثناء الكتابة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a phone that stayed signed in kept the ERP open for days. Moving between screens did not load the page from the start, so after an update the phone went on using the old version. For example, pressing a trip number after assigning a driver still copied the old long message without the trip and bills links, even though that was fixed the day before.",
+            "Now the ERP notices when a newer version is live. When you come back to the app (from WhatsApp or the lock screen) the page reloads by itself, and when you open another screen that screen opens fresh.",
+            "If you have typed something on the screen that is not saved yet, it waits and does not reload, so nothing you typed is lost. Nothing changes on screen, so there are no pictures for this update."
+        ],
+        "ar": [
+            "في السابق، الهاتف الذي يبقى مسجّل الدخول كان يُبقي النظام مفتوحاً لأيام. التنقل بين الشاشات لا يُحمّل الصفحة من البداية، فبعد أي تحديث كان الهاتف يستمر في استخدام النسخة القديمة. مثلاً، الضغط على رقم الرحلة بعد تعيين السائق كان ما زال ينسخ الرسالة الطويلة القديمة بدون رابط الرحلة ورابط الفواتير، مع أن ذلك أُصلح في اليوم السابق.",
+            "الآن ينتبه النظام عندما تكون هناك نسخة أحدث. عند رجوعك إلى التطبيق (من واتساب أو من شاشة القفل) تُعاد تحميل الصفحة تلقائياً، وعند فتح شاشة أخرى تُفتح تلك الشاشة من جديد.",
+            "إذا كتبت شيئاً في الشاشة ولم يُحفظ بعد، ينتظر ولا يُعيد التحميل، فلا يضيع شيء مما كتبته. لا يتغير شيء في الشاشة، لذلك لا توجد صور لهذا التحديث."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Nothing to do: keep using the ERP on your phone as usual.",
+            "After an update, the first time you come back to the app the page may flash once while it reloads.",
+            "If you were typing in a form, finish and press Save; the update is picked up the next time you come back."
+        ],
+        "ar": [
+            "لا شيء عليك: استمر في استخدام النظام على هاتفك كالمعتاد.",
+            "بعد أي تحديث، أول مرة ترجع فيها إلى التطبيق قد تومض الصفحة مرة واحدة أثناء إعادة التحميل.",
+            "إذا كنت تكتب في نموذج، أكمل واضغط «حفظ»؛ يُؤخذ التحديث في المرة التالية التي ترجع فيها."
+        ]
+    }
+}

@@ -39,6 +39,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- The deploy this page was loaded with; release-check.js reloads the
+         page at a safe moment once a newer one is live. --}}
+    <meta name="app-release" content="{{ \App\Support\Release::id() }}">
     {{-- Installable as an app (Chrome / Edge "Install"): name, icon, title-bar colour. --}}
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#191919">

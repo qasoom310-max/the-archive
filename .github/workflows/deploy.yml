@@ -223,6 +223,12 @@ jobs:
       # --delete prunes remote files that no longer exist locally (clean
       # deploys), but `--exclude` paths are protected on BOTH sides — so
       # uploaded photos and prod-only files survive.
+      # The commit going live, for App\Support\Release: every answer carries
+      # it, so a page left open on a phone since the last deploy reloads itself
+      # at a safe moment instead of running the old code for days.
+      - name: Stamp the release
+        run: echo "${GITHUB_SHA}" > RELEASE
+
       - name: Rsync to Hostinger
         run: |
           # Hostinger's SSH ingress occasionally drops the initial handshake

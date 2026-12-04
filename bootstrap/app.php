@@ -45,6 +45,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // hosting where the only ingress IS that proxy.
         $middleware->trustProxies(at: '*');
 
+        // Every answer says which deploy is live, so a page left open for
+        // days reloads itself after an update (see App\Support\Release).
+        $middleware->append(\App\Http\Middleware\ReleaseHeader::class);
+
         // Route each request to the active workspace's database BEFORE
         // anything reads settings/locale or checks auth. Appended (so it
         // runs after StartSession + cookie decryption) and listed before

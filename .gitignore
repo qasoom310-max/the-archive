@@ -29,3 +29,6 @@ yarn-error.log
 # (hardcoded in the file), so it must never enter git history — history is
 # forever and those credentials would be readable by anyone with the repo.
 /woocom-integ-wanaan.zip
+
+# Written by the deploy: the commit that is live (App\Support\Release).
+/RELEASE

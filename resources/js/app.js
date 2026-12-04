@@ -18,6 +18,7 @@ const reloadOnExpiry = () => window.Livewire.hook('request', ({ fail }) => {
 });
 if (window.Livewire) { reloadOnExpiry(); } else { document.addEventListener('livewire:init', reloadOnExpiry, { once: true }); }
 import './app-install';
+import './release-check';
 
 /**
  * Bring the first field that failed validation into view and focus it.

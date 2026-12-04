@@ -1,0 +1,48 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "A how-to guide for drivers, opened from their own trip page",
+        "ar": "دليل استخدام للسائقين يفتح من صفحة رحلتهم"
+    },
+    "points": {
+        "en": [
+            "Drivers now have a guide in Arabic, with pictures, that explains the trip link and the bills link step by step.",
+            "A \"How to use this page\" button at the bottom of the trip page and the bills page opens it."
+        ],
+        "ar": [
+            "أصبح للسائقين دليل بالعربية مع صور يشرح رابط الرحلة ورابط الفواتير خطوة بخطوة.",
+            "زر «دليل الاستخدام» في أسفل صفحة الرحلة وصفحة الفواتير يفتحه."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a driver who did not know what to press on the trip link had to call the office, and every new driver had to be shown in person.",
+            "Now the guide covers the whole trip: the WhatsApp message, the dashboard photo, checking the KM and fuel, Start trip, End trip, and the 10-minute photo rule. It also covers sending bills, why the original bill is still needed, and a problems page for the messages a driver may see, such as \"Finish your other trip first\" or an expired bills link.",
+            "The guide's pictures use demo data only. Also fixed: on the \"Finish your other trip first\" screen, the button showed its English and Arabic run together with no space. They are now on two lines."
+        ],
+        "ar": [
+            "في السابق، السائق الذي لا يعرف ماذا يضغط في رابط الرحلة كان يتصل بالمكتب، وكل سائق جديد كان يحتاج أن يُشرح له شخصياً.",
+            "الآن يشرح الدليل الرحلة كاملة: رسالة واتساب، وتصوير لوحة العدادات، والتحقق من الكيلومترات والوقود، وبدء الرحلة، وإنهاء الرحلة، وقاعدة الدقائق العشر للصورة. ويشرح أيضاً إرسال الفواتير ولماذا تبقى الفاتورة الأصلية مطلوبة، مع صفحة للمشاكل والرسائل التي قد يراها السائق مثل «أنهِ رحلتك الأخرى أولاً» أو انتهاء صلاحية رابط الفواتير.",
+            "صور الدليل من بيانات تجريبية فقط. وأُصلح أيضاً: في شاشة «أنهِ رحلتك الأخرى أولاً» كان الزر يعرض الإنجليزية والعربية ملتصقتين بلا مسافة، والآن كل واحدة في سطر."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Send the driver his trip as usual (press the trip number to copy the message).",
+            "Tell the driver: if you are not sure, scroll to the bottom of the trip page and press \"How to use this page\".",
+            "The guide opens with three tabs: Trip, Bills, and Problems.",
+            "You can also send the guide on its own: it is at erp.wanaan-bh.com/driver-guide."
+        ],
+        "ar": [
+            "أرسل للسائق رحلته كالمعتاد (اضغط رقم الرحلة لنسخ الرسالة).",
+            "قل للسائق: إذا لم تكن متأكداً، انزل إلى أسفل صفحة الرحلة واضغط «دليل الاستخدام».",
+            "يفتح الدليل بثلاث تبويبات: الرحلة، والفواتير، ومشاكل وحلول.",
+            "يمكنك أيضاً إرسال الدليل وحده: عنوانه erp.wanaan-bh.com/driver-guide."
+        ]
+    },
+    "images": [
+        { "after": "guide-after.png", "caption": { "en": "The drivers' guide on a phone.", "ar": "دليل السائق على الهاتف." } },
+        { "after": "trip-link-after.png", "caption": { "en": "The new button at the bottom of the trip page and the bills page.", "ar": "الزر الجديد في أسفل صفحة الرحلة وصفحة الفواتير." } },
+        { "before": "blocked-before.png", "after": "blocked-after.png", "caption": { "en": "The \"Open that trip\" button, now on two lines.", "ar": "زر «افتح تلك الرحلة»، الآن في سطرين." } }
+    ]
+}

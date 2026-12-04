@@ -81,7 +81,7 @@
                 </div>
             </div>
             @if ($blockingUrl)
-                <a href="{{ $blockingUrl }}" class="tap mt-4 flex h-14 items-center justify-center rounded-2xl bg-chrome-900 text-base font-bold text-white">{{ $bi('Open that trip', 'افتح تلك الرحلة') }}</a>
+                <a href="{{ $blockingUrl }}" class="tap mt-4 flex h-14 flex-col items-center justify-center rounded-2xl bg-chrome-900 text-base font-bold text-white">{{ $bi('Open that trip', 'افتح تلك الرحلة') }}</a>
             @endif
         </section>
     @elseif ($ended)
@@ -296,5 +296,8 @@
     </script>
     @endif
 @endif
+    <p class="mx-auto max-w-md px-4 pb-8 text-center" data-driver-guide-link>
+        <a href="{{ route('limousine.driver_guide') }}" class="tap inline-flex flex-col items-center rounded-2xl bg-white px-5 py-3 text-sm font-bold text-chrome-900 shadow-sm ring-1 ring-chrome-900/10">❓ How to use this page<span class="ar" lang="ar" style="text-align:center">دليل الاستخدام</span></a>
+    </p>
 </body>
 </html>

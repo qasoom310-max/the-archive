@@ -39,6 +39,23 @@
 {{-- The floating glass panel. --}}
 <div class="g-shell" data-glass-shell>
     <header class="g-topbar">
+        {{-- Back button — same rule as Classic: the installed desktop app's
+             window has no browser back button. Real history when there is
+             any, else the parent page. Hidden on the dashboard. --}}
+        @php
+            $backSegments = request()->segments();
+            $backParent = array_slice($backSegments, 0, -1);
+            $backUrl = ($backParent === [] || $backParent === ['app']) ? url('/') : url('/' . implode('/', $backParent));
+        @endphp
+        @if ($backSegments !== [])
+            <button type="button" class="g-circle" data-back-button
+                x-data
+                x-on:click="(window.navigation && 'canGoBack' in window.navigation ? window.navigation.canGoBack : window.history.length > 1) ? window.history.back() : window.location.replace(@js($backUrl))"
+                title="{{ __('Back') }} (Alt+←)" aria-label="{{ __('Back') }}">
+                <svg class="rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
+            </button>
+        @endif
+
         <button type="button" class="g-search" x-on:click="$dispatch('open-command-palette')" aria-label="{{ __('Search') }}">
             <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 3.5 9.74l3.38 3.38a1 1 0 0 0 1.42-1.42l-3.38-3.38A5.5 5.5 0 0 0 9 3.5ZM5 9a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clip-rule="evenodd"/></svg>
             <span>{{ $placeholder }}</span>
@@ -98,6 +115,7 @@
                 </button>
                 <div x-show="open" x-cloak class="g-menu" role="menu">
                     <a href="{{ route('profile') }}" wire:navigate role="menuitem">{{ __('Profile') }}</a>
+                    <a href="{{ route('rules') }}" wire:navigate role="menuitem" data-rules-link>{{ __('Wanaan rules') }}</a>
                     @if ($me?->isAdmin() && ! $me->isLockedToWorkspace())
                         <a href="{{ url('/workspaces') }}" wire:navigate role="menuitem" data-my-database>{{ __('My database') }}</a>
                     @endif
@@ -116,6 +134,17 @@
     </header>
 
     <main class="g-main" id="main">
+        {{-- Company rules reminder — same rule as Classic: until this person
+             has agreed to the current version. A reminder, never a lock. --}}
+        @if ($me !== null && ! request()->routeIs('rules') && ! \App\Models\RuleAcceptance::hasAcceptedCurrent($me))
+            <a href="{{ route('rules') }}" wire:navigate data-rules-banner
+                {{-- Colour set inline: the shell's own link colour beats a utility class. --}}
+                style="color:#111827"
+                class="mx-4 mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 py-2 text-sm font-medium hover:bg-amber-400">
+                <span>{{ __('The Wanaan rules are new or have changed. Please read and agree to them.') }}</span>
+                <span class="font-semibold underline">{{ __('Read the rules') }}</span>
+            </a>
+        @endif
         {{ $slot }}
     </main>
 </div>

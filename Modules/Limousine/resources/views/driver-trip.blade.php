@@ -121,7 +121,11 @@
                 @endforeach
             </ol>
 
-            <label class="tap mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed {{ $hasPhoto ? 'border-chrome-200 bg-chrome-50' : 'border-primary-500 bg-primary-400/15' }} p-4" data-photo-pick>
+            {{-- Live camera only (the owner's call, 2026-12-05): drivers sent
+                 gallery photos of other cars, so there is no file picker at
+                 all. The camera opens inside this page; if it cannot, he calls
+                 the office, which starts / ends the trip for him. --}}
+            <button type="button" id="openCamera" class="tap mt-4 flex w-full cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed text-start {{ $hasPhoto ? 'border-chrome-200 bg-chrome-50' : 'border-primary-500 bg-primary-400/15' }} p-4" data-photo-pick>
                 <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl {{ $hasPhoto ? 'bg-chrome-200' : 'bg-primary-400' }}">
                     <svg class="size-7 text-chrome-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/></svg>
                 </span>
@@ -129,8 +133,26 @@
                     <span id="photoLabel" class="block font-bold text-chrome-900">{{ $hasPhoto ? $bi('Take the photo again', 'أعد التصوير') : $bi('Photo of the dashboard', 'صوّر لوحة العدادات') }}</span>
                     <span class="mt-0.5 block text-xs text-chrome-500">{{ $bi('KM and fuel must be clear', 'يجب أن يظهر العداد والوقود بوضوح') }}</span>
                 </span>
-                <input type="file" accept="image/*" capture="environment" class="hidden" id="photo">
-            </label>
+            </button>
+
+            {{-- The camera, full screen while it is open. --}}
+            <div id="camera" hidden data-camera><div class="fixed inset-0 z-50 flex flex-col bg-black">
+                <video id="cameraVideo" autoplay playsinline muted class="min-h-0 w-full flex-1 object-contain"></video>
+                <p class="px-4 py-2 text-center text-sm font-semibold text-white">KM and fuel must be clear · يجب أن يظهر العداد والوقود بوضوح</p>
+                <div class="flex items-center justify-between gap-4 px-6 pb-8 pt-2">
+                    <button type="button" id="cameraCancel" class="tap rounded-xl bg-white/15 px-4 py-3 text-sm font-bold text-white">Cancel · إلغاء</button>
+                    <button type="button" id="cameraShoot" aria-label="Take the photo · التقط الصورة" class="tap size-20 rounded-full border-4 border-white bg-white/30 active:bg-white/60"></button>
+                    <span class="w-[84px]"></span>
+                </div>
+            </div></div>
+            <div id="cameraFailed" hidden class="mt-3 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-800" data-camera-failed>
+                <p>The camera did not open. Allow the camera for this page in your browser and try again.</p>
+                <p class="ar mt-1">لم تفتح الكاميرا. اسمح باستخدام الكاميرا لهذه الصفحة في المتصفح وحاول مرة أخرى.</p>
+                <p class="mt-2">Opened the link inside WhatsApp, Instagram or Telegram? Open it in Chrome or Safari instead.</p>
+                <p class="ar mt-1">هل فتحت الرابط داخل واتساب أو إنستغرام أو تيليجرام؟ افتحه في كروم أو سفاري بدلاً من ذلك.</p>
+                <p class="mt-2">If it still does not open, call the office. They will start or end the trip for you.</p>
+                <p class="ar mt-1">إذا لم تفتح بعد ذلك، اتصل بالمكتب وسيبدأ أو ينهي الرحلة لك.</p>
+            </div>
             <img id="preview" alt="" class="mt-3 hidden max-h-48 w-full rounded-2xl object-cover">
 
             <div id="reading" hidden><div class="mt-4 flex items-center gap-3 rounded-2xl bg-chrome-50 p-4 text-sm font-semibold text-chrome-700">
@@ -257,12 +279,43 @@
                     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error(j.message || ''); } return j; }); });
             }
 
-            $('photo').addEventListener('change', function (e) {
-                var file = e.target.files[0]; if (!file) { return; }
+            // ── Live camera: no file picker, no gallery. ──
+            var stream = null;
+            function stopCamera() {
+                if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+                $('camera').hidden = true; $('cameraVideo').srcObject = null;
+            }
+            function cameraFailed() { stopCamera(); $('cameraFailed').hidden = false; }
+            $('openCamera').addEventListener('click', function () {
+                $('error').hidden = true; $('cameraFailed').hidden = true;
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cameraFailed(); return; }
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+                    .then(function (s) {
+                        stream = s; var v = $('cameraVideo'); v.srcObject = s; $('camera').hidden = false;
+                        var p = v.play(); if (p && p.catch) { p.catch(cameraFailed); }
+                    })
+                    .catch(cameraFailed);
+            });
+            $('cameraCancel').addEventListener('click', stopCamera);
+            $('cameraShoot').addEventListener('click', function () {
+                var video = $('cameraVideo');
+                if (!video.videoWidth) { return; }
+                var canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0);
+                stopCamera();
+                canvas.toBlob(function (blob) {
+                    if (!blob) { fail(); return; }
+                    upload(new File([blob], 'dashboard.jpg', { type: 'image/jpeg' }));
+                }, 'image/jpeg', 0.88);
+            });
+            document.addEventListener('visibilitychange', function () { if (document.hidden) { stopCamera(); } });
+
+            function upload(file) {
                 $('error').hidden = true;
                 $('preview').src = URL.createObjectURL(file); $('preview').classList.remove('hidden');
                 $('reading').hidden = false;
-                var fd = new FormData(); fd.append('action', 'photo'); fd.append('file', file);
+                var fd = new FormData(); fd.append('action', 'photo'); fd.append('source', 'camera'); fd.append('file', file);
                 post(fd).then(function (j) {
                     $('reading').hidden = true;
                     $('confirm').hidden = false; $('goBar').hidden = false;
@@ -273,8 +326,7 @@
                     steps(2);
                     $('confirm').scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }).catch(function (err) { fail(err.message); });
-                e.target.value = '';
-            });
+            }
 
             function send(pos) {
                 var fd = new FormData();

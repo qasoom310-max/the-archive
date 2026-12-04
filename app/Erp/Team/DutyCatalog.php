@@ -53,6 +53,7 @@ final class DutyCatalog
         'rental.quote_followup' => ['name' => 'Follow up sent quotations (rent a car)', 'fits' => 'Rent a car', 'item' => 'Follow up the quotation: :ref', 'model' => 'rental.quotation', 'table' => 'rental_quotations'],
         'limo.trip_close' => ['name' => 'Close trips the drivers left open', 'fits' => 'Operations', 'item' => 'Close the trip the driver left open: :ref', 'model' => 'limousine.booking', 'table' => 'limo_legs'],
         'limo.crew_assign' => ['name' => "Put a car and a driver on the next day's trips", 'fits' => 'Operations', 'item' => 'Give the trip a car and a driver: :ref', 'model' => 'limousine.booking', 'table' => 'limo_legs'],
+        'limo.trip_photos' => ['name' => "Check the drivers' trip photos, KM and fuel", 'fits' => 'Operations', 'item' => 'Check the trip photos, KM and fuel: :ref', 'model' => 'limousine.booking', 'table' => 'limo_trip_runs'],
         'rental.maintenance_approve' => ['name' => 'Approve or refuse car maintenance', 'fits' => 'Operations', 'item' => 'Approve or refuse the maintenance: :ref', 'model' => 'rental.maintenance', 'table' => 'rental_maintenance'],
     ];
 
@@ -134,6 +135,15 @@ final class DutyCatalog
             'limo.crew_assign' => $this->crewLegs($now),
 
             'limo.trip_close' => $this->openTrips($now, $since),
+
+            // Ended trips nobody has checked yet. Trips ended before the check
+            // existed are marked before_review by its migration, never chased.
+            'limo.trip_photos' => $this->hasColumn('limo_trip_runs', 'review_state')
+                ? $this->since(DB::table('limo_trip_runs')->whereNotNull('limo_trip_runs.ended_at')->whereNull('limo_trip_runs.review_state'), 'limo_trip_runs.ended_at', $since)
+                    ->leftJoin('limo_legs', 'limo_legs.id', '=', 'limo_trip_runs.leg_id')
+                    ->orderBy('limo_trip_runs.ended_at')->limit(self::LIMIT)->get(['limo_trip_runs.id', 'limo_legs.reference', 'limo_trip_runs.leg_id'])
+                    ->map(static fn (object $r): array => [(int) $r->id, (string) ($r->reference ?? $r->leg_id), '/app/limousine/trip-photo-checks?run=' . $r->id])
+                : collect(),
 
             'rental.maintenance_approve' => $this->since(DB::table('rental_maintenance')->where('status', 'pending'), 'created_at', $since)
                 ->orderBy('id')->limit(self::LIMIT)->get(['id', 'reference'])

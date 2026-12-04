@@ -1,0 +1,27 @@
+{
+    "app": "system",
+    "title": { "en": "A Back button in the top bar", "ar": "زر رجوع في الشريط العلوي" },
+    "points": {
+        "en": ["There is a Back button (arrow) at the start of the top bar on every page except the dashboard."],
+        "ar": ["يوجد زر رجوع (سهم) في بداية الشريط العلوي في كل صفحة ما عدا لوحة التحكم."]
+    },
+    "details": {
+        "en": [
+            "When the ERP is installed as an app on the computer, its window has no browser Back button, so there was no way back to the page before.",
+            "Now the arrow takes you to the page you were on. If there is none (the window was just opened on a record), it takes you one level up, for example from a trip to the list. It works in every look, and the keyboard keys Alt and Left arrow do the same.",
+            "There is no before picture: the button is new."
+        ],
+        "ar": [
+            "عند تثبيت النظام كتطبيق على الكمبيوتر، لا تحتوي نافذته على زر الرجوع الخاص بالمتصفح، فلم يكن هناك طريقة للعودة إلى الصفحة السابقة.",
+            "الآن يعيدك السهم إلى الصفحة التي كنت فيها. وإذا لم توجد (فُتحت النافذة على سجل مباشرة)، ينقلك مستوى واحداً للأعلى، مثلاً من رحلة إلى القائمة. ويعمل في كل الأشكال، كما تقوم مفاتيح Alt والسهم الأيسر بالشيء نفسه.",
+            "لا توجد صورة قبل: الزر جديد."
+        ]
+    },
+    "guide": {
+        "en": ["Open any page other than the dashboard.", "Press the arrow at the start of the top bar, next to Search.", "You are back on the page before."],
+        "ar": ["افتح أي صفحة غير لوحة التحكم.", "اضغط السهم في بداية الشريط العلوي، بجانب البحث.", "تعود إلى الصفحة السابقة."]
+    },
+    "images": [
+        { "after": "topbar.png", "caption": { "en": "The Back arrow at the start of the top bar.", "ar": "سهم الرجوع في بداية الشريط العلوي." } }
+    ]
+}

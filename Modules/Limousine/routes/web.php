@@ -264,6 +264,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/driver-trips', \Modules\Limousine\Livewire\DriverTripReport::class)->name('limousine.driver_trips');
     Route::get('/app/limousine/trip-record/{leg}', \Modules\Limousine\Livewire\TripRecord::class)
         ->whereNumber('leg')->name('limousine.trip_record');
+    // The office checks each ended trip's dashboard photos, KM and fuel.
+    Route::get('/app/limousine/trip-photo-checks', \Modules\Limousine\Livewire\TripPhotoChecks::class)->name('limousine.trip_photo_checks');
     Route::get('/app/limousine/trip-run/{run}/{stage}/photo', [\Modules\Limousine\Http\Controllers\DriverTripController::class, 'photo'])
         ->whereNumber('run')->whereIn('stage', ['start', 'end'])->name('limousine.trip_run.photo');
     Route::get('/app/limousine/expense/driver-bill/{bill}/photo', [\Modules\Limousine\Http\Controllers\DriverBillController::class, 'photo'])

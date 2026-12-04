@@ -82,6 +82,9 @@
             })();
         </script>
     @endif
+    <p class="mt-6 text-center" data-driver-guide-link>
+        <a href="{{ route('limousine.driver_guide') }}#bills" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-chrome-900 shadow-sm ring-1 ring-chrome-900/10">❓ How to use this page · <span lang="ar">دليل الاستخدام</span></a>
+    </p>
 </div>
 </body>
 </html>

@@ -65,6 +65,8 @@ use Modules\Limousine\Livewire\Reports;
  * signature (trip + driver + 48 hours) is checked in the controller so an
  * expired link gets a plain page, not an error. Uploads are throttled.
  */
+// The drivers' how-to guide (Arabic, pictures), linked from both driver pages.
+Route::view('/driver-guide', 'limousine::driver-guide')->name('limousine.driver_guide');
 Route::get('/d/{code}', [\Modules\Limousine\Http\Controllers\ShortDriverLinkController::class, 'trip'])
     ->where('code', '[0-9a-z.xyA-Z_-]{8,80}')->middleware('throttle:60,1')->name('limousine.driver_trip.short');
 Route::get('/b/{code}', [\Modules\Limousine\Http\Controllers\ShortDriverLinkController::class, 'bills'])

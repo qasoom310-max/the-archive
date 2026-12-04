@@ -359,6 +359,21 @@ final class LimoDriverTripLinkTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_the_drivers_guide_is_public_and_linked_from_both_driver_pages(): void
+    {
+        $this->get($this->link())->assertOk()->assertSeeHtml('data-driver-guide-link')->assertSee(route('limousine.driver_guide'));
+        $this->get((string) DriverBillLink::for($this->leg))->assertOk()->assertSeeHtml('data-driver-guide-link');
+
+        auth()->logout();
+        $page = $this->get(route('limousine.driver_guide'))->assertOk()->assertSee('دليل السائق')->getContent();
+        // Every picture the guide shows ships with the code.
+        preg_match_all('#/driver-guide-pictures/([a-z-]+\.jpg)#', (string) $page, $m);
+        $this->assertNotEmpty($m[1]);
+        foreach (array_unique($m[1]) as $file) {
+            $this->assertFileExists(public_path('driver-guide-pictures/'.$file));
+        }
+    }
+
     public function test_the_link_stops_when_the_trip_goes_to_another_driver(): void
     {
         $link = $this->link();

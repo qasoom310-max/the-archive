@@ -24,6 +24,11 @@ use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Pos\Enums\OrderState;
+use Modules\Pos\Models\PosCategory;
+use Modules\Pos\Models\PosOrder;
+use Modules\Pos\Models\PosProduct;
+use Modules\Pos\Models\PosSession;
 use Modules\Rental\Models\RentalCustomer;
 use Modules\Rental\Models\RentalOrder;
 use Modules\Rental\Models\Vehicle;
@@ -326,6 +331,69 @@ final class OfficeApiTest extends TestCase
 
         foreach (['36665544', '900101111'] as $private) {
             $this->assertStringNotContainsString($private, (string) $rentals->getContent());
+        }
+    }
+
+    public function test_the_cafe_sales_are_read_per_day_by_category_and_item_inside_a_time_window(): void
+    {
+        app(ModuleManager::class)->install('pos');
+        $main = $this->main();
+        $session = PosSession::query()->create(['reference' => 'POS-S/0001', 'state' => 'opened', 'opening_cash' => 0, 'opened_at' => now()]);
+        $shisha = PosCategory::query()->create(['name' => 'Shisha']);
+        $drinks = PosCategory::query()->create(['name' => 'Drinks']);
+        $mint = PosProduct::query()->create(['name' => 'Mint shisha', 'price' => 2, 'tax_rate' => 0, 'active' => true, 'pos_category_id' => $shisha->id]);
+        $tea = PosProduct::query()->create(['name' => 'Karak', 'price' => 0.5, 'tax_rate' => 0, 'active' => true, 'pos_category_id' => $drinks->id]);
+        $n = 0;
+        $sale = function (string $at, array $lines, string $state = 'done') use ($session, &$n): void {
+            $n++;
+            $order = PosOrder::query()->create([
+                'reference' => 'POS/1/' . str_pad((string) $n, 4, '0', STR_PAD_LEFT), 'pos_session_id' => $session->id,
+                'state' => $state, 'ordered_at' => $at, 'customer_phone' => '97336665544',
+            ]);
+            foreach ($lines as [$product, $qty]) {
+                $order->lines()->create(['pos_product_id' => $product->id, 'name' => $product->getTranslation('name', 'en'), 'qty' => $qty, 'unit_price' => $product->price, 'discount' => 0, 'tax_rate' => 0,
+                    'subtotal' => $qty * $product->price, 'tax_amount' => 0, 'total' => $qty * $product->price]);
+            }
+            $order->forceFill(['total' => (float) $order->lines()->sum('total')])->save();
+        };
+        $sale('2026-11-17 12:30:00', [[$mint, 2], [$tea, 2]]);          // 5.00, inside
+        $sale('2026-11-17 17:59:00', [[$tea, 1]]);                      // 0.50, inside
+        $sale('2026-11-17 18:00:00', [[$mint, 1]]);                     // at 18:00 — outside
+        $sale('2026-11-17 11:59:00', [[$mint, 1]]);                     // before noon — outside
+        $sale('2026-11-18 13:00:00', [[$mint, 1]]);                     // 2.00, inside, next day
+        $sale('2026-11-18 14:00:00', [[$mint, 5]], OrderState::Cancelled->value); // cancelled — never counts
+        $key = $this->key([$main]);
+
+        $answer = $this->getJson('/api/office/v1/pos/sales?from=2026-11-17&to=2026-11-18&from_time=12:00&to_time=18:00', $this->headers($key, $main))
+            ->assertOk()
+            ->assertJsonPath('orders', 3)
+            ->assertJsonPath('total', 7.5)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.date', '2026-11-17')
+            ->assertJsonPath('data.0.orders', 2)
+            ->assertJsonPath('data.0.total', 5.5)
+            ->assertJsonPath('data.0.not_in_items', 0)
+            ->assertJsonPath('data.0.categories.0.category', 'Shisha')
+            ->assertJsonPath('data.0.categories.0.total', 4)
+            ->assertJsonPath('data.0.categories.1.category', 'Drinks')
+            ->assertJsonPath('data.0.categories.1.qty', 3)
+            ->assertJsonPath('data.0.items.1.item', 'Karak')
+            ->assertJsonPath('data.1.date', '2026-11-18')
+            ->assertJsonPath('data.1.total', 2);
+        $this->assertStringNotContainsString('36665544', (string) $answer->getContent());
+
+        // No times = the whole day.
+        $this->getJson('/api/office/v1/pos/sales?from=2026-11-17&to=2026-11-17', $this->headers($key, $main))
+            ->assertOk()->assertJsonPath('orders', 4)->assertJsonPath('total', 9.5);
+
+        foreach ([
+            'from=2026-11-17',                                            // no `to`
+            'from=2026-11-18&to=2026-11-17',                              // backwards
+            'from=2026-01-01&to=2026-11-17',                              // too long
+            'from=2026-11-17&to=2026-11-17&from_time=12&to_time=18:00',   // bad time
+            'from=2026-11-17&to=2026-11-17&from_time=20:00&to_time=02:00', // over midnight
+        ] as $bad) {
+            $this->getJson('/api/office/v1/pos/sales?' . $bad, $this->headers($key, $main))->assertStatus(422);
         }
     }
 

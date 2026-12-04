@@ -79,6 +79,24 @@
                 <p class="mt-3 text-sm text-chrome-600" data-ended-by-office>{{ __('Ended by the office: :name', ['name' => $run->ended_by]) }}@if ($run->ended_note) — {{ $run->ended_note }}@endif</p>
             @endif
 
+            {{-- The office's check of the photos, KM and fuel. --}}
+            @if ($run->isEnded() && $run->review_state !== 'before_review')
+                <div class="mt-3 flex flex-wrap items-center gap-2 text-sm" data-photo-check>
+                    @if ($run->review_state === null)
+                        <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{{ __('Photos not checked yet') }}</span>
+                        <a href="{{ route('limousine.trip_photo_checks', ['run' => $run->id]) }}" wire:navigate class="text-xs font-medium text-primary-700 underline">{{ __('Check them') }}</a>
+                    @else
+                        <span @class([
+                            'rounded px-2 py-0.5 text-xs font-semibold',
+                            'bg-emerald-100 text-emerald-800' => $run->review_state === 'approved',
+                            'bg-sky-100 text-sky-800' => $run->review_state === 'corrected',
+                            'bg-red-100 text-red-800' => $run->review_state === 'rejected',
+                        ])>{{ __(ucfirst($run->review_state)) }}</span>
+                        <span class="text-xs text-chrome-600">{{ $run->reviewed_by }} · {{ $run->reviewed_at?->isoFormat('DD-MMM-YY HH:mm') }}@if ($run->review_note) — <span dir="auto">{{ $run->review_note }}</span>@endif</span>
+                    @endif
+                </div>
+            @endif
+
             @if ($mayEnd && $run->isRunning())
                 <div id="end" class="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-4" data-office-end>
                     <p class="font-semibold text-red-800">{{ __('End trip for the driver') }}</p>
@@ -121,4 +139,33 @@
             {{ __('The driver has not opened or started this trip yet.') }}
         </div>
     @endforelse
+
+    {{-- The driver's phone cannot open the camera on the trip page: photo
+         uploads are not allowed, so the office starts the trip for him with
+         the KM and fuel he reads out on the phone. --}}
+    @if ($mayStart)
+        <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-4" data-office-start>
+            <p class="font-semibold text-sky-900">{{ __('Start trip for the driver') }}</p>
+            <p class="mt-1 text-xs text-sky-800">{{ __('Only when the camera does not open on his phone. He reads the KM and fuel to you on the phone; the trip is marked as started by the office.') }}</p>
+            <div class="mt-3 grid gap-3 sm:grid-cols-3">
+                <label class="text-xs font-medium text-chrome-700">{{ __('Start KM') }} *
+                    <input type="number" min="1" wire:model="startKm" class="o-input mt-1 w-full" dir="ltr">
+                </label>
+                <label class="text-xs font-medium text-chrome-700">{{ __('Fuel') }} *
+                    <select wire:model="startFuel" class="o-input mt-1 w-full">
+                        <option value="">—</option>
+                        @foreach (range(0, 8) as $i)<option value="{{ $i }}">{{ __(\Modules\Limousine\Models\LimoTripRun::fuelLabel($i)) }}</option>@endforeach
+                    </select>
+                </label>
+                <label class="text-xs font-medium text-chrome-700">{{ __('Reason') }} *
+                    <input type="text" wire:model="startNote" maxlength="255" class="o-input mt-1 w-full" placeholder="{{ __('e.g. camera does not open on his phone') }}">
+                </label>
+            </div>
+            @error('startKm') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
+            @error('startFuel') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
+            @error('startNote') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
+            <button type="button" wire:click="startForDriver" wire:confirm="{{ __('Start this trip for the driver?') }}"
+                    class="mt-3 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">{{ __('Start trip for the driver') }}</button>
+        </div>
+    @endif
 </div>

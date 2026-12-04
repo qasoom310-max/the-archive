@@ -1,0 +1,66 @@
+{
+    "app": "system",
+    "title": { "en": "Wanaan rules: read them and agree", "ar": "قوانين وانان: اقرأها ووافق عليها" },
+    "points": {
+        "en": [
+            "There is a new Wanaan rules page, in the menu under your name.",
+            "It covers your duties on the ERP, warnings, car cleanliness fines and damage to company cars.",
+            "Everyone reads the rules and presses \"I have read and agree\". A yellow strip stays at the top of every page until you do."
+        ],
+        "ar": [
+            "توجد صفحة جديدة لقوانين وانان، في القائمة تحت اسمك.",
+            "تشمل مهامك على النظام، والإنذارات، وغرامات نظافة السيارات، والأضرار في سيارات الشركة.",
+            "يقرأ الجميع القوانين ويضغطون \"قرأت وأوافق\". ويبقى شريط أصفر أعلى كل صفحة حتى تفعل ذلك."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now the company's rules were only said out loud or sent in chats, so nobody could show later what a person had been told.",
+            "Now the rules are written in one place, in English and Arabic, and the ERP keeps the date and time each person agreed to them.",
+            "When the rules change, everyone is asked to read and agree again, so the record always matches the rules as they read on that day.",
+            "The fines and warnings follow the Bahrain Labour Law: a penalty only after the company has looked into what happened and heard your side, and never more taken from wages than the law allows.",
+            "More sections will be added to this page over time."
+        ],
+        "ar": [
+            "حتى الآن كانت قوانين الشركة تُقال شفهياً أو تُرسل في المحادثات، فلم يكن بالإمكان لاحقاً إثبات ما أُبلغ به الشخص.",
+            "الآن أصبحت القوانين مكتوبة في مكان واحد بالعربية والإنجليزية، ويحفظ النظام تاريخ ووقت موافقة كل شخص عليها.",
+            "عند تعديل القوانين يُطلب من الجميع قراءتها والموافقة عليها من جديد، فيبقى السجل مطابقاً للقوانين كما كانت في ذلك اليوم.",
+            "الغرامات والإنذارات تتبع قانون العمل البحريني: لا جزاء إلا بعد أن تحقق الشركة فيما حدث وتستمع إلى أقوالك، ولا يُخصم من الأجر أكثر مما يسمح به القانون.",
+            "ستُضاف أقسام أخرى إلى هذه الصفحة مع الوقت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Press your name at the top right of the screen.",
+            "Press Wanaan rules (or press Read the rules on the yellow strip).",
+            "Read every section, from About these rules to Charges to customers.",
+            "At the bottom, tick the box that says you have read every section.",
+            "Press I have read and agree. A green line shows the date you agreed, and the yellow strip goes away."
+        ],
+        "ar": [
+            "اضغط على اسمك أعلى يسار الشاشة.",
+            "اضغط قوانين وانان (أو اضغط اقرأ القوانين على الشريط الأصفر).",
+            "اقرأ جميع الأقسام، من \"عن هذه القوانين\" إلى \"الرسوم على العملاء\".",
+            "في الأسفل، ضع علامة في المربع الذي يؤكد أنك قرأت جميع الأقسام.",
+            "اضغط قرأت وأوافق. سيظهر سطر أخضر بتاريخ موافقتك، ويختفي الشريط الأصفر."
+        ]
+    },
+    "images": [
+        {
+            "after": "strip.png",
+            "caption": { "en": "The yellow strip at the top of every page until you agree.", "ar": "الشريط الأصفر أعلى كل صفحة حتى توافق." }
+        },
+        {
+            "after": "rules-page.png",
+            "caption": { "en": "The Wanaan rules page.", "ar": "صفحة قوانين وانان." }
+        },
+        {
+            "after": "fines.png",
+            "caption": { "en": "The car fines for drivers and customers.", "ar": "غرامات السيارات للسائقين والعملاء." }
+        },
+        {
+            "after": "agree.png",
+            "caption": { "en": "Tick the box, then press I have read and agree.", "ar": "ضع علامة في المربع، ثم اضغط قرأت وأوافق." }
+        }
+    ]
+}

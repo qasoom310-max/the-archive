@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $car_id
  * @property Carbon|null $started_at
  * @property string|null $start_photo
+ * @property Carbon|null $start_photo_at  When the start photo was taken (null on runs before 2026-12-04)
  * @property array<string, mixed>|null $start_read
  * @property int|null $start_km
  * @property int|null $start_fuel
@@ -29,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $ended_by  Office user who ended it for the driver; null = the driver
  * @property string|null $ended_note  Why the office ended it
  * @property string|null $end_photo
+ * @property Carbon|null $end_photo_at  When the end photo was taken (null on runs before 2026-12-04)
+ * @property list<array{stage: string, path: string, at: string|null}>|null $photo_history  Photos a retake replaced, oldest first
  * @property array<string, mixed>|null $end_read
  * @property int|null $end_km
  * @property int|null $end_fuel
@@ -57,7 +60,8 @@ final class LimoTripRun extends Model
     {
         return [
             'leg_id' => 'integer', 'driver_id' => 'integer', 'car_id' => 'integer',
-            'started_at' => 'datetime', 'ended_at' => 'datetime', 'customer_notified_at' => 'datetime',
+            'started_at' => 'datetime', 'ended_at' => 'datetime',
+            'start_photo_at' => 'datetime', 'end_photo_at' => 'datetime', 'photo_history' => 'array', 'customer_notified_at' => 'datetime',
             'start_read' => 'array', 'end_read' => 'array', 'flags' => 'array',
             'start_km' => 'integer', 'end_km' => 'integer', 'start_fuel' => 'integer', 'end_fuel' => 'integer',
             'start_lat' => 'float', 'start_lng' => 'float', 'end_lat' => 'float', 'end_lng' => 'float',
@@ -87,6 +91,16 @@ final class LimoTripRun extends Model
     public function isRunning(): bool
     {
         return $this->isStarted() && ! $this->isEnded();
+    }
+
+    /**
+     * The photos a retake replaced for this stage, oldest first, keyed by their place in the history.
+     *
+     * @return array<int, array{stage: string, path: string, at: string|null}>
+     */
+    public function replacedPhotos(string $stage): array
+    {
+        return array_filter($this->photo_history ?? [], static fn (array $p): bool => $p['stage'] === $stage);
     }
 
     public function distance(): ?int

@@ -115,13 +115,21 @@ final class DriverTripController
     }
 
     /** A dashboard photo, for the office (signed in, Read on bookings). */
-    public function photo(int $run, string $stage): StreamedResponse
+    public function photo(int $run, string $stage, Request $request): StreamedResponse
     {
         app(AccessControl::class)->authorize(Auth::user(), 'limousine.booking', Permission::Read);
         abort_unless(in_array($stage, ['start', 'end'], true), 404);
 
         $model = LimoTripRun::query()->findOrFail($run);
-        $path = (string) $model->getAttribute($stage . '_photo');
+        // ?old=N: a photo a retake replaced, by its place in the history.
+        $old = $request->query('old');
+        if (is_string($old) && ctype_digit($old)) {
+            $replaced = $model->replacedPhotos($stage)[(int) $old] ?? null;
+            abort_if($replaced === null, 404);
+            $path = $replaced['path'];
+        } else {
+            $path = (string) $model->getAttribute($stage . '_photo');
+        }
         abort_unless($path !== '' && Storage::disk(LimoTripRun::DISK)->exists($path), 404);
 
         return Storage::disk(LimoTripRun::DISK)->response($path);

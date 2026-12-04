@@ -49,9 +49,27 @@
                                 <dd>@if ($map)<a href="{{ $map }}" target="_blank" rel="noopener" class="font-medium text-primary-700 underline">{{ __('Open map') }}</a>@else<span class="text-chrome-400">—</span>@endif</dd></div>
                         </dl>
                         @if ($run->getAttribute($stage . '_photo'))
+                            @php $photoAt = $run->getAttribute($stage . '_photo_at'); @endphp
+                            @if ($at === null)
+                                {{-- The photo is saved before the button: say plainly it was never pressed. --}}
+                                <p class="mt-3 rounded-lg bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900" data-photo-not-pressed>
+                                    {{ $stage === 'end' ? __('Photo taken, End trip not pressed yet.') : __('Photo taken, Start trip not pressed yet.') }}
+                                </p>
+                            @endif
                             <a href="{{ route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => $stage]) }}" target="_blank" rel="noopener">
                                 <img src="{{ route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => $stage]) }}" alt="{{ __('Dashboard photo') }}" class="mt-3 max-h-56 w-full rounded-lg object-cover ring-1 ring-chrome-200" loading="lazy">
                             </a>
+                            @if ($photoAt)
+                                <p class="mt-1 text-xs text-chrome-500" data-photo-taken-at>{{ __('Photo taken :time', ['time' => $photoAt->isoFormat('DD-MMM-YY HH:mm')]) }}</p>
+                            @endif
+                            @php $replaced = $run->replacedPhotos($stage); @endphp
+                            @if ($replaced !== [])
+                                <p class="mt-2 text-xs text-chrome-600" data-photo-retakes>{{ __('Earlier photos (retaken):') }}
+                                    @foreach ($replaced as $n => $old)
+                                        <a href="{{ route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => $stage, 'old' => $n]) }}" target="_blank" rel="noopener" class="font-medium text-primary-700 underline">{{ $old['at'] ? \Illuminate\Support\Carbon::parse($old['at'])->isoFormat('HH:mm') : '#' . ($loop->iteration) }}</a>@if (! $loop->last), @endif
+                                    @endforeach
+                                </p>
+                            @endif
                         @endif
                     </div>
                 @endforeach

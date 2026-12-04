@@ -292,6 +292,73 @@ final class LimoDriverTripLinkTest extends TestCase
         Livewire::test(TripRecord::class, ['leg' => $this->leg->id])->assertSeeHtml('data-trip-flags')->assertSee('51,500');
     }
 
+    public function test_an_old_end_photo_cannot_end_the_trip_and_must_be_taken_again(): void
+    {
+        $link = $this->link();
+        $this->photo($link);
+        $this->post($link, ['action' => 'start', 'km' => 52340, 'fuel' => 6])->assertOk();
+
+        // The end photo taken early, in the middle of the trip.
+        self::$km = 52360;
+        $this->photo($link);
+        $run = LimoTripRun::query()->sole();
+        $this->assertNotNull($run->end_photo_at);
+        $this->assertTrue($run->isRunning());
+
+        // The office sees the photo and that End was never pressed.
+        $this->grantEveryone('limousine.booking');
+        Livewire::test(TripRecord::class, ['leg' => $this->leg->id])
+            ->assertSeeHtml('data-photo-not-pressed')->assertSeeHtml('data-photo-taken-at');
+
+        // An hour later he presses End with that photo: refused, and the page asks for a new one.
+        Carbon::setTestNow(now()->addMinutes(60));
+        $this->post($link, ['action' => 'end', 'km' => 52410, 'fuel' => 4])
+            ->assertStatus(422)->assertJsonFragment(['message' => \Modules\Limousine\Services\DriverTrip::STALE_PHOTO]);
+        $this->assertTrue($run->fresh()?->isRunning());
+        $this->get($link)->assertOk()->assertSee('Photo of the dashboard');
+
+        // A fresh photo ends it; the early one is kept for the office.
+        self::$km = 52410;
+        $this->photo($link);
+        $this->post($link, ['action' => 'end', 'km' => 52410, 'fuel' => 4])->assertOk();
+
+        $run->refresh();
+        $this->assertTrue($run->isEnded());
+        $replaced = $run->replacedPhotos('end');
+        $this->assertCount(1, $replaced);
+        $this->assertNotSame($run->end_photo, $replaced[0]['path']);
+        $this->get(route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => 'end', 'old' => 0]))->assertOk();
+        $this->get(route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => 'end', 'old' => 5]))->assertNotFound();
+        Livewire::test(TripRecord::class, ['leg' => $this->leg->id])
+            ->assertSeeHtml('data-photo-retakes')->assertDontSeeHtml('data-photo-not-pressed');
+        Carbon::setTestNow();
+    }
+
+    public function test_an_old_start_photo_cannot_start_the_trip(): void
+    {
+        $link = $this->link();
+        $this->photo($link);
+        Carbon::setTestNow(now()->addMinutes(11));
+        $this->post($link, ['action' => 'start', 'km' => 52340, 'fuel' => 6])->assertStatus(422);
+        $this->assertFalse(LimoTripRun::query()->sole()->isStarted());
+        Carbon::setTestNow();
+    }
+
+    public function test_a_photo_from_before_photo_times_were_kept_still_ends_the_trip(): void
+    {
+        $link = $this->link();
+        $this->photo($link);
+        $this->post($link, ['action' => 'start', 'km' => 52340, 'fuel' => 6])->assertOk();
+        self::$km = 52410;
+        $this->photo($link);
+        // As if taken before the deploy: no time on record.
+        LimoTripRun::query()->update(['end_photo_at' => null]);
+
+        Carbon::setTestNow(now()->addHours(2));
+        $this->post($link, ['action' => 'end', 'km' => 52410, 'fuel' => 4])->assertOk();
+        Carbon::setTestNow();
+    }
+
     public function test_the_link_stops_when_the_trip_goes_to_another_driver(): void
     {
         $link = $this->link();

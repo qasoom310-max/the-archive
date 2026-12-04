@@ -77,7 +77,14 @@ final class DriverTripController
             }
 
             if ($action === 'photo') {
-                $request->validate(['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:15360']]);
+                // Only the trip page's live camera sends `source=camera`; the
+                // old picker (gallery uploads) did not, so a page opened before
+                // this change is told to refresh instead of uploading a file.
+                // Not proof on its own - the office's photo check is the proof.
+                if ($request->input('source') !== LimoTripRun::SOURCE_CAMERA) {
+                    return response()->json(['message' => 'Refresh the page and take the photo with the camera. / حدّث الصفحة والتقط الصورة بالكاميرا.'], 422);
+                }
+                $request->validate(['file' => ['required', 'file', 'mimes:jpg,jpeg', 'max:15360']]);
                 $file = $request->file('file');
                 abort_if($file === null || is_array($file), 422);
                 $path = $file->store(LimoTripRun::FOLDER, LimoTripRun::DISK);

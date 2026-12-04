@@ -101,7 +101,7 @@ final class LimoDriverTripLinkTest extends TestCase
 
     private function photo(string $link): void
     {
-        $this->post($link, ['action' => 'photo', 'file' => UploadedFile::fake()->image('dash.jpg', 800, 600)])
+        $this->post($link, ['action' => 'photo', 'source' => 'camera', 'file' => UploadedFile::fake()->image('dash.jpg', 800, 600)])
             ->assertOk()->assertJson(['readable' => true, 'km' => self::$km, 'fuel_eighths' => 6]);
     }
 
@@ -270,7 +270,7 @@ final class LimoDriverTripLinkTest extends TestCase
         $this->post($this->link(), ['action' => 'start', 'km' => 52340, 'fuel' => 6])->assertOk();
 
         $this->get($this->link($second))->assertOk()->assertSeeHtml('data-trip-blocked');
-        $this->post($this->link($second), ['action' => 'photo', 'file' => UploadedFile::fake()->image('d.jpg')])->assertStatus(422);
+        $this->post($this->link($second), ['action' => 'photo', 'source' => 'camera', 'file' => UploadedFile::fake()->image('d.jpg')])->assertStatus(422);
     }
 
     public function test_what_does_not_add_up_is_flagged_for_the_office(): void

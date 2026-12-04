@@ -40,6 +40,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $end_accuracy
  * @property list<string>|null $flags
  * @property Carbon|null $customer_notified_at
+ * @property string|null $review_state  null = waiting for the office's check; see REVIEW_* constants
+ * @property int|null $reviewed_by_user_id
+ * @property string|null $reviewed_by
+ * @property Carbon|null $reviewed_at
+ * @property string|null $review_note
+ * @property array<string, int|null>|null $review_original  The driver's own KM / fuel before a correction
+ * @property string|null $start_photo_source  camera = the trip page's live camera; office = no photo, done by the office
+ * @property string|null $end_photo_source
  * @property-read LimoLeg|null $leg
  */
 final class LimoTripRun extends Model
@@ -47,6 +55,20 @@ final class LimoTripRun extends Model
     public const DISK = 'local';
 
     public const FOLDER = 'limo_trip_photos';
+
+    /** The office's check of the photos, KM and fuel (null = still waiting). */
+    public const REVIEW_APPROVED = 'approved';
+
+    public const REVIEW_CORRECTED = 'corrected';
+
+    public const REVIEW_REJECTED = 'rejected';
+
+    /** Ended before the check existed: never queued for it. */
+    public const REVIEW_BEFORE = 'before_review';
+
+    public const SOURCE_CAMERA = 'camera';
+
+    public const SOURCE_OFFICE = 'office';
 
     protected $table = 'limo_trip_runs';
 
@@ -61,7 +83,7 @@ final class LimoTripRun extends Model
         return [
             'leg_id' => 'integer', 'driver_id' => 'integer', 'car_id' => 'integer',
             'started_at' => 'datetime', 'ended_at' => 'datetime',
-            'start_photo_at' => 'datetime', 'end_photo_at' => 'datetime', 'photo_history' => 'array', 'customer_notified_at' => 'datetime',
+            'start_photo_at' => 'datetime', 'end_photo_at' => 'datetime', 'reviewed_at' => 'datetime', 'review_original' => 'array', 'reviewed_by_user_id' => 'integer', 'photo_history' => 'array', 'customer_notified_at' => 'datetime',
             'start_read' => 'array', 'end_read' => 'array', 'flags' => 'array',
             'start_km' => 'integer', 'end_km' => 'integer', 'start_fuel' => 'integer', 'end_fuel' => 'integer',
             'start_lat' => 'float', 'start_lng' => 'float', 'end_lat' => 'float', 'end_lng' => 'float',
@@ -101,6 +123,12 @@ final class LimoTripRun extends Model
     public function replacedPhotos(string $stage): array
     {
         return array_filter($this->photo_history ?? [], static fn (array $p): bool => $p['stage'] === $stage);
+    }
+
+    /** Ended and not checked by the office yet. */
+    public function awaitsReview(): bool
+    {
+        return $this->isEnded() && $this->review_state === null;
     }
 
     public function distance(): ?int

@@ -197,6 +197,32 @@
          everything in the bar uses dark (chrome-900/800) text and black/N
          translucent hover overlays instead of white/N. --}}
     <header class="flex h-12 shrink-0 items-center gap-1 bg-primary-400 px-2 text-chrome-900 sm:gap-2">
+        {{-- Back button. Needed because the ERP is installed as a desktop app
+             (Edge/Chrome "install as app") whose window has no browser back
+             button. Goes back when the window has a page behind it (navigation.canGoBack;
+             wire:navigate pushes
+             entries), else falls back to the parent URL (drop the last path
+             segment; "/app" alone is not a page, so it maps to "/"). Hidden on
+             the home page, where there is nowhere to go back to. --}}
+        @php
+            $parentSegments = array_slice($segments, 0, -1);
+            $parentUrl = ($parentSegments === [] || $parentSegments === ['app'])
+                ? url('/')
+                : url('/' . implode('/', $parentSegments));
+        @endphp
+        @if ($segments !== [])
+            <button type="button"
+                x-data
+                x-on:click="(window.navigation && 'canGoBack' in window.navigation ? window.navigation.canGoBack : window.history.length > 1) ? window.history.back() : window.location.replace(@js($parentUrl))"
+                class="flex size-9 shrink-0 items-center justify-center rounded-md text-chrome-800 hover:bg-black/10"
+                title="{{ __('Back') }} (Alt+←)" aria-label="{{ __('Back') }}">
+                {{-- Heroicons outline arrow-left; mirrored for RTL --}}
+                <svg class="size-5 {{ $isRtl ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                </svg>
+            </button>
+        @endif
+
         {{-- Brand: custom company logo when an admin has uploaded one, else the
              OpenERP wordmark. Logo::url() is null-safe (missing file → null →
              fallback to text). Two styles, chosen per database in Settings →
@@ -312,6 +338,14 @@
                                 d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                         </svg>
                         {{ __('Profile') }}
+                    </a>
+                    <a href="{{ route('rules') }}" wire:navigate data-rules-link
+                        class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-chrome-100">
+                        {{-- Heroicons outline scale --}}
+                        <svg class="size-4 text-chrome-500" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z" />
+                        </svg>
+                        {{ __('Wanaan rules') }}
                     </a>
                     {{-- My database (multi-tenant) — admin-only, and hidden for a
                          user locked to a single workspace (they can't switch or
@@ -454,6 +488,18 @@
          so the app's models are reachable from there; app-to-app switching is
          the always-visible topbar app bar. The MAIN dashboard (daily report,
          KPIs) is reached via the brand logo or the breadcrumb "Home" link. --}}
+    {{-- Company rules reminder: stays on every page until this person has
+         agreed to the current version (and comes back when the rules change).
+         Not shown on the rules page itself. A reminder, not a lock - a driver
+         mid-trip must never be stopped from working by it. --}}
+    @if (auth()->check() && ! request()->routeIs('rules') && ! \App\Models\RuleAcceptance::hasAcceptedCurrent(auth()->user()))
+        <a href="{{ route('rules') }}" wire:navigate data-rules-banner
+            class="flex shrink-0 items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-200">
+            <span>{{ __('The Wanaan rules are new or have changed. Please read and agree to them.') }}</span>
+            <span class="font-semibold underline">{{ __('Read the rules') }}</span>
+        </a>
+    @endif
+
     <main class="min-h-0 flex-1 overflow-y-auto">
         {{ $slot }}
     </main>

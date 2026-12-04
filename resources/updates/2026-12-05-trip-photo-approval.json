@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": { "en": "Trip photos: camera only, and the office checks every trip", "ar": "صور الرحلات: بالكاميرا فقط، والمكتب يفحص كل رحلة" },
+    "points": {
+        "en": [
+            "Drivers can no longer upload a photo from the gallery. The dashboard photo is taken with a camera that opens inside the trip page.",
+            "A new page, Trip photo checks, shows each finished trip's start and end photos next to the KM and fuel. The checker approves, corrects a number, or rejects.",
+            "A rejected photo is sent to the owner. Checking the photos is a duty on the Team page, so it shows in My tasks.",
+            "If the camera does not open on a driver's phone, the office starts the trip for him from the trip record."
+        ],
+        "ar": [
+            "لم يعد بإمكان السائقين رفع صورة من المعرض. صورة لوحة العدادات تُلتقط بكاميرا تفتح داخل صفحة الرحلة.",
+            "صفحة جديدة، فحص صور الرحلات، تعرض صورتي البداية والنهاية لكل رحلة منتهية بجانب الكيلومترات والوقود. يوافق الفاحص أو يصحّح رقماً أو يرفض.",
+            "الصورة المرفوضة تُرسل إلى المالك. وفحص الصور مهمة في صفحة الفريق، فتظهر في مهامي.",
+            "إذا لم تفتح الكاميرا على هاتف السائق، يبدأ المكتب الرحلة عنه من سجل الرحلة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the photo button on the driver's trip page let the phone offer the gallery as well as the camera. Some drivers sent an old photo, or a photo of a different car, so the KM and fuel saved for the trip were wrong. The AI reading of the KM was also sometimes wrong, and nobody checked it.",
+            "Now there is no upload at all: the camera opens inside the trip page and the driver presses the round button to take the photo. A page that was opened before this change asks the driver to refresh it.",
+            "Every trip that ends now waits on the Trip photo checks page. The checker sees both photos, the KM and fuel the driver saved, what the AI read, and the car's KM before this trip, with a warning when the numbers do not add up.",
+            "Approve keeps the numbers. Correct a number saves the right KM or fuel and keeps the driver's own value next to it; if the car's KM came from the wrong number, it is brought back down. Reject needs a reason, and the owner gets a message from Abdullah with a link to the trip. A trip can only be checked once.",
+            "Trips that finished before today are not on the list."
+        ],
+        "ar": [
+            "سابقاً، كان زر الصورة في صفحة رحلة السائق يسمح للهاتف بعرض المعرض إلى جانب الكاميرا. فأرسل بعض السائقين صورة قديمة أو صورة لسيارة أخرى، فكانت الكيلومترات والوقود المحفوظة للرحلة خاطئة. كما كانت قراءة الذكاء الاصطناعي للعداد خاطئة أحياناً، ولم يكن أحد يتحقق منها.",
+            "الآن لا يوجد رفع للصور إطلاقاً: تفتح الكاميرا داخل صفحة الرحلة ويضغط السائق الزر الدائري لالتقاط الصورة. والصفحة التي فُتحت قبل هذا التغيير تطلب من السائق تحديثها.",
+            "كل رحلة تنتهي تنتظر الآن في صفحة فحص صور الرحلات. يرى الفاحص الصورتين، والكيلومترات والوقود التي حفظها السائق، وما قرأه الذكاء الاصطناعي، وعداد السيارة قبل هذه الرحلة، مع تنبيه عندما لا تتطابق الأرقام.",
+            "الموافقة تُبقي الأرقام كما هي. تصحيح رقم يحفظ الكيلومترات أو الوقود الصحيح ويُبقي قيمة السائق بجانبه، وإذا كان عداد السيارة مأخوذاً من الرقم الخاطئ فإنه يُعاد إلى الرقم الصحيح. الرفض يحتاج إلى سبب، ويصل المالك رسالة من عبدالله مع رابط الرحلة. ولا يمكن فحص الرحلة إلا مرة واحدة.",
+            "الرحلات التي انتهت قبل اليوم ليست في القائمة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open My tasks and press a line that says Check the trip photos, KM and fuel (or open Limousine, then a trip record, then Check them).",
+            "Look at the Start and End photos: are they this car's dashboard, and do the KM and fuel match the numbers under them?",
+            "If everything is right, press Approve.",
+            "If a number is wrong, press Correct a number, type the right number, write what was wrong, and press Save the correction.",
+            "If the photo is of another car or is not a real dashboard, press Reject, write why, and press Reject and tell the owner.",
+            "If a driver calls because the camera does not open: open the trip record, fill in Start trip for the driver with the KM and fuel he reads to you and a reason, and press Start trip for the driver."
+        ],
+        "ar": [
+            "افتح مهامي واضغط على سطر \"افحص صور الرحلة والكيلومترات والوقود\" (أو افتح الليموزين ثم سجل الرحلة ثم افحصها).",
+            "انظر إلى صورتي البداية والنهاية: هل هما للوحة عدادات هذه السيارة، وهل تطابق الكيلومترات والوقود الأرقام تحتهما؟",
+            "إذا كان كل شيء صحيحاً، اضغط موافقة.",
+            "إذا كان رقم خاطئاً، اضغط تصحيح رقم، واكتب الرقم الصحيح، واكتب ما الخطأ، ثم اضغط احفظ التصحيح.",
+            "إذا كانت الصورة لسيارة أخرى أو ليست لوحة عدادات حقيقية، اضغط رفض، واكتب السبب، ثم اضغط ارفض وأبلغ المالك.",
+            "إذا اتصل سائق لأن الكاميرا لا تفتح: افتح سجل الرحلة، واملأ \"ابدأ الرحلة عن السائق\" بالكيلومترات والوقود اللذين يقرأهما لك مع السبب، ثم اضغط ابدأ الرحلة عن السائق."
+        ]
+    },
+    "images": [
+        {
+            "after": "checks.png",
+            "caption": { "en": "The Trip photo checks page.", "ar": "صفحة فحص صور الرحلات." }
+        },
+        {
+            "after": "camera-failed.png",
+            "caption": { "en": "What the driver sees when the camera does not open.", "ar": "ما يراه السائق عندما لا تفتح الكاميرا." }
+        },
+        {
+            "before": "record-before.png",
+            "after": "record-after.png",
+            "caption": { "en": "The trip record: the office can now start the trip for the driver.", "ar": "سجل الرحلة: يمكن للمكتب الآن بدء الرحلة عن السائق." }
+        }
+    ]
+}

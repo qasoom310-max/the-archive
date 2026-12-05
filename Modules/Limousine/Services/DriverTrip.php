@@ -87,9 +87,19 @@ final class DriverTrip
             $history[] = ['stage' => $stage, 'path' => $old, 'at' => $oldAt instanceof Carbon ? $oldAt->toIso8601String() : null];
         }
 
+        // The trip page's camera makes its JPEG on a canvas, which never
+        // carries EXIF. A file with EXIF came from somewhere else (a gallery,
+        // a doctored request): kept, but flagged for the photo check.
+        $flags = $run->flags ?? [];
+        if (self::hasExif($bytes)) {
+            $flags[] = ucfirst($stage) . ' photo has camera data a trip-page photo never has: it may be from the gallery.';
+        }
+
         $run->forceFill([
+            'flags' => $flags !== [] ? array_values(array_unique($flags)) : null,
             $stage . '_photo' => $path,
             $stage . '_photo_at' => Carbon::now(),
+            $stage . '_photo_source' => LimoTripRun::SOURCE_CAMERA,
             $stage . '_read' => $read,
             'photo_history' => $history !== [] ? $history : null,
         ])->save();
@@ -205,6 +215,59 @@ final class DriverTrip
     }
 
     /**
+     * The office starts the trip for the driver when his phone cannot open the
+     * camera on the trip page (the owner's call, 2026-12-05: no photo uploads
+     * as a fallback). No photo and no location; the KM and fuel are what the
+     * driver reads out on the phone, and the record says the office did it.
+     */
+    public function startByOffice(LimoLeg $leg, int $driverId, int $km, int $fuel, string $by, string $note): ?string
+    {
+        if ($leg->driver_id === null || (int) $leg->driver_id !== $driverId) {
+            return (string) __('This trip has no driver yet.');
+        }
+        if (! in_array($leg->status, [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED, LimoLeg::STATUS_ACTIVE], true)) {
+            return (string) __('This trip is finished or cancelled.');
+        }
+        $run = $this->run($leg, $driverId);
+        if ($run->isStarted()) {
+            return (string) __('The driver has already started this trip.');
+        }
+        if ($this->blocking($leg, $driverId) !== null) {
+            return (string) __('The driver is still on another trip. End that one first.');
+        }
+
+        $flags = $run->flags ?? [];
+        $flags[] = "Started by the office ({$by}), not the driver: no start photo or location." . ($note !== '' ? " Reason: {$note}" : '');
+        $car = $leg->car_id !== null ? Vehicle::query()->find($leg->car_id) : null;
+        $last = $car?->odometer;
+        if ($last !== null && $km + 5 < $last) {
+            $flags[] = "Start KM {$km} is lower than the car's last reading {$last}.";
+        }
+
+        DB::transaction(function () use ($leg, $run, $km, $fuel, $flags, $car): void {
+            $run->forceFill([
+                'car_id' => $leg->car_id,
+                'started_at' => Carbon::now(),
+                'start_km' => $km, 'start_fuel' => $fuel,
+                'start_photo_source' => LimoTripRun::SOURCE_OFFICE,
+                'flags' => array_values(array_unique($flags)),
+            ])->save();
+
+            $this->raiseOdometer($car, $km);
+
+            if (in_array($leg->status, [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED], true)) {
+                $leg->status = LimoLeg::STATUS_ACTIVE;
+                $leg->save();
+                $this->syncBooking($leg);
+            }
+        });
+
+        $this->notifyCustomer($leg, $run);
+
+        return null;
+    }
+
+    /**
      * The office ends a trip the driver forgot to end, so he can start his
      * next one. KM and fuel are optional (the office may not know them); the
      * record says who ended it and why, and is flagged for a look.
@@ -230,6 +293,7 @@ final class DriverTrip
                 'ended_by' => mb_substr($by, 0, 120),
                 'ended_note' => $note !== '' ? mb_substr($note, 0, 255) : null,
                 'end_km' => $km, 'end_fuel' => $fuel,
+                'end_photo_source' => LimoTripRun::SOURCE_OFFICE,
                 'flags' => array_values(array_unique($flags)),
             ])->save();
 
@@ -334,6 +398,12 @@ final class DriverTrip
         }
 
         return $at->greaterThanOrEqualTo(Carbon::now()->subMinutes(self::PHOTO_FRESH_MINUTES));
+    }
+
+    /** A JPEG with an EXIF block (APP1 "Exif" in its header). */
+    public static function hasExif(string $bytes): bool
+    {
+        return str_starts_with($bytes, "ÿØ") && str_contains(substr($bytes, 0, 65536), "Exif  ");
     }
 
     public static function ready(): bool

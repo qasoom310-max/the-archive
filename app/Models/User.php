@@ -217,6 +217,8 @@ final class User extends Authenticatable
     /** The pages that can be opened one by one (users.report_pages). */
     public const REPORT_PAGES = [
         'fares' => 'Website fares',
+        // The rental cars the website sells (Rent Car Fares, 2026-12-06).
+        'rent_fares' => 'Rent Car Fares',
         'corporate' => 'Corporate rates',
         'daily' => 'Daily Summary',
         'profit' => 'Profit & Expenses',
@@ -234,6 +236,8 @@ final class User extends Authenticatable
         return match ($page) {
             'car_income' => $this->seesCarIncome(),
             'daily', 'profit' => $this->seesOwnerReports() || $this->hasReportPage($page),
+            // Same people as Website fares, plus anyone given this page by name.
+            'rent_fares' => $this->isAdmin() || $this->hasReportPage('rent_fares') || $this->hasReportPage('fares'),
             default => $this->isAdmin() || $this->hasReportPage($page),
         };
     }

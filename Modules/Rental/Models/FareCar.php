@@ -175,11 +175,37 @@ final class FareCar extends Model implements DefinesIrModel
     }
 
     /**
-     * @return HasMany<FareCarExtra, $this>
+     * What this car set for shared extras: switched off, or its own price.
+     * An active shared extra with no row here is offered at the shared price.
+     *
+     * @return BelongsToMany<RentalExtra, $this>
      */
-    public function extras(): HasMany
+    public function extraSettings(): BelongsToMany
     {
-        return $this->hasMany(FareCarExtra::class, 'fare_car_id')->orderBy('sort')->orderBy('id');
+        return $this->belongsToMany(RentalExtra::class, 'rental_fare_car_extra', 'fare_car_id', 'extra_id')->withPivot(['enabled', 'price_override']);
+    }
+
+    /**
+     * The shared extras as this car offers them: every active extra, minus the
+     * ones it switched off, at its own price where the extra allows one.
+     *
+     * @return list<array{extra: RentalExtra, price: float}>
+     */
+    public function offeredExtras(): array
+    {
+        $settings = $this->extraSettings->keyBy('id');
+        $offered = [];
+        foreach (RentalExtra::query()->where('active', true)->orderBy('sort')->orderBy('id')->get() as $extra) {
+            $pivot = $settings->get($extra->id)?->getRelation('pivot');
+            if ($pivot !== null && ! (bool) $pivot->getAttribute('enabled')) {
+                continue;
+            }
+            $own = $pivot?->getAttribute('price_override');
+            $override = $own === null ? null : (float) $own;
+            $offered[] = ['extra' => $extra, 'price' => $extra->priceFor($override)];
+        }
+
+        return $offered;
     }
 
     /**
@@ -273,9 +299,9 @@ final class FareCar extends Model implements DefinesIrModel
             'km' => ['per_day' => $this->km_per_day, 'extra_fee' => $this->extra_km_fee],
             'insurance' => ['included' => ['en' => $this->insurance_included_en, 'ar' => $this->insurance_included_ar], 'excess' => $this->excess_amount],
             'rules' => ['saudi_allowed' => $this->saudi_allowed, 'min_driver_age' => $this->min_driver_age],
-            'extras' => $this->extras->where('enabled', true)->map(fn (FareCarExtra $e): array => [
-                'name' => ['en' => $e->name_en, 'ar' => $e->name_ar], 'price' => $e->price, 'per' => $e->per,
-            ])->values()->all(),
+            'extras' => array_map(fn (array $o): array => [
+                'name' => ['en' => $o['extra']->name_en, 'ar' => $o['extra']->name_ar], 'price' => $o['price'], 'per' => $o['extra']->per,
+            ], $this->offeredExtras()),
             'images' => $this->images->map(fn (FareCarImage $i): array => ['main' => $i->is_main] + $i->urls())->values()->all(),
             'seo' => [
                 'title' => ['en' => $this->seo_title_en, 'ar' => $this->seo_title_ar],

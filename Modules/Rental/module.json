@@ -29,7 +29,8 @@
         "Modules\\Rental\\Models\\RentalWebBooking",
         "Modules\\Rental\\Models\\FareCar",
         "Modules\\Rental\\Models\\DeliveryPlace",
-        "Modules\\Rental\\Models\\RentalSupplier"
+        "Modules\\Rental\\Models\\RentalSupplier",
+        "Modules\\Rental\\Models\\RentalExtra"
     ],
     "sequence": 11
 }

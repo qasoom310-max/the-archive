@@ -80,11 +80,10 @@ final class RentalFareCarTest extends TestCase
             ->set('seo_title_en', 'Rent a Toyota Camry in Bahrain | Wanaan')
             ->set('areas', "Airport\nJuffair")
             ->call('addFaq')->set('faq.0.q_en', 'Can I drive it to Saudi?')->set('faq.0.a_en', 'Yes, with notice.')
-            ->call('addExtra')->set('extras.0.name_en', 'Child seat')->set('extras.0.price', '3')->set('extras.0.per', 'day')
             ->call('save')
             ->assertHasNoErrors();
 
-        $car = FareCar::query()->with('extras')->sole();
+        $car = FareCar::query()->sole();
         $this->assertSame('toyota-camry-2024', $car->slug);
         $this->assertSame(18.0, $car->rate_1d);
         $this->assertTrue($car->rate_1d_enabled);
@@ -93,7 +92,6 @@ final class RentalFareCarTest extends TestCase
         $this->assertSame(380.0, $car->monthly_amount);
         $this->assertSame(['Airport', 'Juffair'], $car->areas_served);
         $this->assertSame('Can I drive it to Saudi?', $car->faq[0]['q_en']);
-        $this->assertSame('day', $car->extras->first()?->per);
         // Cheapest switched-on per-day price: the month is 380 / 30 = 12.667.
         $this->assertSame(12.667, $car->fromPricePerDay());
         $this->assertFalse($car->active, 'A new card stays off the website until switched on.');

@@ -3687,11 +3687,17 @@ Tables (Rental migrations `900074`, `900075`):
   - `published_at` is set the first time the card is switched on.
 - `rental_fare_car_vehicle`: the company's own cars behind a card. Only `Vehicle::owned()` cars are ever linked; outside cars are dropped on save.
 - `rental_fare_car_images`: one main picture plus up to 8 more.
-- `rental_fare_extras`: per-card extras, charged per `day` or per `booking`.
-- `rental_delivery_places`: a shared list, a fee each.
+- `rental_extras` + `rental_fare_car_extra`: ONE shared list of extras (owner's option B, migration `900076`), charged per `day` or per `booking`. This replaced step 1's per-card `rental_fare_extras`.
+  - Every active extra is offered with every car unless the car's pivot row has `enabled = false`.
+  - `price_per_car` lets a car set `price_override` (e.g. full insurance). An override only counts while the extra has `price_per_car` on.
+  - The form stores a pivot row only where a car differs from the shared list. `FareCar::offeredExtras()` resolves the effective list and prices.
+  - Migration `900076` moved the old per-card rows: one shared extra per English name; the most common price became the shared one; a differing car keeps its price as an override and the extra gets `price_per_car`. Cars without an old row get the extra switched off, so each car offers exactly what it did. The move is logged, then the old table is dropped.
+- `rental_delivery_places`: a shared list. The fee is ONE WAY (owner): delivery plus collection charges it twice.
 - `rental_suppliers` and `rental_fare_car_sources`: INTERNAL ONLY. Who can rent us the model and at what price.
 
-Models: `FareCar` (ir key `rental.fare_car`), `FareCarImage`, `FareCarExtra`, `FareCarSource`, `RentalSupplier` (`rental.supplier`), `DeliveryPlace` (`rental.delivery_place`). All are listed in `module.json`.
+Models: `FareCar` (ir key `rental.fare_car`), `FareCarImage`, `FareCarSource`, `RentalExtra` (`rental.extra`), `RentalSupplier` (`rental.supplier`), `DeliveryPlace` (`rental.delivery_place`). All are listed in `module.json`.
+
+The five categories (economy, sedan, SUV, luxury, van) are final (owner).
 
 Rules:
 - `FareCar::publicPayload()` is the ONLY shape meant for the website. It carries no suppliers, supplier prices or fleet plates, and the public API (later step) must build on it.
@@ -3704,12 +3710,17 @@ Rules:
   - Over a month: months × the monthly amount, plus the remaining days at their tier.
 
 Screens:
-- `/app/rental/fare_car` (`FareCars`, `FareCarForm`): bespoke, uses `GuardsModelAccess` on `rental.fare_car`. The form has 10 tabs.
+- `/app/rental/fare_car` (`FareCars`, `FareCarForm`): bespoke, guarded by `Concerns\GuardsRentFares`. The form has 10 tabs.
+  - Anyone with `User::seesReportPage('rent_fares')` has full use. That is admins, or anyone given `rent_fares` or `fares` by name.
+  - Otherwise the per-app access on `rental.fare_car` applies.
+  - The Extras tab is a checklist of the shared list, with a price box for `price_per_car` extras.
   - The Sources tab shows our 1-day price minus the supplier's price, plus a wa.me link.
-- `/app/rental/supplier` and `/app/rental/delivery_place`: the engine's list / form views.
-- Linked from the Rent A Car home quick links.
+- `/app/rental/supplier`, `/app/rental/delivery_place` and `/app/rental/extra`: the engine's list / form views. They are reached from buttons on the Rent Car Fares page.
+- WHERE IT LIVES (owner, 2026-12-06): NOT inside Rent A Car.
+  - It is a dashboard "Reports & Team" tile right after Website fares, shown only when the `rental.fare_car.index` route exists. Its `$pageOf` key is `rent_fares` (a new `User::REPORT_PAGES` entry, ticked per person in Settings → Users).
+  - `ModuleMenu::HIDDEN_MODELS` keeps `rental.fare_car`, `.supplier`, `.delivery_place` and `.extra` out of every app menu (tiles, top bar, app switcher), and the Rent A Car home has no link.
 
-Tests: `RentalFareCarTest` (10).
+Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (5).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

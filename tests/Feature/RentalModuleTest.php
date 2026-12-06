@@ -63,7 +63,7 @@ final class RentalModuleTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(
-            ['rental.branch', 'rental.customer', 'rental.vehicle', 'rental.driver', 'rental.order', 'rental.quotation', 'rental.invoice', 'rental.receipt', 'rental.replacement', 'rental.maintenance', 'rental.web_booking', 'rental.fare_car', 'rental.delivery_place', 'rental.supplier'],
+            ['rental.branch', 'rental.customer', 'rental.vehicle', 'rental.driver', 'rental.order', 'rental.quotation', 'rental.invoice', 'rental.receipt', 'rental.replacement', 'rental.maintenance', 'rental.web_booking', 'rental.fare_car', 'rental.delivery_place', 'rental.supplier', 'rental.extra'],
             IrModel::query()->where('module', 'rental')->pluck('model')->all(),
         );
         foreach (['rental_orders', 'rental_quotations', 'rental_invoices', 'rental_receipts', 'rental_replacements', 'rental_maintenance'] as $table) {

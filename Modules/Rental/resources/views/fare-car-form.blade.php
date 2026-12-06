@@ -157,21 +157,28 @@
 
             {{-- Extras --}}
             @if ($tab === 'extras')
-                <p class="mb-3 text-sm text-chrome-600">{{ __('Full insurance, child seat, extra driver, cleaning… each charged per day or once per booking.') }}</p>
+                <p class="mb-3 text-sm text-chrome-600">{{ __('The shared list of extras, offered with every car. Untick one this car does not offer. Where the extra allows it, type this car\'s own price; leave it empty for the shared price.') }}</p>
                 <div class="space-y-2">
-                    @foreach ($extras as $i => $extra)
-                        <div wire:key="extra-{{ $i }}" class="grid gap-2 rounded-lg bg-chrome-50 p-2 sm:grid-cols-[1fr_1fr_7rem_8rem_auto_auto]">
-                            <input wire:model="extras.{{ $i }}.name_en" class="o-input" placeholder="{{ __('Name (English)') }}" aria-label="{{ __('Name (English)') }}">
-                            <input wire:model="extras.{{ $i }}.name_ar" class="o-input" dir="rtl" placeholder="{{ __('Name (Arabic)') }}" aria-label="{{ __('Name (Arabic)') }}">
-                            <input wire:model="extras.{{ $i }}.price" type="number" step="0.001" class="o-input text-end" placeholder="0.000" aria-label="{{ __('Price') }}">
-                            <select wire:model="extras.{{ $i }}.per" class="o-input" aria-label="{{ __('Charged') }}"><option value="day">{{ __('Per day') }}</option><option value="booking">{{ __('Once per booking') }}</option></select>
-                            <label class="flex items-center gap-1 text-xs"><input type="checkbox" wire:model="extras.{{ $i }}.enabled" class="rounded border-chrome-300 text-primary-600"> {{ __('On') }}</label>
-                            <button type="button" wire:click="removeExtra({{ $i }})" class="text-xs text-red-600 hover:underline">{{ __('Remove') }}</button>
-                            @error('extras.' . $i . '.*')<p class="text-xs text-red-600 sm:col-span-6">{{ $message }}</p>@enderror
+                    @forelse ($sharedExtras as $extra)
+                        <div wire:key="extra-{{ $extra->id }}" class="grid items-center gap-2 rounded-lg p-2 sm:grid-cols-[auto_1fr_auto_10rem] {{ ($extras[$extra->id]['on'] ?? true) ? 'bg-emerald-50/50' : 'bg-chrome-50' }}">
+                            <input type="checkbox" wire:model.live="extras.{{ $extra->id }}.on" class="rounded border-chrome-300 text-primary-600" aria-label="{{ __('Offer :name with this car', ['name' => $extra->name_en]) }}">
+                            <span class="text-sm text-chrome-800">{{ $extra->name_en }}@if ($extra->name_ar) <span class="text-chrome-500" dir="rtl">· {{ $extra->name_ar }}</span>@endif
+                                @unless ($extra->active)<span class="ms-1 rounded-full bg-chrome-200 px-1.5 text-[10px] text-chrome-600">{{ __('Not active') }}</span>@endunless</span>
+                            <span class="text-xs text-chrome-500">{{ \App\Erp\Views\ValueFormat::money($extra->price) }} {{ $extra->per === 'day' ? __('per day') : __('once per booking') }}</span>
+                            @if ($extra->price_per_car)
+                                <div>
+                                    <input wire:model="extras.{{ $extra->id }}.price" type="number" step="0.001" min="0" class="o-input text-end" placeholder="{{ __('This car\'s price') }}" aria-label="{{ __('This car\'s price') }}" @disabled(! ($extras[$extra->id]['on'] ?? true))>
+                                    @error('extras.' . $extra->id . '.price')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                                </div>
+                            @else
+                                <span class="text-end text-xs text-chrome-400">{{ __('Shared price') }}</span>
+                            @endif
                         </div>
-                    @endforeach
+                    @empty
+                        <p class="text-sm text-chrome-500">{{ __('No extras yet.') }}</p>
+                    @endforelse
                 </div>
-                <button type="button" wire:click="addExtra" class="mt-3 rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">+ {{ __('Add an extra') }}</button>
+                <a href="{{ url('/app/rental/extra') }}" wire:navigate class="mt-3 inline-block rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Edit the list of extras') }}</a>
             @endif
 
             {{-- Rules --}}

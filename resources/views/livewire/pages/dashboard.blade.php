@@ -171,6 +171,11 @@
             $ownerTiles = [
                 ['url' => '/fares', 'label' => __('Website fares'), 'sub' => __('Prices the website shows'),
                  'icon' => 'M5.5 3A2.5 2.5 0 0 0 3 5.5v2.879a2.5 2.5 0 0 0 .732 1.767l6.5 6.5a2.5 2.5 0 0 0 3.536 0l2.878-2.878a2.5 2.5 0 0 0 0-3.536l-6.5-6.5A2.5 2.5 0 0 0 8.38 3H5.5ZM6 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'],
+                // Rent Car Fares sits beside Website fares (owner, 2026-12-06), only where Rent A Car runs.
+                ...(\Illuminate\Support\Facades\Route::has('rental.fare_car.index')
+                    ? [['url' => '/app/rental/fare_car', 'label' => __('Rent Car Fares'), 'sub' => __('Cars and prices the website rents out'),
+                        'icon' => 'M6.5 3c-1.051 0-2.093.04-3.125.117A1.49 1.49 0 0 0 2 4.607V10.5h9V4.606c0-.771-.59-1.43-1.375-1.489A41.568 41.568 0 0 0 6.5 3ZM2 12v2.5A1.5 1.5 0 0 0 3.5 16h.041a3 3 0 0 1 5.918 0h.791a.75.75 0 0 0 .75-.75V12H2ZM6.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM13.25 5a.75.75 0 0 0-.75.75v8.514a3.001 3.001 0 0 1 4.893 1.44c.37-.275.607-.719.607-1.204v-2.5a.75.75 0 0 0-.13-.42l-2.13-3.124A3 3 0 0 0 13.37 5h-.12ZM14.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z']]
+                    : []),
                 ['url' => '/corporate-rates', 'label' => __('Corporate rates'), 'sub' => __('Prices agreed with companies'),
                  'icon' => 'M4 16.5v-13h-.25a.75.75 0 0 1 0-1.5h12.5a.75.75 0 0 1 0 1.5H16v13h.25a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-2.5a.75.75 0 0 0-.75-.75h-2.5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5H4Zm3-11a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1ZM7.5 9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1ZM11 5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm.5 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Z'],
                 ['url' => '/logins', 'label' => __('Saved logins'), 'sub' => __('Logins this business runs on'),
@@ -201,14 +206,14 @@
                 // A non-admin sees the tiles they may open: the owner-report set
                 // (reports_access) and/or the pages given to them one by one.
                 $viewer = auth()->user();
-                $pageOf = ['/fares' => 'fares', '/corporate-rates' => 'corporate', '/reports/daily-summary' => 'daily', '/reports/profit' => 'profit', '/reports/car-income' => 'car_income'];
+                $pageOf = ['/fares' => 'fares', '/app/rental/fare_car' => 'rent_fares', '/corporate-rates' => 'corporate', '/reports/daily-summary' => 'daily', '/reports/profit' => 'profit', '/reports/car-income' => 'car_income'];
                 $ownerReports = $viewer?->seesOwnerReports() ?? false;
                 $ownerTiles = array_values(array_filter($ownerTiles, static fn (array $t): bool => isset($pageOf[$t['url']])
                     ? (bool) $viewer?->seesReportPage($pageOf[$t['url']])
                     : ($ownerReports && in_array($t['url'], ['/app/limousine/outside-drivers', '/hr/payroll'], true))));
             }
         @endphp
-        <div class="mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5">
+        <div class="mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5" data-owner-tiles>
             <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-chrome-800">
                 <span class="flex size-7 items-center justify-center rounded-lg bg-primary-400 text-chrome-900">
                     <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M4.25 2A2.25 2.25 0 0 0 2 4.25v2.5A2.25 2.25 0 0 0 4.25 9h2.5A2.25 2.25 0 0 0 9 6.75v-2.5A2.25 2.25 0 0 0 6.75 2h-2.5Zm0 9A2.25 2.25 0 0 0 2 13.25v2.5A2.25 2.25 0 0 0 4.25 18h2.5A2.25 2.25 0 0 0 9 15.75v-2.5A2.25 2.25 0 0 0 6.75 11h-2.5Zm9-9A2.25 2.25 0 0 0 11 4.25v2.5A2.25 2.25 0 0 0 13.25 9h2.5A2.25 2.25 0 0 0 18 6.75v-2.5A2.25 2.25 0 0 0 15.75 2h-2.5Zm0 9A2.25 2.25 0 0 0 11 13.25v2.5A2.25 2.25 0 0 0 13.25 18h2.5A2.25 2.25 0 0 0 18 15.75v-2.5A2.25 2.25 0 0 0 15.75 11h-2.5Z"/></svg>

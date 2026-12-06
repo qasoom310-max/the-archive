@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Modules\Rental\Livewire;
 
 use App\Erp\Security\Permission;
-use App\Livewire\Concerns\GuardsModelAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Modules\Rental\Livewire\Concerns\GuardsRentFares;
 use Modules\Rental\Models\FareCar;
 
 /**
@@ -22,7 +22,7 @@ use Modules\Rental\Models\FareCar;
 #[Title('Rent Car Fares')]
 final class FareCars extends Component
 {
-    use GuardsModelAccess;
+    use GuardsRentFares;
 
     #[Url(except: '')]
     public string $search = '';
@@ -37,20 +37,16 @@ final class FareCars extends Component
 
     public string $flash = '';
 
-    protected function accessModelKey(): string
-    {
-        return 'rental.fare_car';
-    }
 
     public function mount(): void
     {
-        $this->guardAccess(Permission::Read);
+        $this->guardFares(Permission::Read);
     }
 
     /** Switch a card on or off the website. */
     public function toggleActive(int $id): void
     {
-        $this->guardAccess(Permission::Write);
+        $this->guardFares(Permission::Write);
 
         $car = FareCar::query()->findOrFail($id);
         $car->active = ! $car->active;
@@ -63,7 +59,7 @@ final class FareCars extends Component
 
     public function render(): View
     {
-        $this->guardAccess(Permission::Read);
+        $this->guardFares(Permission::Read);
 
         $cars = FareCar::query()
             ->with('images')
@@ -82,8 +78,8 @@ final class FareCars extends Component
         return view('rental::fare-cars', [
             'cars' => $cars,
             'categories' => FareCar::categoryOptions(),
-            'mayEdit' => $this->mayAccess(Permission::Write),
-            'mayCreate' => $this->mayAccess(Permission::Create),
+            'mayEdit' => $this->mayFares(Permission::Write),
+            'mayCreate' => $this->mayFares(Permission::Create),
         ]);
     }
 }

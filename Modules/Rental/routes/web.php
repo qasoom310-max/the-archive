@@ -60,6 +60,8 @@ use Modules\Rental\Livewire\VehicleForm;
 use Modules\Rental\Livewire\Vehicles;
 use Modules\Rental\Livewire\DeliveryPlaceForm;
 use Modules\Rental\Livewire\DeliveryPlaces;
+use Modules\Rental\Livewire\ExtraForm;
+use Modules\Rental\Livewire\Extras;
 use Modules\Rental\Livewire\FareCarForm;
 use Modules\Rental\Livewire\FareCars;
 use Modules\Rental\Livewire\SupplierForm;
@@ -226,6 +228,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/rental/supplier', Suppliers::class)->name('rental.supplier.index');
     Route::get('/app/rental/supplier/new', SupplierForm::class)->name('rental.supplier.create');
     Route::get('/app/rental/supplier/{id}', SupplierForm::class)->whereNumber('id')->name('rental.supplier.edit');
+    // The shared extras list (rental.extra), 2026-12-06.
+    Route::get('/app/rental/extra', Extras::class)->name('rental.extra.index');
+    Route::get('/app/rental/extra/new', ExtraForm::class)->name('rental.extra.create');
+    Route::get('/app/rental/extra/{id}', ExtraForm::class)->whereNumber('id')->name('rental.extra.edit');
 
     Route::post('/app/rental/driver/import', RentalDriverImportController::class)->name('rental.driver.import');
     Route::get('/app/rental/driver', Drivers::class)->name('rental.driver.index');

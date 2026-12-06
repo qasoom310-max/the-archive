@@ -21,6 +21,14 @@ use Illuminate\Support\Str;
  */
 final class ModuleMenu
 {
+    /**
+     * Models kept out of their app's menu because they live elsewhere. Rent Car
+     * Fares and its lists (suppliers, delivery places, extras) sit beside
+     * Website fares on the dashboard, not inside Rent A Car (owner, 2026-12-06);
+     * the lists are reached from the Rent Car Fares page itself.
+     */
+    public const HIDDEN_MODELS = ['rental.fare_car', 'rental.supplier', 'rental.delivery_place', 'rental.extra'];
+
     public function __construct(private readonly AccessControl $access) {}
 
     /**
@@ -35,6 +43,7 @@ final class ModuleMenu
             // Hide menu entries the active database's business type switches
             // off (e.g. POS Ingredients vanish in a retail/perfume database).
             ->filter(fn (IrModel $m): bool => Features::modelAllowed($m->model))
+            ->reject(fn (IrModel $m): bool => in_array($m->model, self::HIDDEN_MODELS, true))
             ->filter(fn (IrModel $m): bool => $this->access->allows($user, $m->model, Permission::Read))
             ->map(function (IrModel $m) use ($module): array {
                 $slug = $this->resourceSlug($module->name, $m->model);

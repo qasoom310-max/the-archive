@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Rental\Livewire;
 
 use App\Erp\Security\Permission;
-use App\Livewire\Concerns\GuardsModelAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -15,10 +14,12 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Modules\Rental\Livewire\Concerns\GuardsRentFares;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Modules\Rental\Models\FareCar;
 use Modules\Rental\Models\FareCarImage;
+use Modules\Rental\Models\RentalExtra;
 use Modules\Rental\Models\RentalSupplier;
 use Modules\Rental\Models\Vehicle;
 use Modules\Rental\Services\FareCarImages;
@@ -36,7 +37,7 @@ use Modules\Rental\Services\FareCarImages;
 #[Title('Rent Car Fare')]
 final class FareCarForm extends Component
 {
-    use GuardsModelAccess;
+    use GuardsRentFares;
     use WithFileUploads;
 
     public const TABS = ['car', 'pictures', 'prices', 'km', 'extras', 'rules', 'seo', 'geo', 'sources', 'fleet'];
@@ -147,7 +148,12 @@ final class FareCarForm extends Component
     /** One area per line. */
     public string $areas = '';
 
-    /** @var list<array{name_en: string, name_ar: string, price: string, per: string, enabled: bool}> */
+    /**
+     * The shared extras for this car, by extra id: offered (on) or switched off,
+     * and the car's own price for an extra that allows one ('' = shared price).
+     *
+     * @var array<int|string, array{on: bool, price: string}>
+     */
     public array $extras = [];
 
     /** @var list<array{supplier_id: string, their_price_per_day: string, last_used_on: string, notes: string}> */
@@ -163,20 +169,18 @@ final class FareCarForm extends Component
 
     public string $error = '';
 
-    protected function accessModelKey(): string
-    {
-        return 'rental.fare_car';
-    }
 
     public function mount(int|string|null $id = null): void
     {
         $id = is_numeric($id) ? (int) $id : null;
-        $this->guardAccess($id === null ? Permission::Create : Permission::Read);
+        $this->guardFares($id === null ? Permission::Create : Permission::Read);
 
         if ($id === null) {
+            $this->fillExtras(null);
+
             return;
         }
-        $car = FareCar::query()->with(['extras', 'sources', 'vehicles'])->findOrFail($id);
+        $car = FareCar::query()->with(['extraSettings', 'sources', 'vehicles'])->findOrFail($id);
         $this->id = $car->id;
         $this->fillFrom($car);
     }
@@ -207,9 +211,7 @@ final class FareCarForm extends Component
             'q_ar' => (string) ($row['q_ar'] ?? ''), 'a_ar' => (string) ($row['a_ar'] ?? ''),
         ], $car->faq ?? []));
         $this->areas = implode("\n", $car->areas_served ?? []);
-        $this->extras = $car->extras->map(fn ($e): array => [
-            'name_en' => $e->name_en, 'name_ar' => (string) $e->name_ar, 'price' => self::amount($e->price), 'per' => $e->per, 'enabled' => $e->enabled,
-        ])->values()->all();
+        $this->fillExtras($car);
         $this->sources = $car->sources->map(fn ($s): array => [
             'supplier_id' => (string) $s->supplier_id,
             'their_price_per_day' => $s->their_price_per_day === null ? '' : self::amount($s->their_price_per_day),
@@ -217,6 +219,21 @@ final class FareCarForm extends Component
             'notes' => (string) $s->notes,
         ])->values()->all();
         $this->vehicleIds = $car->vehicles->pluck('id')->map(fn ($v): string => (string) $v)->all();
+    }
+
+    /** Every shared extra starts on, at the shared price, unless the car set otherwise. */
+    private function fillExtras(?FareCar $car): void
+    {
+        $settings = $car?->extraSettings->keyBy('id');
+        $this->extras = [];
+        foreach (RentalExtra::query()->orderBy('sort')->orderBy('id')->get() as $extra) {
+            $pivot = $settings?->get($extra->id)?->getRelation('pivot');
+            $override = $pivot?->getAttribute('price_override');
+            $this->extras[$extra->id] = [
+                'on' => $pivot === null || (bool) $pivot->getAttribute('enabled'),
+                'price' => $override === null ? '' : self::amount((float) $override),
+            ];
+        }
     }
 
     private static function amount(float $value): string
@@ -244,17 +261,6 @@ final class FareCarForm extends Component
         $this->faq = array_values($this->faq);
     }
 
-    public function addExtra(): void
-    {
-        $this->extras[] = ['name_en' => '', 'name_ar' => '', 'price' => '', 'per' => 'booking', 'enabled' => true];
-    }
-
-    public function removeExtra(int $i): void
-    {
-        unset($this->extras[$i]);
-        $this->extras = array_values($this->extras);
-    }
-
     public function addSource(): void
     {
         $this->sources[] = ['supplier_id' => '', 'their_price_per_day' => '', 'last_used_on' => '', 'notes' => ''];
@@ -270,7 +276,7 @@ final class FareCarForm extends Component
 
     public function updatedPhotos(): void
     {
-        $this->guardAccess(Permission::Write);
+        $this->guardFares(Permission::Write);
         $this->error = '';
         if ($this->id === null) {
             $this->photos = [];
@@ -300,7 +306,7 @@ final class FareCarForm extends Component
 
     public function makeMainImage(int $imageId): void
     {
-        $this->guardAccess(Permission::Write);
+        $this->guardFares(Permission::Write);
         $image = $this->ownImage($imageId);
         app(FareCarImages::class)->makeMain($image);
         $this->touchCar();
@@ -308,7 +314,7 @@ final class FareCarForm extends Component
 
     public function removeImage(int $imageId): void
     {
-        $this->guardAccess(Permission::Write);
+        $this->guardFares(Permission::Write);
         app(FareCarImages::class)->remove($this->ownImage($imageId));
         $this->touchCar();
     }
@@ -371,10 +377,8 @@ final class FareCarForm extends Component
             'faq.*.a_en' => ['nullable', 'string', 'max:2000'],
             'faq.*.q_ar' => ['nullable', 'string', 'max:500'],
             'faq.*.a_ar' => ['nullable', 'string', 'max:2000'],
-            'extras.*.name_en' => ['required', 'string', 'max:120'],
-            'extras.*.name_ar' => ['nullable', 'string', 'max:120'],
-            'extras.*.price' => ['required', 'numeric', 'min:0', 'max:99999'],
-            'extras.*.per' => ['required', Rule::in(['day', 'booking'])],
+            'extras.*.on' => ['boolean'],
+            'extras.*.price' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'sources.*.supplier_id' => ['required', 'integer', Rule::exists('rental_suppliers', 'id')],
             'sources.*.their_price_per_day' => $money,
             'sources.*.last_used_on' => ['nullable', 'date'],
@@ -391,7 +395,7 @@ final class FareCarForm extends Component
 
     public function save(): void
     {
-        $this->guardSave($this->id === null);
+        $this->guardFares($this->id === null ? Permission::Create : Permission::Write);
         $this->flash = '';
         $this->error = '';
         $this->validate();
@@ -454,13 +458,22 @@ final class FareCarForm extends Component
         DB::transaction(function () use ($car): void {
             $car->save();
 
-            $car->extras()->delete();
-            foreach (array_values($this->extras) as $i => $extra) {
-                $car->extras()->create([
-                    'name_en' => trim($extra['name_en']), 'name_ar' => trim((string) $extra['name_ar']) ?: null,
-                    'price' => (float) $extra['price'], 'per' => $extra['per'], 'enabled' => (bool) $extra['enabled'], 'sort' => $i,
-                ]);
+            // A row only for what differs from the shared list: switched off, or
+            // the car's own price (only kept for an extra that allows one).
+            $settings = [];
+            $shared = RentalExtra::query()->whereIn('id', array_map('intval', array_keys($this->extras)))->get()->keyBy('id');
+            foreach ($this->extras as $extraId => $choice) {
+                $extra = $shared->get((int) $extraId);
+                if ($extra === null) {
+                    continue;
+                }
+                $price = trim((string) $choice['price']);
+                $override = $extra->price_per_car && $price !== '' ? round((float) $price, 3) : null;
+                if (! (bool) $choice['on'] || $override !== null) {
+                    $settings[$extra->id] = ['enabled' => (bool) $choice['on'], 'price_override' => $override];
+                }
             }
+            $car->extraSettings()->sync($settings);
 
             $car->sources()->delete();
             foreach ($this->sources as $source) {
@@ -496,12 +509,13 @@ final class FareCarForm extends Component
         return view('rental::fare-car-form', [
             'car' => $car,
             'categories' => FareCar::categoryOptions(),
+            'sharedExtras' => RentalExtra::query()->orderBy('sort')->orderBy('id')->get(),
             'suppliers' => RentalSupplier::query()->where('active', true)->orWhereIn('id', array_map('intval', array_column($this->sources, 'supplier_id')))->orderBy('company')->get(),
             // The company's own active cars only: an outside car is never offered.
             'ownedVehicles' => Vehicle::query()->owned()->where(fn ($q) => $q->where('active', true)->orWhereIn('id', array_map('intval', $this->vehicleIds)))->orderBy('name')->get(['id', 'name', 'plate_no', 'color']),
             'oneDay' => $oneDay,
             'slugLocked' => $car !== null && $car->isPublished(),
-            'mayEdit' => $this->mayAccess($this->id === null ? Permission::Create : Permission::Write),
+            'mayEdit' => $this->mayFares($this->id === null ? Permission::Create : Permission::Write),
         ]);
     }
 }

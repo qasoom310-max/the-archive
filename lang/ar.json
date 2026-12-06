@@ -4684,5 +4684,17 @@
     "This order is closed. You may change it, but write the reason next to Save: it is kept in the activity log.": "هذا الطلب مغلق. يمكنك تعديله، لكن اكتب السبب بجانب زر الحفظ: يُحفظ في سجل النشاط.",
     "Why are you changing this closed order?": "لماذا تعدّل هذا الطلب المغلق؟",
     "For example: wrong return KM typed": "مثال: كُتبت كيلومترات الإرجاع خطأ",
-    "Can edit closed rental orders": "يمكنه تعديل طلبات الإيجار المغلقة"
+    "Can edit closed rental orders": "يمكنه تعديل طلبات الإيجار المغلقة",
+    "Cars and prices the website rents out": "السيارات والأسعار التي يؤجرها الموقع",
+    "Edit the list of extras": "تعديل قائمة الإضافات",
+    "No extras yet.": "لا توجد إضافات بعد.",
+    "Offer :name with this car": "تقديم :name مع هذه السيارة",
+    "One list of extras offered with every car on the website. Each car can switch one off, and set its own price where the extra allows it.": "قائمة واحدة من الإضافات تُقدَّم مع كل سيارة على الموقع. يمكن لكل سيارة إيقاف أي إضافة، وتحديد سعرها الخاص إذا سمحت الإضافة بذلك.",
+    "Shared price": "السعر الموحّد",
+    "The shared list of extras, offered with every car. Untick one this car does not offer. Where the extra allows it, type this car's own price; leave it empty for the shared price.": "قائمة الإضافات الموحّدة التي تُقدَّم مع كل سيارة. أزل التحديد عن الإضافة التي لا تقدمها هذه السيارة. وإذا سمحت الإضافة بذلك، اكتب سعر هذه السيارة؛ أو اتركه فارغاً للسعر الموحّد.",
+    "This car's price": "سعر هذه السيارة",
+    "once per booking": "مرة واحدة للحجز",
+    "per day": "لليوم",
+    "Extra": "إضافة",
+    "Each car may set its own price": "يمكن لكل سيارة تحديد سعرها الخاص"
 }

@@ -10,6 +10,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Modules\Limousine\Support\PortalSignature;
@@ -164,9 +165,22 @@ final class FareCatalogueApiController
         }
         // Resolved BEFORE runFor(), which falls through to the current database
         // for an id it cannot find — right for a job, wrong for a signed read.
-        if (Schema::hasTable('workspaces') && $this->workspaces->find((int) $ws) === null) {
-            return $this->unauthorized();
+        if (Schema::hasTable('workspaces')) {
+            $workspace = $this->workspaces->find((int) $ws);
+            if ($workspace === null) {
+                return $this->unauthorized();
+            }
+            // runFor() also serves the CURRENT database when a tenant's file is
+            // missing; here that would answer with another business's cars.
+            if (! $workspace->is_main) {
+                $path = $workspace->databasePath();
+                if ($path === null || ! is_file($path)) {
+                    return $this->unauthorized();
+                }
+            }
         }
+
+        $previousLocale = App::getLocale();
 
         try {
             /** @var Response|JsonResponse $response */
@@ -191,6 +205,10 @@ final class FareCatalogueApiController
                     return $this->unauthorized();
                 }
 
+                // The plugin parses error messages: always English, whatever
+                // language this database or its users are set to.
+                App::setLocale('en');
+
                 return $endpoint();
             });
 
@@ -200,6 +218,8 @@ final class FareCatalogueApiController
             \Illuminate\Support\Facades\Log::warning('Rent Car Fares API failed', ['error' => $e->getMessage()]);
 
             return $this->unauthorized();
+        } finally {
+            App::setLocale($previousLocale);
         }
     }
 

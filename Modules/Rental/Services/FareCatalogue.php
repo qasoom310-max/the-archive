@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Support\PortalSignature;
 use Modules\Rental\Models\DeliveryPlace;
 use Modules\Rental\Models\FareCar;
-use Modules\Rental\Models\FareCarImage;
 use Modules\Rental\Models\RentalCatalogueConfiguration;
 use Modules\Rental\Models\RentalOrder;
+use Modules\Rental\Support\SafeWebsiteUrl;
 use Throwable;
 
 /**
@@ -176,6 +176,15 @@ final class FareCatalogue
             return ['sent' => false, 'status' => null, 'message' => 'Skipped — another update was just sent.'];
         }
 
+        // The ERP makes this request from inside the server: only a public
+        // website, checked now and pinned to the address that was checked.
+        $safe = SafeWebsiteUrl::check($url);
+        if ($safe['problem'] !== null) {
+            Log::warning('Rent Car Fares: refresh ping refused', ['reason' => $safe['problem']]);
+
+            return ['sent' => false, 'status' => null, 'message' => $safe['problem']];
+        }
+
         $endpoint = $url . '/wp-json/wanaan/v1/rent-cars/refresh';
         $path = (string) parse_url($endpoint, PHP_URL_PATH);
         $body = (string) json_encode(['version' => $version, 'ws' => $this->workspaceId()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -183,6 +192,10 @@ final class FareCatalogue
 
         try {
             $response = Http::connectTimeout(self::PING_TIMEOUT)->timeout(self::PING_TIMEOUT)
+                ->withOptions([
+                    'allow_redirects' => false,
+                    'curl' => [CURLOPT_RESOLVE => [$safe['host'] . ':443:' . (str_contains((string) $safe['ip'], ':') ? '[' . $safe['ip'] . ']' : $safe['ip'])]],
+                ])
                 ->withHeaders([
                     PortalSignature::TIMESTAMP_HEADER => $timestamp,
                     PortalSignature::SIGNATURE_HEADER => PortalSignature::signRequest('POST', $path, $body, $timestamp, $secret),

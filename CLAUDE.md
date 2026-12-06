@@ -3800,7 +3800,7 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
   - `Modules/Rental/Services/FareAvailability.php`
   - `Modules/Rental/Models/RentalCatalogueConfiguration.php` (table `rental_catalogue_configuration`, migration `900078`)
   - Settings: `FareCatalogueSettings` at `/app/settings/rent-car-catalogue`, reached from the "Website settings" button on Rent Car Fares
-  - Tests: `RentalFareWebsiteApiTest` (11)
+  - Tests: `RentalFareWebsiteApiTest` (16)
 - Configuration: one row per database with `shared_secret` (encrypted), `enabled` (default off), `site_url` (https only) and `version`.
   - It is its OWN secret, separate from the web-booking and limousine portal secrets, so a leaked plugin key signs for nothing else.
   - The settings page needs `User::canEditRentFares()`. The secret is write-only, with Generate making 64 hex characters. "Tell the website now" bumps the version and pings with the debounce skipped.
@@ -3827,7 +3827,7 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
     - `monthly` and `monthly_incl_vat`
     - `deposit`, which carries no VAT
     - `from_per_day_incl_vat`, the cheapest per-day tier with VAT, or null for a month-only card
-  - Other details: `km{per_day,extra_fee}`, `insurance{included{en,ar},excess}`, `rules{saudi_allowed,min_driver_age}` and `extras[{name{en,ar}, price, price_incl_vat, per: day|booking}]`.
+  - Other details: `km{per_day,extra_fee}`, `insurance{included{en,ar},excess}`, `rules{saudi_allowed,min_driver_age}` and `extras[{id, name{en,ar}, price, price_incl_vat, per: day|booking}]`. The extra `id` is what `POST quote` takes, and so is `delivery_places[].id`.
   - `images[{main, large, medium, small, alt{en,ar}}]` are absolute public URLs (1600×1200, 600×450, 300×225).
   - `seo{title, description, focus_keyword, long_description, image_alt}` and `geo{summary, faq, areas_served}`. These are the LIVE fields, which only staff edits or an approved Marketing Manager draft ever change; drafts never go out.
   - `updated_at`.
@@ -3847,6 +3847,17 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
     - It is sent only when enabled with a site URL and secret, with a 5 s debounce and a 3 s timeout. It never throws or breaks a save.
     - It carries no prices; the site fetches them itself.
 - Never in any response: sources, suppliers, their prices, profit, plates or fleet ids. The test scans every endpoint's body for them.
+- Hardening after the independent review (2026-12-06):
+  - Ping SSRF guard: `Modules\Rental\Support\SafeWebsiteUrl` allows only https, a host NAME (no IP literal, no `user:pass@`, port 443 only) whose every resolved address is public. Loopback, private, link-local, CGNAT, reserved, and IPv6 ULA/link-local are refused.
+    - It is checked when the settings are saved AND before each ping.
+    - The ping is pinned to the checked IP (`CURLOPT_RESOLVE`) against DNS rebinding, and sent with `allow_redirects=false`.
+    - It stays synchronous like `PricingPortalPing`: 3 s timeout, no retries. Tests set `SafeWebsiteUrl::$resolver`.
+  - A tenant workspace whose database file is missing answers 401. Without that, `runFor()` would fall through and serve the current (Main) database.
+  - Error messages are always English (the locale is forced to `en` inside the signed request and put back afterwards), because the plugin parses them.
+  - Availability is two queries (the candidate cars, then every open order holding them over the stay plus the 30-day look-ahead), and the scan runs in memory.
+  - Replay: a captured signed request can be replayed for up to `PortalSignature::MAX_SKEW_SECONDS` (5 minutes). Acceptable, because every endpoint is an idempotent read or quote that books nothing. A booking endpoint (step 4) must add a nonce or idempotency key.
+  - Middleware: these routes sit in the module `web` group, like the pricing API (session/cookie middleware runs, CSRF is excepted for `api/v1/*`). They're left that way to match the pricing API rather than special-cased.
+  - Tests: `RentalFareWebsiteApiTest` (16), including a pass through the real routes: signature over the raw query bytes, a POST with no CSRF token, and throttle middleware present.
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

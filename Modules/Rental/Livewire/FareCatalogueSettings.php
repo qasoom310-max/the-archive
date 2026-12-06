@@ -13,6 +13,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Rental\Models\RentalCatalogueConfiguration;
 use Modules\Rental\Services\FareCatalogue;
+use Modules\Rental\Support\SafeWebsiteUrl;
 
 /**
  * The website car catalogue's connection (Rent Car Fares step 3): the switch
@@ -73,6 +74,14 @@ final class FareCatalogueSettings extends Component
             'siteUrl' => ['nullable', 'string', 'max:255', 'url', 'starts_with:https://'],
             'sharedSecret' => ['nullable', 'string', 'min:32', 'max:200'],
         ], [], ['siteUrl' => __('Website address'), 'sharedSecret' => __('Shared secret')]);
+
+        // The ERP itself calls this address: only a public website (no IPs,
+        // no private network, no user:password@). Checked again at each ping.
+        if (trim($this->siteUrl) !== '' && ($problem = SafeWebsiteUrl::problem(trim($this->siteUrl))) !== null) {
+            $this->addError('siteUrl', __($problem));
+
+            return;
+        }
 
         $config = RentalCatalogueConfiguration::current();
         if (trim($this->sharedSecret) !== '') {

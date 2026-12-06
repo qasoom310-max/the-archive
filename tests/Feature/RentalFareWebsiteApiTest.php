@@ -7,6 +7,9 @@ namespace Tests\Feature;
 use App\Erp\Modules\ModuleManager;
 use App\Erp\Tenancy\WorkspaceManager;
 use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Route;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -27,6 +30,7 @@ use Modules\Rental\Models\RentalSupplier;
 use Modules\Rental\Models\Vehicle;
 use Modules\Rental\Services\FareAvailability;
 use Modules\Rental\Services\FareCatalogue;
+use Modules\Rental\Support\SafeWebsiteUrl;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
@@ -51,6 +55,8 @@ final class RentalFareWebsiteApiTest extends TestCase
         app(ModuleManager::class)->install('rental');
         $this->ws = (int) app(WorkspaceManager::class)->ensureMain()->getKey();
         Http::fake();
+        // No real DNS in tests: evil.test is inside a private network, every other name is public.
+        SafeWebsiteUrl::$resolver = static fn (string $host): array => $host === 'evil.test' ? ['10.0.0.5'] : ['93.184.216.34'];
         RentalCatalogueConfiguration::query()->create(['shared_secret' => self::SECRET, 'enabled' => true]);
         Carbon::setTestNow(Carbon::parse('2026-12-08 09:00', 'Asia/Bahrain'));
     }
@@ -59,6 +65,7 @@ final class RentalFareWebsiteApiTest extends TestCase
     {
         Carbon::setTestNow();
         FareCatalogue::resetPending();
+        SafeWebsiteUrl::$resolver = null;
         parent::tearDown();
     }
 
@@ -301,5 +308,91 @@ final class RentalFareWebsiteApiTest extends TestCase
         $config = RentalCatalogueConfiguration::current();
         $this->assertSame('https://www.site.test', $config->site_url);
         $this->assertSame(64, strlen((string) $config->shared_secret));
+    }
+    public function test_a_quote_can_be_built_from_the_catalogue_output_alone(): void
+    {
+        $this->car();
+        RentalExtra::query()->create(['name_en' => 'Child seat', 'price' => 2, 'per' => 'day']);
+        DeliveryPlace::query()->create(['name_en' => 'Airport', 'fee' => 5]);
+
+        $catalogue = $this->decode($this->api('GET', 'index', $this->base()));
+        $car = $catalogue['cars'][0];
+        $body = [
+            'pickup' => '2026-12-10T10:00', 'return' => '2026-12-12T10:00',
+            'drop_off_place_id' => $catalogue['delivery_places'][0]['id'],
+            'extras' => [['id' => $car['extras'][0]['id'], 'qty' => 1]],
+        ];
+        $response = $this->api('POST', 'quote', $this->base() . '/' . $car['slug'] . '/quote', $body, [], self::SECRET, [], $car['slug']);
+
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        // 2 days × 20 = 40, airport 5, child seat 2 × 2 = 4 → 49 + VAT 4.9.
+        $this->assertSame(53.9, $this->decode($response)['quote']['total']);
+    }
+
+    public function test_errors_are_english_whatever_the_language(): void
+    {
+        $this->car();
+        App::setLocale('ar');
+        $response = $this->api('POST', 'quote', $this->base() . '/toyota-crown/quote', ['pickup' => '2026-12-10T10:00', 'return' => '2026-12-12T10:00', 'drop_off_place_id' => 99999], [], self::SECRET, [], 'toyota-crown');
+
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertSame('That delivery place is not offered.', $this->decode($response)['error']);
+        $this->assertSame('ar', App::getLocale(), 'The request locale is put back afterwards.');
+    }
+
+    public function test_a_workspace_whose_database_is_missing_is_refused_not_served_from_main(): void
+    {
+        $this->car();
+        $ghost = Workspace::query()->create(['name' => 'Ghost', 'slug' => 'ghost', 'database' => 'ghost-' . uniqid() . '.sqlite', 'is_main' => false]);
+        $path = '/api/v1/workspaces/' . $ghost->id . '/rent-cars';
+        $ts = (string) time();
+        $request = Request::create($path, 'GET', [], [], [], [
+            'HTTP_X_WANAAN_TIMESTAMP' => $ts,
+            'HTTP_X_WANAAN_SIGNATURE' => PortalSignature::signRequest('GET', $path, '', $ts, self::SECRET),
+        ]);
+
+        $this->assertSame(401, app(FareCatalogueApiController::class)->index($request, (string) $ghost->id)->getStatusCode());
+    }
+
+    public function test_the_website_address_must_be_a_public_website_at_save_and_at_ping(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => false, 'report_pages' => ['rent_fares_edit']]));
+        foreach (['https://127.0.0.1', 'https://10.1.2.3', 'https://169.254.169.254', 'https://[::1]', 'https://user:pass@www.site.test', 'https://www.site.test:8443', 'https://evil.test', 'https://localhost'] as $bad) {
+            Livewire::test(FareCatalogueSettings::class)->set('siteUrl', $bad)->call('save')->assertHasErrors('siteUrl');
+        }
+        $this->assertNull(RentalCatalogueConfiguration::current()->site_url);
+
+        // Saved before (or the name now resolves inside): the ping refuses too, and sends nothing.
+        RentalCatalogueConfiguration::query()->update(['site_url' => 'https://evil.test']);
+        $result = app(FareCatalogue::class)->ping(5, force: true);
+        $this->assertFalse($result['sent']);
+        Http::assertNothingSent();
+    }
+
+    public function test_through_the_real_routes_signature_over_raw_query_csrf_free_and_throttled(): void
+    {
+        // A module's routes register on the boot after it is installed; load them for this test.
+        Route::middleware('web')->group(base_path('Modules/Rental/routes/web.php'));
+        app('router')->getRoutes()->refreshNameLookups();
+        $this->car();
+
+        foreach (['api.rent_cars.index', 'api.rent_cars.show', 'api.rent_cars.availability', 'api.rent_cars.quote'] as $name) {
+            $middleware = app('router')->getRoutes()->getByName($name)?->gatherMiddleware() ?? [];
+            $this->assertNotEmpty(array_filter($middleware, fn ($m) => is_string($m) && str_starts_with($m, 'throttle:')), "{$name} is throttled");
+        }
+
+        // The signature covers the exact raw query bytes the site sends.
+        $rawQuery = 'pickup=2026-12-10T10%3A00&return=2026-12-12T10%3A00';
+        $path = $this->base() . '/toyota-crown/availability';
+        $ts = (string) time();
+        $headers = ['X-Wanaan-Timestamp' => $ts, 'X-Wanaan-Signature' => PortalSignature::signRequest('GET', $path . '?' . $rawQuery, '', $ts, self::SECRET)];
+        $this->withHeaders($headers)->get($path . '?' . $rawQuery)->assertOk()->assertJsonPath('availability.status', FareAvailability::UNAVAILABLE);
+
+        // A POST with no CSRF token goes through (api/v1/* is excepted); only the signature counts.
+        $body = (string) json_encode(['pickup' => '2026-12-10T10:00', 'return' => '2026-12-12T10:00']);
+        $qpath = $this->base() . '/toyota-crown/quote';
+        $sig = PortalSignature::signRequest('POST', $qpath, $body, $ts, self::SECRET);
+        $this->call('POST', $qpath, [], [], [], ['HTTP_X_WANAAN_TIMESTAMP' => $ts, 'HTTP_X_WANAAN_SIGNATURE' => $sig, 'CONTENT_TYPE' => 'application/json'], $body)
+            ->assertOk()->assertJsonPath('quote.total', 44.0);
     }
 }

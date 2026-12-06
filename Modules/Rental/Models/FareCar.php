@@ -367,7 +367,7 @@ final class FareCar extends Model implements DefinesIrModel
             'insurance' => ['included' => ['en' => $this->insurance_included_en, 'ar' => $this->insurance_included_ar], 'excess' => $this->excess_amount],
             'rules' => ['saudi_allowed' => $this->saudi_allowed, 'min_driver_age' => $this->min_driver_age],
             'extras' => array_map(fn (array $o): array => [
-                'name' => ['en' => $o['extra']->name_en, 'ar' => $o['extra']->name_ar], 'price' => $o['price'], 'per' => $o['extra']->per,
+                'id' => $o['extra']->id, 'name' => ['en' => $o['extra']->name_en, 'ar' => $o['extra']->name_ar], 'price' => $o['price'], 'per' => $o['extra']->per,
             ], $this->offeredExtras()),
             'images' => $this->images->map(fn (FareCarImage $i): array => ['main' => $i->is_main] + $i->urls())->values()->all(),
             'seo' => [

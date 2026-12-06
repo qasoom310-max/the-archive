@@ -3773,7 +3773,14 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
 - `FareQuote` carries the lines (kind, label en/ar, qty, unit, amount), days, tier (`monthly` when months are used), subtotal, VAT rate and amount, total, deposit and `totalWithDeposit()`.
 - `FareCar::fromPricePerDayInclVat()` gives the "from" price with VAT, the figure to show customers. Bahrain requires consumer prices to include VAT.
 - Price check panel: on the Prices tab of a saved card, outside the editing fieldset. Anyone who can open Rent Car Fares can use it; it never shows sources or profit. It works from the SAVED card, and its dates default to tomorrow 10:00 for 3 days.
-- Tests: `RentalFarePriceCalculatorTest` (18).
+- Hardening after the independent review (2026-12-06):
+  - `quoteByIds()` is the entry point for the website. It refuses an unknown or inactive delivery place, and any extra the car does not offer, rather than silently dropping it. It requires `$car->active` by default (`quote()` defaults to off, for staff).
+  - Extra quantity is held to 1..`MAX_EXTRA_QTY` (10).
+  - A tier or month that is switched on but priced 0 or less counts as off.
+  - Fees and extra prices are floored at 0 in the calculator. `DeliveryPlace` and `RentalExtra` also clamp negative values to 0 on save, because the record editor has no minimum.
+  - `fromPricePerDayInclVat()` rounds like a quote: net + round(VAT).
+  - The Price check's `checkResult` and `checkError` are `#[Locked]`.
+- Tests: `RentalFarePriceCalculatorTest` (24).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

@@ -47,8 +47,52 @@ final class FarePriceCalculator
     /** The per-day tiers from lowest to highest, with the first day each one covers. */
     private const BANDS = ['rate_1d' => 1, 'rate_3d' => 3, 'rate_7d' => 7, 'rate_14d' => 14];
 
+    /** The most of one extra a booking may take (e.g. child seats). */
+    public const MAX_EXTRA_QTY = 10;
+
     /**
-     * @param  array<int, int>  $extras  shared extra id => quantity (1 when only ticked)
+     * The same quote from ids, as the website sends them. An unknown or
+     * inactive delivery place, or an extra this car does not offer, is refused
+     * — never silently dropped from the price.
+     *
+     * @param  array<int|string, int|string>  $extras  shared extra id => quantity
+     *
+     * @throws FarePriceException
+     */
+    public function quoteByIds(
+        FareCar $car,
+        CarbonInterface $pickup,
+        CarbonInterface $return,
+        ?int $dropOffId = null,
+        ?int $collectionId = null,
+        array $extras = [],
+        bool $requireActive = true,
+    ): FareQuote {
+        $place = function (?int $id): ?DeliveryPlace {
+            if ($id === null) {
+                return null;
+            }
+            $found = DeliveryPlace::query()->find($id);
+            if ($found === null) {
+                throw new FarePriceException(__('That delivery place is not offered.'));
+            }
+
+            return $found;
+        };
+        $clean = [];
+        foreach ($extras as $id => $qty) {
+            if (! is_numeric($id) || ! is_numeric($qty)) {
+                throw new FarePriceException(__('That extra is not offered with this car.'));
+            }
+            $clean[(int) $id] = (int) $qty;
+        }
+
+        return $this->quote($car, $pickup, $return, $place($dropOffId), $place($collectionId), $clean, $requireActive);
+    }
+
+    /**
+     * @param  array<int, int>  $extras  shared extra id => quantity (1 when only ticked; at most MAX_EXTRA_QTY)
+     * @param  bool  $requireActive  refuse a car that is switched off (the website: yes; the staff Price check: no)
      *
      * @throws FarePriceException
      */
@@ -59,13 +103,17 @@ final class FarePriceCalculator
         ?DeliveryPlace $dropOff = null,
         ?DeliveryPlace $collection = null,
         array $extras = [],
+        bool $requireActive = false,
     ): FareQuote {
+        if ($requireActive && ! $car->active) {
+            throw new FarePriceException(__('This car is not offered right now.'));
+        }
         $days = self::days($pickup, $return);
         $lines = [];
 
-        // The rental.
+        // The rental. A month priced 0 (or less) counts as switched off.
         $tier = 'monthly';
-        $monthly = $car->monthly_amount_enabled && $car->monthly_amount !== null ? (float) $car->monthly_amount : null;
+        $monthly = $car->monthly_amount_enabled && $car->monthly_amount !== null && (float) $car->monthly_amount > 0 ? (float) $car->monthly_amount : null;
         if ($days >= self::MONTH_DAYS && $monthly !== null) {
             $months = intdiv($days, self::MONTH_DAYS);
             $left = $days % self::MONTH_DAYS;
@@ -91,7 +139,7 @@ final class FarePriceCalculator
             $lines[] = $this->line($kind,
                 __($en, ['place' => $place->name_en], 'en'),
                 __($en, ['place' => $place->name_ar ?: $place->name_en], 'ar'),
-                1, (float) $place->fee);
+                1, max(0.0, (float) $place->fee));
         }
 
         // Extras, only as this car offers them, at its own price where allowed.
@@ -101,14 +149,14 @@ final class FarePriceCalculator
                 $offered[$o['extra']->id] = $o;
             }
             foreach ($extras as $id => $qty) {
-                $qty = max(1, (int) $qty);
+                $qty = min(self::MAX_EXTRA_QTY, max(1, (int) $qty));
                 $o = $offered[(int) $id] ?? null;
                 if ($o === null) {
                     throw new FarePriceException(__('That extra is not offered with this car.'));
                 }
                 $perDay = $o['extra']->per === 'day';
                 $lines[] = $this->line('extra', $o['extra']->name_en, $o['extra']->name_ar ?: $o['extra']->name_en,
-                    $perDay ? $qty * $days : $qty, $o['price']);
+                    $perDay ? $qty * $days : $qty, max(0.0, (float) $o['price']));
             }
         }
 
@@ -168,8 +216,9 @@ final class FarePriceCalculator
         }
         // Its own tier, then the lower ones, then the higher ones.
         $order = [...array_reverse(array_slice($bands, 0, (int) $own + 1)), ...array_slice($bands, (int) $own + 1)];
+        // A tier switched on but priced 0 (or less) counts as switched off.
         foreach ($order as $band) {
-            if ($car->{$band . '_enabled'} && $car->{$band} !== null) {
+            if ($car->{$band . '_enabled'} && $car->{$band} !== null && (float) $car->{$band} > 0) {
                 return [$band, (float) $car->{$band}];
             }
         }

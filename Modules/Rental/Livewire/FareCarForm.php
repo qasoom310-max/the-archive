@@ -588,9 +588,15 @@ final class FareCarForm extends Component
     /** @var array<int|string, bool> shared extra id => ticked */
     public array $checkExtras = [];
 
-    /** @var array<string, mixed>|null */
+    /**
+     * Set only by priceCheck(): locked so a tampered request cannot feed the view.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Locked]
     public ?array $checkResult = null;
 
+    #[Locked]
     public string $checkError = '';
 
     public function priceCheck(FarePriceCalculator $calculator): void

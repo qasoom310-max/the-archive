@@ -41,6 +41,14 @@ final class DeliveryPlace extends Model implements DefinesIrModel
         return ['fee' => 'float', 'active' => 'boolean', 'sort' => 'integer'];
     }
 
+    /** The record editor has no minimum: a negative fee is stored as 0, never as a discount. */
+    protected static function booted(): void
+    {
+        self::saving(function (self $place): void {
+            $place->fee = max(0.0, round((float) $place->fee, 3));
+        });
+    }
+
     public static function irModelDefinition(): ModelDefinition
     {
         return new ModelDefinition(

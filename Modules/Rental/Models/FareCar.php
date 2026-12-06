@@ -293,7 +293,8 @@ final class FareCar extends Model implements DefinesIrModel
     {
         $net = $this->fromPricePerDay();
 
-        return $net === null ? null : round($net * (1 + RentalOrder::DEFAULT_VAT_RATE / 100), 3);
+        // Rounded exactly as a quote rounds: VAT to fils first, then added.
+        return $net === null ? null : round($net + round($net * RentalOrder::DEFAULT_VAT_RATE / 100, 3), 3);
     }
 
     /** A website address made from the name: "Toyota Camry 2024" → "toyota-camry-2024". */

@@ -259,6 +259,82 @@ final class RentalFarePriceCalculatorTest extends TestCase
             ->assertSet('checkError', 'The return time is before the pick-up time.');
     }
 
+    // ── From the independent review of step 2 ──
+
+    public function test_the_price_check_result_cannot_be_set_from_the_browser(): void
+    {
+        $car = $this->car();
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('checkResult', ['lines' => 'boom']);
+    }
+
+    public function test_the_from_price_rounds_exactly_like_a_quote(): void
+    {
+        // 1.005 + VAT: the quote adds round(0.1005, 3) = 0.101 → 1.106 (not round(1.1055, 3)).
+        $car = $this->car(['rate_1d' => 1.005, 'rate_3d_enabled' => false, 'rate_7d_enabled' => false, 'rate_14d_enabled' => false, 'monthly_amount_enabled' => false]);
+        $quote = $this->calc->quote($car, $this->at(), $this->at()->addDay());
+
+        $this->assertSame($quote->total, $car->fromPricePerDayInclVat());
+    }
+
+    public function test_a_tier_or_month_priced_zero_counts_as_switched_off(): void
+    {
+        $quote = $this->calc->quote($this->car(['rate_3d' => 0]), $this->at(), $this->at()->addDays(4));
+        $this->assertSame(['rate_1d', 80.0], [$quote->tier, $quote->subtotal]);
+
+        $quote = $this->calc->quote($this->car(['monthly_amount' => 0]), $this->at(), $this->at()->addDays(30));
+        $this->assertSame(['rate_14d', 360.0], [$quote->tier, $quote->subtotal]);
+    }
+
+    public function test_negative_fees_and_extra_prices_are_never_a_discount(): void
+    {
+        $place = DeliveryPlace::query()->create(['name_en' => 'Airport', 'fee' => -5]);
+        $extra = RentalExtra::query()->create(['name_en' => 'Seat', 'price' => -3, 'per' => 'day']);
+
+        $this->assertSame(0.0, $place->refresh()->fee);
+        $this->assertSame(0.0, $extra->refresh()->price);
+        // Even a row written around the model prices at 0.
+        DB::table('rental_delivery_places')->where('id', $place->id)->update(['fee' => -5]);
+        $quote = $this->calc->quote($this->car(), $this->at(), $this->at()->addDay(), $place->refresh());
+        $this->assertSame(20.0, $quote->subtotal);
+    }
+
+    public function test_quote_by_ids_refuses_unknown_places_and_extras(): void
+    {
+        $car = $this->car(['active' => true]);
+
+        try {
+            $this->calc->quoteByIds($car, $this->at(), $this->at()->addDay(), dropOffId: 999);
+            $this->fail('An unknown place must be refused.');
+        } catch (FarePriceException) {
+        }
+        $inactive = DeliveryPlace::query()->create(['name_en' => 'Old branch', 'fee' => 3, 'active' => false]);
+        try {
+            $this->calc->quoteByIds($car, $this->at(), $this->at()->addDay(), collectionId: $inactive->id);
+            $this->fail('An inactive place must be refused.');
+        } catch (FarePriceException) {
+        }
+
+        $this->expectException(FarePriceException::class);
+        $this->calc->quoteByIds($car, $this->at(), $this->at()->addDay(), extras: [999 => 1]);
+    }
+
+    public function test_extra_quantity_is_capped_and_the_website_needs_an_active_car(): void
+    {
+        $seat = RentalExtra::query()->create(['name_en' => 'Child seat', 'price' => 2, 'per' => 'booking']);
+        $car = $this->car(['active' => false]);
+
+        // Staff may price a switched-off car; quantity is held to 1..10.
+        $quote = $this->calc->quote($car, $this->at(), $this->at()->addDay(), extras: [$seat->id => 500]);
+        $this->assertSame(20.0, $quote->lines[1]['amount']); // 10 × 2
+
+        // The website (quoteByIds requires an active car by default) may not.
+        $this->expectException(FarePriceException::class);
+        $this->calc->quoteByIds($car, $this->at(), $this->at()->addDay());
+    }
+
     public function test_line_labels_come_in_arabic_too(): void
     {
         $quote = $this->calc->quote($this->car(), $this->at(), $this->at()->addDays(3));

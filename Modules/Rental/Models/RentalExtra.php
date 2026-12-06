@@ -49,6 +49,14 @@ final class RentalExtra extends Model implements DefinesIrModel
         return ['price' => 'float', 'price_per_car' => 'boolean', 'active' => 'boolean', 'sort' => 'integer'];
     }
 
+    /** The record editor has no minimum: a negative price is stored as 0, never as a discount. */
+    protected static function booted(): void
+    {
+        self::saving(function (self $extra): void {
+            $extra->price = max(0.0, round((float) $extra->price, 3));
+        });
+    }
+
     /**
      * The cars that set something for this extra (switched off, or their own price).
      *

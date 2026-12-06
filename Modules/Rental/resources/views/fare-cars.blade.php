@@ -79,7 +79,8 @@
                             </a>
                         </td>
                         <td class="whitespace-nowrap px-3 py-2 text-chrome-700">{{ __($categories[$car->category] ?? $car->category) }}</td>
-                        <td class="whitespace-nowrap px-3 py-2 text-end font-medium text-chrome-800">{{ $from !== null ? ValueFormat::money($from) : '—' }}</td>
+                        {{-- A month-only card has no per-day "from" price: its monthly amount shows instead. --}}
+                        <td class="whitespace-nowrap px-3 py-2 text-end font-medium text-chrome-800">@if ($from !== null){{ ValueFormat::money($from) }}@elseif ($car->monthlyAmount() !== null){{ __(':amount / month', ['amount' => ValueFormat::money($car->monthlyAmount())]) }}@else—@endif</td>
                         <td class="whitespace-nowrap px-3 py-2 text-xs">
                             @if ($car->sourcing === \Modules\Rental\Models\FareCar::SOURCING_ON_REQUEST)
                                 <span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200">{{ __('On request') }}</span>

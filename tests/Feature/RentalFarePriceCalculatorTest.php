@@ -218,11 +218,35 @@ final class RentalFarePriceCalculatorTest extends TestCase
         $this->assertSame(25.664, $quote->total);
     }
 
-    public function test_the_from_price_a_customer_sees_includes_vat(): void
+    public function test_the_from_price_is_the_cheapest_per_day_tier_with_vat(): void
     {
-        // Cheapest per day: the month spread over 30 days = 10, + 10% VAT.
-        $this->assertSame(11.0, $this->car()->fromPricePerDayInclVat());
-        $this->assertNull($this->car(['rate_1d_enabled' => false, 'rate_3d_enabled' => false, 'rate_7d_enabled' => false, 'rate_14d_enabled' => false, 'monthly_amount_enabled' => false])->fromPricePerDayInclVat());
+        // Cheapest switched-on per-day tier: 12 (14-day), + 10% VAT. The month is NOT spread over 30 days.
+        $car = $this->car();
+        $this->assertSame(12.0, $car->fromPricePerDay());
+        $this->assertSame(13.2, $car->fromPricePerDayInclVat());
+        $this->assertSame(330.0, $car->monthlyAmountInclVat());
+
+        $payload = $car->publicPayload()['prices'];
+        $this->assertSame([13.2, 330.0], [$payload['from_per_day_incl_vat'], $payload['monthly_incl_vat']]);
+    }
+
+    public function test_a_month_only_card_has_no_from_per_day_price_and_shows_the_month(): void
+    {
+        $monthOnly = $this->car(['rate_1d_enabled' => false, 'rate_3d_enabled' => false, 'rate_7d_enabled' => false, 'rate_14d_enabled' => false]);
+
+        $this->assertNull($monthOnly->fromPricePerDay());
+        $this->assertNull($monthOnly->fromPricePerDayInclVat());
+        $payload = $monthOnly->publicPayload()['prices'];
+        $this->assertNull($payload['from_per_day_incl_vat']);
+        $this->assertSame(330.0, $payload['monthly_incl_vat']);
+
+        // The staff list shows the month instead of a dash.
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        Livewire::test(\Modules\Rental\Livewire\FareCars::class)
+            ->assertSee(__(':amount / month', ['amount' => \App\Erp\Views\ValueFormat::money(300)]));
+
+        $nothing = $this->car(['rate_1d_enabled' => false, 'rate_3d_enabled' => false, 'rate_7d_enabled' => false, 'rate_14d_enabled' => false, 'monthly_amount_enabled' => false]);
+        $this->assertNull($nothing->publicPayload()['prices']['monthly_incl_vat']);
     }
 
     public function test_someone_who_may_only_look_can_check_a_price_on_the_card(): void

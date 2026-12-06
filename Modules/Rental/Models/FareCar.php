@@ -269,7 +269,12 @@ final class FareCar extends Model implements DefinesIrModel
         return $this->images->first();
     }
 
-    /** The lowest per-day price among the switched-on tiers (the month's amount spread over 30 days), or null. */
+    /**
+     * The "from" price: the lowest switched-on PER-DAY tier (1/3/7/14 days), or
+     * null. The month is not spread over 30 days (owner, 2026-12-06): a card
+     * with only a monthly amount has no "from" per-day price, and shows
+     * monthlyAmount() instead.
+     */
     public function fromPricePerDay(): ?float
     {
         $prices = [];
@@ -278,11 +283,26 @@ final class FareCar extends Model implements DefinesIrModel
                 $prices[] = (float) $this->{$rate};
             }
         }
-        if ($this->monthly_amount_enabled && $this->monthly_amount !== null && $this->monthly_amount > 0) {
-            $prices[] = round((float) $this->monthly_amount / 30, 3);
-        }
 
         return $prices === [] ? null : min($prices);
+    }
+
+    /** The monthly amount when it is switched on and priced, or null. */
+    public function monthlyAmount(): ?float
+    {
+        return $this->monthly_amount_enabled && $this->monthly_amount !== null && $this->monthly_amount > 0 ? (float) $this->monthly_amount : null;
+    }
+
+    /** The monthly amount with 10% VAT in, rounded like a quote, or null. */
+    public function monthlyAmountInclVat(): ?float
+    {
+        return self::withVat($this->monthlyAmount());
+    }
+
+    /** A net price with 10% VAT added, rounded exactly as a quote rounds: VAT to fils first, then added. */
+    private static function withVat(?float $net): ?float
+    {
+        return $net === null ? null : round($net + round($net * RentalOrder::DEFAULT_VAT_RATE / 100, 3), 3);
     }
 
     /**
@@ -291,10 +311,7 @@ final class FareCar extends Model implements DefinesIrModel
      */
     public function fromPricePerDayInclVat(): ?float
     {
-        $net = $this->fromPricePerDay();
-
-        // Rounded exactly as a quote rounds: VAT to fils first, then added.
-        return $net === null ? null : round($net + round($net * RentalOrder::DEFAULT_VAT_RATE / 100, 3), 3);
+        return self::withVat($this->fromPricePerDay());
     }
 
     /** A website address made from the name: "Toyota Camry 2024" → "toyota-camry-2024". */
@@ -337,8 +354,12 @@ final class FareCar extends Model implements DefinesIrModel
             'on_request' => $this->sourcing === self::SOURCING_ON_REQUEST,
             'prices' => [
                 'tiers' => $tiers,
-                'monthly' => $this->monthly_amount_enabled ? $this->monthly_amount : null,
+                'monthly' => $this->monthlyAmount(),
                 'deposit' => $this->deposit,
+                // What a customer is shown (Bahrain: consumer prices include VAT).
+                // A month-only card has no per-day "from" price: show the month.
+                'from_per_day_incl_vat' => $this->fromPricePerDayInclVat(),
+                'monthly_incl_vat' => $this->monthlyAmountInclVat(),
             ],
             'km' => ['per_day' => $this->km_per_day, 'extra_fee' => $this->extra_km_fee],
             'insurance' => ['included' => ['en' => $this->insurance_included_en, 'ar' => $this->insurance_included_ar], 'excess' => $this->excess_amount],

@@ -92,8 +92,8 @@ final class RentalFareCarTest extends TestCase
         $this->assertSame(380.0, $car->monthly_amount);
         $this->assertSame(['Airport', 'Juffair'], $car->areas_served);
         $this->assertSame('Can I drive it to Saudi?', $car->faq[0]['q_en']);
-        // Cheapest switched-on per-day price: the month is 380 / 30 = 12.667.
-        $this->assertSame(12.667, $car->fromPricePerDay());
+        // Cheapest switched-on PER-DAY tier (the month is not spread over 30 days).
+        $this->assertSame(14.5, $car->fromPricePerDay());
         $this->assertFalse($car->active, 'A new card stays off the website until switched on.');
     }
 

@@ -261,6 +261,12 @@ final class Orders extends Component
         if ($order === null || ! $this->portalEnabled()) {
             return;
         }
+        // One open link at a time: a second one could be paid on top of the first.
+        if (\Modules\Rental\Services\FareBookingRequests::hasOpenLink((int) $order->id)) {
+            $this->bulkMessage = __('This order already has a payment link waiting to be paid.');
+
+            return;
+        }
 
         $this->resetValidation();
         $this->paymentOrderId = $order->id;
@@ -317,6 +323,12 @@ final class Orders extends Component
 
         $order = $this->payableOrder($this->paymentOrderId);
         if ($order === null || ! $this->portalEnabled()) {
+            $this->closePaymentLink();
+
+            return;
+        }
+        if (\Modules\Rental\Services\FareBookingRequests::hasOpenLink((int) $order->id)) {
+            $this->bulkMessage = __('This order already has a payment link waiting to be paid.');
             $this->closePaymentLink();
 
             return;

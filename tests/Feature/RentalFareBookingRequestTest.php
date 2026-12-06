@@ -378,4 +378,186 @@ final class RentalFareBookingRequestTest extends TestCase
         $this->assertNull(FareCatalogueApiController::phone('39001234; DROP'));
         $this->assertNull(FareCatalogueApiController::phone('123'));
     }
+
+    // ── After the independent review ──
+
+    /** Confirm with a car on the order, through the screen; returns the link. */
+    private function confirmWithCar(FareBookingRequest $request, Vehicle $vehicle, bool $told = false): LimoPaymentLink
+    {
+        RentalOrder::query()->whereKey($request->rental_order_id)->update(['vehicle_id' => $vehicle->id]);
+        if (LimoPortalConfiguration::query()->doesntExist()) {
+            LimoPortalConfiguration::query()->create(['portal_url' => 'https://wanaan-bh.com', 'shared_secret' => self::PORTAL_SECRET, 'enabled' => true]);
+        }
+        Livewire::test(OrderForm::class, ['id' => $request->rental_order_id])->set('websitePriceChanged', $told)->call('confirmWebsiteRequest');
+
+        return LimoPaymentLink::query()->latest('id')->firstOrFail();
+    }
+
+    private function payCallback(LimoPaymentLink $link): void
+    {
+        $payload = (string) json_encode(['erp_payment_id' => $link->id, 'amount' => number_format((float) $link->amount, 3, '.', ''), 'transaction_ref' => 'chg_' . $link->id]);
+        $ts = (string) time();
+        (new PaymentCallbackController())(Request::create('/limousine/payment-callback', 'POST', [], [], [], [
+            'HTTP_X_WANAAN_TIMESTAMP' => $ts,
+            'HTTP_X_WANAAN_SIGNATURE' => PortalSignature::sign($payload, $ts, self::PORTAL_SECRET),
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload));
+    }
+
+    public function test_choosing_the_car_keeps_the_quoted_price_and_a_changed_total_needs_the_tick(): void
+    {
+        $car = $this->car();
+        $vehicle = $this->vehicle($car);
+        Vehicle::query()->whereKey($vehicle->id)->update(['daily_rate' => 99, 'deposit' => 500]);
+        $this->ask($this->body());
+        $request = FareBookingRequest::query()->sole();
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        // Picking the car on the screen does not swap in the car's own rate or deposit.
+        Livewire::test(OrderForm::class, ['id' => $request->rental_order_id])
+            ->set('vehicle_id', $vehicle->id)
+            ->assertSet('rate', '18')
+            ->assertSet('deposit', '50');
+
+        // Someone edits the price on the order: confirm refuses without the tick.
+        RentalOrder::query()->whereKey($request->rental_order_id)->update(['vehicle_id' => $vehicle->id, 'rate' => 20]);
+        $order = RentalOrder::query()->findOrFail($request->rental_order_id);
+        $order->recalcTotals();
+        $order->save();
+        LimoPortalConfiguration::query()->create(['portal_url' => 'https://wanaan-bh.com', 'shared_secret' => self::PORTAL_SECRET, 'enabled' => true]);
+        Mail::fake();
+        Livewire::test(OrderForm::class, ['id' => $order->id])->call('confirmWebsiteRequest')
+            ->assertSet('websiteLink', '');
+        $this->assertSame(FareBookingRequest::STATUS_RECEIVED, $request->refresh()->status);
+        $this->assertSame(0, LimoPaymentLink::query()->count());
+
+        // With the tick: the link is the new amount and the email says so plainly.
+        Livewire::test(OrderForm::class, ['id' => $order->id])->set('websitePriceChanged', true)->call('confirmWebsiteRequest')
+            ->assertSet('websiteError', '');
+        $link = LimoPaymentLink::query()->sole();
+        $this->assertEqualsWithDelta(66.0, (float) $link->amount, 0.0005);
+        Mail::assertSent(CustomerDocumentMail::class, fn (CustomerDocumentMail $m): bool => $m->hasTo('sara@example.com')
+            && str_contains($this->mailText($m), 'The price has changed'));
+    }
+
+    public function test_times_stay_bahrain_time_whatever_zone_php_runs_in(): void
+    {
+        $car = $this->car();
+        $this->vehicle($car);
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('UTC');
+        try {
+            $this->ask($this->body());
+        } finally {
+            date_default_timezone_set($previous);
+        }
+        $request = FareBookingRequest::query()->sole();
+        $this->assertSame('2026-12-10 10:00', $request->pickupLocal()->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-10', RentalOrder::query()->findOrFail($request->rental_order_id)->start_date?->toDateString());
+        Mail::assertSent(CustomerDocumentMail::class, fn (CustomerDocumentMail $m): bool => $m->hasTo('sara@example.com')
+            && str_contains($this->mailText($m), '2026-12-10 10:00') && str_contains($this->mailText($m), '2026-12-13 10:00'));
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        Livewire::test(OrderForm::class, ['id' => $request->rental_order_id])->assertSee('2026-12-10 10:00')->assertSee('2026-12-13 10:00');
+    }
+
+    public function test_a_cancelled_order_voids_its_link_and_a_late_payment_is_flagged_for_refund(): void
+    {
+        $car = $this->car();
+        $vehicle = $this->vehicle($car);
+        $this->ask($this->body());
+        $request = FareBookingRequest::query()->sole();
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $link = $this->confirmWithCar($request, $vehicle);
+
+        // Cancelled by hand: the request and the unpaid link go with it.
+        RentalOrder::query()->findOrFail($request->rental_order_id)->cancelOrder();
+        $this->assertSame(FareBookingRequest::STATUS_CANCELLED, $request->refresh()->status);
+        $this->assertSame(LimoPaymentLink::STATUS_CANCELLED, $link->refresh()->status);
+
+        // The customer pays the old link anyway: no confirmation, the office is told.
+        Mail::fake();
+        $this->payCallback($link);
+        $this->assertSame(FareBookingRequest::STATUS_REFUND_DUE, $request->refresh()->status);
+        Mail::assertNotSent(CustomerDocumentMail::class, fn (CustomerDocumentMail $m): bool => $m->hasTo('sara@example.com'));
+        Mail::assertSent(CustomerDocumentMail::class, fn (CustomerDocumentMail $m): bool => $m->hasTo(FareBookingRequests::DEFAULT_NOTIFY_EMAIL)
+            && str_contains($m->document->subject, 'refund or confirm by hand'));
+        $items = app(NotificationCenter::class)->forUser(User::factory()->create(['is_admin' => true]));
+        $this->assertTrue(collect($items)->contains(fn ($i): bool => str_contains($i->title, 'Website payment to refund or confirm')));
+    }
+
+    public function test_an_unpaid_link_expires_and_a_payment_after_expiry_is_flagged(): void
+    {
+        $car = $this->car();
+        $vehicle = $this->vehicle($car);
+        $this->ask($this->body());
+        $request = FareBookingRequest::query()->sole();
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $link = $this->confirmWithCar($request, $vehicle);
+
+        // One more open link on the same order is refused from the Orders list too.
+        $this->assertTrue(FareBookingRequests::hasOpenLink((int) $request->rental_order_id));
+        Livewire::test(\Modules\Rental\Livewire\Orders::class)->call('openPaymentLink', $request->rental_order_id)
+            ->assertSet('paymentOrderId', null)
+            ->assertSet('bulkMessage', 'This order already has a payment link waiting to be paid.');
+
+        Carbon::setTestNow(Carbon::now()->addHours(47));
+        $this->assertSame(0, app(FareBookingRequests::class)->sweep()['expired_links']);
+        Carbon::setTestNow(Carbon::now()->addHours(2));
+        $this->assertSame(1, app(FareBookingRequests::class)->sweep()['expired_links']);
+        $this->assertSame(LimoPaymentLink::STATUS_CANCELLED, $link->refresh()->status);
+        $this->assertSame(FareBookingRequest::STATUS_RECEIVED, $request->refresh()->status, 'Back with the team for a fresh link or a decline.');
+
+        Mail::fake();
+        $this->payCallback($link);
+        $this->assertSame(FareBookingRequest::STATUS_REFUND_DUE, $request->refresh()->status);
+        Mail::assertNotSent(CustomerDocumentMail::class, fn (CustomerDocumentMail $m): bool => $m->hasTo('sara@example.com'));
+    }
+
+    public function test_crashed_claims_return_and_week_old_drafts_are_cancelled_not_deleted(): void
+    {
+        $car = $this->car();
+        $this->vehicle($car);
+        $this->ask($this->body());
+        $this->ask($this->body(['request_key' => 'second-key-01234567', 'pickup' => '2026-12-20T10:00', 'return' => '2026-12-21T10:00']));
+        [$stuck, $old] = FareBookingRequest::query()->orderBy('id')->get()->all();
+        FareBookingRequest::query()->whereKey($stuck->id)->update(['status' => FareBookingRequest::STATUS_CONFIRMING]);
+
+        Carbon::setTestNow(Carbon::now()->addMinutes(11));
+        $this->assertSame(1, app(FareBookingRequests::class)->sweep()['claims']);
+        $this->assertSame(FareBookingRequest::STATUS_RECEIVED, $stuck->refresh()->status);
+
+        Carbon::setTestNow(Carbon::now()->addDays(8));
+        $result = app(FareBookingRequests::class)->sweep();
+        $this->assertSame(2, $result['abandoned']);
+        $this->assertSame(FareBookingRequest::STATUS_CANCELLED, $old->refresh()->status);
+        $this->assertSame(RentalOrder::STATE_CANCELLED, RentalOrder::query()->findOrFail($old->rental_order_id)->state);
+        $this->assertSame(2, FareBookingRequest::query()->count(), 'Nothing is deleted.');
+        $this->assertSame(2, RentalOrder::query()->count());
+    }
+
+    public function test_the_database_wide_hourly_cap_and_email_aliases_are_limited(): void
+    {
+        $car = $this->car();
+        $this->vehicle($car);
+        RentalCatalogueConfiguration::query()->update(['hourly_request_cap' => 2]);
+        $this->assertSame(201, $this->ask($this->body(['request_key' => 'cap-key-00000000001', 'customer' => ['name' => 'A1', 'phone' => '36000001']]))->getStatusCode());
+        $this->assertSame(201, $this->ask($this->body(['request_key' => 'cap-key-00000000002', 'pickup' => '2026-12-20T10:00', 'return' => '2026-12-21T10:00', 'customer' => ['name' => 'A2', 'phone' => '36000002']]))->getStatusCode());
+        $this->assertSame(429, $this->ask($this->body(['request_key' => 'cap-key-00000000003', 'pickup' => '2026-12-25T10:00', 'return' => '2026-12-26T10:00', 'customer' => ['name' => 'A3', 'phone' => '36000003']]))->getStatusCode());
+
+        $this->assertSame('sara@gmail.com', FareBookingRequests::emailKey('S.a.r.a+promo@GoogleMail.com'));
+        $this->assertSame('ali@wanaan.test', FareBookingRequests::emailKey(' Ali+x@Wanaan.test '));
+        $this->assertNull(FareBookingRequests::emailKey(''));
+    }
+
+    public function test_names_lose_line_breaks_and_hidden_direction_characters(): void
+    {
+        $this->assertSame('Sara Ahmed', FareCatalogueApiController::text("Sara\r\nAhmed", 120, singleLine: true));
+        $this->assertSame('SaraAhmed', FareCatalogueApiController::text("Sara\u{202E}\u{200B}Ahmed", 120, singleLine: true));
+        $this->assertSame("line one\nline two", FareCatalogueApiController::text("line one\r\nline two\u{2066}", 1000));
+
+        $car = $this->car();
+        $this->vehicle($car);
+        $this->assertSame(422, $this->ask($this->body(['customer' => ['name' => "\u{200B}\u{200B}\u{202E}", 'phone' => '36000001']]))->getStatusCode());
+    }
 }

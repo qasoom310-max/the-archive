@@ -3982,7 +3982,24 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - The limousine payment portal must be on. It is already used for Tap links.
   - Customer emails must be on in Settings → General for the customer copies.
   - The office and manager email lists.
-- **Tests:** `RentalFareBookingRequestTest` (9).
+- **After the independent review (2026-12-06):**
+  - **Quoted price kept:** on an order with a website request, choosing the car does NOT run `applyVehicleRate()` or copy the car's deposit (`updatedVehicleId` / `updatedRateType`). `confirmAndSendLink()` refuses when the order total differs from the request's quoted total by more than 0.0005, unless the person ticks "Price changed — I told the customer" (`websitePriceChanged`). That is logged with their name, and the link email shows the quoted price and the new amount plainly.
+  - **Times:** `pickup_at` / `return_at` hold Bahrain wall-clock as plain text (no datetime cast). They are read only through `pickupLocal()` / `returnLocal()` (`Asia/Bahrain`), so PHP's default zone (UTC in CLI) can never shift them by 3 h.
+  - **Cancel:** `RentalOrder::cancelOrder()` (every cancel path) calls `FareBookingRequests::orderCancelled()`. The request becomes `cancelled` and its unpaid links become `cancelled` on our side. The portal has no void call.
+  - **Late or voided payment:** `markPaid()` confirms only the request's CURRENT link, on a non-cancelled order, paid before `link_expiry_hours` (default 48). Anything else sets `refund_due`, emails the office and managers ("refund or confirm by hand"), adds a critical bell alert, and the customer gets NO confirmation.
+  - **`sweep()`**, every 5 minutes before the reminder:
+    - A `confirming` claim older than 10 minutes goes back to `received`.
+    - A link unpaid past its expiry is cancelled, and the request goes back to `received` for a fresh link or a decline.
+    - A request `received` for 7 days has its DRAFT order cancelled through `cancelOrder()` (never deleted), and the request is kept as `cancelled`.
+  - **Limits:** a database-wide `hourly_request_cap` (default 20, in Settings) on top of 5 per phone or email. Email is counted by `email_key` (lower case, no `+tag`, Gmail dots removed, googlemail → gmail).
+  - **Idempotency race:** a `UniqueConstraintViolationException` on `request_key` re-reads and returns the existing row (`created:false`).
+  - **One open link per order:** both here and in Orders → payment link (`FareBookingRequests::hasOpenLink`).
+  - **Names** lose CR/LF. All customer text loses bidi and zero-width characters (U+200B–200F, 202A–202E, 2060–2069, FEFF). A name that is empty after cleaning gets 422.
+  - **Customer lookup** narrows by phone suffix in SQL, never loading every customer.
+  - **The WhatsApp send link** is read back from the request's `LimoPaymentLink` after a reload.
+  - **The invoice note** (`extra_charge_note`) names each delivery, collection and extra line with its amount.
+  - **Cron check:** run the read-only "Check team duty checks and the server timer" workflow (`team-status.yml`, workspace 7). It prints how many crontab lines run `schedule:run` and the `SchedulerHeartbeat` last beat ("Server timer on: yes/NO").
+- **Tests:** `RentalFareBookingRequestTest` (16).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

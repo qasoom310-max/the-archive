@@ -177,6 +177,21 @@ final class RentalNotifications
                     group: __('Website requests'),
                 );
             }
+
+            // Money that arrived for a cancelled / declined request or an
+            // expired link: refund it or confirm by hand. One alert each.
+            $refunds = \Modules\Rental\Models\FareBookingRequest::query()
+                ->where('status', \Modules\Rental\Models\FareBookingRequest::STATUS_REFUND_DUE)
+                ->orderBy('id')->limit(20)->get(['id', 'reference', 'rental_order_id']);
+            foreach ($refunds as $refund) {
+                $items[] = new NotificationItem(
+                    title: __('Website payment to refund or confirm: :ref', ['ref' => (string) $refund->reference]),
+                    description: __('Paid online after it was cancelled, declined or its link expired.'),
+                    url: url('/app/rental/order/' . (int) $refund->rental_order_id),
+                    level: 'critical',
+                    group: __('Website requests'),
+                );
+            }
         }
 
         // People who may change Rent Car Fares — the Marketing Manager's SEO draft

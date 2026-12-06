@@ -62,6 +62,21 @@
             <textarea id="manager-emails" wire:model="managerEmails" rows="2" class="o-input w-full font-mono text-sm" dir="ltr" placeholder="{{ __('Blank: the list above') }}"></textarea>
             @error('managerEmails') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             <p class="mt-1 text-xs text-chrome-500">{{ __('A request nobody confirmed or declined within an hour is emailed to these people once.') }}</p>
+
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium uppercase tracking-wide text-chrome-500" for="link-expiry">{{ __('Payment link valid for (hours)') }}</label>
+                    <input id="link-expiry" type="number" min="1" max="720" wire:model="linkExpiryHours" class="o-input w-full text-sm" dir="ltr">
+                    @error('linkExpiryHours') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    <p class="mt-1 text-xs text-chrome-500">{{ __('After this, an unpaid link is voided and the request waits for you again.') }}</p>
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium uppercase tracking-wide text-chrome-500" for="hourly-cap">{{ __('Most requests per hour') }}</label>
+                    <input id="hourly-cap" type="number" min="1" max="500" wire:model="hourlyRequestCap" class="o-input w-full text-sm" dir="ltr">
+                    @error('hourlyRequestCap') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    <p class="mt-1 text-xs text-chrome-500">{{ __('All customers together. Stops a flood of fake requests.') }}</p>
+                </div>
+            </div>
         </div>
 
         <div class="mt-5 flex flex-wrap justify-end gap-2">

@@ -25,8 +25,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $email
  * @property string|null $notes
  * @property string $language
- * @property Carbon $pickup_at
- * @property Carbon $return_at
+ * @property string $pickup_at  Bahrain wall-clock "Y-m-d H:i:s" — read with pickupLocal()
+ * @property string $return_at  Bahrain wall-clock — read with returnLocal()
+ * @property string|null $email_key  the email normalised for counting (lower case, no +tag, Gmail dots removed)
  * @property string|null $drop_off_place
  * @property string|null $collection_place
  * @property array<string, mixed> $quote
@@ -57,6 +58,18 @@ final class FareBookingRequest extends Model
 
     public const STATUS_DECLINED = 'declined';
 
+    /** Its order was cancelled (by hand, or never handled for a week) before it was paid. */
+    public const STATUS_CANCELLED = 'cancelled';
+
+    /** Money arrived for a request that was cancelled / declined, or after its link expired: the office must refund or re-check. */
+    public const STATUS_REFUND_DUE = 'refund_due';
+
+    /** Transient: a person is raising its payment link right now. */
+    public const STATUS_CONFIRMING = 'confirming';
+
+    /** Bahrain wall-clock, the way the dates are stored. */
+    public const TIMEZONE = 'Asia/Bahrain';
+
     /** No mass assignment: every field is set by the service, on purpose. */
     protected $guarded = ['*'];
 
@@ -70,8 +83,6 @@ final class FareBookingRequest extends Model
             'quote' => 'array',
             'total' => 'float',
             'deposit' => 'float',
-            'pickup_at' => 'datetime',
-            'return_at' => 'datetime',
             'handled_at' => 'datetime',
             'reminded_at' => 'datetime',
             'paid_at' => 'datetime',
@@ -80,6 +91,21 @@ final class FareBookingRequest extends Model
             'payment_link_id' => 'integer',
             'handled_by_user_id' => 'integer',
         ];
+    }
+
+    /**
+     * The pick-up as Bahrain wall-clock time. The columns hold Bahrain local
+     * time (written by the service as a plain string), so they are read back
+     * in that zone rather than in whatever zone PHP happens to run in.
+     */
+    public function pickupLocal(): \Carbon\CarbonImmutable
+    {
+        return \Carbon\CarbonImmutable::parse((string) $this->getRawOriginal('pickup_at'), self::TIMEZONE);
+    }
+
+    public function returnLocal(): \Carbon\CarbonImmutable
+    {
+        return \Carbon\CarbonImmutable::parse((string) $this->getRawOriginal('return_at'), self::TIMEZONE);
     }
 
     public function isArabic(): bool

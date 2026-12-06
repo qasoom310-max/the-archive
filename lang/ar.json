@@ -4862,5 +4862,16 @@
     "Website request": "طلب من الموقع",
     "Website request :ref": "طلب من الموقع :ref",
     "Website requests": "طلبات الموقع",
-    "Website total incl. VAT": "إجمالي الموقع شامل الضريبة"
+    "Website total incl. VAT": "إجمالي الموقع شامل الضريبة",
+    "After this, an unpaid link is voided and the request waits for you again.": "بعدها يُلغى الرابط غير المدفوع ويعود الطلب بانتظارك.",
+    "All customers together. Stops a flood of fake requests.": "لجميع العملاء معاً. يمنع سيل الطلبات الوهمية.",
+    "Most requests per hour": "أقصى عدد طلبات في الساعة",
+    "Paid online after it was cancelled, declined or its link expired.": "دُفع إلكترونياً بعد إلغائه أو رفضه أو انتهاء صلاحية رابطه.",
+    "Paid online after it was cancelled, declined or its link expired. Refund the customer, or check the car is free and confirm by hand.": "دُفع إلكترونياً بعد إلغائه أو رفضه أو انتهاء صلاحية رابطه. أعد المبلغ للعميل، أو تأكد من توفر السيارة وأكّد يدوياً.",
+    "Payment link valid for (hours)": "صلاحية رابط الدفع (بالساعات)",
+    "Price changed — I told the customer": "تغيّر السعر — أبلغت العميل",
+    "The order total (:now) is not the :quoted the customer was quoted.": "إجمالي الطلب (:now) ليس :quoted الذي عُرض على العميل.",
+    "The order total (:now) is not the :quoted the customer was quoted. Tell the customer, tick \"Price changed — I told the customer\", then confirm.": "إجمالي الطلب (:now) ليس :quoted الذي عُرض على العميل. أبلغ العميل، وضع علامة على \"تغيّر السعر — أبلغت العميل\"، ثم أكّد.",
+    "This order already has a payment link waiting to be paid.": "لهذا الطلب رابط دفع بانتظار الدفع بالفعل.",
+    "Website payment to refund or confirm: :ref": "دفعة من الموقع للاسترداد أو التأكيد: :ref"
 }

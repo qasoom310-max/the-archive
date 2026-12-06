@@ -217,6 +217,10 @@ final class FareCatalogueApiController
                 $extras[$id] = (int) ($extra['qty'] ?? 1);
             }
 
+            $name = self::text((string) $data['customer']['name'], 120, singleLine: true);
+            if (mb_strlen($name) < 2) {
+                return response()->json(['error' => 'invalid', 'fields' => ['customer.name']], 422);
+            }
             $bookings = app(FareBookingRequests::class);
             $email = isset($data['customer']['email']) && trim((string) $data['customer']['email']) !== '' ? mb_strtolower(trim((string) $data['customer']['email'])) : null;
             $key = (string) $data['request_key'];
@@ -252,7 +256,7 @@ final class FareCatalogueApiController
 
             try {
                 $result = $bookings->receive($car, $key, hash('sha256', $raw), Carbon::instance($pickup), Carbon::instance($return), $quote, $availability, [
-                    'customer_name' => self::text((string) $data['customer']['name'], 120),
+                    'customer_name' => $name,
                     'phone' => $phone,
                     'email' => $email,
                     'notes' => isset($data['customer']['notes']) ? (self::text((string) $data['customer']['notes'], 1000) ?: null) : null,
@@ -299,10 +303,17 @@ final class FareCatalogueApiController
         return preg_match('/^(973\d{8}|966\d{9}|971\d{8,9}|965\d{8}|974\d{8}|968\d{8})$/', $digits) === 1 ? '+' . $digits : null;
     }
 
-    /** One line of customer text, trimmed, control characters and markdown stars removed. */
-    private static function text(string $value, int $max): string
+    /**
+     * Customer text, cleaned: control characters, markdown stars and the
+     * invisible direction / zero-width characters (U+200B–U+200F, U+202A–U+202E,
+     * U+2060–U+2069, U+FEFF) removed, which can reorder or hide text in an email
+     * or on the order screen. A single-line field (a name) also loses CR/LF.
+     */
+    public static function text(string $value, int $max, bool $singleLine = false): string
     {
-        $value = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $value);
+        $value = (string) preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2069}\x{FEFF}]/u', '', $value);
+        $value = (string) preg_replace($singleLine ? '/[\x00-\x1F\x7F]+/u' : '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/u', $singleLine ? ' ' : '', $value);
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
 
         return trim(mb_substr(str_replace('*', '', $value), 0, $max));
     }

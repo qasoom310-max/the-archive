@@ -138,7 +138,11 @@ Schedule::call(function (): void {
             return;
         }
 
-        app(\Modules\Rental\Services\FareBookingRequests::class)->remindOverdue();
+        $requests = app(\Modules\Rental\Services\FareBookingRequests::class);
+        // Give back crashed confirms, void expired links, cancel drafts nobody
+        // handled for a week (cancelled, never deleted) — then the reminder.
+        $requests->sweep();
+        $requests->remindOverdue();
     });
 })->everyFiveMinutes()->name('rental-website-request-reminders')->withoutOverlapping(10);
 

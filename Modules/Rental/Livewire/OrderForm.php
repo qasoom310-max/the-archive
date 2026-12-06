@@ -363,8 +363,12 @@ final class OrderForm extends Component
             return;
         }
 
-        $this->applyVehicleRate($vehicle);
-        $this->deposit = (string) $vehicle->deposit;
+        // An order from a website request keeps the price the customer was
+        // quoted: choosing the car must not swap in the car's own rate/deposit.
+        if ($this->websiteRequest() === null) {
+            $this->applyVehicleRate($vehicle);
+            $this->deposit = (string) $vehicle->deposit;
+        }
         if ($this->pickup_mileage === '' && $vehicle->odometer !== null) {
             $this->pickup_mileage = (string) $vehicle->odometer;
         }
@@ -391,7 +395,7 @@ final class OrderForm extends Component
     public function updatedRateType(): void
     {
         $vehicle = $this->vehicle_id !== null ? Vehicle::query()->find($this->vehicle_id) : null;
-        if ($vehicle !== null) {
+        if ($vehicle !== null && $this->websiteRequest() === null) {
             $this->applyVehicleRate($vehicle);
         }
     }
@@ -1136,6 +1140,9 @@ final class OrderForm extends Component
 
     public string $websiteDeclineReason = '';
 
+    /** "Price changed — I told the customer": needed when the order total no longer matches the quote. */
+    public bool $websitePriceChanged = false;
+
     #[Locked]
     public string $websiteLink = '';
 
@@ -1163,7 +1170,8 @@ final class OrderForm extends Component
             return;
         }
         try {
-            $this->websiteLink = app(\Modules\Rental\Services\FareBookingRequests::class)->confirmAndSendLink($request, $user);
+            $this->websiteLink = app(\Modules\Rental\Services\FareBookingRequests::class)->confirmAndSendLink($request, $user, $this->websitePriceChanged);
+            $this->websitePriceChanged = false;
             session()->flash('toast', __('Confirmed. The payment link was sent to the customer.'));
         } catch (\RuntimeException $e) {
             $this->websiteError = $e->getMessage();
@@ -1243,7 +1251,11 @@ final class OrderForm extends Component
             // The persisted order, for the read-only handover / return summary
             // and the payment-confirmation details (who / when).
             'savedOrder' => $this->id !== null ? RentalOrder::query()->with('confirmedBy', 'depositResolvedBy')->find($this->id) : null,
-            'websiteRequest' => $this->websiteRequest(),
+            'websiteRequest' => $websiteRequest = $this->websiteRequest(),
+            // The request's current link, so the WhatsApp send link survives a reload.
+            'websiteRequestLink' => $websiteRequest !== null && $websiteRequest->payment_link_id !== null
+                ? (string) (\Modules\Limousine\Models\LimoPaymentLink::query()->whereKey($websiteRequest->payment_link_id)->value('url') ?? '')
+                : '',
             'canConfirmPayment' => $this->canConfirmPayments(),
             'canBackdate' => $this->canBackdate(),
             'previewDays' => $preview->days,

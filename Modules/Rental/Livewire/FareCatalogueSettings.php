@@ -44,6 +44,12 @@ final class FareCatalogueSettings extends Component
     /** Who is reminded of a request still waiting after an hour (blank = the list above). */
     public string $managerEmails = '';
 
+    /** Hours a payment link stays good (then voided on our side). */
+    public int $linkExpiryHours = 48;
+
+    /** Website booking requests accepted per hour, all customers together. */
+    public int $hourlyRequestCap = 20;
+
     #[Locked]
     public bool $hasSecret = false;
 
@@ -62,6 +68,8 @@ final class FareCatalogueSettings extends Component
         $this->bookingMode = (string) ($config->booking_mode ?? 'request');
         $this->notifyEmails = (string) ($config->notify_emails ?? \Modules\Rental\Services\FareBookingRequests::DEFAULT_NOTIFY_EMAIL);
         $this->managerEmails = (string) ($config->manager_emails ?? '');
+        $this->linkExpiryHours = (int) ($config->link_expiry_hours ?? 48);
+        $this->hourlyRequestCap = (int) ($config->hourly_request_cap ?? 20);
         $this->hasSecret = (string) $config->shared_secret !== '';
     }
 
@@ -88,7 +96,9 @@ final class FareCatalogueSettings extends Component
             'bookingMode' => ['required', 'in:request,instant'],
             'notifyEmails' => ['nullable', 'string', 'max:1000'],
             'managerEmails' => ['nullable', 'string', 'max:1000'],
-        ], [], ['bookingMode' => __('Booking mode'), 'notifyEmails' => __('Email booking requests to'), 'managerEmails' => __('Remind after an hour'), 'siteUrl' => __('Website address'), 'sharedSecret' => __('Shared secret')]);
+            'linkExpiryHours' => ['required', 'integer', 'min:1', 'max:720'],
+            'hourlyRequestCap' => ['required', 'integer', 'min:1', 'max:500'],
+        ], [], ['bookingMode' => __('Booking mode'), 'notifyEmails' => __('Email booking requests to'), 'managerEmails' => __('Remind after an hour'), 'linkExpiryHours' => __('Payment link valid for (hours)'), 'hourlyRequestCap' => __('Most requests per hour'), 'siteUrl' => __('Website address'), 'sharedSecret' => __('Shared secret')]);
 
         // The ERP itself calls this address: only a public website (no IPs,
         // no private network, no user:password@). Checked again at each ping.
@@ -114,6 +124,8 @@ final class FareCatalogueSettings extends Component
 
         $config = RentalCatalogueConfiguration::current();
         $config->booking_mode = $this->bookingMode;
+        $config->link_expiry_hours = $this->linkExpiryHours;
+        $config->hourly_request_cap = $this->hourlyRequestCap;
         $config->notify_emails = implode(', ', \Modules\Rental\Services\FareBookingRequests::emails($this->notifyEmails)) ?: null;
         $config->manager_emails = implode(', ', \Modules\Rental\Services\FareBookingRequests::emails($this->managerEmails)) ?: null;
         if (trim($this->sharedSecret) !== '') {

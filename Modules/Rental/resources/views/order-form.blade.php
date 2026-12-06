@@ -714,21 +714,33 @@
                         <div class="space-y-2 p-5 text-sm">
                             <p><span class="text-chrome-500">{{ __('Car asked for') }}:</span> <span class="font-medium text-chrome-800">{{ $wr->car_name }}</span>
                                 @if ($wr->sourcing === 'on_request')<span class="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ __('On request') }}</span>@endif</p>
+                            <p data-website-times><span class="text-chrome-500">{{ __('Pick-up') }}:</span> <span dir="ltr">{{ $wr->pickupLocal()->format('Y-m-d H:i') }}</span> · <span class="text-chrome-500">{{ __('Return') }}:</span> <span dir="ltr">{{ $wr->returnLocal()->format('Y-m-d H:i') }}</span></p>
                             <p><span class="text-chrome-500">{{ __('Customer') }}:</span> {{ $wr->customer_name }} · <span dir="ltr">{{ $wr->phone }}</span>@if ($wr->email) · {{ $wr->email }}@endif</p>
                             <p><span class="text-chrome-500">{{ __('Website total incl. VAT') }}:</span> {{ ValueFormat::money($wr->total) }} · {{ __('Deposit') }} {{ ValueFormat::money($wr->deposit) }}</p>
                             @if ($wr->notes)<p class="whitespace-pre-line text-chrome-600">{{ $wr->notes }}</p>@endif
+                            @if ($wr->status === 'refund_due')
+                                <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 ring-1 ring-red-200" role="alert">{{ __('Paid online after it was cancelled, declined or its link expired. Refund the customer, or check the car is free and confirm by hand.') }}</p>
+                            @endif
 
                             @if ($websiteError !== '')
                                 <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 ring-1 ring-red-200" role="alert">{{ $websiteError }}</p>
                             @endif
-                            @if ($websiteLink !== '')
-                                <p class="break-all rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200" dir="ltr">{{ $websiteLink }}</p>
-                                @php($waText = rawurlencode(($wr->isArabic() ? 'رابط الدفع لطلبك ' : 'Your payment link for ') . $wr->reference . ': ' . $websiteLink))
+                            @php($shownLink = $websiteLink !== '' ? $websiteLink : ($wr->status === 'payment_sent' ? $websiteRequestLink : ''))
+                            @if ($shownLink !== '')
+                                <p class="break-all rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200" dir="ltr">{{ $shownLink }}</p>
+                                @php($waText = rawurlencode(($wr->isArabic() ? 'رابط الدفع لطلبك ' : 'Your payment link for ') . $wr->reference . ': ' . $shownLink))
                                 <a href="https://wa.me/{{ ltrim($wr->phone, '+') }}?text={{ $waText }}" target="_blank" rel="noopener" class="inline-block text-xs font-medium text-emerald-700 hover:underline">{{ __('Send it on WhatsApp') }}</a>
                             @endif
 
                             @if ($wr->isWaiting() && ! $locked)
                                 <p class="text-xs text-chrome-500">{{ __('Choose the car above (one of ours, or the outside car from the supplier) and save first.') }}</p>
+                                @if ($savedOrder && abs((float) $savedOrder->total - (float) $wr->total) > 0.0005)
+                                    <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{{ __('The order total (:now) is not the :quoted the customer was quoted.', ['now' => ValueFormat::money((float) $savedOrder->total), 'quoted' => ValueFormat::money((float) $wr->total)]) }}</p>
+                                    <label class="flex items-center gap-2 text-xs text-chrome-700">
+                                        <input type="checkbox" wire:model="websitePriceChanged" class="rounded border-chrome-300 text-primary-500 focus:ring-primary-500">
+                                        {{ __('Price changed — I told the customer') }}
+                                    </label>
+                                @endif
                                 <button type="button" wire:click="confirmWebsiteRequest" wire:loading.attr="disabled" class="o-btn-primary w-full text-sm">{{ __('Confirm & send payment link') }}</button>
                                 <div class="flex gap-2">
                                     <input type="text" wire:model="websiteDeclineReason" maxlength="500" class="o-input flex-1 text-sm" placeholder="{{ __('Reason (sent to the customer)') }}">

@@ -728,6 +728,10 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
         $this->state = self::STATE_CANCELLED;
         $this->save();
 
+        // A website booking request behind it is cancelled too, and its unpaid
+        // Tap link voided on our side (every cancel path comes through here).
+        app(\Modules\Rental\Services\FareBookingRequests::class)->orderCancelled($this);
+
         if ($wasActive) {
             // The car was physically out → it's back and available.
             $this->vehicle?->update(['status' => Vehicle::STATUS_AVAILABLE]);

@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Schema;
  * @property int $version
  * @property string $booking_mode  request (built) | instant (not available yet)
  * @property string|null $notify_emails  who gets each website booking request (default info@wanaanbahrain.com)
+ * @property int $link_expiry_hours  a website payment link is voided on our side after this many hours (default 48)
+ * @property int $hourly_request_cap  website booking requests accepted per hour, all customers together (default 20)
  * @property string|null $manager_emails  who is reminded of a request left over an hour (default: the notify list)
  */
 final class RentalCatalogueConfiguration extends Model
@@ -26,7 +28,7 @@ final class RentalCatalogueConfiguration extends Model
     protected $table = 'rental_catalogue_configuration';
 
     /** @var list<string> */
-    protected $fillable = ['shared_secret', 'enabled', 'site_url', 'booking_mode', 'notify_emails', 'manager_emails'];
+    protected $fillable = ['shared_secret', 'enabled', 'site_url', 'booking_mode', 'notify_emails', 'manager_emails', 'link_expiry_hours', 'hourly_request_cap'];
 
     public const MODE_REQUEST = 'request';
 
@@ -34,12 +36,12 @@ final class RentalCatalogueConfiguration extends Model
     public const MODE_INSTANT = 'instant';
 
     /** @var array<string, mixed> */
-    protected $attributes = ['enabled' => false, 'version' => 0, 'booking_mode' => 'request'];
+    protected $attributes = ['enabled' => false, 'version' => 0, 'booking_mode' => 'request', 'link_expiry_hours' => 48, 'hourly_request_cap' => 20];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['shared_secret' => 'encrypted', 'enabled' => 'boolean', 'version' => 'integer'];
+        return ['shared_secret' => 'encrypted', 'enabled' => 'boolean', 'version' => 'integer', 'link_expiry_hours' => 'integer', 'hourly_request_cap' => 'integer'];
     }
 
     public static function current(): self

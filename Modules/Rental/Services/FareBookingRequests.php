@@ -10,7 +10,10 @@ use App\Erp\Mail\CustomerMailer;
 use App\Erp\Money\Currencies;
 use App\Erp\Tenancy\WorkspaceManager;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -71,51 +74,28 @@ final class FareBookingRequests
         FareCar $car,
         string $key,
         string $bodyHash,
-        Carbon $pickup,
-        Carbon $return,
+        CarbonInterface $pickup,
+        CarbonInterface $return,
         FareQuote $quote,
         array $availability,
         array $customer,
     ): array {
-        $existing = FareBookingRequest::query()->where('request_key', $key)->first();
+        $existing = $this->existing($key, $bodyHash);
         if ($existing !== null) {
-            if (! hash_equals($existing->body_hash, $bodyHash)) {
+            return ['request' => $existing, 'created' => false];
+        }
+
+        try {
+            $request = DB::transaction(fn (): FareBookingRequest => $this->store($car, $key, $bodyHash, $pickup, $return, $quote, $availability, $customer));
+        } catch (UniqueConstraintViolationException) {
+            // The same key delivered twice at the same moment: the other one won.
+            $existing = $this->existing($key, $bodyHash);
+            if ($existing === null) {
                 throw new RuntimeException('request_key was already used for a different request');
             }
 
             return ['request' => $existing, 'created' => false];
         }
-
-        $request = DB::transaction(function () use ($car, $key, $bodyHash, $pickup, $return, $quote, $availability, $customer): FareBookingRequest {
-            $request = new FareBookingRequest();
-            $request->forceFill([
-                'request_key' => $key,
-                'body_hash' => $bodyHash,
-                'fare_car_id' => $car->id,
-                'car_name' => mb_substr((string) $car->name_en, 0, 200),
-                'sourcing' => (string) $car->sourcing,
-                'customer_name' => $customer['customer_name'],
-                'phone' => $customer['phone'],
-                'email' => $customer['email'],
-                'notes' => $customer['notes'],
-                'language' => $customer['language'],
-                'pickup_at' => $pickup,
-                'return_at' => $return,
-                'drop_off_place' => $customer['drop_off_place'],
-                'collection_place' => $customer['collection_place'],
-                'quote' => $quote->toArray() + ['car_slug' => $car->slug, 'car_name' => ['en' => $car->name_en, 'ar' => $car->name_ar]],
-                'total' => $quote->total,
-                'deposit' => $quote->deposit,
-                'availability' => $availability['status'],
-                'status' => FareBookingRequest::STATUS_RECEIVED,
-            ])->save();
-            $request->forceFill(['reference' => 'WR/' . str_pad((string) $request->id, 5, '0', STR_PAD_LEFT)])->save();
-
-            $order = $this->createOrder($request, $quote);
-            $request->forceFill(['rental_order_id' => $order->id])->save();
-
-            return $request;
-        });
 
         $this->activity->log('created', __('Website request :ref', ['ref' => (string) $request->reference]), 'From the website: ' . $request->car_name);
 
@@ -125,16 +105,94 @@ final class FareBookingRequests
         return ['request' => $request, 'created' => true];
     }
 
-    /** True when this phone or email already sent the most requests allowed this hour. */
+    /** The request already made with this key (same body), or null. Throws when the key was used for another body. */
+    private function existing(string $key, string $bodyHash): ?FareBookingRequest
+    {
+        $existing = FareBookingRequest::query()->where('request_key', $key)->first();
+        if ($existing !== null && ! hash_equals($existing->body_hash, $bodyHash)) {
+            throw new RuntimeException('request_key was already used for a different request');
+        }
+
+        return $existing;
+    }
+
+    /**
+     * @param  array{customer_name: string, phone: string, email: string|null, notes: string|null, language: string, drop_off_place: string|null, collection_place: string|null}  $customer
+     * @param  array{status: string, next_available_pickup: string|null}  $availability
+     */
+    private function store(FareCar $car, string $key, string $bodyHash, CarbonInterface $pickup, CarbonInterface $return, FareQuote $quote, array $availability, array $customer): FareBookingRequest
+    {
+        $request = new FareBookingRequest();
+        $request->forceFill([
+            'request_key' => $key,
+            'body_hash' => $bodyHash,
+            'fare_car_id' => $car->id,
+            'car_name' => mb_substr((string) $car->name_en, 0, 200),
+            'sourcing' => (string) $car->sourcing,
+            'customer_name' => $customer['customer_name'],
+            'phone' => $customer['phone'],
+            'email' => $customer['email'],
+            'email_key' => self::emailKey($customer['email']),
+            'notes' => $customer['notes'],
+            'language' => $customer['language'],
+            // Stored as Bahrain wall-clock text and read back in that zone
+            // (pickupLocal()), so no PHP default zone can shift it.
+            'pickup_at' => CarbonImmutable::instance($pickup)->setTimezone(FareBookingRequest::TIMEZONE)->format('Y-m-d H:i:s'),
+            'return_at' => CarbonImmutable::instance($return)->setTimezone(FareBookingRequest::TIMEZONE)->format('Y-m-d H:i:s'),
+            'drop_off_place' => $customer['drop_off_place'],
+            'collection_place' => $customer['collection_place'],
+            'quote' => $quote->toArray() + ['car_slug' => $car->slug, 'car_name' => ['en' => $car->name_en, 'ar' => $car->name_ar]],
+            'total' => $quote->total,
+            'deposit' => $quote->deposit,
+            'availability' => $availability['status'],
+            'status' => FareBookingRequest::STATUS_RECEIVED,
+        ])->save();
+        $request->forceFill(['reference' => 'WR/' . str_pad((string) $request->id, 5, '0', STR_PAD_LEFT)])->save();
+
+        $order = $this->createOrder($request, $quote);
+        $request->forceFill(['rental_order_id' => $order->id])->save();
+
+        return $request;
+    }
+
+    /**
+     * True when this phone or email already sent the most requests allowed in
+     * an hour, or the whole database took its hourly cap. Every call comes
+     * from the one WordPress server, so the route throttle is shared by all
+     * customers; these are the real limits.
+     */
     public function tooMany(string $phone, ?string $email): bool
     {
         $since = Carbon::now()->subHour();
+        $cap = max(1, (int) RentalCatalogueConfiguration::current()->hourly_request_cap);
+        if (FareBookingRequest::query()->where('created_at', '>=', $since)->count() >= $cap) {
+            return true;
+        }
         $byPhone = FareBookingRequest::query()->where('phone', $phone)->where('created_at', '>=', $since)->count();
-        $byEmail = $email !== null && $email !== ''
-            ? FareBookingRequest::query()->where('email', $email)->where('created_at', '>=', $since)->count()
-            : 0;
+        $key = self::emailKey($email);
+        $byEmail = $key !== null ? FareBookingRequest::query()->where('email_key', $key)->where('created_at', '>=', $since)->count() : 0;
 
         return max($byPhone, $byEmail) >= self::MAX_PER_CONTACT_PER_HOUR;
+    }
+
+    /**
+     * The email as one person: lower case, without a +tag, and for Gmail
+     * without dots — so "S.ara+1@Gmail.com" and "sara@gmail.com" count as one.
+     */
+    public static function emailKey(?string $email): ?string
+    {
+        $email = mb_strtolower(trim((string) $email));
+        if ($email === '' || ! str_contains($email, '@')) {
+            return null;
+        }
+        [$local, $domain] = explode('@', $email, 2);
+        $local = explode('+', $local, 2)[0];
+        if (in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
+            $local = str_replace('.', '', $local);
+            $domain = 'gmail.com';
+        }
+
+        return mb_substr($local . '@' . $domain, 0, 190);
     }
 
     /**
@@ -153,16 +211,19 @@ final class FareBookingRequests
         $days = max(1, $quote->days);
         $rental = 0.0;
         $others = 0.0;
+        $described = [];
         foreach ($quote->lines as $line) {
             if ($line['kind'] === 'rental') {
                 $rental += (float) $line['amount'];
             } else {
                 $others += (float) $line['amount'];
+                // Each delivery / collection / extra by name, so the invoice note says what the charge is.
+                $described[] = $line['label']['en'] . ' ' . number_format((float) $line['amount'], 3, '.', '');
             }
         }
         $rate = floor(($rental / $days) * 1000) / 1000;
         $residual = max(0.0, round($rental - round($rate * $days, 3), 3));
-        $start = $request->pickup_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE);
+        $start = $request->pickupLocal();
 
         $order = new RentalOrder();
         $order->fill([
@@ -178,7 +239,9 @@ final class FareBookingRequests
             'deposit' => $quote->deposit,
             'delivery_location' => $request->drop_off_place,
             'extra_charge' => round($others + $residual, 3),
-            'extra_charge_note' => $others > 0 || $residual > 0 ? mb_substr('Website request ' . $request->reference . ': delivery and extras', 0, 255) : null,
+            'extra_charge_note' => $others > 0 || $residual > 0
+                ? mb_substr($request->reference . ': ' . ($described !== [] ? implode('; ', $described) : 'rounding'), 0, 255)
+                : null,
             'notes' => $this->orderNotes($request, $quote),
         ]);
         $order->recalcTotals();
@@ -198,8 +261,8 @@ final class FareBookingRequests
         $lines = [
             'Website request ' . $request->reference . ' — waiting for confirmation',
             'Car asked for: ' . $request->car_name . ($request->sourcing === FareCar::SOURCING_ON_REQUEST ? ' (on request — find it from a supplier)' : ''),
-            'Pick-up: ' . $request->pickup_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE)->format('Y-m-d H:i')
-                . ' · Return: ' . $request->return_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE)->format('Y-m-d H:i'),
+            'Pick-up: ' . $request->pickupLocal()->format('Y-m-d H:i')
+                . ' · Return: ' . $request->returnLocal()->format('Y-m-d H:i'),
         ];
         if ($request->drop_off_place !== null) {
             $lines[] = 'Delivery to: ' . $request->drop_off_place;
@@ -227,7 +290,12 @@ final class FareBookingRequests
         $digits = ltrim((string) preg_replace('/\D+/', '', $request->phone), '0');
         if (strlen($digits) >= CustomerImporter::PHONE_SUFFIX_MIN) {
             $ending = substr($digits, -CustomerImporter::PHONE_SUFFIX_MIN);
-            $match = RentalCustomer::query()->whereNotNull('phone')->select(['id', 'phone'])->get()
+            // Narrowed in SQL (separators stripped, ends with the 7 digits),
+            // then checked in PHP — never every customer loaded.
+            $stripped = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '')";
+            $match = RentalCustomer::query()->whereNotNull('phone')
+                ->whereRaw($stripped . ' LIKE ?', ['%' . $ending])
+                ->orderBy('id')->limit(20)->get(['id', 'phone'])
                 ->first(static function (RentalCustomer $c) use ($ending): bool {
                     $theirs = ltrim((string) preg_replace('/\D+/', '', (string) $c->phone), '0');
 
@@ -256,15 +324,20 @@ final class FareBookingRequests
      * for the order's balance is raised through the payment portal and sent to
      * the customer. Returns the link. Throws with a message for the screen.
      */
-    public function confirmAndSendLink(FareBookingRequest $request, User $by): string
+    public function confirmAndSendLink(FareBookingRequest $request, User $by, bool $priceChangeTold = false): string
     {
-        $claimed = FareBookingRequest::query()->whereKey($request->id)->where('status', FareBookingRequest::STATUS_RECEIVED)
-            ->update(['status' => 'confirming']);
-        if ($claimed !== 1) {
-            throw new RuntimeException(__('This request is no longer waiting for confirmation.'));
-        }
-
+        $claimed = 0;
+        $changed = false;
         try {
+            // Claimed first (compare-and-set) so two people can't raise two
+            // links; given back on any failure below. A claim left behind by a
+            // crash is given back by sweep() after ten minutes.
+            $claimed = FareBookingRequest::query()->whereKey($request->id)->where('status', FareBookingRequest::STATUS_RECEIVED)
+                ->update(['status' => FareBookingRequest::STATUS_CONFIRMING]);
+            if ($claimed !== 1) {
+                throw new RuntimeException(__('This request is no longer waiting for confirmation.'));
+            }
+
             $order = RentalOrder::query()->find((int) $request->rental_order_id);
             if ($order === null) {
                 throw new RuntimeException(__('The order for this request was not found.'));
@@ -275,7 +348,20 @@ final class FareBookingRequests
             if (! Schema::hasTable('limo_payment_links')) {
                 throw new RuntimeException(__('Online payments are not set up in this database.'));
             }
+            if (self::hasOpenLink((int) $order->id)) {
+                throw new RuntimeException(__('This order already has a payment link waiting to be paid.'));
+            }
             $order->recalcTotals();
+            // The customer accepted the quote. A different total (the rate or
+            // extras were edited on the order) needs a person to say the
+            // customer was told; the email then shows the new amount.
+            $changed = abs((float) $order->total - (float) $request->total) > 0.0005;
+            if ($changed && ! $priceChangeTold) {
+                throw new RuntimeException(__('The order total (:now) is not the :quoted the customer was quoted. Tell the customer, tick "Price changed — I told the customer", then confirm.', [
+                    'now' => Currencies::format((float) $order->total),
+                    'quoted' => Currencies::format((float) $request->total),
+                ]));
+            }
             $amount = round(max(0.0, (float) $order->balance), 3);
             if ($amount <= 0.0) {
                 throw new RuntimeException(__('Nothing is left to pay on this order.'));
@@ -293,7 +379,10 @@ final class FareBookingRequests
             }
             $url = (string) $link->refresh()->url;
         } catch (Throwable $e) {
-            FareBookingRequest::query()->whereKey($request->id)->update(['status' => FareBookingRequest::STATUS_RECEIVED]);
+            if ($claimed === 1) {
+                FareBookingRequest::query()->whereKey($request->id)->where('status', FareBookingRequest::STATUS_CONFIRMING)
+                    ->update(['status' => FareBookingRequest::STATUS_RECEIVED]);
+            }
 
             throw $e instanceof RuntimeException ? $e : new RuntimeException(__('Could not create the payment link. Check the portal settings and try again.'), 0, $e);
         }
@@ -304,10 +393,13 @@ final class FareBookingRequests
             'handled_by_user_id' => $by->id,
             'handled_at' => Carbon::now(),
         ])->save();
-        $this->activity->log('updated', __('Website request :ref', ['ref' => (string) $request->reference]), 'Confirmed; payment link for ' . number_format($amount, 3, '.', '') . ' BHD sent');
+        $this->activity->log('updated', __('Website request :ref', ['ref' => (string) $request->reference]),
+            'Confirmed; payment link for ' . number_format($amount, 3, '.', '') . ' BHD sent'
+            . ($changed ? ' (price changed from the quoted ' . number_format((float) $request->total, 3, '.', '') . ' BHD; ' . $by->name . ' says the customer was told)' : ''));
 
         $id = (int) $request->id;
-        $this->mailer->later(fn () => $this->sendPaymentLinkEmail($id, $url, $amount));
+        $quoted = $changed ? (float) $request->total : null;
+        $this->mailer->later(fn () => $this->sendPaymentLinkEmail($id, $url, $amount, $quoted));
 
         return $url;
     }
@@ -348,10 +440,41 @@ final class FareBookingRequests
         if (! Schema::hasTable('rental_fare_booking_requests')) {
             return;
         }
-        $request = FareBookingRequest::query()->where('payment_link_id', $paymentLinkId)->first();
+        $link = LimoPaymentLink::query()->find($paymentLinkId);
+        if ($link === null || $link->rental_order_id === null) {
+            return;
+        }
+        $request = FareBookingRequest::query()->where('rental_order_id', $link->rental_order_id)->first();
         if ($request === null) {
             return;
         }
+
+        // Only the CURRENT link of a request still waiting for its payment,
+        // on an order that is not cancelled, and paid before the link expired,
+        // confirms the booking. Anything else is money the office must deal
+        // with (refund, or confirm by hand after checking the car is free).
+        $order = RentalOrder::query()->find((int) $request->rental_order_id);
+        $expiresAt = $link->created_at?->copy()->addHours(max(1, (int) RentalCatalogueConfiguration::current()->link_expiry_hours));
+        $problem = match (true) {
+            $order === null || $order->state === RentalOrder::STATE_CANCELLED => 'its order was cancelled',
+            in_array($request->status, [FareBookingRequest::STATUS_DECLINED, FareBookingRequest::STATUS_CANCELLED], true) => 'the request was ' . $request->status,
+            $request->payment_link_id !== $paymentLinkId => 'an older, voided payment link was paid',
+            $expiresAt !== null && Carbon::now()->greaterThan($expiresAt) => 'the payment link had expired',
+            $request->status !== FareBookingRequest::STATUS_PAYMENT_SENT => 'the request was not waiting for payment (' . $request->status . ')',
+            default => null,
+        };
+
+        if ($problem !== null) {
+            $flagged = FareBookingRequest::query()->whereKey($request->id)->where('status', '!=', FareBookingRequest::STATUS_REFUND_DUE)
+                ->update(['status' => FareBookingRequest::STATUS_REFUND_DUE, 'paid_at' => Carbon::now()]);
+            if ($flagged === 1) {
+                $this->activity->log('updated', __('Website request :ref', ['ref' => (string) $request->reference]), 'Paid online but ' . $problem . ': refund or confirm by hand');
+                $this->sendRefundAlert((int) $request->id, $problem, (float) $link->amount);
+            }
+
+            return;
+        }
+
         $done = FareBookingRequest::query()->whereKey($request->id)->where('status', FareBookingRequest::STATUS_PAYMENT_SENT)
             ->update(['status' => FareBookingRequest::STATUS_PAID, 'paid_at' => Carbon::now()]);
         if ($done !== 1) {
@@ -363,6 +486,105 @@ final class FareBookingRequests
         // Already running after the response (inside the callback's database):
         // deferred work started from here would never run.
         $this->mailer->later(fn () => $this->sendConfirmedEmail($id), now: true);
+    }
+
+    /**
+     * The order behind a website request was cancelled (any path — the order
+     * screen, the list, a bulk action): the request is cancelled and its
+     * unpaid link voided on our side. The payment portal has no "void" call,
+     * so a payment that still arrives is caught by {@see markPaid()} and
+     * flagged for a refund.
+     */
+    public function orderCancelled(RentalOrder $order): void
+    {
+        if (! Schema::hasTable('rental_fare_booking_requests')) {
+            return;
+        }
+        FareBookingRequest::query()->where('rental_order_id', $order->id)
+            ->whereIn('status', [FareBookingRequest::STATUS_RECEIVED, FareBookingRequest::STATUS_CONFIRMING, FareBookingRequest::STATUS_PAYMENT_SENT])
+            ->update(['status' => FareBookingRequest::STATUS_CANCELLED]);
+        self::voidOpenLinks((int) $order->id);
+    }
+
+    /** True while the order has a payment link not yet paid (unpaid or with the customer on Tap). */
+    public static function hasOpenLink(int $orderId): bool
+    {
+        return Schema::hasTable('limo_payment_links')
+            && LimoPaymentLink::query()->where('rental_order_id', $orderId)
+                ->whereIn('status', [LimoPaymentLink::STATUS_UNPAID, LimoPaymentLink::STATUS_PENDING])->exists();
+    }
+
+    /** Mark the order's unpaid links cancelled on our side; returns how many. */
+    private static function voidOpenLinks(int $orderId): int
+    {
+        if (! Schema::hasTable('limo_payment_links')) {
+            return 0;
+        }
+
+        return LimoPaymentLink::query()->where('rental_order_id', $orderId)
+            ->where('status', LimoPaymentLink::STATUS_UNPAID)
+            ->update(['status' => LimoPaymentLink::STATUS_CANCELLED]);
+    }
+
+    /** Requests left unhandled this many days have their draft order cancelled. */
+    public const ABANDON_AFTER_DAYS = 7;
+
+    /** A "confirming" claim older than this is given back (the confirm crashed). */
+    public const CLAIM_TIMEOUT_MINUTES = 10;
+
+    /**
+     * Housekeeping, every five minutes from the scheduler:
+     *  - a confirm that crashed mid-way ("confirming" for 10 minutes) is given back;
+     *  - a payment link unpaid past its expiry is voided on our side and the
+     *    request goes back to waiting, so the team can send a fresh link or decline;
+     *  - a request nobody handled for 7 days has its DRAFT order cancelled (the
+     *    order is cancelled, never deleted; the request record is kept).
+     *
+     * @return array{claims: int, expired_links: int, abandoned: int}
+     */
+    public function sweep(): array
+    {
+        if (! Schema::hasTable('rental_fare_booking_requests')) {
+            return ['claims' => 0, 'expired_links' => 0, 'abandoned' => 0];
+        }
+
+        $claims = FareBookingRequest::query()->where('status', FareBookingRequest::STATUS_CONFIRMING)
+            ->where('updated_at', '<', Carbon::now()->subMinutes(self::CLAIM_TIMEOUT_MINUTES))
+            ->update(['status' => FareBookingRequest::STATUS_RECEIVED]);
+
+        $expired = 0;
+        $hours = max(1, (int) RentalCatalogueConfiguration::current()->link_expiry_hours);
+        $waiting = FareBookingRequest::query()->where('status', FareBookingRequest::STATUS_PAYMENT_SENT)->whereNotNull('payment_link_id')->get();
+        foreach ($waiting as $request) {
+            $link = LimoPaymentLink::query()->find($request->payment_link_id);
+            if ($link === null || $link->status !== LimoPaymentLink::STATUS_UNPAID || $link->created_at === null
+                || $link->created_at->copy()->addHours($hours)->isFuture()) {
+                continue;
+            }
+            if (LimoPaymentLink::query()->whereKey($link->id)->where('status', LimoPaymentLink::STATUS_UNPAID)->update(['status' => LimoPaymentLink::STATUS_CANCELLED]) === 1) {
+                FareBookingRequest::query()->whereKey($request->id)->where('status', FareBookingRequest::STATUS_PAYMENT_SENT)
+                    ->update(['status' => FareBookingRequest::STATUS_RECEIVED, 'reminded_at' => null]);
+                $this->activity->log('updated', __('Website request :ref', ['ref' => (string) $request->reference]), 'Payment link expired after ' . $hours . ' h unpaid; back to waiting');
+                $expired++;
+            }
+        }
+
+        $abandoned = 0;
+        $old = FareBookingRequest::query()->where('status', FareBookingRequest::STATUS_RECEIVED)
+            ->where('created_at', '<', Carbon::now()->subDays(self::ABANDON_AFTER_DAYS))->limit(100)->get();
+        foreach ($old as $request) {
+            $order = RentalOrder::query()->find((int) $request->rental_order_id);
+            if ($order !== null && $order->state === RentalOrder::STATE_DRAFT && (float) $order->advance_amount <= 0.0) {
+                $order->notes = trim((string) $order->notes . "\nCancelled automatically: website request not handled for " . self::ABANDON_AFTER_DAYS . ' days.');
+                $order->cancelOrder(); // → orderCancelled() marks the request cancelled
+            } else {
+                FareBookingRequest::query()->whereKey($request->id)->update(['status' => FareBookingRequest::STATUS_CANCELLED]);
+            }
+            $this->activity->log('updated', __('Website request :ref', ['ref' => (string) $request->reference]), 'Not handled for ' . self::ABANDON_AFTER_DAYS . ' days: draft order cancelled');
+            $abandoned++;
+        }
+
+        return ['claims' => $claims, 'expired_links' => $expired, 'abandoned' => $abandoned];
     }
 
     /**
@@ -387,7 +609,7 @@ final class FareBookingRequests
 
         $facts = [];
         foreach ($due as $request) {
-            $facts[] = [(string) $request->reference . ' · ' . $request->car_name, $request->pickup_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE)->format('j M H:i') . ' · ' . $request->customer_name . ' · ' . $request->phone];
+            $facts[] = [(string) $request->reference . ' · ' . $request->car_name, $request->pickupLocal()->format('j M H:i') . ' · ' . $request->customer_name . ' · ' . $request->phone];
         }
         $document = new CustomerDocument(
             subject: 'Website booking requests waiting over an hour (' . $due->count() . ')',
@@ -417,8 +639,8 @@ final class FareBookingRequests
             return;
         }
         $orderRef = (string) (RentalOrder::query()->whereKey((int) $request->rental_order_id)->value('reference') ?? '');
-        $pickup = $request->pickup_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE);
-        $return = $request->return_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE);
+        $pickup = $request->pickupLocal();
+        $return = $request->returnLocal();
 
         // The office: everything needed to act, and the order to open.
         $facts = [
@@ -465,8 +687,8 @@ final class FareBookingRequests
     private function customerReceived(FareBookingRequest $request): CustomerDocument
     {
         $ar = $request->isArabic();
-        $pickup = $request->pickup_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE);
-        $return = $request->return_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE);
+        $pickup = $request->pickupLocal();
+        $return = $request->returnLocal();
         $car = $ar ? (string) ($request->quote['car_name']['ar'] ?? $request->car_name) : $request->car_name;
 
         return new CustomerDocument(
@@ -491,25 +713,36 @@ final class FareBookingRequests
         );
     }
 
-    private function sendPaymentLinkEmail(int $id, string $url, float $amount): void
+    /** @param  float|null  $quoted  the quote, when the price changed after the request (the email says so plainly) */
+    private function sendPaymentLinkEmail(int $id, string $url, float $amount, ?float $quoted = null): void
     {
         $request = FareBookingRequest::query()->find($id);
         if ($request === null || $request->email === null) {
             return;
         }
         $ar = $request->isArabic();
+        $hours = max(1, (int) RentalCatalogueConfiguration::current()->link_expiry_hours);
+        $paragraphs = [$ar
+            ? 'يسعدنا تأكيد توفر السيارة. ادفع عبر الرابط أدناه لإتمام الحجز.'
+            : 'Good news: the car is available. Pay through the link below to complete your booking.'];
+        if ($quoted !== null) {
+            $paragraphs[] = $ar
+                ? '**تغيّر السعر:** كان العرض ' . Currencies::format($quoted) . '، والمبلغ المطلوب الآن ' . Currencies::format($amount) . ' كما تم إبلاغك.'
+                : '**The price has changed:** you were quoted ' . Currencies::format($quoted) . '; the amount now is ' . Currencies::format($amount) . ', as our team told you.';
+        }
+        $paragraphs[] = $ar ? 'الرابط صالح لمدة ' . $hours . ' ساعة.' : 'The link is valid for ' . $hours . ' hours.';
+        $facts = [[$ar ? 'رقم الطلب' : 'Request no.', (string) $request->reference]];
+        if ($quoted !== null) {
+            $facts[] = [$ar ? 'السعر في العرض' : 'Quoted price', Currencies::format($quoted)];
+        }
+        $facts[] = [$ar ? 'المبلغ المستحق' : 'Amount due', Currencies::format($amount)];
+        $facts[] = [$ar ? 'التأمين المسترد (عند الاستلام)' : 'Refundable deposit (at handover)', Currencies::format($request->deposit)];
         $this->mailer->send($request->email, new CustomerDocument(
             subject: $ar ? 'تم تأكيد توفر السيارة — رابط الدفع ' . $request->reference : 'Your car is available — payment link ' . $request->reference,
             heading: $ar ? 'السيارة متوفرة' : 'Your car is available',
             customerName: $request->customer_name,
-            paragraphs: [$ar
-                ? 'يسعدنا تأكيد توفر السيارة. ادفع عبر الرابط أدناه لإتمام الحجز.'
-                : 'Good news: the car is available. Pay through the link below to complete your booking.'],
-            facts: [
-                [$ar ? 'رقم الطلب' : 'Request no.', (string) $request->reference],
-                [$ar ? 'المبلغ المستحق' : 'Amount due', Currencies::format($amount)],
-                [$ar ? 'التأمين المسترد (عند الاستلام)' : 'Refundable deposit (at handover)', Currencies::format($request->deposit)],
-            ],
+            paragraphs: $paragraphs,
+            facts: $facts,
             attachments: [],
             label: 'Website request ' . $request->reference . ' (payment link)',
             withTerms: true,
@@ -563,7 +796,7 @@ final class FareBookingRequests
             }
         }
         $ar = $request->isArabic();
-        $pickup = $request->pickup_at->copy()->setTimezone(FarePriceCalculator::TIMEZONE);
+        $pickup = $request->pickupLocal();
         $this->mailer->send($request->email, new CustomerDocument(
             subject: $ar ? 'تم تأكيد حجزك ' . $request->reference : 'Your booking is confirmed ' . $request->reference,
             heading: $ar ? 'تم تأكيد الحجز' : 'Booking confirmed',
@@ -581,6 +814,37 @@ final class FareBookingRequests
             label: 'Website request ' . $request->reference . ' (confirmed)',
             withTerms: true,
         ));
+    }
+
+    /** Money arrived where it should not have: the office is emailed at once (and the bell shows it). */
+    private function sendRefundAlert(int $id, string $problem, float $amount): void
+    {
+        $request = FareBookingRequest::query()->find($id);
+        if ($request === null) {
+            return;
+        }
+        $document = new CustomerDocument(
+            subject: 'Payment received for website request ' . $request->reference . ' — refund or confirm by hand',
+            heading: 'Payment needs your attention',
+            customerName: 'team',
+            paragraphs: ['A customer paid online, but ' . $problem . '. The money is on the order. Refund it, or check the car is free and confirm the booking by hand. The customer was NOT sent a confirmation.'],
+            facts: [
+                ['Request', (string) $request->reference],
+                ['Car', $request->car_name],
+                ['Pick-up', $request->pickupLocal()->format('D j M Y, H:i')],
+                ['Paid', Currencies::format($amount)],
+                ['Customer', $request->customer_name . ' · ' . $request->phone],
+            ],
+            attachments: [],
+            label: 'Website request ' . $request->reference . ' (refund due)',
+            withTerms: false,
+            button: ['label' => 'Open the order', 'url' => url('/app/rental/order/' . (int) $request->rental_order_id)],
+        );
+        $config = RentalCatalogueConfiguration::current();
+        $to = array_values(array_unique([...$this->notifyList($config), ...self::emails((string) ($config->manager_emails ?? ''))]));
+        foreach ($to as $address) {
+            $this->mailer->send($address, $document);
+        }
     }
 
     // ── Helpers ──

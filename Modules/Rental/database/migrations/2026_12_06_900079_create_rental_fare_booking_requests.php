@@ -35,10 +35,13 @@ return new class () extends Migration {
 
                 $table->string('customer_name', 120);
                 $table->string('phone', 40)->index();
-                $table->string('email', 190)->nullable()->index();
+                $table->string('email', 190)->nullable();
+                // The email normalised for the per-person limit (lower case, no +tag, Gmail dots removed).
+                $table->string('email_key', 190)->nullable()->index();
                 $table->text('notes')->nullable();
                 $table->string('language', 2)->default('en');
 
+                // Bahrain wall-clock time, as the customer typed it (read back in Asia/Bahrain).
                 $table->dateTime('pickup_at');
                 $table->dateTime('return_at');
                 $table->string('drop_off_place', 200)->nullable();
@@ -75,6 +78,14 @@ return new class () extends Migration {
                 if (! Schema::hasColumn('rental_catalogue_configuration', 'manager_emails')) {
                     $table->text('manager_emails')->nullable();
                 }
+                // Hours a website payment link stays good; after that it is voided on our side.
+                if (! Schema::hasColumn('rental_catalogue_configuration', 'link_expiry_hours')) {
+                    $table->unsignedSmallInteger('link_expiry_hours')->default(48);
+                }
+                // Website booking requests this database accepts in one hour, all customers together.
+                if (! Schema::hasColumn('rental_catalogue_configuration', 'hourly_request_cap')) {
+                    $table->unsignedSmallInteger('hourly_request_cap')->default(20);
+                }
             });
         }
     }
@@ -89,7 +100,7 @@ return new class () extends Migration {
         Schema::dropIfExists('rental_fare_booking_requests');
 
         if (Schema::hasTable('rental_catalogue_configuration')) {
-            foreach (['booking_mode', 'notify_emails', 'manager_emails'] as $column) {
+            foreach (['booking_mode', 'notify_emails', 'manager_emails', 'link_expiry_hours', 'hourly_request_cap'] as $column) {
                 if (Schema::hasColumn('rental_catalogue_configuration', $column)) {
                     Schema::table('rental_catalogue_configuration', function (Blueprint $table) use ($column): void {
                         $table->dropColumn($column);

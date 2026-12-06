@@ -1,16 +1,21 @@
 {
     "app": "rental",
-    "title": { "en": "Rent Car Fares: check what a customer will pay", "ar": "أسعار تأجير السيارات: احسب ما سيدفعه العميل" },
+    "title": {
+        "en": "Rent Car Fares: check what a customer will pay",
+        "ar": "أسعار تأجير السيارات: احسب ما سيدفعه العميل"
+    },
     "points": {
         "en": [
             "Each car in Rent Car Fares now has a Price check on its Prices tab.",
             "Pick the dates, delivery and extras, and it shows every line, VAT and the total, with the deposit apart.",
-            "The website will use exactly the same calculation, so the price the team sees is the price the customer sees."
+            "The website will use exactly the same calculation, so the price the team sees is the price the customer sees.",
+            "A rental never costs more than a longer one: 6 days that would cost more than 7 are charged the 7-day price, and the line says so."
         ],
         "ar": [
             "كل سيارة في أسعار تأجير السيارات فيها الآن حساب السعر في تبويب الأسعار.",
             "اختر التواريخ والتوصيل والإضافات، فيظهر كل بند والضريبة والإجمالي، والتأمين منفصلاً.",
-            "سيستخدم الموقع نفس الحساب تماماً، فالسعر الذي يراه الفريق هو السعر الذي يراه العميل."
+            "سيستخدم الموقع نفس الحساب تماماً، فالسعر الذي يراه الفريق هو السعر الذي يراه العميل.",
+            "لا يكلف الإيجار أبداً أكثر من إيجار أطول: 6 أيام تكلف أكثر من 7 تُحسب بسعر 7 أيام، ويذكر السطر ذلك."
         ]
     },
     "details": {
@@ -18,17 +23,21 @@
             "Until now the car cards held the prices, but nothing worked out what a booking would actually cost, so nobody could check the prices before the website shows them.",
             "Now one calculation does it, with the rules agreed for Rent Car Fares: a day is 24 hours from pick-up, up to 2 hours late is free and more is one more day. 1 to 2 days use the 1-day price, 3 to 6 days the 3-day price, 7 to 13 days the 7-day price and 14 to 29 days the 14-day price, all per day. From 30 days a full month costs the monthly amount and the days left over use their own price.",
             "A price that is switched off is skipped: the next lower one that is on is used, or the next higher one if none is on below.",
+            "A rental is never charged more than a longer one. For example, 6 days at the 3-day price would cost more than 7 days at the 7-day price, so 6 days is charged the 7-day amount. The line then reads \"6 days — charged at the 7-day price (cheaper)\". Per-day extras still count the real days.",
             "Delivery and collection each cost the place's one-way fee. Extras per day are charged for every day, others once.",
             "VAT of 10% is on the rental, delivery and extras. The deposit is refundable and has no VAT.",
-            "The Price check uses the saved prices, so save your changes first. Everyone who can open Rent Car Fares can use it; it never shows suppliers or profit."
+            "The Price check uses the saved prices, so save your changes first. Everyone who can open Rent Car Fares can use it; it never shows suppliers or profit.",
+            "The \"from\" price shown on the website is the cheapest price per day that is switched on. A car with only a monthly price shows its monthly amount instead. Both include VAT, as the law requires."
         ],
         "ar": [
             "حتى الآن كانت بطاقات السيارات تحمل الأسعار، لكن لا شيء يحسب كم سيكلف الحجز فعلاً، فلم يكن بالإمكان مراجعة الأسعار قبل أن يعرضها الموقع.",
             "الآن يقوم حساب واحد بذلك بالقواعد المتفق عليها: اليوم 24 ساعة من وقت الاستلام، والتأخير حتى ساعتين مجاني وما زاد يُحسب يوماً إضافياً. من يوم إلى يومين بسعر اليوم الواحد، ومن 3 إلى 6 أيام بسعر 3 أيام، ومن 7 إلى 13 يوماً بسعر 7 أيام، ومن 14 إلى 29 يوماً بسعر 14 يوماً، وكلها لليوم. ومن 30 يوماً يُحسب الشهر الكامل بالمبلغ الشهري والأيام الباقية بسعرها.",
             "السعر المعطّل يُتجاوز: يُستخدم السعر الأقل المفعّل، أو الأعلى إن لم يوجد أقل منه.",
+            "لا يُحسب الإيجار أبداً بأكثر من إيجار أطول. مثلاً 6 أيام بسعر 3 أيام تكلف أكثر من 7 أيام بسعر 7 أيام، فتُحسب الأيام الستة بمبلغ 7 أيام. ويظهر السطر: \"6 أيام — محسوبة بسعر 7 أيام (أرخص)\". الإضافات اليومية تبقى محسوبة بالأيام الفعلية.",
             "التوصيل والاستلام كل منهما برسوم المكان لاتجاه واحد. الإضافات اليومية تُحسب لكل يوم، والأخرى مرة واحدة.",
             "ضريبة 10% على الإيجار والتوصيل والإضافات. التأمين مسترد ولا ضريبة عليه.",
-            "حساب السعر يستخدم الأسعار المحفوظة، فاحفظ تعديلاتك أولاً. يمكن لكل من يفتح أسعار تأجير السيارات استخدامه، ولا يعرض الموردين أو الربح أبداً."
+            "حساب السعر يستخدم الأسعار المحفوظة، فاحفظ تعديلاتك أولاً. يمكن لكل من يفتح أسعار تأجير السيارات استخدامه، ولا يعرض الموردين أو الربح أبداً.",
+            "السعر \"ابتداءً من\" المعروض في الموقع هو أرخص سعر يومي مفعّل. السيارة التي لها سعر شهري فقط تعرض المبلغ الشهري بدلاً منه. وكلاهما شامل للضريبة كما يشترط القانون."
         ]
     },
     "guide": {
@@ -50,11 +59,17 @@
     "images": [
         {
             "after": "price-check-after.png",
-            "caption": { "en": "The Price check on a car's Prices tab, with the result.", "ar": "حساب السعر في تبويب أسعار السيارة، مع النتيجة." }
+            "caption": {
+                "en": "The Price check on a car's Prices tab, with the result.",
+                "ar": "حساب السعر في تبويب أسعار السيارة، مع النتيجة."
+            }
         },
         {
             "after": "price-check-ar.png",
-            "caption": { "en": "The same panel on the Arabic screen.", "ar": "نفس اللوحة على الشاشة العربية." }
+            "caption": {
+                "en": "The same panel on the Arabic screen.",
+                "ar": "نفس اللوحة على الشاشة العربية."
+            }
         }
     ]
 }

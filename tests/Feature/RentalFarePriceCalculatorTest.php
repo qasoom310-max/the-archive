@@ -60,11 +60,12 @@ final class RentalFarePriceCalculatorTest extends TestCase
     {
         $car = $this->car();
         // days => [tier used, rental amount ex VAT]
+        // The cap applies where a longer rental is cheaper: 6, 13 and 29 days.
         $expected = [
             1 => ['rate_1d', 20.0], 2 => ['rate_1d', 40.0],
-            3 => ['rate_3d', 54.0], 6 => ['rate_3d', 108.0],
-            7 => ['rate_7d', 105.0], 13 => ['rate_7d', 195.0],
-            14 => ['rate_14d', 168.0], 29 => ['rate_14d', 348.0],
+            3 => ['rate_3d', 54.0], 6 => ['rate_7d', 105.0],
+            7 => ['rate_7d', 105.0], 13 => ['rate_14d', 168.0],
+            14 => ['rate_14d', 168.0], 29 => ['monthly', 300.0],
             30 => ['monthly', 300.0],
             31 => ['monthly', 320.0],   // 1 month + 1 day at the 1-day price
             45 => ['monthly', 480.0],   // 1 month + 15 days at the 14-day price
@@ -75,6 +76,63 @@ final class RentalFarePriceCalculatorTest extends TestCase
             $this->assertSame($days, $quote->days, "{$days} days");
             $this->assertSame($tier, $quote->tier, "{$days} days");
             $this->assertSame($amount, $quote->subtotal, "{$days} days");
+        }
+    }
+
+    // ── The cap (owner, 2026-12-06): never dearer than a longer rental ──
+
+    public function test_a_rental_is_charged_the_cheaper_longer_price_and_says_so(): void
+    {
+        $car = $this->car();
+        // days => [charged at, amount]
+        foreach ([6 => [7, 105.0], 13 => [14, 168.0], 29 => [30, 300.0], 59 => [60, 600.0]] as $days => [$to, $amount]) {
+            $quote = $this->calc->quote($car, $this->at(), $this->at()->addDays($days));
+
+            $this->assertSame($days, $quote->days, "{$days} days");
+            $this->assertSame([$days, $to], [$quote->cappedFrom, $quote->cappedTo], "{$days} days");
+            $this->assertSame($amount, $quote->subtotal, "{$days} days");
+            $this->assertCount(1, $quote->lines);
+            $this->assertSame("{$days} days — charged at the {$to}-day price (cheaper)", $quote->lines[0]['label']['en']);
+            $this->assertStringContainsString((string) $to, $quote->lines[0]['label']['ar']);
+            $this->assertSame([$days, $to], [$quote->toArray()['capped_from'], $quote->toArray()['capped_to']]);
+        }
+
+        // Not capped: the plain price stands, and says nothing about a cap.
+        $plain = $this->calc->quote($car, $this->at(), $this->at()->addDays(5));
+        $this->assertSame([null, null, 90.0], [$plain->cappedFrom, $plain->cappedTo, $plain->subtotal]);
+    }
+
+    public function test_per_day_extras_still_count_the_real_days_when_capped(): void
+    {
+        $seat = RentalExtra::query()->create(['name_en' => 'Child seat', 'price' => 2, 'per' => 'day']);
+
+        $quote = $this->calc->quote($this->car(), $this->at(), $this->at()->addDays(6), extras: [$seat->id => 1]);
+
+        $this->assertSame(7, $quote->cappedTo);
+        $this->assertSame(12.0, $quote->lines[1]['amount']); // 6 real days × 2, not 7
+        $this->assertSame(117.0, $quote->subtotal);          // 105 + 12
+    }
+
+    public function test_a_longer_rental_never_costs_less_for_any_length_up_to_120_days(): void
+    {
+        $cards = [
+            'standard' => [],
+            '3-day off' => ['rate_3d_enabled' => false],
+            '7-day off' => ['rate_7d_enabled' => false],
+            '14-day and month off' => ['rate_14d_enabled' => false, 'monthly_amount_enabled' => false],
+            'month off' => ['monthly_amount_enabled' => false],
+            'steep discounts' => ['rate_1d' => 50, 'rate_3d' => 20, 'rate_7d' => 8, 'rate_14d' => 6, 'monthly_amount' => 100],
+            'odd prices' => ['rate_1d' => 33.333, 'rate_3d' => 31.5, 'rate_7d' => 29.999, 'rate_14d' => 19.75, 'monthly_amount' => 777.777],
+            'only daily and month' => ['rate_3d_enabled' => false, 'rate_7d_enabled' => false, 'rate_14d_enabled' => false],
+        ];
+        foreach ($cards as $name => $overrides) {
+            $car = $this->car($overrides);
+            $previous = 0.0;
+            for ($n = 1; $n <= 120; $n++) {
+                $amount = $this->calc->rental($car, $n)['amount'];
+                $this->assertGreaterThanOrEqual($previous, $amount, "{$name}: {$n} days ({$amount}) costs less than " . ($n - 1) . " days ({$previous})");
+                $previous = $amount;
+            }
         }
     }
 

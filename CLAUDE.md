@@ -3782,7 +3782,16 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
   - Fees and extra prices are floored at 0 in the calculator. `DeliveryPlace` and `RentalExtra` also clamp negative values to 0 on save, because the record editor has no minimum.
   - `fromPricePerDayInclVat()` rounds like a quote: net + round(VAT).
   - The Price check's `checkResult` and `checkError` are `#[Locked]`.
-- Tests: `RentalFarePriceCalculatorTest` (24).
+- The cap (owner said yes, 2026-12-06): a rental is never charged more than a longer one.
+  - `rental(car, n)` is the minimum of `rawRental(car, m)` for every m from n to the next full-month boundary (`(intdiv(n, 30) + 1) * 30`). `rawRental()` is the plain rule.
+  - Past that boundary a longer stay only costs more (months plus days), which is what keeps the result monotonic.
+  - Only a strictly cheaper longer rental caps; a tie keeps the real length.
+  - A length the card cannot price at all (no per-day tier) stays refused; a longer rental is never quoted instead.
+  - When capped, the rental is ONE line, ":days days — charged at the :to-day price (cheaper)", and `FareQuote` carries `cappedFrom` / `cappedTo` (also in `toArray()`). The Price check hides qty × unit on that line.
+  - The cap applies to the rental only. Per-day extras still count the real days, and delivery is unchanged.
+  - Examples: 6→7 (108→105), 13→14 (195→168), 29→30 (348→300), 59→60 (648→600).
+  - A property test checks rental(n+1) ≥ rental(n) for n = 1..120 on 8 cards (tiers off, month off, steep and odd prices).
+- Tests: `RentalFarePriceCalculatorTest` (28).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

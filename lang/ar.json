@@ -4739,5 +4739,6 @@
     "No collection": "بدون استلام",
     "Work out the price": "احسب السعر",
     "This car is not offered right now.": "هذه السيارة غير متاحة حالياً.",
-    ":amount / month": ":amount / شهرياً"
+    ":amount / month": ":amount / شهرياً",
+    ":days days — charged at the :to-day price (cheaper)": ":days أيام — محسوبة بسعر :to أيام (أرخص)"
 }

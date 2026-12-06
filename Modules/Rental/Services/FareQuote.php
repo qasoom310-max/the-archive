@@ -24,6 +24,10 @@ final readonly class FareQuote
         public float $vatAmount,
         public float $total,
         public float $deposit,
+        // The cap (owner, 2026-12-06): the rental of $cappedFrom days was
+        // charged at the cheaper price of $cappedTo days. Both null when not.
+        public ?int $cappedFrom = null,
+        public ?int $cappedTo = null,
     ) {
     }
 
@@ -46,6 +50,8 @@ final readonly class FareQuote
             'total' => $this->total,
             'deposit' => $this->deposit,
             'total_with_deposit' => $this->totalWithDeposit(),
+            'capped_from' => $this->cappedFrom,
+            'capped_to' => $this->cappedTo,
         ];
     }
 }

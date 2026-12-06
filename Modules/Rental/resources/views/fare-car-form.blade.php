@@ -410,7 +410,7 @@
                 @php($loc = app()->getLocale() === 'ar' ? 'ar' : 'en')
                 <dl class="mt-4 space-y-1.5 text-sm" aria-live="polite">
                     @foreach ($checkResult['lines'] as $line)
-                        <div class="flex justify-between gap-3"><dt class="text-chrome-600">{{ $line['label'][$loc] }} · {{ rtrim(rtrim(number_format($line['qty'], 3), '0'), '.') }} × {{ ValueFormat::money($line['unit']) }}</dt><dd class="text-chrome-800">{{ ValueFormat::money($line['amount']) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-chrome-600">{{ $line['label'][$loc] }}@unless ($line['kind'] === 'rental' && $checkResult['capped_to'] !== null) · {{ rtrim(rtrim(number_format($line['qty'], 3), '0'), '.') }} × {{ ValueFormat::money($line['unit']) }}@endunless</dt><dd class="text-chrome-800">{{ ValueFormat::money($line['amount']) }}</dd></div>
                     @endforeach
                     <div class="flex justify-between gap-3 border-t border-chrome-100 pt-2"><dt class="text-chrome-600">{{ __('Before VAT') }}</dt><dd>{{ ValueFormat::money($checkResult['subtotal']) }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-chrome-600">{{ __('VAT :rate%', ['rate' => rtrim(rtrim(number_format($checkResult['vat_rate'], 1), '0'), '.')]) }}</dt><dd>{{ ValueFormat::money($checkResult['vat_amount']) }}</dd></div>

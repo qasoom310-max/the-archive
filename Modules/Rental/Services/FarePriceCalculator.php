@@ -109,23 +109,12 @@ final class FarePriceCalculator
             throw new FarePriceException(__('This car is not offered right now.'));
         }
         $days = self::days($pickup, $return);
-        $lines = [];
 
-        // The rental. A month priced 0 (or less) counts as switched off.
-        $tier = 'monthly';
-        $monthly = $car->monthly_amount_enabled && $car->monthly_amount !== null && (float) $car->monthly_amount > 0 ? (float) $car->monthly_amount : null;
-        if ($days >= self::MONTH_DAYS && $monthly !== null) {
-            $months = intdiv($days, self::MONTH_DAYS);
-            $left = $days % self::MONTH_DAYS;
-            $lines[] = $this->line('rental', __('Monthly price', [], 'en'), __('Monthly price', [], 'ar'), $months, $monthly);
-            if ($left > 0) {
-                [$band, $rate] = $this->perDay($car, $left);
-                $lines[] = $this->line('rental', $this->bandLabel($band, 'en'), $this->bandLabel($band, 'ar'), $left, $rate);
-            }
-        } else {
-            [$tier, $rate] = $this->perDay($car, $days);
-            $lines[] = $this->line('rental', $this->bandLabel($tier, 'en'), $this->bandLabel($tier, 'ar'), $days, $rate);
-        }
+        // The rental, never dearer than a longer one (owner, 2026-12-06).
+        $rental = $this->rental($car, $days);
+        $tier = $rental['tier'];
+        $lines = $rental['lines'];
+        $cappedTo = $rental['capped_to'];
 
         // Bringing the car and collecting it: each place's fee is one way.
         foreach (['delivery' => $dropOff, 'collection' => $collection] as $kind => $place) {
@@ -173,7 +162,82 @@ final class FarePriceCalculator
             vatAmount: $vat,
             total: round($subtotal + $vat, 3),
             deposit: round((float) ($car->deposit ?? 0), 3),
+            cappedFrom: $cappedTo !== null ? $days : null,
+            cappedTo: $cappedTo,
         );
+    }
+
+    /**
+     * The rental part for this many days, capped: never more than any longer
+     * rental up to the next full-month boundary (owner, 2026-12-06 — 6 days at
+     * the 3-day price, 108, would cost more than 7 days at the 7-day price, 105,
+     * so 6 days is charged 105). Longer rentals past that boundary only cost
+     * more (a whole month plus days), so the search stops there.
+     *
+     * Only a cheaper longer rental counts (a tie keeps the real length). A
+     * length the card cannot price at all stays refused: a longer rental is
+     * never quoted for a stay the card does not offer.
+     *
+     * @return array{lines: list<array{kind: string, label: array{en: string, ar: string}, qty: float, unit: float, amount: float}>, amount: float, tier: string, capped_to: int|null}
+     *
+     * @throws FarePriceException
+     */
+    public function rental(FareCar $car, int $days): array
+    {
+        $own = $this->rawRental($car, $days);
+        $best = null;
+        $bestDays = null;
+        $limit = (intdiv($days, self::MONTH_DAYS) + 1) * self::MONTH_DAYS;
+        for ($m = $days + 1; $m <= $limit; $m++) {
+            try {
+                $longer = $this->rawRental($car, $m);
+            } catch (FarePriceException) {
+                continue;
+            }
+            if ($longer['amount'] < ($best['amount'] ?? $own['amount'])) {
+                $best = $longer;
+                $bestDays = $m;
+            }
+        }
+        if ($best === null) {
+            return $own + ['capped_to' => null];
+        }
+
+        $line = $this->line('rental',
+            __(':days days — charged at the :to-day price (cheaper)', ['days' => $days, 'to' => $bestDays], 'en'),
+            __(':days days — charged at the :to-day price (cheaper)', ['days' => $days, 'to' => $bestDays], 'ar'),
+            1, $best['amount']);
+
+        return ['lines' => [$line], 'amount' => $line['amount'], 'tier' => $best['tier'], 'capped_to' => $bestDays];
+    }
+
+    /**
+     * The rental part by the plain rule, before the cap: per-day tiers, or full
+     * months plus left-over days at their tier. A month priced 0 counts as off.
+     *
+     * @return array{lines: list<array{kind: string, label: array{en: string, ar: string}, qty: float, unit: float, amount: float}>, amount: float, tier: string}
+     *
+     * @throws FarePriceException
+     */
+    private function rawRental(FareCar $car, int $days): array
+    {
+        $lines = [];
+        $tier = 'monthly';
+        $monthly = $car->monthly_amount_enabled && $car->monthly_amount !== null && (float) $car->monthly_amount > 0 ? (float) $car->monthly_amount : null;
+        if ($days >= self::MONTH_DAYS && $monthly !== null) {
+            $months = intdiv($days, self::MONTH_DAYS);
+            $left = $days % self::MONTH_DAYS;
+            $lines[] = $this->line('rental', __('Monthly price', [], 'en'), __('Monthly price', [], 'ar'), $months, $monthly);
+            if ($left > 0) {
+                [$band, $rate] = $this->perDay($car, $left);
+                $lines[] = $this->line('rental', $this->bandLabel($band, 'en'), $this->bandLabel($band, 'ar'), $left, $rate);
+            }
+        } else {
+            [$tier, $rate] = $this->perDay($car, $days);
+            $lines[] = $this->line('rental', $this->bandLabel($tier, 'en'), $this->bandLabel($tier, 'ar'), $days, $rate);
+        }
+
+        return ['lines' => $lines, 'amount' => round(array_sum(array_column($lines, 'amount')), 3), 'tier' => $tier];
     }
 
     /**

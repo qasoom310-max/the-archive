@@ -186,6 +186,11 @@
                  'icon' => 'M13.2 2.24a.75.75 0 0 0 .04 1.06l2.1 1.95H6.75a.75.75 0 0 0 0 1.5h8.59l-2.1 1.95a.75.75 0 1 0 1.02 1.1l3.5-3.25a.75.75 0 0 0 0-1.1l-3.5-3.25a.75.75 0 0 0-1.06.04Zm-6.4 8a.75.75 0 0 0-1.06-.04l-3.5 3.25a.75.75 0 0 0 0 1.1l3.5 3.25a.75.75 0 1 0 1.02-1.1l-2.1-1.95h8.59a.75.75 0 0 0 0-1.5H4.66l2.1-1.95a.75.75 0 0 0 .04-1.06Z'],
                 ['url' => '/reports/profit', 'label' => __('Profit & Expenses'), 'sub' => __('Real monthly profit'),
                  'icon' => 'M15.5 2A1.5 1.5 0 0 0 14 3.5v13a1.5 1.5 0 0 0 1.5 1.5h.5a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 16 2h-.5ZM9.5 6A1.5 1.5 0 0 0 8 7.5v9A1.5 1.5 0 0 0 9.5 18h.5a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 10 6h-.5ZM3.5 10A1.5 1.5 0 0 0 2 11.5v5A1.5 1.5 0 0 0 3.5 18h.5a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 4 10h-.5Z'],
+                // The quarterly VAT return: owner, accountants, or given by name — not every admin.
+                ...(auth()->user()?->seesReportPage('vat_return')
+                    ? [['url' => '/reports/vat-return', 'label' => __('VAT return'), 'sub' => __('Quarterly, for NBR'),
+                        'icon' => 'M4.5 2A1.5 1.5 0 0 0 3 3.5v13A1.5 1.5 0 0 0 4.5 18h11a1.5 1.5 0 0 0 1.5-1.5V7.621a1.5 1.5 0 0 0-.44-1.06l-4.12-4.122A1.5 1.5 0 0 0 11.378 2H4.5Zm2.25 8.5a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0 3a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Z']]
+                    : []),
                 // One schedule for both desks; owner only, and only where there are cars.
                 ...(auth()->user()?->seesCarIncome() && \Illuminate\Support\Facades\Schema::hasTable('rental_vehicles')
                     ? [['url' => '/reports/car-income', 'label' => __('Car income'), 'sub' => __('Rent + limousine, per car'),
@@ -206,7 +211,7 @@
                 // A non-admin sees the tiles they may open: the owner-report set
                 // (reports_access) and/or the pages given to them one by one.
                 $viewer = auth()->user();
-                $pageOf = ['/fares' => 'fares', '/app/rental/fare_car' => 'rent_fares', '/corporate-rates' => 'corporate', '/reports/daily-summary' => 'daily', '/reports/profit' => 'profit', '/reports/car-income' => 'car_income'];
+                $pageOf = ['/fares' => 'fares', '/app/rental/fare_car' => 'rent_fares', '/corporate-rates' => 'corporate', '/reports/daily-summary' => 'daily', '/reports/profit' => 'profit', '/reports/car-income' => 'car_income', '/reports/vat-return' => 'vat_return'];
                 $ownerReports = $viewer?->seesOwnerReports() ?? false;
                 $ownerTiles = array_values(array_filter($ownerTiles, static fn (array $t): bool => isset($pageOf[$t['url']])
                     ? (bool) $viewer?->seesReportPage($pageOf[$t['url']])

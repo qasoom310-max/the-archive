@@ -225,6 +225,8 @@ final class User extends Authenticatable
         'daily' => 'Daily Summary',
         'profit' => 'Profit & Expenses',
         'car_income' => 'Car income',
+        // The quarterly VAT return (2026-12-06): the owner, accountants, and anyone given it by name.
+        'vat_return' => 'VAT return',
     ];
 
     /**
@@ -242,6 +244,9 @@ final class User extends Authenticatable
             // An admin counts only if they administer Rent A Car (an admin scoped to POS does not).
             'rent_fares' => ($this->isAdmin() && $this->mayAdministerApp('rental')) || $this->hasReportPage('rent_fares') || $this->hasReportPage('fares') || $this->canEditRentFares(),
             'rent_fares_edit' => $this->canEditRentFares(),
+            // Company-wide tax figures: the owner and accountants, or someone given it by name.
+            // Not every admin: an admin scoped to one app should not see the whole company's VAT.
+            'vat_return' => $this->isSuperAdmin() || $this->isAccountant() || $this->hasReportPage('vat_return'),
             default => $this->isAdmin() || $this->hasReportPage($page),
         };
     }

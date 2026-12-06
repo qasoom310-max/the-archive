@@ -5442,6 +5442,44 @@ in place, since the office often makes several small fixes in a row (upload a
 CR document, fix a phone number) and re-opening the list after each save
 would be its own annoyance.
 
+**VAT return: the company's figures on the lines of the NBR return (shipped 2026-12-06).**
+
+Where it lives:
+- `App\Erp\Vat\VatReturn` (year + quarter, or a month) builds the lines.
+- Page: `/reports/vat-return` (`App\Livewire\Pages\VatReturnPage`), a dashboard tile after Profit & Expenses. CSV: `/reports/vat-return/export` (`VatReturnExportController`).
+- Access: report page `vat_return` = super-admin, `is_accountant`, or given by name. It is not every admin, because an admin scoped to one app must not see company-wide VAT.
+
+Lines are matched by NBR label (the portal numbers them 1(a)…19; the older guides 1…17):
+- **1(a) Standard rated sales at 10%**:
+  - Rent A Car orders with VAT. The taxable amount = rental net of discount + extra charge + delivery when `delivery_taxed`. The VAT is the order's own `vat_amount`.
+  - Limousine legs with typed VAT (`net_amount` includes it, so net = net_amount − vat).
+  - POS paid/done with `tax_total`.
+- **4 Zero rated domestic sales**: limousine legs with no VAT that start in Bahrain. That includes BH→abroad, which goes on as charged and is flagged; see Exposure below.
+- **8(a)**: `LimoExpense` at 10%.
+- **13**: expenses with no VAT.
+- **2/3/5/6/9(a)/10/11(a)/12**: no source in the ERP; filled by hand. Line 2 is display-only and kept out of total sales.
+- **15** = sales VAT − purchases VAT. **16** (corrections under ±5,000) and **17** (credit carried forward) are typed on the page, never saved, and **18** = 15 + 16 − 17.
+
+How sales are counted:
+- **Each sale is counted once**, from the record carrying its VAT: rental orders and limo legs, never their invoices or receipts.
+- **Tax date** = the earlier of the first invoice's `issue_date` and the supply start (order `start_date` / leg `start_at`). This is the NBR earliest-of rule as far as the ERP records it; an advance paid before both is not visible.
+- **Rental orders included:** active, closed, cancelled, or any state once invoiced. A draft with no invoice is not a supply yet.
+
+Corrections and reversals:
+- A limousine leg that is not billable (cancelled, money not kept) and was invoiced in an EARLIER period than its `cancelled_at` comes off as a negative **Adjustment** (and VAT) on its line in the cancellation period. This is the credit-note rule. In the same period it never counts.
+- Rent A Car has no credit notes. An invoiced then cancelled order stays counted and is flagged `rental_cancelled_invoiced`.
+
+**Out of scope:** a leg whose `from_country` is not BH (transport starting abroad) is left off and listed.
+
+**Needs attention** (listed, never filed):
+- `rental_no_vat` and `rental_vat_mismatch` (VAT not 10% of the base, usually old-system imports).
+- `rental_untaxed_charges`: old orders' delivery and the fuel charge, billed untaxed though NBR treats them as part of the rental.
+- `rental_loose_invoices` and `limo_loose_invoices`: invoices with no order/booking, whose VAT is unknown.
+- `limo_international_zero`, the **exposure**: a BH→abroad trip in a car under 10 seats is 10% per NBR's transport guide. The owner is confirming with NBR; both "10% on top" and "1/11 included" figures are shown.
+- `limo_vat_not_10`, `pos_no_vat`, `expense_missing_invoice`, `expense_foreign_vat` (never claimable).
+
+Also: `RentalOrder::invoices()` was added (HasMany by `order_id`). Tests: `VatReturnTest` (8).
+
 ---
 
 ## 6. Known Environment Caveats

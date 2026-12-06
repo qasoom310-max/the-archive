@@ -98,6 +98,10 @@ Route::middleware('auth')->group(function (): void {
     // Limousine together, against its yearly target (owner-gated in the component).
     Route::get('/reports/car-income', CarIncomeSchedule::class)->name('reports.car_income');
 
+    // The quarterly VAT return in the NBR form's lines (owner, accountants, or given by name; gated in the component).
+    Route::get('/reports/vat-return', \App\Livewire\Pages\VatReturnPage::class)->name('reports.vat_return');
+    Route::get('/reports/vat-return/export', \App\Http\Controllers\VatReturnExportController::class)->name('reports.vat_return.export');
+
     // HR / payroll (each page is admin-gated in its component). More specific
     // suffix routes are declared before the bare /{id} so they aren't swallowed.
     Route::get('/hr/employees', Employees::class)->name('hr.employees');

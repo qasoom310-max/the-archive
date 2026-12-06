@@ -250,6 +250,17 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
     }
 
     /**
+     * The invoice(s) raised for this order (createInvoice() keeps it to one; the
+     * VAT return reads the earliest issue date as the order's tax date).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<RentalInvoice, $this>
+     */
+    public function invoices(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(RentalInvoice::class, 'order_id');
+    }
+
+    /**
      * @return BelongsTo<Vehicle, $this>
      */
     public function vehicle(): BelongsTo

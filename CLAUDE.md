@@ -3730,7 +3730,7 @@ Hardening after an independent review (2026-12-06):
 - `SupplierForm`, `ExtraForm` and `DeliveryPlaceForm`, plus their lists, authorize in `mount()` before loading a record. A guessed `/app/rental/supplier/N` shows nothing.
 - An admin counts for `rent_fares` only if they administer Rent A Car.
 - Pictures:
-  - Refused above `FareCarImages::MAX_PIXELS` (25 million) before GD decodes, which would otherwise exhaust memory.
+  - Refused above `FareCarImages::MAX_PIXELS` (12 million; a 25 MP picture plus an EXIF rotation could still exhaust memory) before GD decodes, which would otherwise exhaust memory.
   - JPEGs are turned upright from EXIF Orientation (`orient()`, skipped without the exif extension).
   - `add()` decides count and main under a row lock, and removes stored files if the row fails.
   - `remove()` deletes the row before the files.

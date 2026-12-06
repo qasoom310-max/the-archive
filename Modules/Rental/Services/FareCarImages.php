@@ -37,9 +37,10 @@ final class FareCarImages
     /**
      * Pictures with more pixels than this are refused before GD decodes them:
      * an 8000×6000 photo needs ~200 MB of memory to open and would crash the
-     * request. 25 million pixels is far above the 1600×1200 the site needs.
+     * request, and an EXIF rotation briefly needs a second copy. 12 million pixels
+     * (4000×3000) is ample for the 1600×1200 the site needs and stays under ~100 MB.
      */
-    public const MAX_PIXELS = 25_000_000;
+    public const MAX_PIXELS = 12_000_000;
 
     /**
      * Store a picture for a card; the first picture becomes the main one.
@@ -128,7 +129,7 @@ final class FareCarImages
             throw new InvalidArgumentException(__('Upload a JPG, PNG or WebP picture.'));
         }
         if ((int) $info[0] * (int) $info[1] > self::MAX_PIXELS) {
-            throw new InvalidArgumentException(__('The picture is too big to process (more than 25 million pixels). Make it smaller and try again.'));
+            throw new InvalidArgumentException(__('The picture is too big to process (more than 12 million pixels). Make it smaller and try again.'));
         }
         $source = @imagecreatefromstring((string) file_get_contents($sourcePath));
         if ($source === false) {

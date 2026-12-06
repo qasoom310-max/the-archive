@@ -88,6 +88,13 @@ final class FareCar extends Model implements DefinesIrModel
 {
     protected $table = 'rental_fare_cars';
 
+    /**
+     * The picture rows read just before a delete, whose files go once the delete is done.
+     *
+     * @var \Illuminate\Database\Eloquent\Collection<int, FareCarImage>|null
+     */
+    public ?\Illuminate\Database\Eloquent\Collection $imagesToRemove = null;
+
     public const CATEGORIES = ['economy', 'sedan', 'suv', 'luxury', 'van'];
 
     public const TRANSMISSIONS = ['automatic', 'manual'];
@@ -160,9 +167,17 @@ final class FareCar extends Model implements DefinesIrModel
 
         // The picture rows go with the card (foreign key cascade); their files
         // must go too, once the card is really gone.
+        // Collected before the DELETE (the rows cascade away with it), removed
+        // only once it went through — and, inside a transaction, once that commits.
         self::deleting(function (self $car): void {
-            $images = $car->images()->get();
-            DB::afterCommit(static fn () => $images->each(fn (FareCarImage $image) => $image->deleteFiles()));
+            $car->imagesToRemove = $car->images()->get();
+        });
+        self::deleted(function (self $car): void {
+            $images = $car->imagesToRemove;
+            $car->imagesToRemove = null;
+            if ($images !== null) {
+                DB::afterCommit(static fn () => $images->each(fn (FareCarImage $image) => $image->deleteFiles()));
+            }
         });
     }
 

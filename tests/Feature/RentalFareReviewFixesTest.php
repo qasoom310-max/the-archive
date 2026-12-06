@@ -105,7 +105,7 @@ final class RentalFareReviewFixesTest extends TestCase
     {
         Storage::fake('public');
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('25 million pixels');
+        $this->expectExceptionMessage('12 million pixels');
 
         app(FareCarImages::class)->store($this->png(6000, 4500)); // 27 million
     }

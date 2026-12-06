@@ -3907,7 +3907,36 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - The title goes through `pre_get_document_title`, which WordPress prints UNESCAPED, so it is returned as `esc_html(wp_strip_all_tags())`. No other filter hands ERP text to core output.
   - JSON-LD: `Car` with an `Offer` (BHD, `valueAddedTaxIncluded`, per DAY or MON, seller `AutoRental` with areaServed), `FAQPage` and `BreadcrumbList`. It is hex-escaped so it can't close the script tag.
   - The list's filters work in the browser, so filtered views have no URLs to index.
-- "Request booking": `POST …/rent-cars/request` is a **placeholder (TODO step 4)**. It books nothing and answers 501 "coming soon" with a pointer to WhatsApp. Step 4 replaces it with the ERP booking endpoint, which needs a nonce or idempotency key because of the 5-minute replay window. WhatsApp links carry the car and the chosen dates.
+- **"Request booking" → the ERP's `booking-request` (step 4), wired 2026-12-07.** WhatsApp links still carry the car and the chosen dates.
+  - **Form:** on the car page (EN/AR). It has name, phone (with a Bahrain/GCC hint), email and notes. Dates, delivery, collection and extras are taken from the price-check form; if no dates are chosen it says "press Check first".
+    - A honeypot field `website` is hidden off-screen.
+    - A `[data-turnstile]` slot holds the Cloudflare widget, drawn with explicit render when the form opens.
+    - It shows "Prices include VAT. The refundable deposit is paid when you collect the car." That note also sits under the price table.
+  - **Form token:** `GET /wp-json/wanaan/v1/rent-cars/form-token?slug=` (no-store, 30 an hour per visitor) is fetched when the visitor OPENS the form. It is never printed into the page, because Hostinger's page cache would hand the same token, and so the same `request_key`, to every visitor.
+    - `WRC_Form_Tokens` keeps a 2-hour transient `wrc_form_<40 hex>` holding the server-made `request_key` (32 of A-Za-z0-9), `issued_at` and `slug`.
+  - **`POST /wp-json/wanaan/v1/rent-cars/request` checks, in order:**
+    1. REST nonce (retried once with a fresh one on 403)
+    2. 10 an hour per visitor and 20 a minute site-wide (`visitor()` as for quotes)
+    3. token valid and for this slug (else `kind:expired`, and the script fetches a new token)
+    4. honeypot empty and at least `MIN_FILL_SECONDS` (4) since the token was issued, at most 2 h
+    5. Turnstile when the site key AND the secret are both set, verified server-side at `challenges.cloudflare.com/turnstile/v0/siteverify` (remoteip only when it is a valid IP; only `success === true` passes; unreachable fails)
+    6. car is in the catalogue
+    7. `WRC_Booking::customer()` (the ERP's phone rules: 8 digits → +973; 966/9, 971/8–9, 965/974/968/8; text loses control, bidi and zero-width characters)
+    8. `WRC_View::quote_body()` for the trip
+    9. only then the signed `WRC_Client::booking()` with `WRC_Booking::erp_body()` (contract keys only)
+  - **Key lifecycle:**
+    - Success (201/200 with a reference) burns the token.
+    - An UNKNOWN outcome (unreachable or 5xx) keeps the key, so a resend is answered with the first request.
+    - Every definite answer (422, 409 not available, 409 key reused, 429, 401, 404) rotates the key. The corrected form is a different body, and the ERP would refuse the old key.
+  - **Answers (`WRC_Booking::outcome`)** are always our EN/AR words, never the ERP's:
+    - `received` + reference: "our team will confirm by WhatsApp or email shortly"
+    - `unavailable` + the nearest free date
+    - `busy` (429): "WhatsApp us"
+    - `fields` (422 `customer.*` / `pickup` / `return` / `extras` / place keys mapped to name, phone, email, notes, dates, trip)
+    - `error` (other 422 or 404)
+    - `down` (WhatsApp button shown)
+  - **No PII anywhere:** none in logs (`wrc_last_error` holds statuses only), none in the page (results arrive by no-store REST and are written with `textContent`).
+  - **Settings:** Turnstile site key, plus a write-only secret option `wrc_turnstile_secret` (or `WANAAN_TURNSTILE_SECRET` in wp-config). With both empty, only the honeypot and fill time apply.
 - Security:
   - Every output is escaped. Server texts are put in the page with `textContent`, never HTML.
   - Long descriptions are `wpautop(esc_html())`.
@@ -3920,13 +3949,13 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
 - Redirect guard: a `replaces_old_url` equal to the list or to any current car's address (either language) is ignored, so it can never loop or hide a live page.
 - Deactivation deletes the `rewrite_rules` option rather than flushing. The plugin's rules were already added on `init`, so a flush would save them again.
 - Tests (no WordPress needed):
-  - `php tests/run.php`, 301 checks:
+  - `php tests/run.php`, 403 checks. Besides the list below, the booking: phones, customer cleaning, honeypot and timing, Turnstile with a stubbed HTTP call, `request_key` issue/rotate/burn on an in-memory store, the ERP body, the booking call's signature against `PortalSignature`, and every response mapping (never the ERP's words):
     - the signature byte-for-byte against the ERP's `PortalSignature::signRequest` (required from this repo), plus a fixed vector
     - ping verification
     - money, texts, pictures and srcset, price rows, FAQ, redirect mapping and its guards, JSON-LD, the WhatsApp link, the quote body bounds and the public quote whitelist
     - hostile shapes in every field
     - every UI string in both languages, with matching placeholders
-  - `php tests/render.php`, 37 checks: renders the list and every car page in both languages from a catalogue full of wrong types, with WordPress stand-ins, and checks nothing errors and nothing comes out unescaped.
+  - `php tests/render.php`, 53 checks: renders the list and every car page in both languages from a catalogue full of wrong types, with WordPress stand-ins. It checks nothing errors, nothing comes out unescaped, and the request form, honeypot, Turnstile slot and deposit note are there.
 - Not yet checked inside a real WordPress: the theme wrapper, Polylang `/ar/` routing and hreflang, canonical-redirect timing, the Rank Math removal, and Elementor/Hello warnings. The README has the "check on /rent-new/" list.
 
 **Rent Car Fares — booking requests (step 4, 2026-12-06, REQUEST mode).** The website plugin calls this when a customer presses "Request booking". The service is `Modules\Rental\Services\FareBookingRequests`.

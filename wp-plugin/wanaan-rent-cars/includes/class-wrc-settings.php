@@ -23,7 +23,7 @@ final class WRC_Settings {
 	const TEST_PREFIX = 'rent-new';
 	const LIVE_PREFIX = 'rent';
 
-	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string, proxy_header:string} */
+	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string, proxy_header:string, turnstile_site:string} */
 	public static function all() {
 		$saved = get_option( self::OPTION, array() );
 		$all   = array_merge(
@@ -37,6 +37,7 @@ final class WRC_Settings {
 				'business_name'    => 'Wanaan',
 				'languages'        => 'both',
 				'proxy_header'     => '',
+				'turnstile_site'   => '',
 			),
 			is_array( $saved ) ? $saved : array()
 		);
@@ -58,6 +59,24 @@ final class WRC_Settings {
 		}
 
 		return (string) get_option( self::SECRET_OPTION, '' );
+	}
+
+	const TURNSTILE_SECRET_OPTION = 'wrc_turnstile_secret';
+	const TURNSTILE_CONSTANT      = 'WANAAN_TURNSTILE_SECRET';
+
+	/** Cloudflare Turnstile is on only when both the site key and the secret are set. */
+	public static function turnstile_secret() {
+		if ( defined( self::TURNSTILE_CONSTANT ) && '' !== (string) constant( self::TURNSTILE_CONSTANT ) ) {
+			return (string) constant( self::TURNSTILE_CONSTANT );
+		}
+
+		return (string) get_option( self::TURNSTILE_SECRET_OPTION, '' );
+	}
+
+	public static function turnstile_site_key() {
+		$key = (string) self::get( 'turnstile_site' );
+
+		return '' !== $key && '' !== self::turnstile_secret() ? $key : '';
 	}
 
 	public static function secret_from_constant() {

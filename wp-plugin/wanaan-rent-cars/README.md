@@ -13,6 +13,7 @@ Manager (rbfw) car pages on switch-over day.
    (`https://www.wanaan-bh.com`), switch the catalogue on, note the database number.
 3. WordPress: Settings → Rent cars → ERP address, database number, paste the secret
    (or put `define('WANAAN_RENT_CARS_SECRET', '…');` in wp-config.php) → Save → Test connection.
+   Optional: Cloudflare Turnstile site key + secret (or `WANAAN_TURNSTILE_SECRET` in wp-config.php).
 4. Open `/rent-new/` and `/ar/rent-new/`, pick a car, check a price.
 
 ### Check on /rent-new/ before switch-over (things only a real WordPress shows)
@@ -30,6 +31,18 @@ Manager (rbfw) car pages on switch-over day.
 - [ ] A car page with the cache plugin on: wait a day (or clear the cookies) and check a
       price again — it must still work (the page fetches a fresh token if its own expired).
 - [ ] Price check with delivery, collection and an extra matches the ERP's Price check.
+- [ ] Request booking (English and Arabic), with a test name and the office's own phone:
+  - [ ] Shows "Request received — reference WR/…" and the deposit/VAT note; the request is
+        in the ERP (Rent A Car → Orders, draft "Website request") and info@ got the email.
+  - [ ] Pressing Send again after a network error does NOT make a second request (same reference).
+  - [ ] Sending within 4 seconds of opening the form is refused ("wait a moment").
+  - [ ] A wrong phone (e.g. a UK number) highlights the phone field; nothing reaches the ERP.
+  - [ ] An owned car on busy dates answers "Not available — Free from …".
+  - [ ] With Turnstile keys set: the widget shows inside the form and requests work; with a
+        wrong secret every request is refused ("complete the check").
+  - [ ] Six requests in an hour from the same phone: the sixth says "Too many requests — WhatsApp us".
+  - [ ] View the page source after a request: no name, phone or email anywhere in the HTML
+        (the answer comes over a no-store REST call only).
 
 ## Switch-over day (Step 7)
 
@@ -54,8 +67,16 @@ Undo: untick "Take over /rent/ URLs" and switch the old plugin back on.
   JSON-LD (Car + Offer in BHD incl. VAT, AutoRental, FAQPage, BreadcrumbList). Rank Math's
   head output is switched off on these pages only.
 - `includes/class-wrc-rest.php` — the price check proxy (`/wp-json/wanaan/v1/rent-cars/quote`;
-  the secret never reaches the browser) and the "Request booking" placeholder (Step 4 will
-  send requests to the ERP; until then it says "coming soon").
+  the secret never reaches the browser) and "Request booking"
+  (`/wp-json/wanaan/v1/rent-cars/request`), which sends the request to the ERP (step 4).
+- Request booking, in order: REST nonce → 10 an hour per visitor and 20 a minute for the site →
+  the form token (fetched when the form opens, never printed in a cacheable page; it holds the
+  server-made `request_key` and when the form was opened) → honeypot + at least 4 seconds to
+  fill → Cloudflare Turnstile when both keys are set → name, Bahrain/GCC phone, email, notes and
+  the trip checked → the signed call. The same key is resent only when the ERP's answer was
+  unknown (so a retry can never make two requests); a definite "no" gets a new key; success
+  burns the token. The visitor only ever sees our own EN/AR messages. Nothing personal is logged.
+- `includes/class-wrc-booking.php` (no WordPress) and `class-wrc-form-tokens.php` hold that logic.
   What protects the ERP is the load limits: 30 checks a minute per visitor, 200 a minute
   for the whole site, and identical questions answered from a 60-second cache. The REST
   nonce is the same for every logged-out visitor, so it only keeps other websites' pages

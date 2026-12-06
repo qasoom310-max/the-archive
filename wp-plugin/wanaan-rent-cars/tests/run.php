@@ -11,6 +11,8 @@ define( 'ABSPATH', __DIR__ . '/' );
 require __DIR__ . '/../includes/class-wrc-signature.php';
 require __DIR__ . '/../includes/class-wrc-strings.php';
 require __DIR__ . '/../includes/class-wrc-view.php';
+require __DIR__ . '/../includes/class-wrc-booking.php';
+require __DIR__ . '/../includes/class-wrc-form-tokens.php';
 require __DIR__ . '/../../../Modules/Limousine/Support/PortalSignature.php';
 
 use Modules\Limousine\Support\PortalSignature;
@@ -216,6 +218,114 @@ same( 'public quote: only known keys', array( 'days', 'lines', 'subtotal', 'vat_
 same( 'public quote: line has only label and amount', array( 'label', 'amount' ), array_keys( $public['lines'][0] ) );
 same( 'public quote: unknown status → on request', 'on_request', WRC_View::public_quote( array( 'quote' => array(), 'availability' => array( 'status' => 'weird' ) ), 'en' )['status'] );
 check( 'public quote: garbage → null', null === WRC_View::public_quote( 'x', 'en' ) );
+
+// ── Booking requests (step 4) ──
+
+// The visitor's details, checked like the ERP checks them.
+same( 'phone: 8 digits are Bahrain', '+97336123456', WRC_Booking::normalise_phone( '3612 3456' ) );
+same( 'phone: +973 with dashes', '+97336123456', WRC_Booking::normalise_phone( '+973-3612-3456' ) );
+same( 'phone: 00966 Saudi (9)', '+966501234567', WRC_Booking::normalise_phone( '00966 50 123 4567' ) );
+same( 'phone: UAE 9 digits', '+971501234567', WRC_Booking::normalise_phone( '+971501234567' ) );
+same( 'phone: Kuwait 8', '+96550012345', WRC_Booking::normalise_phone( '(965) 5001 2345' ) );
+check( 'phone: Saudi with 8 digits refused', null === WRC_Booking::normalise_phone( '+96650123456' ) );
+check( 'phone: UK refused', null === WRC_Booking::normalise_phone( '+447700900123' ) );
+check( 'phone: letters refused', null === WRC_Booking::normalise_phone( '3612abcd' ) );
+check( 'phone: array refused', null === WRC_Booking::normalise_phone( array( '36123456' ) ) );
+$c = WRC_Booking::customer( array( 'name' => "  Ali\u{202E}\r\n Hassan ", 'phone' => '36123456', 'email' => '', 'notes' => "line1\r\nline2\u{200B}" ) );
+same( 'customer: clean name (no bidi, no CR/LF)', 'Ali Hassan', $c['customer']['name'] );
+same( 'customer: empty email is null', null, $c['customer']['email'] );
+same( 'customer: notes keep line breaks, lose zero-width', "line1\nline2", $c['customer']['notes'] );
+same( 'customer: no errors', array(), $c['errors'] );
+$c = WRC_Booking::customer( array( 'name' => "\u{200F}", 'phone' => '123', 'email' => 'nope', 'notes' => str_repeat( 'x', 1001 ) ) );
+same( 'customer: every field refused', array( 'name', 'phone', 'email', 'notes' ), $c['errors'] );
+same( 'customer: wrong types refused', array( 'name', 'phone' ), WRC_Booking::customer( array( 'name' => array( 'x' ), 'phone' => new stdClass(), 'email' => array() ) )['errors'] );
+
+// Anti-spam: honeypot and fill time.
+same( 'spam: a person after 10 s', null, WRC_Booking::spam_check( array( 'website' => '' ), 1000, 1010 ) );
+same( 'spam: too fast (3 s)', 'error_spam', WRC_Booking::spam_check( array(), 1000, 1003 ) );
+same( 'spam: exactly the minimum is fine', null, WRC_Booking::spam_check( array(), 1000, 1000 + WRC_Booking::MIN_FILL_SECONDS ) );
+same( 'spam: honeypot filled', 'error_spam', WRC_Booking::spam_check( array( 'website' => 'http://spam' ), 1000, 1100 ) );
+same( 'spam: honeypot as an array', 'error_spam', WRC_Booking::spam_check( array( 'website' => array() ), 1000, 1100 ) );
+same( 'spam: form too old', 'error_expired', WRC_Booking::spam_check( array(), 1000, 1000 + WRC_Booking::MAX_FORM_SECONDS + 1 ) );
+
+// Turnstile, with the HTTP call stubbed.
+$posted = array();
+$http   = static function ( $answer ) use ( &$posted ) {
+	return static function ( $url, $form ) use ( $answer, &$posted ) {
+		$posted[] = array( $url, $form );
+
+		return $answer;
+	};
+};
+check( 'turnstile: off without a secret (no call)', WRC_Booking::turnstile_ok( '', '', '1.2.3.4', $http( null ) ) && array() === $posted );
+check( 'turnstile: empty token refused (no call)', ! WRC_Booking::turnstile_ok( 's3cret', '', '1.2.3.4', $http( array( 'success' => true ) ) ) && array() === $posted );
+check( 'turnstile: success passes', WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => true ) ) ) );
+same( 'turnstile: posts secret, response, remoteip to Cloudflare', array( WRC_Booking::TURNSTILE_VERIFY_URL, array( 'secret' => 's3cret', 'response' => 'tok', 'remoteip' => '1.2.3.4' ) ), $posted[0] );
+check( 'turnstile: failure refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => false, 'error-codes' => array( 'invalid-input-response' ) ) ) ) );
+check( 'turnstile: "true" string is not success', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => 'true' ) ) ) );
+check( 'turnstile: unreachable refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( null ) ) );
+WRC_Booking::turnstile_ok( 's3cret', 'tok', 'not-an-ip', $http( array( 'success' => true ) ) );
+check( 'turnstile: a bad IP is not sent', ! isset( end( $posted )[1]['remoteip'] ) );
+
+// The request_key lifecycle, with an in-memory store.
+$store  = array();
+$tokens = new WRC_Form_Tokens(
+	static function ( $k ) use ( &$store ) { return $store[ $k ] ?? false; },
+	static function ( $k, $v, $ttl ) use ( &$store ) { $store[ $k ] = $v; },
+	static function ( $k ) use ( &$store ) { unset( $store[ $k ] ); }
+);
+$token = $tokens->issue( 'toyota-crown', 1000 );
+check( 'token: 40 hex', WRC_Form_Tokens::valid_token( $token ) );
+$first = $tokens->find( $token );
+check( 'token: holds a valid request_key', WRC_Booking::valid_request_key( $first['request_key'] ) && 32 === strlen( $first['request_key'] ) );
+same( 'token: holds the fill start and the car', array( 1000, 'toyota-crown' ), array( $first['issued_at'], $first['slug'] ) );
+same( 'token: a retry sees the same key', $first['request_key'], $tokens->find( $token )['request_key'] );
+$tokens->rotate( $token );
+$second = $tokens->find( $token );
+check( 'token: rotate makes a new key', $second['request_key'] !== $first['request_key'] && WRC_Booking::valid_request_key( $second['request_key'] ) );
+same( 'token: rotate keeps the fill start', 1000, $second['issued_at'] );
+$tokens->burn( $token );
+check( 'token: burnt after success', null === $tokens->find( $token ) );
+check( 'token: a made-up token finds nothing', null === $tokens->find( str_repeat( 'a', 40 ) ) );
+check( 'token: a malformed token finds nothing', null === $tokens->find( '../x' ) && null === $tokens->find( array() ) );
+check( 'token: two forms never share a key', $tokens->find( $tokens->issue( 'a', 1 ) )['request_key'] !== $tokens->find( $tokens->issue( 'a', 1 ) )['request_key'] );
+
+// The ERP body, and its signature (same as the ERP's).
+$trip = WRC_View::quote_body( array( 'pickup' => '2026-12-10T10:00', 'return' => '2026-12-13T10:00', 'drop_off_place_id' => '3', 'extras' => array( array( 'id' => 7 ) ) ), new DateTimeImmutable( '2026-12-06 12:00', new DateTimeZone( 'Asia/Bahrain' ) ) );
+$cust = WRC_Booking::customer( array( 'name' => 'Ali', 'phone' => '36123456', 'email' => 'a@b.co', 'notes' => '' ) )['customer'];
+$erp  = WRC_Booking::erp_body( $trip, $cust, 'AbCdEfGhIjKlMnOpQrStUvWxYz012345', 'ar' );
+same( 'erp body: keys in the contract', array( 'request_key', 'pickup', 'return', 'drop_off_place_id', 'extras', 'customer', 'language' ), array_keys( $erp ) );
+same( 'erp body: customer', array( 'name' => 'Ali', 'phone' => '+97336123456', 'email' => 'a@b.co', 'notes' => null ), $erp['customer'] );
+same( 'erp body: language', 'ar', $erp['language'] );
+$json = json_encode( $erp );
+$path = '/api/v1/workspaces/7/rent-cars/toyota-crown/booking-request';
+same( 'booking call signed exactly like the ERP checks it', PortalSignature::signRequest( 'POST', $path, $json, '1765000500', $secret ), WRC_Signature::headers( 'POST', $path, $json, $secret, 1765000500 )['X-Wanaan-Signature'] );
+
+// What the visitor is told.
+$o = WRC_Booking::outcome( 201, array( 'request' => array( 'reference' => 'WR/00012', 'status' => 'received', 'created' => true ) ), 'en' );
+same( 'outcome 201: received with the reference', array( 'received', 'WR/00012', false ), array( $o['kind'], $o['reference'], $o['keep_key'] ) );
+check( 'outcome 201: says the team confirms', false !== strpos( $o['message'], 'WR/00012' ) && false !== strpos( $o['message'], 'confirm' ) );
+same( 'outcome 200 (repeat of the same key): received', 'received', WRC_Booking::outcome( 200, array( 'request' => array( 'reference' => 'WR/00012', 'created' => false ) ), 'ar' )['kind'] );
+$o = WRC_Booking::outcome( 201, array( 'request' => array( 'reference' => '<script>' ) ), 'en' );
+same( 'outcome 201 with an odd reference: treated as down, key kept', array( 'down', true ), array( $o['kind'], $o['keep_key'] ) );
+$o = WRC_Booking::outcome( 409, array( 'error' => 'not available', 'availability' => array( 'status' => 'unavailable', 'next_available_pickup' => '2026-12-20T10:00:00+03:00' ) ), 'en' );
+same( 'outcome 409: not available with the nearest date', array( 'unavailable', 'Not available on these dates — Free from 20 Dec 2026', false ), array( $o['kind'], $o['message'], $o['keep_key'] ) );
+$o = WRC_Booking::outcome( 409, array( 'error' => 'request_key already used' ), 'en' );
+same( 'outcome 409 key reused: down, new key next time', array( 'down', false ), array( $o['kind'], $o['keep_key'] ) );
+same( 'outcome 429: busy', 'busy', WRC_Booking::outcome( 429, array( 'error' => 'too many requests' ), 'en' )['kind'] );
+$o = WRC_Booking::outcome( 422, array( 'error' => 'invalid', 'fields' => array( 'customer.phone', 'customer.name', 'pickup', 'extras.0.id', 'weird', array() ) ), 'ar' );
+same( 'outcome 422: fields mapped to our form', array( 'phone', 'name', 'dates', 'trip' ), array_keys( $o['fields'] ) );
+same( 'outcome 422: Arabic field messages', WRC_Strings::get( 'field_phone', 'ar' ), $o['fields']['phone'] );
+$o = WRC_Booking::outcome( 422, array( 'error' => 'The return must be after the pick-up. SQLSTATE[42S02]' ), 'en' );
+same( 'outcome 422 other: our words, never the ERP\'s', array( 'error', WRC_Strings::get( 'error_request_refused', 'en' ) ), array( $o['kind'], $o['message'] ) );
+same( 'outcome 0 (unreachable): down, same key may be resent', array( 'down', true ), array( WRC_Booking::outcome( 0, null, 'en' )['kind'], WRC_Booking::outcome( 0, null, 'en' )['keep_key'] ) );
+same( 'outcome 503: down, key kept', true, WRC_Booking::outcome( 503, array( 'error' => 'x' ), 'en' )['keep_key'] );
+same( 'outcome 401: down, new key', array( 'down', false ), array( WRC_Booking::outcome( 401, array( 'error' => 'unauthorized' ), 'en' )['kind'], WRC_Booking::outcome( 401, array(), 'en' )['keep_key'] ) );
+same( 'outcome 404: refused', 'error', WRC_Booking::outcome( 404, array( 'error' => 'not found' ), 'en' )['kind'] );
+foreach ( array( array( 201, array() ), array( 409, array() ), array( 422, array( 'error' => 'boom' ) ), array( 500, array( 'error' => 'boom' ) ), array( 418, 'x' ) ) as $case ) {
+	$o = WRC_Booking::outcome( $case[0], $case[1], 'en' );
+	check( "outcome {$case[0]}: message is one of ours", in_array( $o['message'], WRC_Strings::all( 'en' ), true ) || false !== strpos( $o['message'], 'Not available' ) );
+}
 
 // ── Strings: every key in both languages ──
 foreach ( WRC_Strings::ALL as $key => $pair ) {

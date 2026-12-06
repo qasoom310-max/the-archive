@@ -71,6 +71,7 @@ get_header();
 					<?php endif; ?>
 					</tbody>
 				</table>
+				<p class="wrc-muted wrc-deposit-note"><?php echo esc_html( $t( 'deposit_note' ) ); ?></p>
 			<?php endif; ?>
 
 			<form class="wrc-quote" data-quote novalidate>
@@ -115,12 +116,19 @@ get_header();
 			</div>
 
 			<form class="wrc-request" data-request hidden novalidate>
-				<label><?php echo esc_html( $t( 'name' ) ); ?><input name="name" autocomplete="name" required maxlength="120"></label>
-				<label><?php echo esc_html( $t( 'phone' ) ); ?><input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
-				<label><?php echo esc_html( $t( 'email' ) ); ?><input name="email" type="email" autocomplete="email" maxlength="160"></label>
-				<label><?php echo esc_html( $t( 'notes' ) ); ?><textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+				<h2><?php echo esc_html( $t( 'request_title' ) ); ?></h2>
+				<p class="wrc-muted"><?php echo esc_html( $t( 'request_intro' ) ); ?> <?php echo esc_html( $t( 'trip_from_check' ) ); ?></p>
+				<label><?php echo esc_html( $t( 'name' ) ); ?><input name="name" autocomplete="name" required maxlength="120"><span class="wrc-field-error" data-field-error="name"></span></label>
+				<label><?php echo esc_html( $t( 'phone' ) ); ?><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" dir="ltr" placeholder="3XXXXXXX"><small class="wrc-muted"><?php echo esc_html( $t( 'phone_hint' ) ); ?></small><span class="wrc-field-error" data-field-error="phone"></span></label>
+				<label><?php echo esc_html( $t( 'email' ) ); ?><input name="email" type="email" autocomplete="email" maxlength="160" dir="ltr"><span class="wrc-field-error" data-field-error="email"></span></label>
+				<label><?php echo esc_html( $t( 'notes' ) ); ?><textarea name="notes" rows="2" maxlength="1000"></textarea><span class="wrc-field-error" data-field-error="notes"></span></label>
+				<?php // A field people never see; a bot that fills every field gives itself away. ?>
+				<div class="wrc-hp" aria-hidden="true"><label>Website<input name="<?php echo esc_attr( WRC_Booking::HONEYPOT ); ?>" type="text" tabindex="-1" autocomplete="off" value=""></label></div>
+				<div data-turnstile></div>
+				<span class="wrc-field-error" data-field-error="dates"></span><span class="wrc-field-error" data-field-error="trip"></span>
+				<p class="wrc-muted wrc-small"><?php echo esc_html( $t( 'deposit_note' ) ); ?></p>
 				<button type="submit" class="wrc-btn"><?php echo esc_html( $t( 'send' ) ); ?></button>
-				<p class="wrc-muted" data-request-result aria-live="polite"></p>
+				<div class="wrc-request-result" data-request-result aria-live="polite"></div>
 			</form>
 		</section>
 	</div>

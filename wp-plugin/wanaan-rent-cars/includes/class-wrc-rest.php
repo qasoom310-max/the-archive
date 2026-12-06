@@ -10,9 +10,10 @@
  *       from a 60-second cache. (The REST nonce is anonymous — the same for every
  *       logged-out visitor — so it only stops other sites' pages, not scripts.)
  *       The secret never leaves this server; only figures and labels go back.
- *  POST /wp-json/wanaan/v1/rent-cars/request  — "Request booking".
- *       TODO (Step 4): send the request to the ERP's booking endpoint (with an
- *       idempotency key). Until then it books nothing and says so honestly.
+ *  GET  /wp-json/wanaan/v1/rent-cars/form-token — a token for a booking form
+ *       opened now (holds its server-made request_key and fill time).
+ *  POST /wp-json/wanaan/v1/rent-cars/request  — "Request booking" → the ERP's
+ *       booking-request endpoint (step 4), after every check here.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -23,6 +24,9 @@ final class WRC_Rest {
 	const QUOTES_PER_MIN      = 30;
 	const SITE_QUOTES_PER_MIN = 200;
 	const QUOTE_CACHE_SECONDS = 60;
+	const TOKENS_PER_HOUR       = 30;
+	const BOOKINGS_PER_HOUR     = 10;
+	const SITE_BOOKINGS_PER_MIN = 20;
 
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
@@ -54,6 +58,15 @@ final class WRC_Rest {
 			array(
 				'methods'             => 'GET',
 				'callback'            => static function () { return self::reply( array( 'nonce' => wp_create_nonce( 'wp_rest' ) ), 200 ); },
+				'permission_callback' => '__return_true',
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/rent-cars/form-token',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'form_token' ),
 				'permission_callback' => '__return_true',
 			)
 		);
@@ -134,17 +147,95 @@ final class WRC_Rest {
 		return self::reply( $public, 200 );
 	}
 
-	/** TODO (Step 4): forward to the ERP. Today it books nothing and tells the visitor so. */
-	public static function booking_request( WP_REST_Request $request ) {
-		$lang = 'ar' === $request->get_param( 'lang' ) ? 'ar' : 'en';
+	/** A token for a "Request booking" form opened now (never in the cached page itself). */
+	public static function form_token( WP_REST_Request $request ) {
+		$slug = (string) $request->get_param( 'slug' );
+		if ( 1 !== preg_match( '/^[a-z0-9-]{1,120}$/', $slug ) || self::over( 'wrc_t_' . md5( self::visitor() . '|' . gmdate( 'YmdH' ) ), self::TOKENS_PER_HOUR ) ) {
+			return self::reply( array( 'error' => 'busy' ), 429 );
+		}
 
-		return self::reply(
-			array(
-				'status'  => 'coming_soon',
-				'message' => WRC_Strings::get( 'coming_soon', $lang ),
-			),
-			501
-		);
+		return self::reply( array( 'token' => WRC_Form_Tokens::wordpress()->issue( $slug, time() ) ), 200 );
+	}
+
+	/**
+	 * "Request booking" → the ERP (step 4). Checked here first: the nonce, the
+	 * load limits, the form token (its request_key and fill time), the honeypot,
+	 * Turnstile when configured, the visitor's details and the trip. Only then
+	 * the signed call. The visitor gets our own words for every answer.
+	 */
+	public static function booking_request( WP_REST_Request $request ) {
+		$params = $request->get_json_params();
+		$params = is_array( $params ) ? $params : array();
+		$lang   = 'ar' === ( $params['lang'] ?? '' ) ? 'ar' : 'en';
+		$fail   = static function ( $key, $status, $extra = array() ) use ( $lang ) {
+			return self::reply( array( 'kind' => 'error', 'message' => WRC_Strings::get( $key, $lang ) ) + $extra, $status );
+		};
+
+		if ( ! wp_verify_nonce( (string) $request->get_header( 'x_wp_nonce' ), 'wp_rest' ) ) {
+			return $fail( 'error_generic', 403 );
+		}
+		if ( self::over( 'wrc_b_' . md5( self::visitor() . '|' . gmdate( 'YmdH' ) ), self::BOOKINGS_PER_HOUR ) || self::over( 'wrc_bs_' . gmdate( 'YmdHi' ), self::SITE_BOOKINGS_PER_MIN ) ) {
+			return self::reply( array( 'kind' => 'busy', 'message' => WRC_Strings::get( 'error_too_many_requests', $lang ) ), 429 );
+		}
+
+		$tokens = WRC_Form_Tokens::wordpress();
+		$token  = $params['token'] ?? '';
+		$form   = $tokens->find( $token );
+		$slug   = (string) ( $params['slug'] ?? '' );
+		if ( null === $form || $form['slug'] !== $slug ) {
+			return $fail( 'error_expired', 422, array( 'kind' => 'expired' ) );
+		}
+		$spam = WRC_Booking::spam_check( $params, $form['issued_at'], time() );
+		if ( null !== $spam ) {
+			return $fail( $spam, 422, array( 'kind' => 'error_expired' === $spam ? 'expired' : 'error' ) );
+		}
+		if ( ! WRC_Booking::turnstile_ok( WRC_Settings::turnstile_site_key() ? WRC_Settings::turnstile_secret() : '', $params['turnstile'] ?? '', self::visitor(), array( __CLASS__, 'post_form' ) ) ) {
+			return $fail( 'error_captcha', 422 );
+		}
+		if ( null === WRC_View::find_car( WRC_Client::catalogue(), $slug ) ) {
+			return $fail( 'error_request_refused', 404 );
+		}
+
+		$checked = WRC_Booking::customer( is_array( $params['customer'] ?? null ) ? $params['customer'] : array() );
+		if ( $checked['errors'] ) {
+			$fields = array();
+			foreach ( $checked['errors'] as $field ) {
+				$fields[ $field ] = WRC_Strings::get( 'field_' . $field, $lang );
+			}
+
+			return self::reply( array( 'kind' => 'fields', 'message' => WRC_Strings::get( 'error_fields', $lang ), 'fields' => $fields ), 422 );
+		}
+		$trip = WRC_View::quote_body( is_array( $params['trip'] ?? null ) ? $params['trip'] : array() );
+		if ( ! is_array( $trip ) ) {
+			return self::reply( array( 'kind' => 'fields', 'message' => WRC_Strings::get( 'error_fields', $lang ), 'fields' => array( 'dates' => WRC_Strings::get( 'field_dates', $lang ) ) ), 422 );
+		}
+
+		$answer  = WRC_Client::booking( $slug, WRC_Booking::erp_body( $trip, $checked['customer'], $form['request_key'], $lang ) );
+		$outcome = WRC_Booking::outcome( $answer['status'], $answer['json'], $lang );
+		if ( 'received' === $outcome['kind'] ) {
+			$tokens->burn( $token );
+		} elseif ( ! $outcome['keep_key'] ) {
+			$tokens->rotate( $token );
+		}
+		$status = $outcome['status'];
+		unset( $outcome['status'], $outcome['keep_key'] );
+
+		return self::reply( $outcome, $status );
+	}
+
+	/**
+	 * POSTs a form for the Turnstile check.
+	 *
+	 * @return array<string,mixed>|null the decoded answer, null when unreachable
+	 */
+	public static function post_form( $url, array $form ) {
+		$response = wp_remote_post( $url, array( 'timeout' => 5, 'redirection' => 0, 'body' => $form ) );
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return null;
+		}
+		$json = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+
+		return is_array( $json ) ? $json : null;
 	}
 
 	/** At most QUOTES_PER_MIN quotes a minute from one visitor. */

@@ -77,6 +77,14 @@ final class WRC_Admin {
 							<option value="both" <?php selected( $s['languages'], 'both' ); ?>>English and Arabic (/ar/…)</option>
 							<option value="en" <?php selected( $s['languages'], 'en' ); ?>>English only</option>
 						</select></td></tr>
+					<tr><th scope="row"><label for="wrc-ts-site">Cloudflare Turnstile (optional)</label></th>
+						<td><input id="wrc-ts-site" class="regular-text" type="text" name="turnstile_site" value="<?php echo esc_attr( $s['turnstile_site'] ); ?>" placeholder="Site key" autocomplete="off">
+						<?php if ( defined( WRC_Settings::TURNSTILE_CONSTANT ) ) : ?>
+							<p>Secret key set in wp-config.php (<code><?php echo esc_html( WRC_Settings::TURNSTILE_CONSTANT ); ?></code>).</p>
+						<?php else : ?>
+							<br><input class="regular-text" type="password" name="turnstile_secret" value="" autocomplete="new-password" placeholder="<?php echo '' !== WRC_Settings::turnstile_secret() ? esc_attr( 'Secret saved — leave empty to keep it' ) : esc_attr( 'Secret key' ); ?>">
+						<?php endif; ?>
+						<p class="description">With both keys, every booking request must pass Turnstile (checked on this server). Without them, the honeypot and the minimum fill time still apply. Leave the site key empty to switch it off.</p></td></tr>
 					<tr><th scope="row"><label for="wrc-proxy">Visitor address</label></th>
 						<td><select id="wrc-proxy" name="proxy_header">
 							<option value="" <?php selected( $s['proxy_header'], '' ); ?>>The connection's own address (REMOTE_ADDR)</option>
@@ -124,7 +132,12 @@ final class WRC_Admin {
 			'languages'        => isset( $_POST['languages'] ) && 'en' === $_POST['languages'] ? 'en' : 'both',
 			'takeover'         => ! empty( $_POST['takeover'] ),
 			'proxy_header'     => isset( $_POST['proxy_header'] ) && in_array( $_POST['proxy_header'], WRC_Settings::PROXY_HEADERS, true ) ? (string) $_POST['proxy_header'] : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked against a fixed list.
+			'turnstile_site'   => isset( $_POST['turnstile_site'] ) ? preg_replace( '/[^A-Za-z0-9_-]/', '', sanitize_text_field( wp_unslash( $_POST['turnstile_site'] ) ) ) : '',
 		);
+		$ts_secret = isset( $_POST['turnstile_secret'] ) ? trim( (string) wp_unslash( $_POST['turnstile_secret'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- a secret, stored as typed.
+		if ( '' !== $ts_secret && ! defined( WRC_Settings::TURNSTILE_CONSTANT ) ) {
+			update_option( WRC_Settings::TURNSTILE_SECRET_OPTION, $ts_secret, false );
+		}
 		update_option( WRC_Settings::OPTION, $new, true );
 
 		$secret = isset( $_POST['secret'] ) ? trim( (string) wp_unslash( $_POST['secret'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- a secret, stored as typed.

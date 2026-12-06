@@ -162,24 +162,139 @@
 			});
 		});
 
-		// "Request booking": TODO Step 4 — the server answers "coming soon" until the ERP takes requests.
-		var open = document.querySelector('[data-open-request]');
-		var request = document.querySelector('[data-request]');
-		if (open && request) {
-			open.addEventListener('click', function () { request.hidden = !request.hidden; });
-			request.addEventListener('submit', function (e) {
-				e.preventDefault();
-				var out = request.querySelector('[data-request-result]');
-				fetch(C.requestUrl, {
-					method: 'POST',
-					credentials: 'same-origin',
-					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce },
-					body: JSON.stringify({ lang: C.lang, slug: C.slug })
-				}).then(function (r) { return r.json(); }).then(function (j) {
-					out.textContent = (j && j.message) || S.coming_soon;
-				}).catch(function () { out.textContent = S.coming_soon; });
+		initRequest(form, wa);
+	}
+
+	// ── "Request booking" → the ERP (through our server) ──
+	function post(url, body) {
+		function once() {
+			return fetch(url, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce },
+				body: JSON.stringify(body)
+			}).then(function (r) {
+				return r.json().then(function (j) { return { status: r.status, body: j || {} }; }, function () { return { status: r.status, body: {} }; });
 			});
 		}
+		return once().then(function (res) {
+			if (res.status !== 403 || !C.nonceUrl) { return res; }
+			return fetch(C.nonceUrl, { credentials: 'same-origin', cache: 'no-store' })
+				.then(function (r) { return r.json(); })
+				.then(function (j) { if (j && j.nonce) { C.nonce = j.nonce; } return once(); });
+		});
+	}
+
+	function initRequest(quote, wa) {
+		var open = document.querySelector('[data-open-request]');
+		var request = document.querySelector('[data-request]');
+		if (!open || !request) { return; }
+		var out = request.querySelector('[data-request-result]');
+		var send = request.querySelector('button[type="submit"]');
+		var token = '';
+		var widget = null;
+
+		function getToken() {
+			return fetch(C.formTokenUrl + (C.formTokenUrl.indexOf('?') < 0 ? '?' : '&') + 'slug=' + encodeURIComponent(C.slug), { credentials: 'same-origin', cache: 'no-store' })
+				.then(function (r) { return r.json(); })
+				.then(function (j) { token = (j && j.token) || ''; });
+		}
+		function drawTurnstile() {
+			var box = request.querySelector('[data-turnstile]');
+			if (!C.turnstile || !box || widget !== null || !window.turnstile) { return; }
+			widget = window.turnstile.render(box, { sitekey: C.turnstile, language: C.lang === 'ar' ? 'ar' : 'en' });
+		}
+		function clearErrors() {
+			Array.prototype.forEach.call(request.querySelectorAll('[data-field-error]'), function (n) { n.textContent = ''; });
+			out.textContent = '';
+		}
+		function say(text, withWhatsapp) {
+			out.textContent = '';
+			out.appendChild(el('p', 'wrc-error', text));
+			if (withWhatsapp && wa && wa.href) {
+				var a = el('a', 'wrc-btn wrc-wa', S.whatsapp);
+				a.href = wa.href; a.target = '_blank'; a.rel = 'noopener';
+				out.appendChild(a);
+			}
+		}
+
+		open.addEventListener('click', function () {
+			request.hidden = !request.hidden;
+			if (!request.hidden) {
+				if (!token) { getToken(); }
+				drawTurnstile();
+			}
+		});
+
+		request.addEventListener('submit', function (e) {
+			e.preventDefault();
+			clearErrors();
+			if (!quote.pickup.value || !quote['return'].value || quote['return'].value <= quote.pickup.value) {
+				say(S.error_check_first, false);
+				return;
+			}
+			var extras = Array.prototype.slice.call(quote.querySelectorAll('input[name="extra"]:checked')).map(function (box) {
+				return { id: parseInt(box.value, 10), qty: 1 };
+			});
+			var hp = request.querySelector('input[name="' + (C.honeypot || 'website') + '"]');
+			var body = {
+				slug: C.slug,
+				lang: C.lang,
+				token: token,
+				turnstile: widget !== null && window.turnstile ? window.turnstile.getResponse(widget) : '',
+				customer: {
+					name: request.name.value,
+					phone: request.phone.value,
+					email: request.email.value,
+					notes: request.notes.value
+				},
+				trip: {
+					pickup: quote.pickup.value,
+					'return': quote['return'].value,
+					drop_off_place_id: quote.drop_off_place_id ? quote.drop_off_place_id.value : '',
+					collection_place_id: quote.collection_place_id ? quote.collection_place_id.value : '',
+					extras: extras
+				}
+			};
+			body[C.honeypot || 'website'] = hp ? hp.value : '';
+			send.disabled = true;
+			out.textContent = S.sending;
+
+			(token ? Promise.resolve() : getToken()).then(function () {
+				body.token = token;
+				return post(C.requestUrl, body);
+			}).then(function (res) {
+				var b = res.body || {};
+				if (b.kind === 'received') {
+					request.textContent = '';
+					var ok = el('div', 'wrc-success');
+					ok.setAttribute('role', 'status');
+					ok.appendChild(el('p', 'wrc-status wrc-status-available', '✅ ' + b.message));
+					ok.appendChild(el('p', 'wrc-muted', S.deposit_note));
+					request.appendChild(ok);
+					open.hidden = true;
+					return;
+				}
+				if (b.kind === 'fields' && b.fields) {
+					Object.keys(b.fields).forEach(function (k) {
+						var slot = request.querySelector('[data-field-error="' + k + '"]');
+						if (slot) { slot.textContent = b.fields[k]; }
+					});
+					say(b.message || S.error_generic, false);
+				} else if (b.kind === 'expired') {
+					token = '';
+					getToken();
+					say(b.message || S.error_expired, false);
+				} else {
+					say(b.message || S.error_request_down, b.kind !== 'error' || res.status >= 500);
+				}
+				if (widget !== null && window.turnstile) { window.turnstile.reset(widget); }
+			}).catch(function () {
+				say(S.error_request_down, true);
+			}).then(function () {
+				send.disabled = false;
+			});
+		});
 	}
 
 	function boot() {

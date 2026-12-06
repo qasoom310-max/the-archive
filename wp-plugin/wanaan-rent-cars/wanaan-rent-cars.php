@@ -3,7 +3,7 @@
  * Plugin Name:       Wanaan Rent Cars
  * Plugin URI:        https://www.wanaan-bh.com
  * Description:       The rental car list and car pages, run entirely from the Wanaan ERP (Rent Car Fares): cars, pictures, prices with VAT, extras, delivery places, SEO and FAQ. Live price and availability per car; booking on WhatsApp (online requests come with the ERP's booking step). Replaces the Booking & Rental Manager car pages on switch-over day.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Wanaan
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WRC_VERSION', '1.0.0' );
+define( 'WRC_VERSION', '1.1.0' );
 define( 'WRC_FILE', __FILE__ );
 define( 'WRC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WRC_URL', plugin_dir_url( __FILE__ ) );
@@ -28,6 +28,8 @@ define( 'WRC_URL', plugin_dir_url( __FILE__ ) );
 require_once WRC_DIR . 'includes/class-wrc-signature.php';
 require_once WRC_DIR . 'includes/class-wrc-strings.php';
 require_once WRC_DIR . 'includes/class-wrc-view.php';
+require_once WRC_DIR . 'includes/class-wrc-booking.php';
+require_once WRC_DIR . 'includes/class-wrc-form-tokens.php';
 require_once WRC_DIR . 'includes/class-wrc-settings.php';
 require_once WRC_DIR . 'includes/class-wrc-client.php';
 require_once WRC_DIR . 'includes/class-wrc-seo.php';
@@ -56,6 +58,11 @@ function wrc_assets() {
 	}
 	wp_enqueue_style( 'wanaan-rent-cars', WRC_URL . 'assets/wrc.css', array(), WRC_VERSION );
 	wp_enqueue_script( 'wanaan-rent-cars', WRC_URL . 'assets/wrc.js', array(), WRC_VERSION, true );
+	$turnstile = WRC_Settings::turnstile_site_key();
+	if ( 'car' === $page['view'] && '' !== $turnstile ) {
+		// Explicit render: the widget is drawn when the visitor opens the request form.
+		wp_enqueue_script( 'cf-turnstile', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', array(), null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
+	}
 	wp_localize_script(
 		'wanaan-rent-cars',
 		'WRC',
@@ -66,6 +73,9 @@ function wrc_assets() {
 			'quoteUrl' => esc_url_raw( rest_url( 'wanaan/v1/rent-cars/quote' ) ),
 			'requestUrl' => esc_url_raw( rest_url( 'wanaan/v1/rent-cars/request' ) ),
 			'nonceUrl' => esc_url_raw( rest_url( 'wanaan/v1/rent-cars/nonce' ) ),
+			'formTokenUrl' => esc_url_raw( rest_url( 'wanaan/v1/rent-cars/form-token' ) ),
+			'turnstile' => $turnstile,
+			'honeypot' => WRC_Booking::HONEYPOT,
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'whatsapp' => WRC_Settings::whatsapp(),
 			'carName'  => 'car' === $page['view'] && is_array( $page['car'] ) ? WRC_View::name( $page['car'], $page['lang'] ) : '',

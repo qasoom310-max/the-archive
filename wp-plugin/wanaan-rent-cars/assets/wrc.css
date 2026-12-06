@@ -78,3 +78,14 @@
 	.wrc-gallery { grid-template-columns: repeat(3, 1fr); }
 	.wrc-actions .wrc-btn { flex: 1 1 100%; }
 }
+
+/* Request booking */
+.wrc-request h2 { margin: 0; }
+.wrc-hp { position: absolute !important; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrc-field-error { color: #b91c1c; font-size: .85rem; }
+.wrc-field-error:empty { display: none; }
+.wrc-small { font-size: .85rem; }
+.wrc-request-result:empty { display: none; }
+.wrc-request-result .wrc-btn { margin-block-start: 8px; }
+.wrc-success { padding: 12px; border-radius: 10px; background: #ecfdf5; }
+.wrc-deposit-note { margin-block-start: 6px; font-size: .9rem; }

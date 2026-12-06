@@ -71,6 +71,23 @@ final class WRC_Client {
 		return array( 'status' => $reply['status'], 'json' => $reply['json'] );
 	}
 
+	/**
+	 * Sends a booking request (step 4). The body was built from checked input
+	 * only (WRC_Booking::erp_body). Nothing personal is logged on failure.
+	 *
+	 * @return array{status:int, json:mixed}
+	 */
+	public static function booking( $slug, array $body ) {
+		$reply = self::request( 'POST', self::booking_path( $slug ), (string) wp_json_encode( $body ) );
+
+		return array( 'status' => $reply['status'], 'json' => $reply['json'] );
+	}
+
+	/** The signed path of a booking request (exactly what is sent). */
+	public static function booking_path( $slug ) {
+		return self::base_path() . '/' . rawurlencode( (string) $slug ) . '/booking-request';
+	}
+
 	/** @return array{ok:bool, message:string} for the settings page's "Test connection". */
 	public static function test() {
 		$reply = self::request( 'GET', self::base_path(), '' );
@@ -84,7 +101,7 @@ final class WRC_Client {
 		return array( 'ok' => false, 'message' => '' !== $error ? (string) $error : 'The ERP answered ' . $reply['status'] . '.' );
 	}
 
-	private static function base_path() {
+	public static function base_path() {
 		return '/api/v1/workspaces/' . (int) WRC_Settings::get( 'workspace' ) . '/rent-cars';
 	}
 

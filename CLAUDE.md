@@ -3929,6 +3929,61 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - `php tests/render.php`, 37 checks: renders the list and every car page in both languages from a catalogue full of wrong types, with WordPress stand-ins, and checks nothing errors and nothing comes out unescaped.
 - Not yet checked inside a real WordPress: the theme wrapper, Polylang `/ar/` routing and hreflang, canonical-redirect timing, the Rank Math removal, and Elementor/Hello warnings. The README has the "check on /rent-new/" list.
 
+**Rent Car Fares — booking requests (step 4, 2026-12-06, REQUEST mode).** The website plugin calls this when a customer presses "Request booking". The service is `Modules\Rental\Services\FareBookingRequests`.
+
+- **Endpoint:** `POST /api/v1/workspaces/{ws}/rent-cars/{slug}/booking-request`.
+  - Signed exactly like the step 3 endpoints, with the same single 401 and English errors.
+  - Throttle 30/min.
+  - Body (JSON):
+    ```json
+    {"request_key":"<16–64 of A-Za-z0-9_->","pickup":"2026-12-10T10:00","return":"2026-12-13T10:00",
+     "drop_off_place_id":3,"collection_place_id":null,"extras":[{"id":7,"qty":1}],
+     "customer":{"name":"…≤120","phone":"Bahrain/GCC","email":"…|null","notes":"…≤1000|null"},"language":"en|ar"}
+    ```
+  - Dates follow the quote endpoint's rules (Bahrain time when no offset is given).
+- **`request_key` is the idempotency key / nonce.** The plugin generates it once per form submission (random, ≥16 chars) and resends the same key on a retry.
+  - Same key and same body → `200` with the first request, `created:false`.
+  - Same key and a different body → `409 {"error":"request_key already used"}`.
+  - This closes the 5-minute replay window for the only endpoint that writes.
+- **Phone:** spaces, dashes and brackets are stripped, then `+`/`00` and digits. 8 digits are taken as Bahrain (+973). Allowed: 973 (8 digits), 966 (9), 971 (8–9), 965/974/968 (8). Stored as `+<digits>`.
+- **The ERP re-prices** with `quoteByIds(requireActive: true)` and re-checks availability. Any figure the website sends is ignored.
+- **Responses:**
+  - `201` (new) / `200` (repeat): `{"request":{"reference":"WR/00001","status":"received","created":true},"quote":{…the quote, plus car_slug and car_name},"availability":{"status":"available|on_request"}}`
+  - `422 {"error":"invalid","fields":[…]}`, or the calculator's message (bad dates, places, extras)
+  - `409 {"error":"not available","availability":{…}}` for an owned car with no free fleet car
+  - `429 {"error":"too many requests"}`: 5 per phone or email per hour (`MAX_PER_CONTACT_PER_HOUR`)
+  - `422 {"error":"instant booking is not available yet"}` when the mode is `instant`
+  - `404` for an unknown or inactive car
+- **Stored:** `rental_fare_booking_requests` (migration `900079`).
+  - Its own table, not `rental_web_bookings`, which holds WooCommerce orders.
+  - Columns: the ERP's quote frozen as JSON, customer, car name, sourcing, place names, availability at request time.
+  - Statuses: `received → payment_sent → paid | declined` (plus a transient `confirming` while a link is being made).
+  - `down()` refuses while rows exist.
+- **A DRAFT order is raised at once** in Rent A Car → Orders: the customer (matched on the phone's last 7 digits, as the import does, else created), dates, `hired_time`, and no car.
+  - The order's own maths reproduce the quote total exactly:
+    - The rental is a daily rate over the quote's days (`end_date = start + days`), floored to the fils.
+    - Delivery, collection, extras and any rounding fils go into `extra_charge`, which is taxed, matching the NBR treatment.
+  - `delivery_taxed` is true, the deposit is copied, and the notes carry every quote line. A mismatch is logged.
+- **Notifications:**
+  - An email to the office list goes out after the response (`notify_emails`, default `info@wanaanbahrain.com`). It does not depend on the customer-email switch.
+  - The customer's "We received your request" email (EN/AR by `language`) obeys the database's customer-email switch like every customer email.
+  - The bell shows "Website booking requests waiting" to anyone with Write on `rental.order`, and phone pop-ups follow the bell.
+  - A request still `received` after 60 minutes emails `manager_emails` (else the office list) once. This runs from the scheduler every 5 minutes for every database: `rental-website-request-reminders` in `routes/console.php`.
+- **On the order screen**, a "Website request" panel offers:
+  - **Confirm & send payment link** (Write on `rental.order`). It refuses until the order has a car: one of ours, or the outside car for an on-request model.
+    - It then claims the request (compare-and-set) and raises a `LimoPaymentLink` with `rental_order_id` for the order's balance, through the existing payment portal (`ServiceOrderPortalClient`, the same as Orders → payment link).
+    - The customer is emailed a Pay button, and staff see a WhatsApp click-to-send link.
+  - **Decline** with a reason. It cancels the draft (when nothing was paid) and emails the customer politely in their language.
+- **Paid:** the existing portal callback credits the order's advance. Then `RentalServiceProvider` listens for `LimoPaymentLinkPaid`; `markPaid()` sets the request `paid` and emails "Booking confirmed" with the tax invoice (`createInvoice()` + `RentalInvoicePdf`).
+- **The deposit is never collected online.** A payment link credits the order's advance, which the reports count as rental money, so a deposit taken through it would read as revenue. The deposit is taken at handover, and the emails say so.
+- **Settings** (Rent Car Fares → Website settings): booking mode (`request`; `instant` is shown but refused: "not available yet"), office email list, and reminder list.
+- **What is left for Instant mode:** take payment before confirmation (a Tap link straight from the request), hold the car (a draft order with a vehicle) during payment, and release it on timeout.
+- **Owner configures:**
+  - The limousine payment portal must be on. It is already used for Tap links.
+  - Customer emails must be on in Settings → General for the customer copies.
+  - The office and manager email lists.
+- **Tests:** `RentalFareBookingRequestTest` (9).
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

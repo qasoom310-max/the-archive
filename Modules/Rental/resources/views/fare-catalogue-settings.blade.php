@@ -44,6 +44,26 @@
             <p class="mt-1 text-xs text-chrome-500">{{ __('When a car, price, picture, extra or delivery place changes, the ERP tells this website to fetch the new catalogue.') }}</p>
         </div>
 
+        <div class="mt-6 border-t border-chrome-100 pt-5">
+            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Booking requests from the website') }}</h2>
+
+            <label class="mb-1.5 mt-3 block text-xs font-medium uppercase tracking-wide text-chrome-500" for="booking-mode">{{ __('Booking mode') }}</label>
+            <select id="booking-mode" wire:model="bookingMode" class="o-input w-full text-sm">
+                <option value="request">{{ __('Request: the team confirms, then the customer gets a Tap payment link') }}</option>
+                <option value="instant" disabled>{{ __('Instant: pay at once on the website (not available yet)') }}</option>
+            </select>
+            @error('bookingMode') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+            <label class="mb-1.5 mt-4 block text-xs font-medium uppercase tracking-wide text-chrome-500" for="notify-emails">{{ __('Email booking requests to') }}</label>
+            <textarea id="notify-emails" wire:model="notifyEmails" rows="2" class="o-input w-full font-mono text-sm" dir="ltr" placeholder="info@wanaanbahrain.com"></textarea>
+            @error('notifyEmails') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+            <label class="mb-1.5 mt-4 block text-xs font-medium uppercase tracking-wide text-chrome-500" for="manager-emails">{{ __('Remind after an hour') }}</label>
+            <textarea id="manager-emails" wire:model="managerEmails" rows="2" class="o-input w-full font-mono text-sm" dir="ltr" placeholder="{{ __('Blank: the list above') }}"></textarea>
+            @error('managerEmails') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            <p class="mt-1 text-xs text-chrome-500">{{ __('A request nobody confirmed or declined within an hour is emailed to these people once.') }}</p>
+        </div>
+
         <div class="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" wire:click="sendUpdate"
                     class="rounded-lg border border-chrome-200 px-3 py-1.5 text-sm font-medium text-chrome-700 transition hover:bg-chrome-50">{{ __('Tell the website now') }}</button>

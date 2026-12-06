@@ -156,6 +156,29 @@ final class RentalNotifications
             );
         }
 
+        // Rent A Car staff who handle orders — booking requests from the website
+        // waiting for a confirm or decline (step 4). One line with the count; the
+        // phone pop-up follows the bell. Gone once each is handled.
+        if (Schema::hasTable('rental_fare_booking_requests')
+            && app(\App\Erp\Security\AccessControl::class)->allows($user, 'rental.order', \App\Erp\Security\Permission::Write)) {
+            $waiting = \Modules\Rental\Models\FareBookingRequest::query()
+                ->where('status', \Modules\Rental\Models\FareBookingRequest::STATUS_RECEIVED)
+                ->orderBy('id')->get(['id', 'rental_order_id', 'created_at']);
+            if ($waiting->isNotEmpty()) {
+                $first = $waiting->first();
+                $late = $waiting->contains(fn ($r): bool => $r->created_at !== null && $r->created_at->lt(now()->subMinutes(\Modules\Rental\Services\FareBookingRequests::REMIND_AFTER_MINUTES)));
+                $items[] = new NotificationItem(
+                    title: __('Website booking requests waiting'),
+                    description: __(':count waiting for you to confirm or decline', ['count' => $waiting->count()]),
+                    url: $waiting->count() === 1 && $first->rental_order_id !== null
+                        ? url('/app/rental/order/' . $first->rental_order_id)
+                        : url('/app/rental/order'),
+                    level: $late ? 'critical' : 'warning',
+                    group: __('Website requests'),
+                );
+            }
+        }
+
         // People who may change Rent Car Fares — the Marketing Manager's SEO draft
         // for a car is ready to review (owner, 2026-12-06). One alert per car; it
         // goes once the draft is approved or discarded.

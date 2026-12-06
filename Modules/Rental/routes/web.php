@@ -96,6 +96,10 @@ Route::get('/api/v1/workspaces/{ws}/rent-cars/{slug}/availability', [FareCatalog
     ->where(['ws' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->middleware('throttle:300,1')->name('api.rent_cars.availability');
 Route::post('/api/v1/workspaces/{ws}/rent-cars/{slug}/quote', [FareCatalogueApiController::class, 'quote'])
     ->where(['ws' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->middleware('throttle:300,1')->name('api.rent_cars.quote');
+// Step 4: a customer's booking request (REQUEST mode). Lower limit: each one
+// raises an order and emails; the service also caps each phone / email.
+Route::post('/api/v1/workspaces/{ws}/rent-cars/{slug}/booking-request', [FareCatalogueApiController::class, 'bookingRequest'])
+    ->where(['ws' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->middleware('throttle:30,1')->name('api.rent_cars.booking_request');
 
 Route::middleware('auth')->group(function (): void {
     // App landing — the operations dashboard (fleet availability KPIs).

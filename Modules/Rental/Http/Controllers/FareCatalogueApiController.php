@@ -6,6 +6,7 @@ namespace Modules\Rental\Http\Controllers;
 
 use App\Erp\Tenancy\WorkspaceManager;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +15,12 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Modules\Limousine\Support\PortalSignature;
+use Modules\Rental\Models\DeliveryPlace;
+use Modules\Rental\Models\FareBookingRequest;
 use Modules\Rental\Models\FareCar;
 use Modules\Rental\Models\RentalCatalogueConfiguration;
 use Modules\Rental\Services\FareAvailability;
+use Modules\Rental\Services\FareBookingRequests;
 use Modules\Rental\Services\FareCatalogue;
 use Modules\Rental\Services\FarePriceCalculator;
 use Modules\Rental\Services\FarePriceException;
@@ -148,6 +152,159 @@ final class FareCatalogueApiController
                 'availability' => $this->availability->check($car, $pickup, $return),
             ]);
         });
+    }
+
+    /**
+     * POST …/rent-cars/{slug}/booking-request — a customer asks to book
+     * (REQUEST mode, step 4). Re-priced and re-checked here; the website's own
+     * figures are never read. `request_key` is the website's one-time key: the
+     * same key with the same body answers with the first request (200), with a
+     * different body it is refused (409).
+     */
+    public function bookingRequest(Request $request, string $ws, string $slug): Response|JsonResponse
+    {
+        return $this->guarded($request, $ws, function () use ($request, $slug): JsonResponse {
+            if (! Schema::hasTable('rental_fare_booking_requests')) {
+                return response()->json(['error' => 'not found'], 404);
+            }
+            $config = RentalCatalogueConfiguration::current();
+            if ($config->booking_mode === RentalCatalogueConfiguration::MODE_INSTANT) {
+                return response()->json(['error' => 'instant booking is not available yet'], 422);
+            }
+            $car = $this->activeCar($slug);
+            if ($car === null) {
+                return response()->json(['error' => 'not found'], 404);
+            }
+
+            $raw = $request->getContent();
+            $data = json_decode($raw, true);
+            if (! is_array($data)) {
+                return response()->json(['error' => 'bad request'], 400);
+            }
+            $validator = Validator::make($data, [
+                'request_key' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{16,64}$/'],
+                'pickup' => ['required', 'string', 'max:40'],
+                'return' => ['required', 'string', 'max:40'],
+                'drop_off_place_id' => ['nullable', 'integer', 'min:1'],
+                'collection_place_id' => ['nullable', 'integer', 'min:1'],
+                'extras' => ['nullable', 'array', 'max:20'],
+                'extras.*.id' => ['required', 'integer', 'min:1'],
+                'extras.*.qty' => ['nullable', 'integer', 'min:1', 'max:' . FarePriceCalculator::MAX_EXTRA_QTY],
+                'customer' => ['required', 'array'],
+                'customer.name' => ['required', 'string', 'min:2', 'max:120'],
+                'customer.phone' => ['required', 'string', 'max:30'],
+                'customer.email' => ['nullable', 'string', 'max:190', 'email:rfc'],
+                'customer.notes' => ['nullable', 'string', 'max:1000'],
+                'language' => ['nullable', 'string', 'in:en,ar'],
+            ]);
+            if ($validator->fails()) {
+                return response()->json(['error' => 'invalid', 'fields' => array_keys($validator->errors()->toArray())], 422);
+            }
+            $phone = self::phone((string) $data['customer']['phone']);
+            if ($phone === null) {
+                return response()->json(['error' => 'invalid', 'fields' => ['customer.phone']], 422);
+            }
+            [$pickup, $return, $error] = $this->dates($data['pickup'], $data['return']);
+            if ($error !== null) {
+                return response()->json(['error' => $error], 422);
+            }
+            $extras = [];
+            foreach ($data['extras'] ?? [] as $extra) {
+                $id = (int) $extra['id'];
+                if (isset($extras[$id])) {
+                    return response()->json(['error' => 'an extra is listed twice'], 422);
+                }
+                $extras[$id] = (int) ($extra['qty'] ?? 1);
+            }
+
+            $bookings = app(FareBookingRequests::class);
+            $email = isset($data['customer']['email']) && trim((string) $data['customer']['email']) !== '' ? mb_strtolower(trim((string) $data['customer']['email'])) : null;
+            $key = (string) $data['request_key'];
+            $repeat = FareBookingRequest::query()->where('request_key', $key)->exists();
+            if (! $repeat && $bookings->tooMany($phone, $email)) {
+                return response()->json(['error' => 'too many requests'], 429);
+            }
+
+            try {
+                $quote = $this->calculator->quoteByIds(
+                    $car, $pickup, $return,
+                    isset($data['drop_off_place_id']) ? (int) $data['drop_off_place_id'] : null,
+                    isset($data['collection_place_id']) ? (int) $data['collection_place_id'] : null,
+                    $extras,
+                    requireActive: true,
+                );
+            } catch (FarePriceException $e) {
+                return response()->json(['error' => $e->getMessage()], 422);
+            }
+            $availability = $this->availability->check($car, $pickup, $return);
+            if ($availability['status'] === FareAvailability::UNAVAILABLE && ! $repeat) {
+                return response()->json(['error' => 'not available', 'availability' => $availability], 409);
+            }
+
+            $placeName = static function (?int $id): ?string {
+                if ($id === null) {
+                    return null;
+                }
+                $place = DeliveryPlace::query()->find($id);
+
+                return $place === null ? null : mb_substr((string) $place->name_en, 0, 200);
+            };
+
+            try {
+                $result = $bookings->receive($car, $key, hash('sha256', $raw), Carbon::instance($pickup), Carbon::instance($return), $quote, $availability, [
+                    'customer_name' => self::text((string) $data['customer']['name'], 120),
+                    'phone' => $phone,
+                    'email' => $email,
+                    'notes' => isset($data['customer']['notes']) ? (self::text((string) $data['customer']['notes'], 1000) ?: null) : null,
+                    'language' => ($data['language'] ?? 'en') === 'ar' ? 'ar' : 'en',
+                    'drop_off_place' => $placeName(isset($data['drop_off_place_id']) ? (int) $data['drop_off_place_id'] : null),
+                    'collection_place' => $placeName(isset($data['collection_place_id']) ? (int) $data['collection_place_id'] : null),
+                ]);
+            } catch (\RuntimeException $e) {
+                return response()->json(['error' => 'request_key already used'], 409);
+            }
+            $booking = $result['request'];
+
+            return $this->json([
+                'request' => [
+                    'reference' => (string) $booking->reference,
+                    'status' => $booking->status,
+                    'created' => $result['created'],
+                ],
+                'quote' => $booking->quote,
+                'availability' => ['status' => (string) $booking->availability],
+            ])->setStatusCode($result['created'] ? 201 : 200);
+        });
+    }
+
+    /**
+     * A Bahrain or GCC mobile/landline in international form (digits only,
+     * country code first): 8 local digits are taken as Bahrain (+973).
+     */
+    public static function phone(string $raw): ?string
+    {
+        $digits = (string) preg_replace('/[\s\-().]/', '', trim($raw));
+        if (str_starts_with($digits, '+')) {
+            $digits = substr($digits, 1);
+        } elseif (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+        if (! ctype_digit($digits)) {
+            return null;
+        }
+        if (strlen($digits) === 8) {
+            $digits = '973' . $digits;
+        }
+
+        return preg_match('/^(973\d{8}|966\d{9}|971\d{8,9}|965\d{8}|974\d{8}|968\d{8})$/', $digits) === 1 ? '+' . $digits : null;
+    }
+
+    /** One line of customer text, trimmed, control characters and markdown stars removed. */
+    private static function text(string $value, int $max): string
+    {
+        $value = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $value);
+
+        return trim(mb_substr(str_replace('*', '', $value), 0, $max));
     }
 
     // ── Shared ──

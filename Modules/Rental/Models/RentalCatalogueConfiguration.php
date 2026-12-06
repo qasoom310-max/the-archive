@@ -17,16 +17,24 @@ use Illuminate\Support\Facades\Schema;
  * @property bool $enabled
  * @property string|null $site_url
  * @property int $version
+ * @property string $booking_mode  request (built) | instant (not available yet)
+ * @property string|null $notify_emails  who gets each website booking request (default info@wanaanbahrain.com)
+ * @property string|null $manager_emails  who is reminded of a request left over an hour (default: the notify list)
  */
 final class RentalCatalogueConfiguration extends Model
 {
     protected $table = 'rental_catalogue_configuration';
 
     /** @var list<string> */
-    protected $fillable = ['shared_secret', 'enabled', 'site_url'];
+    protected $fillable = ['shared_secret', 'enabled', 'site_url', 'booking_mode', 'notify_emails', 'manager_emails'];
+
+    public const MODE_REQUEST = 'request';
+
+    /** Pay at once on the website. The switch exists; the flow is not built yet. */
+    public const MODE_INSTANT = 'instant';
 
     /** @var array<string, mixed> */
-    protected $attributes = ['enabled' => false, 'version' => 0];
+    protected $attributes = ['enabled' => false, 'version' => 0, 'booking_mode' => 'request'];
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -35,6 +35,15 @@ final class FareCatalogueSettings extends Component
 
     public string $siteUrl = '';
 
+    /** Step 4: request (built) | instant (not available yet). */
+    public string $bookingMode = 'request';
+
+    /** Who gets each website booking request, one per line or comma separated. */
+    public string $notifyEmails = '';
+
+    /** Who is reminded of a request still waiting after an hour (blank = the list above). */
+    public string $managerEmails = '';
+
     #[Locked]
     public bool $hasSecret = false;
 
@@ -50,6 +59,9 @@ final class FareCatalogueSettings extends Component
         $config = RentalCatalogueConfiguration::current();
         $this->enabled = (bool) $config->enabled;
         $this->siteUrl = (string) $config->site_url;
+        $this->bookingMode = (string) ($config->booking_mode ?? 'request');
+        $this->notifyEmails = (string) ($config->notify_emails ?? \Modules\Rental\Services\FareBookingRequests::DEFAULT_NOTIFY_EMAIL);
+        $this->managerEmails = (string) ($config->manager_emails ?? '');
         $this->hasSecret = (string) $config->shared_secret !== '';
     }
 
@@ -73,7 +85,10 @@ final class FareCatalogueSettings extends Component
         $this->validate([
             'siteUrl' => ['nullable', 'string', 'max:255', 'url', 'starts_with:https://'],
             'sharedSecret' => ['nullable', 'string', 'min:32', 'max:200'],
-        ], [], ['siteUrl' => __('Website address'), 'sharedSecret' => __('Shared secret')]);
+            'bookingMode' => ['required', 'in:request,instant'],
+            'notifyEmails' => ['nullable', 'string', 'max:1000'],
+            'managerEmails' => ['nullable', 'string', 'max:1000'],
+        ], [], ['bookingMode' => __('Booking mode'), 'notifyEmails' => __('Email booking requests to'), 'managerEmails' => __('Remind after an hour'), 'siteUrl' => __('Website address'), 'sharedSecret' => __('Shared secret')]);
 
         // The ERP itself calls this address: only a public website (no IPs,
         // no private network, no user:password@). Checked again at each ping.
@@ -83,7 +98,24 @@ final class FareCatalogueSettings extends Component
             return;
         }
 
+        if ($this->bookingMode === RentalCatalogueConfiguration::MODE_INSTANT) {
+            $this->addError('bookingMode', __('Instant booking is not available yet. Keep Request.'));
+
+            return;
+        }
+        foreach (['notifyEmails', 'managerEmails'] as $field) {
+            $raw = trim($this->{$field});
+            if ($raw !== '' && \Modules\Rental\Services\FareBookingRequests::emails($raw) === []) {
+                $this->addError($field, __('Enter one or more valid email addresses.'));
+
+                return;
+            }
+        }
+
         $config = RentalCatalogueConfiguration::current();
+        $config->booking_mode = $this->bookingMode;
+        $config->notify_emails = implode(', ', \Modules\Rental\Services\FareBookingRequests::emails($this->notifyEmails)) ?: null;
+        $config->manager_emails = implode(', ', \Modules\Rental\Services\FareBookingRequests::emails($this->managerEmails)) ?: null;
         if (trim($this->sharedSecret) !== '') {
             $config->shared_secret = trim($this->sharedSecret);
         }

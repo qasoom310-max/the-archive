@@ -1132,6 +1132,65 @@ final class OrderForm extends Component
         return $order;
     }
 
+    // ── Website booking request (Rent Car Fares step 4) ──
+
+    public string $websiteDeclineReason = '';
+
+    #[Locked]
+    public string $websiteLink = '';
+
+    #[Locked]
+    public string $websiteError = '';
+
+    /** The website request this order was raised from, if any. */
+    private function websiteRequest(): ?\Modules\Rental\Models\FareBookingRequest
+    {
+        if ($this->id === null || ! \Illuminate\Support\Facades\Schema::hasTable('rental_fare_booking_requests')) {
+            return null;
+        }
+
+        return \Modules\Rental\Models\FareBookingRequest::query()->where('rental_order_id', $this->id)->first();
+    }
+
+    /** Confirm the website request: the order's car must be chosen and saved; the customer gets a Tap link. */
+    public function confirmWebsiteRequest(): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->websiteError = '';
+        $request = $this->websiteRequest();
+        $user = Auth::user();
+        if ($request === null || ! $user instanceof User) {
+            return;
+        }
+        try {
+            $this->websiteLink = app(\Modules\Rental\Services\FareBookingRequests::class)->confirmAndSendLink($request, $user);
+            session()->flash('toast', __('Confirmed. The payment link was sent to the customer.'));
+        } catch (\RuntimeException $e) {
+            $this->websiteError = $e->getMessage();
+        }
+    }
+
+    /** Decline the website request; the customer is told politely, with the reason. */
+    public function declineWebsiteRequest(): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->websiteError = '';
+        $this->validate(['websiteDeclineReason' => ['required', 'string', 'min:3', 'max:500']], [], ['websiteDeclineReason' => __('Reason')]);
+        $request = $this->websiteRequest();
+        $user = Auth::user();
+        if ($request === null || ! $user instanceof User) {
+            return;
+        }
+        try {
+            app(\Modules\Rental\Services\FareBookingRequests::class)->decline($request, $user, $this->websiteDeclineReason);
+            $this->websiteDeclineReason = '';
+            session()->flash('toast', __('Declined. The customer was told.'));
+            $this->redirect(url('/app/rental/order/' . $this->id), navigate: true);
+        } catch (\RuntimeException $e) {
+            $this->websiteError = $e->getMessage();
+        }
+    }
+
     public function render(): View
     {
         $preview = $this->previewOrder();
@@ -1184,6 +1243,7 @@ final class OrderForm extends Component
             // The persisted order, for the read-only handover / return summary
             // and the payment-confirmation details (who / when).
             'savedOrder' => $this->id !== null ? RentalOrder::query()->with('confirmedBy', 'depositResolvedBy')->find($this->id) : null,
+            'websiteRequest' => $this->websiteRequest(),
             'canConfirmPayment' => $this->canConfirmPayments(),
             'canBackdate' => $this->canBackdate(),
             'previewDays' => $preview->days,

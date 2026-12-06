@@ -34,6 +34,17 @@ final class RentalServiceProvider extends ServiceProvider
             fn (Authenticatable $user): array => $this->app->make(RentalNotifications::class)->for($user),
         );
 
+        // Rent Car Fares step 4: a website request's Tap link was paid (the
+        // portal callback already credited the order) — mark it paid and send
+        // the customer "Confirmed" with the tax invoice. Never breaks the callback.
+        \Illuminate\Support\Facades\Event::listen('Modules\Limousine\Events\LimoPaymentLinkPaid', function (object $event): void {
+            try {
+                $this->app->make(\Modules\Rental\Services\FareBookingRequests::class)->markPaid((int) ($event->paymentLinkId ?? 0));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+
         if ($this->app->runningInConsole()) {
             $this->commands([ImportCustomersCommand::class, ImportCarsCommand::class, FixOrderFiguresCommand::class, CheckOrderCommand::class]);
         }

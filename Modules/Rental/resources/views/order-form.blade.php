@@ -695,6 +695,51 @@
         {{-- ─────────────── Live summary ─────────────── --}}
         <div class="lg:col-span-1">
             <div class="space-y-4 lg:sticky lg:top-6">
+                {{-- Rent Car Fares step 4: this order came from a website booking request. --}}
+                @if ($websiteRequest)
+                    @php($wr = $websiteRequest)
+                    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 {{ $wr->isWaiting() ? 'ring-amber-300' : 'ring-chrome-900/5' }}" data-website-request>
+                        <div class="border-b border-chrome-100 bg-amber-50/60 px-5 py-3">
+                            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Website request') }} {{ $wr->reference }}</h2>
+                            <p class="mt-0.5 text-xs text-chrome-500">
+                                @switch($wr->status)
+                                    @case('received') {{ __('Waiting for you to confirm or decline.') }} @break
+                                    @case('payment_sent') {{ __('Confirmed. Payment link sent; waiting for the customer to pay.') }} @break
+                                    @case('paid') {{ __('Paid online. The customer has the confirmation and the tax invoice.') }} @break
+                                    @case('declined') {{ __('Declined. The customer was told.') }} @break
+                                    @default {{ $wr->status }}
+                                @endswitch
+                            </p>
+                        </div>
+                        <div class="space-y-2 p-5 text-sm">
+                            <p><span class="text-chrome-500">{{ __('Car asked for') }}:</span> <span class="font-medium text-chrome-800">{{ $wr->car_name }}</span>
+                                @if ($wr->sourcing === 'on_request')<span class="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ __('On request') }}</span>@endif</p>
+                            <p><span class="text-chrome-500">{{ __('Customer') }}:</span> {{ $wr->customer_name }} · <span dir="ltr">{{ $wr->phone }}</span>@if ($wr->email) · {{ $wr->email }}@endif</p>
+                            <p><span class="text-chrome-500">{{ __('Website total incl. VAT') }}:</span> {{ ValueFormat::money($wr->total) }} · {{ __('Deposit') }} {{ ValueFormat::money($wr->deposit) }}</p>
+                            @if ($wr->notes)<p class="whitespace-pre-line text-chrome-600">{{ $wr->notes }}</p>@endif
+
+                            @if ($websiteError !== '')
+                                <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 ring-1 ring-red-200" role="alert">{{ $websiteError }}</p>
+                            @endif
+                            @if ($websiteLink !== '')
+                                <p class="break-all rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200" dir="ltr">{{ $websiteLink }}</p>
+                                @php($waText = rawurlencode(($wr->isArabic() ? 'رابط الدفع لطلبك ' : 'Your payment link for ') . $wr->reference . ': ' . $websiteLink))
+                                <a href="https://wa.me/{{ ltrim($wr->phone, '+') }}?text={{ $waText }}" target="_blank" rel="noopener" class="inline-block text-xs font-medium text-emerald-700 hover:underline">{{ __('Send it on WhatsApp') }}</a>
+                            @endif
+
+                            @if ($wr->isWaiting() && ! $locked)
+                                <p class="text-xs text-chrome-500">{{ __('Choose the car above (one of ours, or the outside car from the supplier) and save first.') }}</p>
+                                <button type="button" wire:click="confirmWebsiteRequest" wire:loading.attr="disabled" class="o-btn-primary w-full text-sm">{{ __('Confirm & send payment link') }}</button>
+                                <div class="flex gap-2">
+                                    <input type="text" wire:model="websiteDeclineReason" maxlength="500" class="o-input flex-1 text-sm" placeholder="{{ __('Reason (sent to the customer)') }}">
+                                    <button type="button" wire:click="declineWebsiteRequest" wire:confirm="{{ __('Decline this request? The customer is emailed.') }}" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-sm font-medium text-chrome-700 transition hover:bg-chrome-50">{{ __('Decline') }}</button>
+                                </div>
+                                @error('websiteDeclineReason') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
                 <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5">
                     <div class="flex items-center justify-between border-b border-chrome-100 bg-chrome-50/60 px-5 py-3">
                         <h2 class="text-sm font-semibold text-chrome-800">{{ __('Summary') }}</h2>

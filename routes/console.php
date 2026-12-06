@@ -130,6 +130,18 @@ Schedule::call(function (): void {
     });
 })->everyFiveMinutes()->name('limo-crew-notices')->withoutOverlapping(10);
 
+// Rent Car Fares step 4: a website booking request still waiting for the team
+// an hour after it arrived emails the managers once — see FareBookingRequests.
+Schedule::call(function (): void {
+    \App\Erp\Tenancy\EachDatabase::run(static function (): void {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('rental_fare_booking_requests')) {
+            return;
+        }
+
+        app(\Modules\Rental\Services\FareBookingRequests::class)->remindOverdue();
+    });
+})->everyFiveMinutes()->name('rental-website-request-reminders')->withoutOverlapping(10);
+
 // A limousine trip booked on the website and paid only in part: about an hour
 // before pick-up the customer is emailed what is still owed — see
 // BalanceReminders. Once per booking; obeys the customer-email switch.

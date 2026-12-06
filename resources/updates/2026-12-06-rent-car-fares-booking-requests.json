@@ -1,0 +1,52 @@
+{
+    "app": "rental",
+    "title": { "en": "Booking requests from the website", "ar": "طلبات الحجز من الموقع" },
+    "points": {
+        "en": [
+            "A customer who asks for a car on the website now lands in Rent A Car → Orders as a draft, already priced, with no car chosen yet.",
+            "The office is emailed and the bell shows how many requests are waiting. A request left over an hour reminds the managers.",
+            "On the order, choose the car, then press Confirm & send payment link, or Decline with a reason. The customer is emailed either way."
+        ],
+        "ar": [
+            "العميل الذي يطلب سيارة من الموقع يظهر الآن في تأجير السيارات ← الطلبات كمسودة مسعّرة، دون اختيار سيارة بعد.",
+            "يُرسل بريد إلى المكتب ويعرض الجرس عدد الطلبات المنتظرة. والطلب الذي يبقى أكثر من ساعة يذكّر المدراء.",
+            "في الطلب، اختر السيارة ثم اضغط تأكيد وإرسال رابط الدفع، أو رفض مع ذكر السبب. يصل العميل بريد في الحالتين."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now the new website could show cars and prices but could not take a request into the ERP.",
+            "Now, when a customer presses Request booking, the ERP prices it again itself (the website's figures are never trusted) and checks the car is free. It saves the request and makes a draft order with the customer, the dates, the price with VAT and the deposit, but no car: you choose which car goes out, one of ours or the outside car from the supplier for an on-request model.",
+            "The office list (info@wanaanbahrain.com unless you change it) gets an email with everything needed, and everyone who handles orders sees a bell alert, which also arrives as a phone pop-up. The customer gets a \"we received your request\" email in English or Arabic.",
+            "When you confirm, the customer is emailed a Tap payment link for the hire. The refundable deposit is taken at handover, not online. When they pay, the order is marked paid and the customer gets a confirmation with the tax invoice. If you decline, the draft is cancelled and the customer is told politely, with your reason.",
+            "A request nobody confirmed or declined within an hour is emailed once to the managers' list.",
+            "There are no pictures yet: the demo copy has no website requests to show."
+        ],
+        "ar": [
+            "حتى الآن كان الموقع الجديد يعرض السيارات والأسعار لكنه لا يستطيع إرسال طلب إلى النظام.",
+            "الآن، عندما يضغط العميل طلب حجز، يعيد النظام تسعيره بنفسه (لا يُعتمد على أرقام الموقع أبداً) ويتأكد من توفر السيارة. ثم يحفظ الطلب وينشئ طلب تأجير مسودة فيه العميل والتواريخ والسعر شامل الضريبة والتأمين، لكن دون سيارة: أنت تختار السيارة التي ستخرج، من سياراتنا أو السيارة الخارجية من المورد للموديل المتوفر عند الطلب.",
+            "تصل قائمة المكتب (info@wanaanbahrain.com ما لم تغيّرها) رسالة فيها كل ما يلزم، ويرى كل من يتعامل مع الطلبات تنبيهاً في الجرس يصل أيضاً كإشعار على الهاتف. ويصل العميل بريد \"استلمنا طلبك\" بالعربية أو الإنجليزية.",
+            "عند التأكيد يصل العميل رابط دفع Tap لقيمة الإيجار. أما التأمين المسترد فيُدفع عند الاستلام وليس عبر الإنترنت. وعند الدفع يُسجَّل الطلب مدفوعاً ويصل العميل تأكيد مع الفاتورة الضريبية. وإذا رفضت، يُلغى الطلب المسودة ويُبلغ العميل بلطف مع ذكر السبب.",
+            "الطلب الذي لم يؤكده أو يرفضه أحد خلال ساعة يُرسل مرة واحدة بالبريد إلى قائمة المدراء.",
+            "لا توجد صور بعد: النسخة التجريبية لا تحتوي على طلبات من الموقع لعرضها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "When the bell shows Website booking requests waiting, press it (or open the email) to open the order.",
+            "In the Website request box on the right, read the car asked for, the dates and the customer.",
+            "In the order form, choose the car: one of ours, or the outside car from the supplier. Press Save.",
+            "Press Confirm & send payment link. The link is emailed to the customer; use Send it on WhatsApp to send it there too.",
+            "Or type a reason in the box and press Decline. The customer is emailed.",
+            "To change who gets the emails: open Rent Car Fares, press Website settings, fill Email booking requests to and Remind after an hour, then Save."
+        ],
+        "ar": [
+            "عندما يعرض الجرس طلبات حجز من الموقع بالانتظار، اضغطه (أو افتح البريد) لفتح الطلب.",
+            "في مربع طلب من الموقع على اليمين، اقرأ السيارة المطلوبة والتواريخ والعميل.",
+            "في نموذج الطلب، اختر السيارة: من سياراتنا، أو السيارة الخارجية من المورد. اضغط حفظ.",
+            "اضغط تأكيد وإرسال رابط الدفع. يُرسل الرابط إلى العميل بالبريد، واستخدم أرسله عبر واتساب لإرساله هناك أيضاً.",
+            "أو اكتب السبب في المربع واضغط رفض. يصل العميل بريد بذلك.",
+            "لتغيير من تصله الرسائل: افتح أسعار تأجير السيارات، اضغط إعدادات الموقع، املأ إرسال طلبات الحجز بالبريد إلى والتذكير بعد ساعة، ثم احفظ."
+        ]
+    }
+}

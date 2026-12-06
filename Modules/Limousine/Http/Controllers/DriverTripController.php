@@ -178,7 +178,13 @@ final class DriverTripController
             $out[] = ['label' => 'Meet & greet / الاستقبال', 'value' => trim((string) ($booking->meet_greet_name ?? ''))];
         }
 
+        $places = new \Modules\Limousine\Support\PlaceCountry();
         foreach ([['Pick up / الاستلام', $leg->from_country, $leg->from_location, $leg->from_location_url], ['Drop off / التوصيل', $leg->to_country, $leg->to_location, $leg->to_location_url]] as [$label, $country, $place, $url]) {
+            // A trip with no country stored (website bookings, older trips)
+            // reads it from the place, as the bookings list does.
+            if (trim((string) $country) === '' && trim((string) $place) !== '') {
+                $country = $places->of(null, (string) $place);
+            }
             if (! $started) {
                 $where = $this->country($country);
                 if ($where !== '') {

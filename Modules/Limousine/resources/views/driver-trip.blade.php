@@ -77,7 +77,9 @@
                 <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-xl">✋</div>
                 <div>
                     <p class="font-bold text-red-800">{{ $bi('Finish your other trip first', 'أنهِ رحلتك الأخرى أولاً') }}</p>
-                    <p class="mt-1 text-sm text-chrome-600">{{ $bi('Ref. # ' . $blocking->leg?->reference . ' is still open. Press End trip on it, then come back.', 'الرحلة ' . $blocking->leg?->reference . ' ما زالت مفتوحة. اضغط «إنهاء الرحلة» فيها ثم ارجع.') }}</p>
+                    @php($blockedAt = $blocking->leg?->start_at?->isoFormat('ddd D MMM · HH:mm') ?? '')
+                    <p class="mt-1 text-sm text-chrome-600">{{ $bi('Ref. # ' . $blocking->leg?->reference . ($blockedAt !== '' ? ' (' . $blockedAt . ')' : '') . ' is still open. Press End trip on it, then come back.', 'الرحلة ' . $blocking->leg?->reference . ($blockedAt !== '' ? ' (' . $blockedAt . ')' : '') . ' ما زالت مفتوحة. اضغط «إنهاء الرحلة» فيها ثم ارجع.') }}</p>
+                    <p class="mt-1 text-sm font-semibold text-chrome-800" data-blocked-note>{{ $bi('The details below are for THIS trip, Ref. # ' . $trip->reference . '.', 'التفاصيل في الأسفل لهذه الرحلة، رقم ' . $trip->reference . '.') }}</p>
                 </div>
             </div>
             @if ($blockingUrl)

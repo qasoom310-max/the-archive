@@ -47,8 +47,18 @@ final class DriverTrip
         );
     }
 
-    /** The trip this driver has started and not ended, other than this one. */
-    public function blocking(LimoLeg $leg, int $driverId): ?LimoTripRun
+    /**
+     * A trip started and never ended stops holding the driver back this many
+     * hours after it should have finished (its expected end, else its pick-up,
+     * whichever is later than the start). Past that it was forgotten, not
+     * running: a driver started trip 26175 on 24 Nov, never pressed End, and
+     * every trip link he opened for twelve days showed "Finish your other trip
+     * first" and sent him to the 24 Nov trip's details (2026-12-06).
+     */
+    public const LEFT_OPEN_HOURS = 12;
+
+    /** The trip this driver has started and not ended, other than this one, if it may still be running. */
+    public function blocking(LimoLeg $leg, int $driverId, ?Carbon $now = null): ?LimoTripRun
     {
         return LimoTripRun::query()
             ->where('driver_id', $driverId)
@@ -57,7 +67,25 @@ final class DriverTrip
             ->whereNull('ended_at')
             ->whereHas('leg', fn ($q) => $q->where('driver_id', $driverId)->where('status', '!=', LimoLeg::STATUS_CANCELLED))
             ->with('leg')
-            ->first();
+            ->orderByDesc('started_at')
+            ->get()
+            ->first(static fn (LimoTripRun $run): bool => ! self::leftOpen($run, $now));
+    }
+
+    /** Started, never ended, and long past its time: forgotten, so it holds nobody back. */
+    public static function leftOpen(LimoTripRun $run, ?Carbon $now = null): bool
+    {
+        if ($run->started_at === null || $run->ended_at !== null) {
+            return false;
+        }
+
+        $due = $run->started_at->copy();
+        $ends = $run->leg?->eta() ?? $run->leg?->start_at;
+        if ($ends !== null && $ends->gt($due)) {
+            $due = $ends->copy();
+        }
+
+        return $due->addHours(self::LEFT_OPEN_HOURS)->lte($now ?? Carbon::now());
     }
 
     /**

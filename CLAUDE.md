@@ -6154,6 +6154,17 @@ The fuel tank bars became a settings-style `<input type="range" id="fuelRange" m
 (`.fuel-range` CSS, gradient fill red/amber/green, ticks E ¼ ½ ¾ F); `#fuel` hidden input still
 posts eighths.
 
+**A forgotten open trip no longer blocks the driver (fixed 2026-12-06).** Sohail started trip
+26175 on 24 Nov and never ended it, so every later link (e.g. 26483) showed "Finish your other
+trip first" and its "Open that trip" button sent him to the 24 Nov trip, which the owner read as
+"the link shows the wrong details". `DriverTrip::blocking()` now skips runs where
+`DriverTrip::leftOpen()`: started, not ended, and `LEFT_OPEN_HOURS` (12) past the later of the
+start and the trip's expected end (`eta()`, else `start_at`). The old run stays open (office ends
+it from the row menu). The blocker names the other trip's date/time and says the details below
+are THIS trip's (`data-blocked-note`). The driver page reads a missing country from the place
+name (`PlaceCountry`), so website trips show Pick up / Drop off. Not built: an alert to the office
+when a run is left open. Tests: `LimoDriverTripLinkTest` (+2).
+
 **AI spending on Settings → Abdullah (shipped 2026-11-24).** Core table `ai_usage` (migration
 `2026_11_24_100001`: feature, model, input/output/cache tokens, `cost_usd`). `App\Erp\Ai\AiUsage::record($feature, $message)`
 is called right after every `messages->create` — `ClaudeVoice` (abdullah), `ClaudeBrain`

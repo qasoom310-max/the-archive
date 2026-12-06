@@ -263,6 +263,37 @@ final class LimoDriverTripLinkTest extends TestCase
         $this->get($link)->assertOk()->assertSeeHtml('data-trip-ended');
     }
 
+    public function test_a_trip_left_open_for_days_no_longer_blocks_the_next(): void
+    {
+        // The live case (2026-12-06): a trip started 12 days ago and never
+        // ended sent every new link to the old trip's details.
+        $this->leg->forceFill(['start_at' => now()->subDays(12), 'estimated_hours' => 1, 'status' => LimoLeg::STATUS_ACTIVE])->save();
+        LimoTripRun::query()->create(['leg_id' => $this->leg->id, 'driver_id' => $this->driver->id, 'car_id' => $this->car->id,
+            'started_at' => now()->subDays(12)->addHours(5), 'start_km' => 52000, 'start_fuel' => 6]);
+        $second = $this->trip();
+        $second->forceFill(['to_location' => 'Bahrain International Airport', 'to_country' => null])->save();
+
+        $this->get($this->link($second))->assertOk()
+            ->assertDontSeeHtml('data-trip-blocked')
+            ->assertSee('Mr Demo')
+            // No country stored: read from the place, as the bookings list does.
+            ->assertSee('Drop off / التوصيل');
+        $this->photo($this->link($second));
+        $this->post($this->link($second), ['action' => 'start', 'km' => 52340, 'fuel' => 6])->assertOk();
+    }
+
+    public function test_a_trip_still_running_blocks_and_says_which_is_which(): void
+    {
+        $this->leg->forceFill(['start_at' => now()->subHours(2), 'estimated_hours' => 3])->save();
+        LimoTripRun::query()->create(['leg_id' => $this->leg->id, 'driver_id' => $this->driver->id, 'car_id' => $this->car->id,
+            'started_at' => now()->subHours(2), 'start_km' => 52000, 'start_fuel' => 6]);
+        $second = $this->trip();
+
+        $this->get($this->link($second))->assertSeeHtml('data-trip-blocked')
+            ->assertSeeHtml('data-blocked-note')
+            ->assertSee('The details below are for THIS trip, Ref. # ' . $second->reference . '.');
+    }
+
     public function test_one_trip_at_a_time(): void
     {
         $second = $this->trip();

@@ -1,0 +1,53 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The driver's trip link always opens the right trip",
+        "ar": "رابط الرحلة يفتح دائماً الرحلة الصحيحة للسائق"
+    },
+    "points": {
+        "en": [
+            "A trip the driver started and never ended no longer blocks his next trips once it is long past its time.",
+            "When another trip really is still running, the page now says clearly which trip its details belong to."
+        ],
+        "ar": [
+            "الرحلة التي بدأها السائق ولم يُنهِها لم تعد توقف رحلاته التالية بعد أن يمضي وقتها بفترة طويلة.",
+            "وعندما تكون رحلة أخرى ما زالت جارية فعلاً، تقول الصفحة الآن بوضوح لأي رحلة هذه التفاصيل."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a driver could have only one trip open at a time. If he pressed Start trip and never pressed End trip, every new trip link he opened showed \"Finish your other trip first\" and an \"Open that trip\" button. That button took him to the old trip, with a different passenger, date and places. A driver who started a trip on 24 November and never ended it was sent to that 24 November trip from every link for twelve days, so the details he saw were wrong.",
+            "Now a trip that was started and never ended stops holding the driver back 12 hours after it should have finished. His new link opens his new trip as normal. A trip that may really still be running still blocks the next one, as before, and the page now gives the other trip's date and time and says that the details below belong to this trip.",
+            "Also, the pick-up and drop-off country now show on the driver's page for trips with no country saved (for example website bookings). It is read from the place name, as on the bookings list.",
+            "The old trip itself stays open until someone ends it. The office should end it for the driver so its kilometres and status are right."
+        ],
+        "ar": [
+            "في السابق كان للسائق رحلة واحدة مفتوحة فقط في كل مرة. إذا ضغط «بدء الرحلة» ولم يضغط «إنهاء الرحلة» أبداً، كان كل رابط رحلة جديد يفتحه يعرض «أنهِ رحلتك الأخرى أولاً» وزر «افتح تلك الرحلة». وكان الزر يأخذه إلى الرحلة القديمة، براكب وتاريخ وأماكن مختلفة. سائق بدأ رحلة يوم 24 نوفمبر ولم يُنهِها كان يُرسَل إلى تلك الرحلة من كل رابط لمدة اثني عشر يوماً، فكانت التفاصيل التي يراها خاطئة.",
+            "الآن الرحلة التي بدأت ولم تنتهِ تتوقف عن منع السائق بعد 12 ساعة من موعد انتهائها المتوقع. ويفتح رابطه الجديد رحلته الجديدة بشكل عادي. أما الرحلة التي قد تكون ما زالت جارية فعلاً فتمنع الرحلة التالية كما كانت، والصفحة الآن تذكر تاريخ الرحلة الأخرى ووقتها وتقول إن التفاصيل في الأسفل لهذه الرحلة.",
+            "كذلك تظهر الآن دولة الاستلام والتوصيل في صفحة السائق للرحلات التي لم تُحفظ لها دولة (مثل حجوزات الموقع)، وتُقرأ من اسم المكان كما في قائمة الحجوزات.",
+            "الرحلة القديمة نفسها تبقى مفتوحة حتى يُنهيها أحد. على المكتب إنهاؤها عن السائق حتى تكون الكيلومترات والحالة صحيحة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Send the driver his trip link as usual. It now opens the trip it was sent for.",
+            "If the page says \"Finish your other trip first\", look at the date beside the other trip number: that trip may still be running. Ask the driver to end it, or end it for him.",
+            "To end a forgotten trip for the driver: open Limousine, then Bookings, find that trip, open its 3-dot menu and choose \"End trip for the driver\". Type the reason and the KM if you know it, then save."
+        ],
+        "ar": [
+            "أرسل للسائق رابط رحلته كالمعتاد. سيفتح الآن الرحلة التي أُرسل من أجلها.",
+            "إذا ظهرت في الصفحة «أنهِ رحلتك الأخرى أولاً»، انظر إلى التاريخ بجانب رقم الرحلة الأخرى: قد تكون ما زالت جارية. اطلب من السائق إنهاءها، أو أنهِها عنه.",
+            "لإنهاء رحلة منسية عن السائق: افتح الليموزين ثم الحجوزات، وابحث عن تلك الرحلة، وافتح قائمة النقاط الثلاث واختر «إنهاء الرحلة نيابة عن السائق». اكتب السبب والكيلومترات إن كنت تعرفها ثم احفظ."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The driver's page for today's trip, while a trip from 12 days ago was never ended: before, it was blocked; now it opens normally.",
+                "ar": "صفحة السائق لرحلة اليوم بينما لم تُنهَ رحلة من قبل 12 يوماً: في السابق كانت متوقفة، والآن تفتح بشكل عادي."
+            }
+        }
+    ]
+}

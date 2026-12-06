@@ -1,0 +1,64 @@
+{
+    "app": "rental",
+    "title": { "en": "Rent Car Fares: the website's cars, run from the ERP", "ar": "أسعار تأجير السيارات: سيارات الموقع تُدار من النظام" },
+    "points": {
+        "en": [
+            "A new Rent Car Fares page in Rent A Car holds every car the website sells: pictures, prices, extras, rules and the text Google reads.",
+            "Each car has prices per day for 1, 3, 7 and 14 days and one monthly amount, each with its own on/off switch, and an Active switch for the website.",
+            "A staff-only Sources tab lists which supplier has the car, their price, a WhatsApp button and our profit per day."
+        ],
+        "ar": [
+            "صفحة جديدة باسم أسعار تأجير السيارات في تأجير السيارات تضم كل سيارة يبيعها الموقع: الصور والأسعار والإضافات والشروط والنصوص التي يقرأها Google.",
+            "لكل سيارة سعر لليوم لمدة 1 و3 و7 و14 يوماً ومبلغ شهري واحد، ولكل منها مفتاح تشغيل، ومفتاح مفعّل للموقع.",
+            "تبويب المصادر للموظفين فقط يعرض المورد الذي يملك السيارة وسعره وزر واتساب وربحنا اليومي."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now the cars on the website were typed into the website itself. Many were out of date: some cars were no longer in our fleet, prices had not been changed for a long time, and the pictures were all different sizes.",
+            "From now on the ERP is the only place where the website's cars are kept. The website will only show what is here, so a price or a picture is changed once, in one place. Connecting the website is the next step, so nothing on the website changes today.",
+            "Prices are per day and before VAT. A rental uses the price of the longest tier it reaches: 4 days uses the 3-day price, 10 days the 7-day price. The month is one amount. A tier that is switched off is skipped.",
+            "Pictures are cut automatically to the same shape and saved in the sizes the website uses, so every car looks the same on the website.",
+            "Many of the cars we sell are rented in from other companies when a customer asks. The Sources tab shows who has the car, their price and our profit per day, so the team can call or WhatsApp them straight away. Suppliers and their prices are never shown on the website.",
+            "Only our own fleet cars can be linked to a car on this page; outside (rented-in) cars are never linked. Delivery places and their fees, and the list of car suppliers, have their own pages."
+        ],
+        "ar": [
+            "حتى الآن كانت السيارات تُكتب في الموقع نفسه. وكثير منها لم يعد صحيحاً: بعض السيارات لم تعد في أسطولنا، والأسعار لم تتغير منذ مدة طويلة، والصور بمقاسات مختلفة.",
+            "من الآن يكون النظام هو المكان الوحيد لسيارات الموقع. والموقع سيعرض فقط ما هو موجود هنا، فيتغير السعر أو الصورة مرة واحدة في مكان واحد. ربط الموقع هو الخطوة التالية، لذلك لا يتغير شيء في الموقع اليوم.",
+            "الأسعار لليوم وقبل الضريبة. يأخذ الإيجار سعر أطول فئة يصل إليها: 4 أيام تأخذ سعر 3 أيام، و10 أيام تأخذ سعر 7 أيام. الشهر مبلغ واحد. الفئة المطفأة يتم تجاوزها.",
+            "تُقص الصور تلقائياً بنفس الشكل وتُحفظ بالمقاسات التي يستخدمها الموقع، فتبدو كل السيارات متناسقة على الموقع.",
+            "كثير من السيارات التي نبيعها نستأجرها من شركات أخرى عندما يطلبها العميل. تبويب المصادر يعرض من يملك السيارة وسعره وربحنا اليومي، ليتصل الفريق أو يراسله على واتساب مباشرة. الموردون وأسعارهم لا تظهر على الموقع أبداً.",
+            "يمكن ربط سيارات أسطولنا المملوكة فقط بسيارة في هذه الصفحة؛ السيارات الخارجية (المستأجرة) لا تُربط أبداً. ولأماكن التوصيل ورسومها ولقائمة موردي السيارات صفحات خاصة بها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car and press Rent Car Fares.",
+            "Press New car, type the name in English and Arabic, choose the category and whether the car is our own or on request, then press Save.",
+            "Open the Pictures tab and add one main picture and up to 8 more.",
+            "Open the Prices tab: tick each price you offer and type the price per day, then the monthly amount and the deposit.",
+            "Fill the Km & insurance, Extras and Rules tabs.",
+            "Open the SEO tab: write the Google title and description in both languages and keep each inside the character count shown. Open the GEO tab and write the short summary, the questions and answers and the areas served.",
+            "For a car we rent in, open Sources, press Add a source, choose the supplier and type their price per day. The profit per day appears.",
+            "Press Save. When the card is complete, press Active on the list to put it on the website."
+        ],
+        "ar": [
+            "افتح تأجير السيارات واضغط أسعار تأجير السيارات.",
+            "اضغط سيارة جديدة، واكتب الاسم بالإنجليزية والعربية، واختر الفئة وهل السيارة مملوكة لنا أم عند الطلب، ثم اضغط حفظ.",
+            "افتح تبويب الصور وأضف صورة رئيسية واحدة و8 صور إضافية كحد أقصى.",
+            "افتح تبويب الأسعار: فعّل كل سعر تقدمه واكتب السعر لليوم، ثم المبلغ الشهري ومبلغ التأمين.",
+            "املأ تبويبات الكيلومترات والتأمين والإضافات والشروط.",
+            "افتح تبويب SEO: اكتب عنوان Google ووصفه باللغتين والتزم بعدد الحروف الظاهر. افتح تبويب GEO واكتب الملخص القصير والأسئلة والأجوبة والمناطق المخدومة.",
+            "للسيارة التي نستأجرها، افتح المصادر واضغط إضافة مصدر واختر المورد واكتب سعره لليوم. يظهر الربح اليومي.",
+            "اضغط حفظ. عندما تكتمل البطاقة، اضغط مفعّل في القائمة لتظهر على الموقع."
+        ]
+    },
+    "images": [
+        { "after": "list-after.png", "caption": { "en": "The Rent Car Fares list: picture, from-price, source and the Active switch.", "ar": "قائمة أسعار تأجير السيارات: الصورة والسعر الابتدائي والمصدر ومفتاح التفعيل." } },
+        { "after": "list-ar-after.png", "caption": { "en": "The same list in Arabic.", "ar": "نفس القائمة بالعربية." } },
+        { "after": "prices-after.png", "caption": { "en": "The Prices tab: per-day prices for 1, 3, 7 and 14 days, the month and the deposit, each with its switch.", "ar": "تبويب الأسعار: أسعار اليوم لـ 1 و3 و7 و14 يوماً والشهر والتأمين، ولكل منها مفتاح." } },
+        { "after": "pictures-after.png", "caption": { "en": "The Pictures tab: the main picture and the gallery, all the same shape.", "ar": "تبويب الصور: الصورة الرئيسية والمعرض، كلها بنفس الشكل." } },
+        { "after": "seo-after.png", "caption": { "en": "The SEO tab, with a character count under each Google title and description.", "ar": "تبويب SEO، مع عدد الحروف تحت كل عنوان ووصف لـ Google." } },
+        { "after": "sources-after.png", "caption": { "en": "The staff-only Sources tab: the supplier, their price, WhatsApp and the profit per day.", "ar": "تبويب المصادر للموظفين فقط: المورد وسعره وواتساب والربح اليومي." } }
+    ]
+}

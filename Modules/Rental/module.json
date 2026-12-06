@@ -26,7 +26,10 @@
         "Modules\\Rental\\Models\\RentalReceipt",
         "Modules\\Rental\\Models\\RentalReplacement",
         "Modules\\Rental\\Models\\RentalMaintenance",
-        "Modules\\Rental\\Models\\RentalWebBooking"
+        "Modules\\Rental\\Models\\RentalWebBooking",
+        "Modules\\Rental\\Models\\FareCar",
+        "Modules\\Rental\\Models\\DeliveryPlace",
+        "Modules\\Rental\\Models\\RentalSupplier"
     ],
     "sequence": 11
 }

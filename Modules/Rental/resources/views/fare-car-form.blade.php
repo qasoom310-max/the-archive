@@ -1,0 +1,299 @@
+{{--
+    One Rent Car Fares card, in tabs. Everything here (except Sources and the
+    linked fleet cars, which are staff-only) is what the website will show.
+--}}
+@php
+    use App\Erp\Views\ValueFormat;
+    $tabs = [
+        'car' => __('Car & specs'),
+        'pictures' => __('Pictures'),
+        'prices' => __('Prices'),
+        'km' => __('Km & insurance'),
+        'extras' => __('Extras'),
+        'rules' => __('Rules'),
+        'seo' => __('SEO'),
+        'geo' => __('GEO (AI answers)'),
+        'sources' => __('Sources'),
+        'fleet' => __('Our cars'),
+    ];
+    $label = 'block text-xs font-medium text-chrome-600 mb-1';
+    $counter = function (string $text, int $max): array {
+        $n = mb_strlen(trim($text));
+        return [$n, $n === 0 ? 'text-chrome-400' : ($n > $max ? 'text-red-600' : 'text-emerald-700')];
+    };
+@endphp
+<div class="mx-auto max-w-5xl p-4 sm:p-6">
+    <x-form-breadcrumb :parent="__('Rent Car Fares')" :parent-url="url('/app/rental/fare_car')" :current="$car?->name_en ?? __('New car')" />
+
+    @if ($flash !== '')
+        <p class="mb-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200" role="status">{{ $flash }}</p>
+    @endif
+    @if ($error !== '')
+        <p class="mb-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-800 ring-1 ring-red-200" role="alert">{{ $error }}</p>
+    @endif
+    @if ($errors->any())
+        <p class="mb-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-800 ring-1 ring-red-200" role="alert">{{ __('Some fields need fixing. Check the tabs marked in red.') }}</p>
+    @endif
+
+    <nav class="mb-4 flex flex-wrap gap-1 border-b border-chrome-200" aria-label="{{ __('Sections') }}">
+        @foreach ($tabs as $key => $title)
+            @php
+                $tabFields = [
+                    'car' => ['name_en', 'name_ar', 'category', 'year', 'seats', 'doors', 'bags', 'transmission', 'fuel', 'sourcing', 'sort'],
+                    'prices' => ['rate_1d', 'rate_3d', 'rate_7d', 'rate_14d', 'monthly_amount', 'deposit'],
+                    'km' => ['km_per_day', 'extra_km_fee', 'insurance_included_en', 'insurance_included_ar', 'excess_amount'],
+                    'extras' => ['extras.*'],
+                    'rules' => ['min_driver_age'],
+                    'seo' => ['slug', 'replaces_old_url', 'seo_title_en', 'seo_title_ar', 'seo_description_en', 'seo_description_ar', 'focus_keyword', 'long_description_en', 'long_description_ar', 'image_alt_en', 'image_alt_ar'],
+                    'geo' => ['summary_en', 'summary_ar', 'areas', 'faq.*'],
+                    'sources' => ['sources.*'],
+                ][$key] ?? [];
+                $hasError = collect($tabFields)->contains(fn ($f) => $errors->has($f));
+            @endphp
+            <button type="button" wire:click="setTab('{{ $key }}')" aria-current="{{ $tab === $key ? 'page' : 'false' }}"
+                    class="-mb-px rounded-t-lg px-3 py-2 text-xs font-medium transition {{ $tab === $key ? 'border border-b-white border-chrome-200 bg-white text-chrome-900' : 'text-chrome-600 hover:text-chrome-900' }} {{ $hasError ? 'text-red-600' : '' }}">
+                {{ $title }}@if ($hasError) <span aria-hidden="true">•</span>@endif
+            </button>
+        @endforeach
+    </nav>
+
+    <form wire:submit="save" class="space-y-4">
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6">
+
+            {{-- Car & specs --}}
+            @if ($tab === 'car')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div><label class="{{ $label }}" for="name_en">{{ __('Name (English)') }} *</label><input id="name_en" wire:model="name_en" class="o-input" placeholder="Toyota Camry 2024">@error('name_en')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                    <div><label class="{{ $label }}" for="name_ar">{{ __('Name (Arabic)') }}</label><input id="name_ar" wire:model="name_ar" class="o-input" dir="rtl"></div>
+                    <div><label class="{{ $label }}" for="category">{{ __('Category') }}</label>
+                        <select id="category" wire:model="category" class="o-input">@foreach ($categories as $v => $l)<option value="{{ $v }}">{{ __($l) }}</option>@endforeach</select></div>
+                    <div><label class="{{ $label }}" for="year">{{ __('Year') }}</label><input id="year" wire:model="year" type="number" class="o-input">@error('year')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div><label class="{{ $label }}" for="seats">{{ __('Seats') }}</label><input id="seats" wire:model="seats" type="number" class="o-input"></div>
+                        <div><label class="{{ $label }}" for="doors">{{ __('Doors') }}</label><input id="doors" wire:model="doors" type="number" class="o-input"></div>
+                        <div><label class="{{ $label }}" for="bags">{{ __('Bags') }}</label><input id="bags" wire:model="bags" type="number" class="o-input"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="{{ $label }}" for="transmission">{{ __('Gear') }}</label>
+                            <select id="transmission" wire:model="transmission" class="o-input"><option value="automatic">{{ __('Automatic') }}</option><option value="manual">{{ __('Manual') }}</option></select></div>
+                        <div><label class="{{ $label }}" for="fuel">{{ __('Fuel') }}</label>
+                            <select id="fuel" wire:model="fuel" class="o-input"><option value="petrol">{{ __('Petrol') }}</option><option value="hybrid">{{ __('Hybrid') }}</option><option value="electric">{{ __('Electric') }}</option><option value="diesel">{{ __('Diesel') }}</option></select></div>
+                    </div>
+                    <div><label class="{{ $label }}" for="sourcing">{{ __('Where the car comes from') }}</label>
+                        <select id="sourcing" wire:model="sourcing" class="o-input">
+                            <option value="owned">{{ __('Our own cars') }}</option>
+                            <option value="on_request">{{ __('On request (rented in from a supplier)') }}</option>
+                        </select></div>
+                    <div><label class="{{ $label }}" for="sort">{{ __('Order on the website') }}</label><input id="sort" wire:model="sort" type="number" class="o-input"></div>
+                    <label class="flex items-center gap-2 text-sm text-chrome-700"><input type="checkbox" wire:model="or_similar" class="rounded border-chrome-300 text-primary-600"> {{ __('Show "or similar"') }}</label>
+                    <label class="flex items-center gap-2 text-sm font-medium text-chrome-800"><input type="checkbox" wire:model="active" class="rounded border-chrome-300 text-primary-600"> {{ __('Active (shown on the website)') }}</label>
+                </div>
+            @endif
+
+            {{-- Pictures --}}
+            @if ($tab === 'pictures')
+                @if ($car === null)
+                    <p class="text-sm text-chrome-600">{{ __('Save the car first, then add its pictures.') }}</p>
+                @else
+                    <p class="mb-3 text-sm text-chrome-600">{{ __('One main picture and up to :n more. Every picture is cut to the same shape (4:3) and saved in the sizes the website uses, so all cars look the same.', ['n' => \Modules\Rental\Models\FareCar::MAX_GALLERY]) }}</p>
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        @foreach ($car->images as $image)
+                            <figure wire:key="img-{{ $image->id }}" class="overflow-hidden rounded-xl ring-1 {{ $image->is_main ? 'ring-2 ring-primary-400' : 'ring-chrome-200' }}">
+                                <img src="{{ $image->urls()['medium'] }}" alt="{{ $image_alt_en }}" class="aspect-[4/3] w-full object-cover" loading="lazy">
+                                <figcaption class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs">
+                                    @if ($image->is_main)
+                                        <span class="font-semibold text-primary-700">{{ __('Main picture') }}</span>
+                                    @elseif ($mayEdit)
+                                        <button type="button" wire:click="makeMainImage({{ $image->id }})" class="text-chrome-700 hover:underline">{{ __('Make main') }}</button>
+                                    @endif
+                                    @if ($mayEdit)
+                                        <button type="button" wire:click="removeImage({{ $image->id }})" wire:confirm="{{ __('Remove this picture?') }}" class="text-red-600 hover:underline">{{ __('Remove') }}</button>
+                                    @endif
+                                </figcaption>
+                            </figure>
+                        @endforeach
+                    </div>
+                    @if ($mayEdit && $car->images->count() < \Modules\Rental\Models\FareCar::MAX_GALLERY + 1)
+                        <label class="mt-4 block">
+                            <span class="{{ $label }}">{{ __('Add pictures (JPG, PNG or WebP)') }}</span>
+                            <input type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp" class="text-sm">
+                        </label>
+                        <div wire:loading wire:target="photos" class="mt-2 text-xs text-chrome-500">{{ __('Uploading…') }}</div>
+                        @error('photos.*')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @endif
+                @endif
+            @endif
+
+            {{-- Prices --}}
+            @if ($tab === 'prices')
+                <p class="mb-3 text-sm text-chrome-600">{{ __('Prices are per day, before VAT. A rental uses the price of the longest tier it reaches (4 days uses the 3-day price). The month is one amount. A switched-off tier is skipped.') }}</p>
+                <div class="space-y-2">
+                    @foreach (['rate_1d' => __('1 day and more'), 'rate_3d' => __('3 days and more'), 'rate_7d' => __('7 days and more'), 'rate_14d' => __('14 days and more'), 'monthly_amount' => __('Month (one amount)')] as $rate => $title)
+                        <div class="grid grid-cols-[auto_1fr_10rem] items-center gap-3 rounded-lg px-2 py-1.5 {{ $this->{$rate . '_enabled'} ? 'bg-emerald-50/50' : '' }}">
+                            <input type="checkbox" wire:model.live="{{ $rate }}_enabled" class="rounded border-chrome-300 text-primary-600" aria-label="{{ __('Switch on') }} {{ $title }}">
+                            <span class="text-sm text-chrome-800">{{ $title }}</span>
+                            <div><input wire:model="{{ $rate }}" type="number" step="0.001" min="0" class="o-input text-end" placeholder="0.000" aria-label="{{ $title }}" @disabled(! $this->{$rate . '_enabled'})>
+                                @error($rate)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                        </div>
+                    @endforeach
+                    <div class="grid grid-cols-[auto_1fr_10rem] items-center gap-3 px-2 py-1.5">
+                        <span class="w-4"></span>
+                        <span class="text-sm text-chrome-800">{{ __('Deposit (refundable, no VAT)') }}</span>
+                        <input wire:model="deposit" type="number" step="0.001" min="0" class="o-input text-end" placeholder="0.000" aria-label="{{ __('Deposit (refundable, no VAT)') }}">
+                    </div>
+                </div>
+            @endif
+
+            {{-- Km & insurance --}}
+            @if ($tab === 'km')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div><label class="{{ $label }}" for="km_per_day">{{ __('Free km per day (empty = unlimited)') }}</label><input id="km_per_day" wire:model="km_per_day" type="number" class="o-input"></div>
+                    <div><label class="{{ $label }}" for="extra_km_fee">{{ __('Price per extra km') }}</label><input id="extra_km_fee" wire:model="extra_km_fee" type="number" step="0.001" class="o-input"></div>
+                    <div><label class="{{ $label }}" for="insurance_included_en">{{ __('Insurance included (English)') }}</label><textarea id="insurance_included_en" wire:model="insurance_included_en" rows="3" class="o-input"></textarea></div>
+                    <div><label class="{{ $label }}" for="insurance_included_ar">{{ __('Insurance included (Arabic)') }}</label><textarea id="insurance_included_ar" wire:model="insurance_included_ar" rows="3" class="o-input" dir="rtl"></textarea></div>
+                    <div><label class="{{ $label }}" for="excess_amount">{{ __('Excess (what the customer pays in an accident)') }}</label><input id="excess_amount" wire:model="excess_amount" type="number" step="0.001" class="o-input"></div>
+                </div>
+            @endif
+
+            {{-- Extras --}}
+            @if ($tab === 'extras')
+                <p class="mb-3 text-sm text-chrome-600">{{ __('Full insurance, child seat, extra driver, cleaning… each charged per day or once per booking.') }}</p>
+                <div class="space-y-2">
+                    @foreach ($extras as $i => $extra)
+                        <div wire:key="extra-{{ $i }}" class="grid gap-2 rounded-lg bg-chrome-50 p-2 sm:grid-cols-[1fr_1fr_7rem_8rem_auto_auto]">
+                            <input wire:model="extras.{{ $i }}.name_en" class="o-input" placeholder="{{ __('Name (English)') }}" aria-label="{{ __('Name (English)') }}">
+                            <input wire:model="extras.{{ $i }}.name_ar" class="o-input" dir="rtl" placeholder="{{ __('Name (Arabic)') }}" aria-label="{{ __('Name (Arabic)') }}">
+                            <input wire:model="extras.{{ $i }}.price" type="number" step="0.001" class="o-input text-end" placeholder="0.000" aria-label="{{ __('Price') }}">
+                            <select wire:model="extras.{{ $i }}.per" class="o-input" aria-label="{{ __('Charged') }}"><option value="day">{{ __('Per day') }}</option><option value="booking">{{ __('Once per booking') }}</option></select>
+                            <label class="flex items-center gap-1 text-xs"><input type="checkbox" wire:model="extras.{{ $i }}.enabled" class="rounded border-chrome-300 text-primary-600"> {{ __('On') }}</label>
+                            <button type="button" wire:click="removeExtra({{ $i }})" class="text-xs text-red-600 hover:underline">{{ __('Remove') }}</button>
+                            @error('extras.' . $i . '.*')<p class="text-xs text-red-600 sm:col-span-6">{{ $message }}</p>@enderror
+                        </div>
+                    @endforeach
+                </div>
+                <button type="button" wire:click="addExtra" class="mt-3 rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">+ {{ __('Add an extra') }}</button>
+            @endif
+
+            {{-- Rules --}}
+            @if ($tab === 'rules')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="flex items-center gap-2 text-sm text-chrome-800"><input type="checkbox" wire:model="saudi_allowed" class="rounded border-chrome-300 text-primary-600"> {{ __('May be driven to Saudi Arabia') }}</label>
+                    <div><label class="{{ $label }}" for="min_driver_age">{{ __('Minimum driver age') }}</label><input id="min_driver_age" wire:model="min_driver_age" type="number" class="o-input">@error('min_driver_age')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                </div>
+            @endif
+
+            {{-- SEO --}}
+            @if ($tab === 'seo')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label class="{{ $label }}" for="slug">{{ __('Website address') }}</label>
+                        <div class="flex items-center gap-1 text-sm text-chrome-500"><span>/rent/</span><input id="slug" wire:model="slug" class="o-input" placeholder="{{ __('made from the name when empty') }}" @disabled($slugLocked)><span>/</span></div>
+                        @if ($slugLocked)<p class="mt-1 text-xs text-chrome-500">{{ __('Fixed: the car has been on the website, and changing its address would lose its Google ranking.') }}</p>@endif
+                        @error('slug')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="sm:col-span-2"><label class="{{ $label }}" for="replaces_old_url">{{ __('Replaces old page (old website address that should lead here)') }}</label><input id="replaces_old_url" wire:model="replaces_old_url" class="o-input" placeholder="/rent/toyota-crown/"></div>
+                    @foreach (['en' => __('English'), 'ar' => __('Arabic')] as $lang => $langName)
+                        @php [$tn, $tc] = $counter($this->{'seo_title_' . $lang}, \Modules\Rental\Models\FareCar::SEO_TITLE_MAX); [$dn, $dc] = $counter($this->{'seo_description_' . $lang}, \Modules\Rental\Models\FareCar::SEO_DESCRIPTION_MAX); @endphp
+                        <div>
+                            <label class="{{ $label }}" for="seo_title_{{ $lang }}">{{ __('Google title') }} ({{ $langName }})</label>
+                            <input id="seo_title_{{ $lang }}" wire:model.live.debounce.400ms="seo_title_{{ $lang }}" class="o-input" @if ($lang === 'ar') dir="rtl" @endif>
+                            <p class="mt-1 text-xs {{ $tc }}">{{ __(':n of about :max characters', ['n' => $tn, 'max' => \Modules\Rental\Models\FareCar::SEO_TITLE_MAX]) }}@if ($tn === 0) · {{ __('missing') }}@elseif ($tn > \Modules\Rental\Models\FareCar::SEO_TITLE_MAX) · {{ __('too long: Google will cut it') }}@endif</p>
+                        </div>
+                        <div>
+                            <label class="{{ $label }}" for="seo_description_{{ $lang }}">{{ __('Google description') }} ({{ $langName }})</label>
+                            <textarea id="seo_description_{{ $lang }}" wire:model.live.debounce.400ms="seo_description_{{ $lang }}" rows="2" class="o-input" @if ($lang === 'ar') dir="rtl" @endif></textarea>
+                            <p class="mt-1 text-xs {{ $dc }}">{{ __(':n of about :max characters', ['n' => $dn, 'max' => \Modules\Rental\Models\FareCar::SEO_DESCRIPTION_MAX]) }}@if ($dn === 0) · {{ __('missing') }}@elseif ($dn > \Modules\Rental\Models\FareCar::SEO_DESCRIPTION_MAX) · {{ __('too long: Google will cut it') }}@endif</p>
+                        </div>
+                    @endforeach
+                    <div class="sm:col-span-2"><label class="{{ $label }}" for="focus_keyword">{{ __('Main search keyword') }}</label><input id="focus_keyword" wire:model="focus_keyword" class="o-input" placeholder="{{ __('e.g. rent Toyota Camry Bahrain') }}"></div>
+                    <div><label class="{{ $label }}" for="long_description_en">{{ __('Car page text (English)') }}</label><textarea id="long_description_en" wire:model="long_description_en" rows="6" class="o-input"></textarea></div>
+                    <div><label class="{{ $label }}" for="long_description_ar">{{ __('Car page text (Arabic)') }}</label><textarea id="long_description_ar" wire:model="long_description_ar" rows="6" class="o-input" dir="rtl"></textarea></div>
+                    <div><label class="{{ $label }}" for="image_alt_en">{{ __('Picture text for Google (English)') }}</label><input id="image_alt_en" wire:model="image_alt_en" class="o-input"></div>
+                    <div><label class="{{ $label }}" for="image_alt_ar">{{ __('Picture text for Google (Arabic)') }}</label><input id="image_alt_ar" wire:model="image_alt_ar" class="o-input" dir="rtl"></div>
+                </div>
+            @endif
+
+            {{-- GEO --}}
+            @if ($tab === 'geo')
+                <p class="mb-3 text-sm text-chrome-600">{{ __('Clear facts that AI tools (ChatGPT, Google AI answers) can quote when someone asks about renting a car in Bahrain.') }}</p>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div><label class="{{ $label }}" for="summary_en">{{ __('Short summary (English, 2–3 sentences)') }}</label><textarea id="summary_en" wire:model="summary_en" rows="3" class="o-input"></textarea></div>
+                    <div><label class="{{ $label }}" for="summary_ar">{{ __('Short summary (Arabic, 2–3 sentences)') }}</label><textarea id="summary_ar" wire:model="summary_ar" rows="3" class="o-input" dir="rtl"></textarea></div>
+                    <div class="sm:col-span-2"><label class="{{ $label }}" for="areas">{{ __('Areas served (one per line)') }}</label><textarea id="areas" wire:model="areas" rows="3" class="o-input" placeholder="Bahrain International Airport&#10;Juffair&#10;Manama"></textarea></div>
+                </div>
+                <h3 class="mb-2 mt-5 text-sm font-semibold text-chrome-800">{{ __('Questions and answers') }}</h3>
+                <div class="space-y-3">
+                    @foreach ($faq as $i => $row)
+                        <div wire:key="faq-{{ $i }}" class="grid gap-2 rounded-lg bg-chrome-50 p-3 sm:grid-cols-2">
+                            <input wire:model="faq.{{ $i }}.q_en" class="o-input" placeholder="{{ __('Question (English)') }}" aria-label="{{ __('Question (English)') }}">
+                            <input wire:model="faq.{{ $i }}.q_ar" class="o-input" dir="rtl" placeholder="{{ __('Question (Arabic)') }}" aria-label="{{ __('Question (Arabic)') }}">
+                            <textarea wire:model="faq.{{ $i }}.a_en" rows="2" class="o-input" placeholder="{{ __('Answer (English)') }}" aria-label="{{ __('Answer (English)') }}"></textarea>
+                            <textarea wire:model="faq.{{ $i }}.a_ar" rows="2" class="o-input" dir="rtl" placeholder="{{ __('Answer (Arabic)') }}" aria-label="{{ __('Answer (Arabic)') }}"></textarea>
+                            <button type="button" wire:click="removeFaq({{ $i }})" class="justify-self-start text-xs text-red-600 hover:underline">{{ __('Remove') }}</button>
+                        </div>
+                    @endforeach
+                </div>
+                <button type="button" wire:click="addFaq" class="mt-3 rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">+ {{ __('Add a question') }}</button>
+            @endif
+
+            {{-- Sources (staff only) --}}
+            @if ($tab === 'sources')
+                <p class="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{{ __('Staff only. Suppliers and their prices are never shown on the website.') }}</p>
+                <div class="space-y-2">
+                    @foreach ($sources as $i => $source)
+                        @php
+                            $supplier = $suppliers->firstWhere('id', (int) $source['supplier_id']);
+                            $their = is_numeric($source['their_price_per_day']) ? (float) $source['their_price_per_day'] : null;
+                            $profit = ($oneDay !== null && $their !== null) ? round($oneDay - $their, 3) : null;
+                        @endphp
+                        <div wire:key="source-{{ $i }}" class="grid gap-2 rounded-lg bg-chrome-50 p-2 sm:grid-cols-[1fr_8rem_9rem_1fr_auto]">
+                            <select wire:model.live="sources.{{ $i }}.supplier_id" class="o-input" aria-label="{{ __('Supplier') }}">
+                                <option value="">{{ __('Choose a supplier') }}</option>
+                                @foreach ($suppliers as $s)<option value="{{ $s->id }}">{{ $s->company }}</option>@endforeach
+                            </select>
+                            <input wire:model.live.debounce.400ms="sources.{{ $i }}.their_price_per_day" type="number" step="0.001" class="o-input text-end" placeholder="{{ __('Their price/day') }}" aria-label="{{ __('Their price per day') }}">
+                            <input wire:model="sources.{{ $i }}.last_used_on" type="date" class="o-input" aria-label="{{ __('Last used') }}">
+                            <input wire:model="sources.{{ $i }}.notes" class="o-input" placeholder="{{ __('Notes') }}" aria-label="{{ __('Notes') }}">
+                            <button type="button" wire:click="removeSource({{ $i }})" class="text-xs text-red-600 hover:underline">{{ __('Remove') }}</button>
+                            <div class="flex flex-wrap items-center gap-3 text-xs sm:col-span-5">
+                                @if ($supplier)
+                                    <span class="text-chrome-700">{{ $supplier->contact_person ?: '—' }} · {{ $supplier->phone ?: '—' }}</span>
+                                    @if ($supplier->whatsappUrl())<a href="{{ $supplier->whatsappUrl() }}" target="_blank" rel="noopener" class="font-medium text-emerald-700 hover:underline">{{ __('WhatsApp') }}</a>@endif
+                                @endif
+                                @if ($profit !== null)
+                                    <span class="ms-auto font-semibold {{ $profit >= 0 ? 'text-emerald-700' : 'text-red-600' }}">{{ __('Profit per day: :amount', ['amount' => ValueFormat::money($profit)]) }}</span>
+                                @endif
+                            </div>
+                            @error('sources.' . $i . '.*')<p class="text-xs text-red-600 sm:col-span-5">{{ $message }}</p>@enderror
+                        </div>
+                    @endforeach
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <button type="button" wire:click="addSource" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">+ {{ __('Add a source') }}</button>
+                    <a href="{{ url('/app/rental/supplier/new') }}" wire:navigate class="text-xs text-chrome-600 hover:underline">{{ __('New supplier') }}</a>
+                </div>
+            @endif
+
+            {{-- Our own fleet cars behind the card (owned only) --}}
+            @if ($tab === 'fleet')
+                <p class="mb-3 text-sm text-chrome-600">{{ __('The company\'s own cars of this model. Outside (rented-in) cars are never listed here.') }}</p>
+                <div class="grid gap-1 sm:grid-cols-2">
+                    @forelse ($ownedVehicles as $vehicle)
+                        <label wire:key="veh-{{ $vehicle->id }}" class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-chrome-50">
+                            <input type="checkbox" wire:model="vehicleIds" value="{{ $vehicle->id }}" class="rounded border-chrome-300 text-primary-600"> {{ $vehicle->displayName() }}
+                        </label>
+                    @empty
+                        <p class="text-sm text-chrome-500">{{ __('No own cars in the fleet.') }}</p>
+                    @endforelse
+                </div>
+            @endif
+        </div>
+
+        @if ($mayEdit)
+            <div class="flex items-center justify-end gap-3">
+                <a href="{{ url('/app/rental/fare_car') }}" wire:navigate class="text-sm text-chrome-600 hover:text-chrome-900">{{ __('Back to the list') }}</a>
+                <button type="submit" class="o-btn-primary" wire:loading.attr="disabled" wire:target="save">{{ __('Save') }}</button>
+            </div>
+        @endif
+    </form>
+</div>

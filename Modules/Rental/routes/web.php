@@ -58,6 +58,12 @@ use Modules\Rental\Livewire\Sales;
 use Modules\Rental\Livewire\TravelPermits;
 use Modules\Rental\Livewire\VehicleForm;
 use Modules\Rental\Livewire\Vehicles;
+use Modules\Rental\Livewire\DeliveryPlaceForm;
+use Modules\Rental\Livewire\DeliveryPlaces;
+use Modules\Rental\Livewire\FareCarForm;
+use Modules\Rental\Livewire\FareCars;
+use Modules\Rental\Livewire\SupplierForm;
+use Modules\Rental\Livewire\Suppliers;
 
 /**
  * The website posts a booking here the moment a customer places one. Public,
@@ -207,6 +213,19 @@ Route::middleware('auth')->group(function (): void {
     // Two segments, so the /app/{module} wildcard cannot shadow it — the same
     // shape as the limousine portal's own settings route.
     Route::get('/app/settings/web-bookings', WebBookingSettings::class)->name('rental.web_booking.settings');
+
+    // Rent Car Fares (2026-12-06): the cars the website sells, run from the
+    // ERP only. Slugs match the model keys' resources (rental.fare_car,
+    // rental.delivery_place, rental.supplier) so ModuleMenu links here.
+    Route::get('/app/rental/fare_car', FareCars::class)->name('rental.fare_car.index');
+    Route::get('/app/rental/fare_car/new', FareCarForm::class)->name('rental.fare_car.create');
+    Route::get('/app/rental/fare_car/{id}', FareCarForm::class)->whereNumber('id')->name('rental.fare_car.edit');
+    Route::get('/app/rental/delivery_place', DeliveryPlaces::class)->name('rental.delivery_place.index');
+    Route::get('/app/rental/delivery_place/new', DeliveryPlaceForm::class)->name('rental.delivery_place.create');
+    Route::get('/app/rental/delivery_place/{id}', DeliveryPlaceForm::class)->whereNumber('id')->name('rental.delivery_place.edit');
+    Route::get('/app/rental/supplier', Suppliers::class)->name('rental.supplier.index');
+    Route::get('/app/rental/supplier/new', SupplierForm::class)->name('rental.supplier.create');
+    Route::get('/app/rental/supplier/{id}', SupplierForm::class)->whereNumber('id')->name('rental.supplier.edit');
 
     Route::post('/app/rental/driver/import', RentalDriverImportController::class)->name('rental.driver.import');
     Route::get('/app/rental/driver', Drivers::class)->name('rental.driver.index');

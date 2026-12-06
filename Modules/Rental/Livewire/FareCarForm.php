@@ -1,0 +1,507 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Rental\Livewire;
+
+use App\Erp\Security\Permission;
+use App\Livewire\Concerns\GuardsModelAccess;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use Modules\Rental\Models\FareCar;
+use Modules\Rental\Models\FareCarImage;
+use Modules\Rental\Models\RentalSupplier;
+use Modules\Rental\Models\Vehicle;
+use Modules\Rental\Services\FareCarImages;
+
+/**
+ * One Rent Car Fares card, in tabs: car & specs, pictures, prices, km &
+ * insurance, extras, rules, SEO, GEO, sources (staff only) and the company's
+ * own fleet cars behind it.
+ *
+ * Pictures need a saved card (they are stored against it), so a new card is
+ * saved first. The website address (slug) can be changed until the card is
+ * first switched on; after that it is fixed so Google keeps its ranking.
+ */
+#[Layout('components.layouts.app')]
+#[Title('Rent Car Fare')]
+final class FareCarForm extends Component
+{
+    use GuardsModelAccess;
+    use WithFileUploads;
+
+    public const TABS = ['car', 'pictures', 'prices', 'km', 'extras', 'rules', 'seo', 'geo', 'sources', 'fleet'];
+
+    #[Locked]
+    public ?int $id = null;
+
+    #[Url(except: 'car')]
+    public string $tab = 'car';
+
+    // Car & specs
+    public string $name_en = '';
+
+    public string $name_ar = '';
+
+    public string $category = 'sedan';
+
+    public string $year = '';
+
+    public bool $or_similar = true;
+
+    public string $seats = '';
+
+    public string $doors = '';
+
+    public string $bags = '';
+
+    public string $transmission = 'automatic';
+
+    public string $fuel = 'petrol';
+
+    public string $sourcing = FareCar::SOURCING_OWNED;
+
+    public bool $active = false;
+
+    public string $sort = '0';
+
+    // Prices (per day; the month is one amount)
+    public string $rate_1d = '';
+
+    public bool $rate_1d_enabled = true;
+
+    public string $rate_3d = '';
+
+    public bool $rate_3d_enabled = false;
+
+    public string $rate_7d = '';
+
+    public bool $rate_7d_enabled = false;
+
+    public string $rate_14d = '';
+
+    public bool $rate_14d_enabled = false;
+
+    public string $monthly_amount = '';
+
+    public bool $monthly_amount_enabled = false;
+
+    public string $deposit = '';
+
+    // Km & insurance
+    public string $km_per_day = '';
+
+    public string $extra_km_fee = '';
+
+    public string $insurance_included_en = '';
+
+    public string $insurance_included_ar = '';
+
+    public string $excess_amount = '';
+
+    // Rules
+    public bool $saudi_allowed = false;
+
+    public string $min_driver_age = '';
+
+    // SEO
+    public string $slug = '';
+
+    public string $replaces_old_url = '';
+
+    public string $seo_title_en = '';
+
+    public string $seo_title_ar = '';
+
+    public string $seo_description_en = '';
+
+    public string $seo_description_ar = '';
+
+    public string $focus_keyword = '';
+
+    public string $long_description_en = '';
+
+    public string $long_description_ar = '';
+
+    public string $image_alt_en = '';
+
+    public string $image_alt_ar = '';
+
+    // GEO
+    public string $summary_en = '';
+
+    public string $summary_ar = '';
+
+    /** @var list<array{q_en: string, a_en: string, q_ar: string, a_ar: string}> */
+    public array $faq = [];
+
+    /** One area per line. */
+    public string $areas = '';
+
+    /** @var list<array{name_en: string, name_ar: string, price: string, per: string, enabled: bool}> */
+    public array $extras = [];
+
+    /** @var list<array{supplier_id: string, their_price_per_day: string, last_used_on: string, notes: string}> */
+    public array $sources = [];
+
+    /** @var list<int|string> */
+    public array $vehicleIds = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $photos = [];
+
+    public string $flash = '';
+
+    public string $error = '';
+
+    protected function accessModelKey(): string
+    {
+        return 'rental.fare_car';
+    }
+
+    public function mount(int|string|null $id = null): void
+    {
+        $id = is_numeric($id) ? (int) $id : null;
+        $this->guardAccess($id === null ? Permission::Create : Permission::Read);
+
+        if ($id === null) {
+            return;
+        }
+        $car = FareCar::query()->with(['extras', 'sources', 'vehicles'])->findOrFail($id);
+        $this->id = $car->id;
+        $this->fillFrom($car);
+    }
+
+    private function fillFrom(FareCar $car): void
+    {
+        foreach (['name_en', 'name_ar', 'category', 'transmission', 'fuel', 'sourcing', 'slug', 'replaces_old_url',
+            'seo_title_en', 'seo_title_ar', 'seo_description_en', 'seo_description_ar', 'focus_keyword',
+            'long_description_en', 'long_description_ar', 'image_alt_en', 'image_alt_ar', 'summary_en', 'summary_ar',
+            'insurance_included_en', 'insurance_included_ar'] as $field) {
+            $this->{$field} = (string) ($car->{$field} ?? '');
+        }
+        foreach (['year', 'seats', 'doors', 'bags', 'sort', 'km_per_day', 'min_driver_age'] as $field) {
+            $this->{$field} = $car->{$field} === null ? '' : (string) $car->{$field};
+        }
+        foreach ([...array_keys(FareCar::TIERS), 'monthly_amount', 'deposit', 'extra_km_fee', 'excess_amount'] as $field) {
+            $this->{$field} = $car->{$field} === null ? '' : self::amount((float) $car->{$field});
+        }
+        foreach ([...array_keys(FareCar::TIERS), 'monthly_amount'] as $rate) {
+            $this->{$rate . '_enabled'} = (bool) $car->{$rate . '_enabled'};
+        }
+        $this->or_similar = $car->or_similar;
+        $this->active = $car->active;
+        $this->saudi_allowed = $car->saudi_allowed;
+
+        $this->faq = array_values(array_map(fn (array $row): array => [
+            'q_en' => (string) ($row['q_en'] ?? ''), 'a_en' => (string) ($row['a_en'] ?? ''),
+            'q_ar' => (string) ($row['q_ar'] ?? ''), 'a_ar' => (string) ($row['a_ar'] ?? ''),
+        ], $car->faq ?? []));
+        $this->areas = implode("\n", $car->areas_served ?? []);
+        $this->extras = $car->extras->map(fn ($e): array => [
+            'name_en' => $e->name_en, 'name_ar' => (string) $e->name_ar, 'price' => self::amount($e->price), 'per' => $e->per, 'enabled' => $e->enabled,
+        ])->values()->all();
+        $this->sources = $car->sources->map(fn ($s): array => [
+            'supplier_id' => (string) $s->supplier_id,
+            'their_price_per_day' => $s->their_price_per_day === null ? '' : self::amount($s->their_price_per_day),
+            'last_used_on' => (string) $s->last_used_on?->toDateString(),
+            'notes' => (string) $s->notes,
+        ])->values()->all();
+        $this->vehicleIds = $car->vehicles->pluck('id')->map(fn ($v): string => (string) $v)->all();
+    }
+
+    private static function amount(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (in_array($tab, self::TABS, true)) {
+            $this->tab = $tab;
+        }
+    }
+
+    // ── Repeaters ──
+
+    public function addFaq(): void
+    {
+        $this->faq[] = ['q_en' => '', 'a_en' => '', 'q_ar' => '', 'a_ar' => ''];
+    }
+
+    public function removeFaq(int $i): void
+    {
+        unset($this->faq[$i]);
+        $this->faq = array_values($this->faq);
+    }
+
+    public function addExtra(): void
+    {
+        $this->extras[] = ['name_en' => '', 'name_ar' => '', 'price' => '', 'per' => 'booking', 'enabled' => true];
+    }
+
+    public function removeExtra(int $i): void
+    {
+        unset($this->extras[$i]);
+        $this->extras = array_values($this->extras);
+    }
+
+    public function addSource(): void
+    {
+        $this->sources[] = ['supplier_id' => '', 'their_price_per_day' => '', 'last_used_on' => '', 'notes' => ''];
+    }
+
+    public function removeSource(int $i): void
+    {
+        unset($this->sources[$i]);
+        $this->sources = array_values($this->sources);
+    }
+
+    // ── Pictures ──
+
+    public function updatedPhotos(): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->error = '';
+        if ($this->id === null) {
+            $this->photos = [];
+            $this->error = __('Save the car first, then add its pictures.');
+
+            return;
+        }
+        $this->validate(['photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:' . (FareCarImages::MAX_BYTES / 1024)]]);
+
+        $car = FareCar::query()->findOrFail($this->id);
+        $service = app(FareCarImages::class);
+        $added = 0;
+        try {
+            foreach ($this->photos as $photo) {
+                $service->add($car, $photo->getRealPath());
+                $added++;
+            }
+        } catch (InvalidArgumentException $e) {
+            $this->error = $e->getMessage();
+        }
+        $this->photos = [];
+        if ($added > 0) {
+            $this->touchCar();
+            $this->flash = trans_choice(':count picture added.|:count pictures added.', $added, ['count' => $added]);
+        }
+    }
+
+    public function makeMainImage(int $imageId): void
+    {
+        $this->guardAccess(Permission::Write);
+        $image = $this->ownImage($imageId);
+        app(FareCarImages::class)->makeMain($image);
+        $this->touchCar();
+    }
+
+    public function removeImage(int $imageId): void
+    {
+        $this->guardAccess(Permission::Write);
+        app(FareCarImages::class)->remove($this->ownImage($imageId));
+        $this->touchCar();
+    }
+
+    private function ownImage(int $imageId): FareCarImage
+    {
+        abort_if($this->id === null, 404);
+
+        return FareCarImage::query()->where('fare_car_id', $this->id)->findOrFail($imageId);
+    }
+
+    /** Pictures change what the website shows: the card's "updated" date moves. */
+    private function touchCar(): void
+    {
+        FareCar::query()->whereKey($this->id)->first()?->touch();
+    }
+
+    // ── Save ──
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        $money = ['nullable', 'numeric', 'min:0', 'max:999999'];
+        $rules = [
+            'name_en' => ['required', 'string', 'max:255'],
+            'name_ar' => ['nullable', 'string', 'max:255'],
+            'category' => ['required', Rule::in(FareCar::CATEGORIES)],
+            'year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+            'seats' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'doors' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'bags' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'transmission' => ['required', Rule::in(FareCar::TRANSMISSIONS)],
+            'fuel' => ['required', Rule::in(FareCar::FUELS)],
+            'sourcing' => ['required', Rule::in([FareCar::SOURCING_OWNED, FareCar::SOURCING_ON_REQUEST])],
+            'sort' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'deposit' => $money,
+            'km_per_day' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'extra_km_fee' => $money,
+            'insurance_included_en' => ['nullable', 'string', 'max:2000'],
+            'insurance_included_ar' => ['nullable', 'string', 'max:2000'],
+            'excess_amount' => $money,
+            'min_driver_age' => ['nullable', 'integer', 'min:18', 'max:99'],
+            'slug' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('rental_fare_cars', 'slug')->ignore($this->id)],
+            'replaces_old_url' => ['nullable', 'string', 'max:500'],
+            'seo_title_en' => ['nullable', 'string', 'max:255'],
+            'seo_title_ar' => ['nullable', 'string', 'max:255'],
+            'seo_description_en' => ['nullable', 'string', 'max:500'],
+            'seo_description_ar' => ['nullable', 'string', 'max:500'],
+            'focus_keyword' => ['nullable', 'string', 'max:255'],
+            'long_description_en' => ['nullable', 'string', 'max:20000'],
+            'long_description_ar' => ['nullable', 'string', 'max:20000'],
+            'image_alt_en' => ['nullable', 'string', 'max:255'],
+            'image_alt_ar' => ['nullable', 'string', 'max:255'],
+            'summary_en' => ['nullable', 'string', 'max:1000'],
+            'summary_ar' => ['nullable', 'string', 'max:1000'],
+            'areas' => ['nullable', 'string', 'max:3000'],
+            'faq.*.q_en' => ['nullable', 'string', 'max:500'],
+            'faq.*.a_en' => ['nullable', 'string', 'max:2000'],
+            'faq.*.q_ar' => ['nullable', 'string', 'max:500'],
+            'faq.*.a_ar' => ['nullable', 'string', 'max:2000'],
+            'extras.*.name_en' => ['required', 'string', 'max:120'],
+            'extras.*.name_ar' => ['nullable', 'string', 'max:120'],
+            'extras.*.price' => ['required', 'numeric', 'min:0', 'max:99999'],
+            'extras.*.per' => ['required', Rule::in(['day', 'booking'])],
+            'sources.*.supplier_id' => ['required', 'integer', Rule::exists('rental_suppliers', 'id')],
+            'sources.*.their_price_per_day' => $money,
+            'sources.*.last_used_on' => ['nullable', 'date'],
+            'sources.*.notes' => ['nullable', 'string', 'max:1000'],
+            'vehicleIds.*' => ['integer'],
+        ];
+        foreach ([...array_keys(FareCar::TIERS), 'monthly_amount'] as $rate) {
+            // A switched-on tier needs a price.
+            $rules[$rate] = $this->{$rate . '_enabled'} ? ['required', 'numeric', 'gt:0', 'max:999999'] : $money;
+        }
+
+        return $rules;
+    }
+
+    public function save(): void
+    {
+        $this->guardSave($this->id === null);
+        $this->flash = '';
+        $this->error = '';
+        $this->validate();
+
+        $car = $this->id !== null ? FareCar::query()->findOrFail($this->id) : new FareCar();
+
+        // The website address is fixed once the card has been published.
+        if ($car->exists && $car->isPublished()) {
+            $this->slug = $car->slug;
+        } else {
+            $this->slug = trim($this->slug) !== '' ? trim($this->slug) : FareCar::slugFor($this->name_en, $car->exists ? $car->id : null);
+        }
+
+        $nullable = fn (string $v): ?string => trim($v) === '' ? null : trim($v);
+        $car->fill([
+            'name_en' => trim($this->name_en),
+            'name_ar' => $nullable($this->name_ar),
+            'category' => $this->category,
+            'year' => $nullable($this->year),
+            'or_similar' => $this->or_similar,
+            'seats' => $nullable($this->seats),
+            'doors' => $nullable($this->doors),
+            'bags' => $nullable($this->bags),
+            'transmission' => $this->transmission,
+            'fuel' => $this->fuel,
+            'sourcing' => $this->sourcing,
+            'active' => $this->active,
+            'sort' => (int) ($nullable($this->sort) ?? 0),
+            'deposit' => $nullable($this->deposit),
+            'km_per_day' => $nullable($this->km_per_day),
+            'extra_km_fee' => $nullable($this->extra_km_fee),
+            'insurance_included_en' => $nullable($this->insurance_included_en),
+            'insurance_included_ar' => $nullable($this->insurance_included_ar),
+            'excess_amount' => $nullable($this->excess_amount),
+            'saudi_allowed' => $this->saudi_allowed,
+            'min_driver_age' => $nullable($this->min_driver_age),
+            'slug' => $this->slug,
+            'replaces_old_url' => $nullable($this->replaces_old_url),
+            'seo_title_en' => $nullable($this->seo_title_en),
+            'seo_title_ar' => $nullable($this->seo_title_ar),
+            'seo_description_en' => $nullable($this->seo_description_en),
+            'seo_description_ar' => $nullable($this->seo_description_ar),
+            'focus_keyword' => $nullable($this->focus_keyword),
+            'long_description_en' => $nullable($this->long_description_en),
+            'long_description_ar' => $nullable($this->long_description_ar),
+            'image_alt_en' => $nullable($this->image_alt_en),
+            'image_alt_ar' => $nullable($this->image_alt_ar),
+            'summary_en' => $nullable($this->summary_en),
+            'summary_ar' => $nullable($this->summary_ar),
+            'faq' => array_values(array_filter(array_map(fn (array $r): array => array_map('trim', $r), $this->faq),
+                fn (array $r): bool => $r['q_en'] !== '' || $r['q_ar'] !== '')),
+            'areas_served' => array_values(array_filter(array_map('trim', preg_split('/\r?\n|,/', $this->areas) ?: []), fn (string $a): bool => $a !== '')),
+        ]);
+        foreach ([...array_keys(FareCar::TIERS), 'monthly_amount'] as $rate) {
+            $price = $nullable($this->{$rate});
+            $car->{$rate} = $price === null ? null : round((float) $price, 3);
+            $car->{$rate . '_enabled'} = $this->{$rate . '_enabled'};
+        }
+
+        DB::transaction(function () use ($car): void {
+            $car->save();
+
+            $car->extras()->delete();
+            foreach (array_values($this->extras) as $i => $extra) {
+                $car->extras()->create([
+                    'name_en' => trim($extra['name_en']), 'name_ar' => trim((string) $extra['name_ar']) ?: null,
+                    'price' => (float) $extra['price'], 'per' => $extra['per'], 'enabled' => (bool) $extra['enabled'], 'sort' => $i,
+                ]);
+            }
+
+            $car->sources()->delete();
+            foreach ($this->sources as $source) {
+                $car->sources()->create([
+                    'supplier_id' => (int) $source['supplier_id'],
+                    'their_price_per_day' => trim((string) $source['their_price_per_day']) === '' ? null : (float) $source['their_price_per_day'],
+                    'last_used_on' => trim((string) $source['last_used_on']) === '' ? null : $source['last_used_on'],
+                    'notes' => trim((string) $source['notes']) ?: null,
+                ]);
+            }
+
+            // Only the company's own cars can stand behind a card — never an
+            // outside (rented-in) car.
+            $owned = Vehicle::query()->owned()->whereIn('id', array_map('intval', $this->vehicleIds))->pluck('id')->all();
+            $car->vehicles()->sync($owned);
+            $this->vehicleIds = array_map('strval', $owned);
+        });
+
+        $isNew = $this->id === null;
+        $this->id = $car->id;
+        $this->flash = __('Saved.');
+
+        if ($isNew) {
+            $this->redirect(url('/app/rental/fare_car/' . $car->id) . '?tab=pictures', navigate: true);
+        }
+    }
+
+    public function render(): View
+    {
+        $car = $this->id !== null ? FareCar::query()->with('images')->find($this->id) : null;
+        $oneDay = is_numeric($this->rate_1d) ? (float) $this->rate_1d : null;
+
+        return view('rental::fare-car-form', [
+            'car' => $car,
+            'categories' => FareCar::categoryOptions(),
+            'suppliers' => RentalSupplier::query()->where('active', true)->orWhereIn('id', array_map('intval', array_column($this->sources, 'supplier_id')))->orderBy('company')->get(),
+            // The company's own active cars only: an outside car is never offered.
+            'ownedVehicles' => Vehicle::query()->owned()->where(fn ($q) => $q->where('active', true)->orWhereIn('id', array_map('intval', $this->vehicleIds)))->orderBy('name')->get(['id', 'name', 'plate_no', 'color']),
+            'oneDay' => $oneDay,
+            'slugLocked' => $car !== null && $car->isPublished(),
+            'mayEdit' => $this->mayAccess($this->id === null ? Permission::Create : Permission::Write),
+        ]);
+    }
+}

@@ -3674,6 +3674,43 @@ test_an_older_receipt_prints_no_prepared_by_line}`.
 - Limousine is unchanged (0% domestic).
 - Tests: `RentalOrderContractTest` (+2, 2 updated).
 
+**Rent Car Fares: the website's car catalogue, run from the ERP only (step 1 shipped 2026-12-06).**
+The owner's plan: the ERP holds every car the website sells, and a new own WordPress plugin (a later step) only displays it. Bookings come back into the ERP, with REQUEST mode first and a Tap link from the ERP. Old website cars are NOT imported; the team enters them fresh.
+
+Tables (Rental migrations `900074`, `900075`):
+- `rental_fare_cars`: one card per model as sold ("or similar").
+  - Specs, `sourcing` (`owned` | `on_request`) and `active` (default off).
+  - Per-day prices `rate_1d` / `rate_3d` / `rate_7d` / `rate_14d` and one `monthly_amount`, each with its own `*_enabled` switch, plus `deposit`.
+  - Km, insurance, `saudi_allowed`, `min_driver_age`.
+  - SEO: `slug`, `replaces_old_url`, title / description / long text / picture alt in EN and AR, `focus_keyword`.
+  - GEO: `summary_en/ar`, `faq` json, `areas_served` json.
+  - `published_at` is set the first time the card is switched on.
+- `rental_fare_car_vehicle`: the company's own cars behind a card. Only `Vehicle::owned()` cars are ever linked; outside cars are dropped on save.
+- `rental_fare_car_images`: one main picture plus up to 8 more.
+- `rental_fare_extras`: per-card extras, charged per `day` or per `booking`.
+- `rental_delivery_places`: a shared list, a fee each.
+- `rental_suppliers` and `rental_fare_car_sources`: INTERNAL ONLY. Who can rent us the model and at what price.
+
+Models: `FareCar` (ir key `rental.fare_car`), `FareCarImage`, `FareCarExtra`, `FareCarSource`, `RentalSupplier` (`rental.supplier`), `DeliveryPlace` (`rental.delivery_place`). All are listed in `module.json`.
+
+Rules:
+- `FareCar::publicPayload()` is the ONLY shape meant for the website. It carries no suppliers, supplier prices or fleet plates, and the public API (later step) must build on it.
+- The slug is fixed once `published_at` is set, so the Google ranking is kept. Before that it can change; it must be unique and is made from the name when empty.
+- Pictures: `Services\FareCarImages` (GD) centre-crops to 4:3 and saves three sizes on the public disk: `<random40>.jpg` 1600×1200, `-600.jpg` 600×450, `-300.jpg` 300×225. The bucket is `rental_fare_cars/`, which is in the deploy rsync `--exclude` list.
+- Price tiers are per day; the month is one amount. The calculator itself is the next step. Agreed rules:
+  - 24h = 1 day; up to 2h late is free, more than that is +1 day.
+  - 1–2 days → 1-day rate, 3–6 → 3-day, 7–13 → 7-day, 14–29 → 14-day, 30 → the month.
+  - A switched-off tier falls back to the lower one.
+  - Over a month: months × the monthly amount, plus the remaining days at their tier.
+
+Screens:
+- `/app/rental/fare_car` (`FareCars`, `FareCarForm`): bespoke, uses `GuardsModelAccess` on `rental.fare_car`. The form has 10 tabs.
+  - The Sources tab shows our 1-day price minus the supplier's price, plus a wa.me link.
+- `/app/rental/supplier` and `/app/rental/delivery_place`: the engine's list / form views.
+- Linked from the Rent A Car home quick links.
+
+Tests: `RentalFareCarTest` (10).
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

@@ -368,4 +368,56 @@
             </div>
         @endif
     </form>
+
+    {{-- Price check: what a customer would pay, from the SAVED card. Open to anyone who may look. --}}
+    @if ($tab === 'prices' && $car !== null)
+        <section class="mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6" aria-labelledby="price-check-h">
+            <h2 id="price-check-h" class="text-sm font-semibold text-chrome-800">{{ __('Price check') }}</h2>
+            <p class="mt-1 text-xs text-chrome-500">{{ __('What a customer would pay, worked out from the saved prices. Save your changes first.') }}</p>
+            <form wire:submit="priceCheck" class="mt-3 grid gap-3 sm:grid-cols-2">
+                <label class="text-xs text-chrome-600">{{ __('Pick-up') }}
+                    <input wire:model="checkPickup" type="datetime-local" class="o-input mt-1" required></label>
+                <label class="text-xs text-chrome-600">{{ __('Return') }}
+                    <input wire:model="checkReturn" type="datetime-local" class="o-input mt-1" required></label>
+                <label class="text-xs text-chrome-600">{{ __('Delivery to') }}
+                    <select wire:model="checkDropOff" class="o-input mt-1">
+                        <option value="">{{ __('No delivery') }}</option>
+                        @foreach ($checkPlaces as $place)<option value="{{ $place->id }}">{{ app()->getLocale() === 'ar' && $place->name_ar ? $place->name_ar : $place->name_en }}</option>@endforeach
+                    </select></label>
+                <label class="text-xs text-chrome-600">{{ __('Collection from') }}
+                    <select wire:model="checkCollection" class="o-input mt-1">
+                        <option value="">{{ __('No collection') }}</option>
+                        @foreach ($checkPlaces as $place)<option value="{{ $place->id }}">{{ app()->getLocale() === 'ar' && $place->name_ar ? $place->name_ar : $place->name_en }}</option>@endforeach
+                    </select></label>
+                @if ($checkOffered !== [])
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-xs text-chrome-600">{{ __('Extras') }}</legend>
+                        <div class="mt-1 flex flex-wrap gap-3">
+                            @foreach ($checkOffered as $o)
+                                <label class="flex items-center gap-1.5 text-sm text-chrome-800"><input type="checkbox" wire:model="checkExtras.{{ $o['extra']->id }}" class="rounded border-chrome-300 text-primary-600">
+                                    {{ app()->getLocale() === 'ar' && $o['extra']->name_ar ? $o['extra']->name_ar : $o['extra']->name_en }}</label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endif
+                <div class="sm:col-span-2"><button type="submit" class="o-btn-ghost" wire:loading.attr="disabled" wire:target="priceCheck">{{ __('Work out the price') }}</button></div>
+            </form>
+
+            @if ($checkError !== '')
+                <p class="mt-3 text-sm text-red-600" role="alert">{{ $checkError }}</p>
+            @endif
+            @if ($checkResult !== null)
+                @php($loc = app()->getLocale() === 'ar' ? 'ar' : 'en')
+                <dl class="mt-4 space-y-1.5 text-sm" aria-live="polite">
+                    @foreach ($checkResult['lines'] as $line)
+                        <div class="flex justify-between gap-3"><dt class="text-chrome-600">{{ $line['label'][$loc] }} · {{ rtrim(rtrim(number_format($line['qty'], 3), '0'), '.') }} × {{ ValueFormat::money($line['unit']) }}</dt><dd class="text-chrome-800">{{ ValueFormat::money($line['amount']) }}</dd></div>
+                    @endforeach
+                    <div class="flex justify-between gap-3 border-t border-chrome-100 pt-2"><dt class="text-chrome-600">{{ __('Before VAT') }}</dt><dd>{{ ValueFormat::money($checkResult['subtotal']) }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-chrome-600">{{ __('VAT :rate%', ['rate' => rtrim(rtrim(number_format($checkResult['vat_rate'], 1), '0'), '.')]) }}</dt><dd>{{ ValueFormat::money($checkResult['vat_amount']) }}</dd></div>
+                    <div class="flex justify-between gap-3 font-semibold"><dt>{{ __('Total') }} · {{ trans_choice(':count day|:count days', $checkResult['days'], ['count' => $checkResult['days']]) }}</dt><dd>{{ ValueFormat::money($checkResult['total']) }}</dd></div>
+                    <div class="flex justify-between gap-3 text-xs text-chrome-500"><dt>{{ __('Deposit (refundable, no VAT)') }}</dt><dd>{{ ValueFormat::money($checkResult['deposit']) }}</dd></div>
+                </dl>
+            @endif
+        </section>
+    @endif
 </div>

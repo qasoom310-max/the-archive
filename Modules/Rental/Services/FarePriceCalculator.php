@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Rental\Services;
+
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Modules\Rental\Models\DeliveryPlace;
+use Modules\Rental\Models\FareCar;
+use Modules\Rental\Models\RentalOrder;
+
+/**
+ * The price of a Rent Car Fares car for given dates, as the owner set the rules
+ * on 2026-12-06. Pure: reads the card, writes nothing. The website API and the
+ * booking flow (later steps) and the staff "Price check" all use this one class,
+ * so the customer, the desk and the invoice see the same figure.
+ *
+ * Days: 1 day = 24 hours from pick-up. Up to 2 hours past the last full day is
+ * free (grace); more than that is one more day. At least 1 day.
+ *
+ * Tier by length, priced PER DAY: 1–2 days → 1-day price, 3–6 → 3-day,
+ * 7–13 → 7-day, 14–29 → 14-day. A tier that is switched off (or empty) falls
+ * back to the next lower one that is on (14 → 7 → 3 → 1); with none on below,
+ * the next higher one is used; with no per-day price on at all, no price.
+ *
+ * 30 days and more: full months × the monthly amount (when it is on), and the
+ * days left over priced at their own tier. With the month off, every day is
+ * priced by the tier rule (the 14-day price, or its fallback).
+ *
+ * VAT (NBR rules): the rental, delivery / collection and extras are one
+ * standard-rated supply — 10% on all of them. The deposit is refundable and
+ * outside VAT. Rounding: each line is rounded to 3 decimals (fils), VAT is
+ * worked out once on the sum of the rounded lines and rounded once.
+ *
+ * Times are read in Asia/Bahrain (no daylight saving).
+ */
+final class FarePriceCalculator
+{
+    public const TIMEZONE = 'Asia/Bahrain';
+
+    /** Minutes past the last full day that cost nothing. */
+    public const GRACE_MINUTES = 120;
+
+    public const MONTH_DAYS = 30;
+
+    /** The per-day tiers from lowest to highest, with the first day each one covers. */
+    private const BANDS = ['rate_1d' => 1, 'rate_3d' => 3, 'rate_7d' => 7, 'rate_14d' => 14];
+
+    /**
+     * @param  array<int, int>  $extras  shared extra id => quantity (1 when only ticked)
+     *
+     * @throws FarePriceException
+     */
+    public function quote(
+        FareCar $car,
+        CarbonInterface $pickup,
+        CarbonInterface $return,
+        ?DeliveryPlace $dropOff = null,
+        ?DeliveryPlace $collection = null,
+        array $extras = [],
+    ): FareQuote {
+        $days = self::days($pickup, $return);
+        $lines = [];
+
+        // The rental.
+        $tier = 'monthly';
+        $monthly = $car->monthly_amount_enabled && $car->monthly_amount !== null ? (float) $car->monthly_amount : null;
+        if ($days >= self::MONTH_DAYS && $monthly !== null) {
+            $months = intdiv($days, self::MONTH_DAYS);
+            $left = $days % self::MONTH_DAYS;
+            $lines[] = $this->line('rental', __('Monthly price', [], 'en'), __('Monthly price', [], 'ar'), $months, $monthly);
+            if ($left > 0) {
+                [$band, $rate] = $this->perDay($car, $left);
+                $lines[] = $this->line('rental', $this->bandLabel($band, 'en'), $this->bandLabel($band, 'ar'), $left, $rate);
+            }
+        } else {
+            [$tier, $rate] = $this->perDay($car, $days);
+            $lines[] = $this->line('rental', $this->bandLabel($tier, 'en'), $this->bandLabel($tier, 'ar'), $days, $rate);
+        }
+
+        // Bringing the car and collecting it: each place's fee is one way.
+        foreach (['delivery' => $dropOff, 'collection' => $collection] as $kind => $place) {
+            if ($place === null) {
+                continue;
+            }
+            if (! $place->active) {
+                throw new FarePriceException(__('That delivery place is not offered.'));
+            }
+            $en = $kind === 'delivery' ? 'Delivery: :place' : 'Collection: :place';
+            $lines[] = $this->line($kind,
+                __($en, ['place' => $place->name_en], 'en'),
+                __($en, ['place' => $place->name_ar ?: $place->name_en], 'ar'),
+                1, (float) $place->fee);
+        }
+
+        // Extras, only as this car offers them, at its own price where allowed.
+        if ($extras !== []) {
+            $offered = [];
+            foreach ($car->offeredExtras() as $o) {
+                $offered[$o['extra']->id] = $o;
+            }
+            foreach ($extras as $id => $qty) {
+                $qty = max(1, (int) $qty);
+                $o = $offered[(int) $id] ?? null;
+                if ($o === null) {
+                    throw new FarePriceException(__('That extra is not offered with this car.'));
+                }
+                $perDay = $o['extra']->per === 'day';
+                $lines[] = $this->line('extra', $o['extra']->name_en, $o['extra']->name_ar ?: $o['extra']->name_en,
+                    $perDay ? $qty * $days : $qty, $o['price']);
+            }
+        }
+
+        $subtotal = round(array_sum(array_column($lines, 'amount')), 3);
+        $vatRate = RentalOrder::DEFAULT_VAT_RATE;
+        $vat = round($subtotal * $vatRate / 100, 3);
+
+        return new FareQuote(
+            lines: $lines,
+            days: $days,
+            tier: $tier,
+            subtotal: $subtotal,
+            vatRate: $vatRate,
+            vatAmount: $vat,
+            total: round($subtotal + $vat, 3),
+            deposit: round((float) ($car->deposit ?? 0), 3),
+        );
+    }
+
+    /**
+     * Days charged for a rental: 24 hours from pick-up is a day, up to 2 hours
+     * over is free, more is one more day; at least 1.
+     *
+     * @throws FarePriceException
+     */
+    public static function days(CarbonInterface $pickup, CarbonInterface $return): int
+    {
+        $from = Carbon::instance($pickup)->setTimezone(self::TIMEZONE);
+        $to = Carbon::instance($return)->setTimezone(self::TIMEZONE);
+        if ($to->lt($from)) {
+            throw new FarePriceException(__('The return time is before the pick-up time.'));
+        }
+        $minutes = (int) $from->diffInMinutes($to);
+        $days = intdiv($minutes, 1440);
+        if ($minutes - $days * 1440 > self::GRACE_MINUTES) {
+            $days++;
+        }
+
+        return max(1, $days);
+    }
+
+    /**
+     * The per-day price for a stay of this many days, with its tier.
+     *
+     * @return array{0: string, 1: float}
+     *
+     * @throws FarePriceException
+     */
+    public function perDay(FareCar $car, int $days): array
+    {
+        $bands = array_keys(self::BANDS);
+        $own = 0;
+        foreach (self::BANDS as $band => $from) {
+            if ($days >= $from) {
+                $own = array_search($band, $bands, true);
+            }
+        }
+        // Its own tier, then the lower ones, then the higher ones.
+        $order = [...array_reverse(array_slice($bands, 0, (int) $own + 1)), ...array_slice($bands, (int) $own + 1)];
+        foreach ($order as $band) {
+            if ($car->{$band . '_enabled'} && $car->{$band} !== null) {
+                return [$band, (float) $car->{$band}];
+            }
+        }
+
+        throw new FarePriceException(__('This car has no daily price switched on, so it cannot be priced for these dates.'));
+    }
+
+    /** @return array{kind: string, label: array{en: string, ar: string}, qty: float, unit: float, amount: float} */
+    private function line(string $kind, string $en, string $ar, int|float $qty, float $unit): array
+    {
+        return [
+            'kind' => $kind,
+            'label' => ['en' => $en, 'ar' => $ar],
+            'qty' => (float) $qty,
+            'unit' => round($unit, 3),
+            'amount' => round($qty * $unit, 3),
+        ];
+    }
+
+    private function bandLabel(string $band, string $locale): string
+    {
+        return match ($band) {
+            'rate_1d' => __('1-day price', [], $locale),
+            'rate_3d' => __('3-day price', [], $locale),
+            'rate_7d' => __('7-day price', [], $locale),
+            default => __('14-day price', [], $locale),
+        };
+    }
+}

@@ -19,8 +19,12 @@ use Livewire\Component;
 use Modules\Rental\Livewire\Concerns\GuardsRentFares;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use Illuminate\Support\Carbon;
+use Modules\Rental\Models\DeliveryPlace;
 use Modules\Rental\Models\FareCar;
 use Modules\Rental\Models\FareCarImage;
+use Modules\Rental\Services\FarePriceCalculator;
+use Modules\Rental\Services\FarePriceException;
 use Modules\Rental\Models\RentalExtra;
 use Modules\Rental\Models\RentalSupplier;
 use Modules\Rental\Models\Vehicle;
@@ -189,6 +193,10 @@ final class FareCarForm extends Component
         $car = FareCar::query()->with($this->seesSources() ? ['extraSettings', 'sources', 'vehicles'] : ['extraSettings'])->findOrFail($id);
         $this->id = $car->id;
         $this->fillFrom($car);
+        // Price check starts on a typical booking: tomorrow at 10:00, for 3 days.
+        $start = Carbon::now(FarePriceCalculator::TIMEZONE)->addDay()->setTime(10, 0);
+        $this->checkPickup = $start->format('Y-m-d\TH:i');
+        $this->checkReturn = $start->copy()->addDays(3)->format('Y-m-d\TH:i');
     }
 
     private function fillFrom(FareCar $car): void
@@ -567,6 +575,66 @@ final class FareCarForm extends Component
         return $user;
     }
 
+    // Price check (Prices tab): a staff calculation from the SAVED card, open to
+    // everyone who may look — it shows prices only, never sources or profit.
+    public string $checkPickup = '';
+
+    public string $checkReturn = '';
+
+    public ?int $checkDropOff = null;
+
+    public ?int $checkCollection = null;
+
+    /** @var array<int|string, bool> shared extra id => ticked */
+    public array $checkExtras = [];
+
+    /** @var array<string, mixed>|null */
+    public ?array $checkResult = null;
+
+    public string $checkError = '';
+
+    public function priceCheck(FarePriceCalculator $calculator): void
+    {
+        $this->guardFares(Permission::Read);
+        $this->checkResult = null;
+        $this->checkError = '';
+        $car = $this->id !== null ? FareCar::query()->with('extraSettings')->find($this->id) : null;
+        if ($car === null) {
+            $this->checkError = __('Save the car first, then check a price.');
+
+            return;
+        }
+        try {
+            $pickup = Carbon::parse($this->checkPickup, FarePriceCalculator::TIMEZONE);
+            $return = Carbon::parse($this->checkReturn, FarePriceCalculator::TIMEZONE);
+        } catch (\Throwable) {
+            $this->checkError = __('Enter the pick-up and return date and time.');
+
+            return;
+        }
+        if ($this->checkPickup === '' || $this->checkReturn === '') {
+            $this->checkError = __('Enter the pick-up and return date and time.');
+
+            return;
+        }
+        $extras = [];
+        foreach ($this->checkExtras as $id => $on) {
+            if ($on) {
+                $extras[(int) $id] = 1;
+            }
+        }
+        try {
+            $this->checkResult = $calculator->quote(
+                $car, $pickup, $return,
+                $this->checkDropOff !== null ? DeliveryPlace::query()->find($this->checkDropOff) : null,
+                $this->checkCollection !== null ? DeliveryPlace::query()->find($this->checkCollection) : null,
+                $extras,
+            )->toArray();
+        } catch (FarePriceException $e) {
+            $this->checkError = $e->getMessage();
+        }
+    }
+
     public function render(): View
     {
         if (in_array($this->tab, self::EDITOR_TABS, true) && ! $this->seesSources()) {
@@ -585,6 +653,8 @@ final class FareCarForm extends Component
             'ownedVehicles' => ! $this->seesSources() ? collect() : Vehicle::query()->owned()->where(fn ($q) => $q->where('active', true)->orWhereIn('id', array_map('intval', $this->vehicleIds)))->orderBy('name')->get(['id', 'name', 'plate_no', 'color']),
             'oneDay' => $oneDay,
             'slugLocked' => $car !== null && $car->isPublished(),
+            'checkPlaces' => $this->tab === 'prices' ? DeliveryPlace::query()->where('active', true)->orderBy('sort')->orderBy('id')->get() : collect(),
+            'checkOffered' => $this->tab === 'prices' && $car !== null ? $car->load('extraSettings')->offeredExtras() : [],
             'mayEdit' => $this->mayFares($this->id === null ? Permission::Create : Permission::Write),
             'seoLabels' => FareSeoDrafts::statusLabels(),
         ]);

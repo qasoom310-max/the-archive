@@ -3760,6 +3760,21 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
 - Bell alert (owner, 2026-12-06): `RentalNotifications` gives every user who `canEditRentFares()` one "SEO draft ready: <car>" item per car in `draft`, which also reaches the phone pop-ups. It is gone once the draft is approved or discarded.
 - Tests: `RentalFareSeoByMarketingTest` (11).
 
+**Rent Car Fares step 2: the price calculator (2026-12-06).**
+- `Modules\Rental\Services\FarePriceCalculator::quote(FareCar, pickup, return, ?dropOff, ?collection, extras)` returns a `FareQuote`. It is pure: it reads the card and writes nothing. The website API, the booking flow and the staff Price check must all use it, so every figure matches.
+- The rules are the owner's, agreed 2026-12-06:
+  - Days: 24 h from pick-up. Up to `GRACE_MINUTES` (120) past the last full day is free; more is +1 day. At least 1. Times are read in Asia/Bahrain.
+  - Tiers, priced per day: 1–2 days → `rate_1d`, 3–6 → `rate_3d`, 7–13 → `rate_7d`, 14–29 → `rate_14d`. A tier that is off or null falls back to the next lower one that is on, then to the next higher. With no per-day tier on at all, `FarePriceException`.
+  - 30 days and more, with the month on: full months × `monthly_amount`, plus the left-over days at their own tier (two lines). With the month off, every day is priced by the tier rule.
+  - Delivery and collection: each is the `DeliveryPlace` one-way fee. An inactive place throws.
+  - Extras: only `offeredExtras()` (the car's switches and per-car price). Per-day extras are qty × days, others qty once. Anything not offered throws.
+  - VAT is `RentalOrder::DEFAULT_VAT_RATE` (10%) on rental, delivery and extras together, one standard-rated supply under the NBR rules. The deposit is outside VAT.
+  - Rounding: each line to 3 decimals; VAT once on the sum of the lines.
+- `FareQuote` carries the lines (kind, label en/ar, qty, unit, amount), days, tier (`monthly` when months are used), subtotal, VAT rate and amount, total, deposit and `totalWithDeposit()`.
+- `FareCar::fromPricePerDayInclVat()` gives the "from" price with VAT, the figure to show customers. Bahrain requires consumer prices to include VAT.
+- Price check panel: on the Prices tab of a saved card, outside the editing fieldset. Anyone who can open Rent Car Fares can use it; it never shows sources or profit. It works from the SAVED card, and its dates default to tomorrow 10:00 for 3 days.
+- Tests: `RentalFarePriceCalculatorTest` (18).
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

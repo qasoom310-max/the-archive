@@ -285,6 +285,17 @@ final class FareCar extends Model implements DefinesIrModel
         return $prices === [] ? null : min($prices);
     }
 
+    /**
+     * The "from" price per day as a customer must see it: with 10% VAT in
+     * (Bahrain: prices shown to consumers include VAT), or null.
+     */
+    public function fromPricePerDayInclVat(): ?float
+    {
+        $net = $this->fromPricePerDay();
+
+        return $net === null ? null : round($net * (1 + RentalOrder::DEFAULT_VAT_RATE / 100), 3);
+    }
+
     /** A website address made from the name: "Toyota Camry 2024" → "toyota-camry-2024". */
     public static function slugFor(string $name, ?int $ignoreId = null): string
     {

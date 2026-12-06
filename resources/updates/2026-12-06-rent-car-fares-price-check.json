@@ -1,0 +1,60 @@
+{
+    "app": "rental",
+    "title": { "en": "Rent Car Fares: check what a customer will pay", "ar": "أسعار تأجير السيارات: احسب ما سيدفعه العميل" },
+    "points": {
+        "en": [
+            "Each car in Rent Car Fares now has a Price check on its Prices tab.",
+            "Pick the dates, delivery and extras, and it shows every line, VAT and the total, with the deposit apart.",
+            "The website will use exactly the same calculation, so the price the team sees is the price the customer sees."
+        ],
+        "ar": [
+            "كل سيارة في أسعار تأجير السيارات فيها الآن حساب السعر في تبويب الأسعار.",
+            "اختر التواريخ والتوصيل والإضافات، فيظهر كل بند والضريبة والإجمالي، والتأمين منفصلاً.",
+            "سيستخدم الموقع نفس الحساب تماماً، فالسعر الذي يراه الفريق هو السعر الذي يراه العميل."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now the car cards held the prices, but nothing worked out what a booking would actually cost, so nobody could check the prices before the website shows them.",
+            "Now one calculation does it, with the rules agreed for Rent Car Fares: a day is 24 hours from pick-up, up to 2 hours late is free and more is one more day. 1 to 2 days use the 1-day price, 3 to 6 days the 3-day price, 7 to 13 days the 7-day price and 14 to 29 days the 14-day price, all per day. From 30 days a full month costs the monthly amount and the days left over use their own price.",
+            "A price that is switched off is skipped: the next lower one that is on is used, or the next higher one if none is on below.",
+            "Delivery and collection each cost the place's one-way fee. Extras per day are charged for every day, others once.",
+            "VAT of 10% is on the rental, delivery and extras. The deposit is refundable and has no VAT.",
+            "The Price check uses the saved prices, so save your changes first. Everyone who can open Rent Car Fares can use it; it never shows suppliers or profit."
+        ],
+        "ar": [
+            "حتى الآن كانت بطاقات السيارات تحمل الأسعار، لكن لا شيء يحسب كم سيكلف الحجز فعلاً، فلم يكن بالإمكان مراجعة الأسعار قبل أن يعرضها الموقع.",
+            "الآن يقوم حساب واحد بذلك بالقواعد المتفق عليها: اليوم 24 ساعة من وقت الاستلام، والتأخير حتى ساعتين مجاني وما زاد يُحسب يوماً إضافياً. من يوم إلى يومين بسعر اليوم الواحد، ومن 3 إلى 6 أيام بسعر 3 أيام، ومن 7 إلى 13 يوماً بسعر 7 أيام، ومن 14 إلى 29 يوماً بسعر 14 يوماً، وكلها لليوم. ومن 30 يوماً يُحسب الشهر الكامل بالمبلغ الشهري والأيام الباقية بسعرها.",
+            "السعر المعطّل يُتجاوز: يُستخدم السعر الأقل المفعّل، أو الأعلى إن لم يوجد أقل منه.",
+            "التوصيل والاستلام كل منهما برسوم المكان لاتجاه واحد. الإضافات اليومية تُحسب لكل يوم، والأخرى مرة واحدة.",
+            "ضريبة 10% على الإيجار والتوصيل والإضافات. التأمين مسترد ولا ضريبة عليه.",
+            "حساب السعر يستخدم الأسعار المحفوظة، فاحفظ تعديلاتك أولاً. يمكن لكل من يفتح أسعار تأجير السيارات استخدامه، ولا يعرض الموردين أو الربح أبداً."
+        ]
+    },
+    "guide": {
+        "en": [
+            "On the dashboard, press Rent Car Fares and open a car.",
+            "Press the Prices tab and scroll down to Price check.",
+            "Change the Pick-up and Return date and time if needed (it starts with tomorrow, for 3 days).",
+            "Choose a place in Delivery to and Collection from if the customer needs them, and tick any extras.",
+            "Press Work out the price. Every line, VAT 10%, the total and the deposit appear below."
+        ],
+        "ar": [
+            "من لوحة التحكم اضغط أسعار تأجير السيارات وافتح سيارة.",
+            "اضغط تبويب الأسعار وانزل إلى حساب السعر.",
+            "غيّر تاريخ ووقت الاستلام والإرجاع إذا لزم (يبدأ من الغد لمدة 3 أيام).",
+            "اختر مكاناً في التوصيل إلى والاستلام من إذا احتاجهما العميل، وحدد الإضافات.",
+            "اضغط احسب السعر. تظهر كل البنود وضريبة 10% والإجمالي والتأمين في الأسفل."
+        ]
+    },
+    "images": [
+        {
+            "after": "price-check-after.png",
+            "caption": { "en": "The Price check on a car's Prices tab, with the result.", "ar": "حساب السعر في تبويب أسعار السيارة، مع النتيجة." }
+        },
+        {
+            "after": "price-check-ar.png",
+            "caption": { "en": "The same panel on the Arabic screen.", "ar": "نفس اللوحة على الشاشة العربية." }
+        }
+    ]
+}

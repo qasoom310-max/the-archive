@@ -29,8 +29,11 @@ final class VatReturnExportController extends Controller
         $return = new VatReturn($year, $quarter);
         $report = $return->report();
         $n = static fn (float $v): string => number_format($v, 3, '.', '');
+        // Text typed by staff (references, names) must not run as a formula when the file is
+        // opened in Excel: a cell starting with = + - @ or a tab / carriage return gets a quote.
+        $safe = static fn (string $v): string => preg_match('/^[=+\-@\t\r]/', $v) === 1 ? "'" . $v : $v;
 
-        return response()->streamDownload(static function () use ($report, $return, $corrections, $carried, $n): void {
+        return response()->streamDownload(static function () use ($report, $return, $corrections, $carried, $n, $safe): void {
             $out = fopen('php://output', 'wb');
             if ($out === false) {
                 return;
@@ -60,7 +63,7 @@ final class VatReturnExportController extends Controller
             fputcsv($out, ['Line', 'Source', 'Document', 'Date', 'Customer / supplier', 'VAT registered', 'Before VAT (BHD)', 'VAT (BHD)', 'Reversal']);
             foreach (array_merge(VatReturn::SALES_LINES, VatReturn::PURCHASE_LINES) as $key) {
                 foreach ($report['lines'][$key]['rows'] as $row) {
-                    fputcsv($out, [$report['lines'][$key]['number'], $row['source'], $row['document'], $row['date'] ?? '', $row['customer'], ! empty($row['registered']) ? 'yes' : 'no', $n((float) $row['net']), $n((float) $row['vat']), ! empty($row['adjustment']) ? 'yes' : '']);
+                    fputcsv($out, [$report['lines'][$key]['number'], $row['source'], $safe($row['document']), $row['date'] ?? '', $safe($row['customer']), ! empty($row['registered']) ? 'yes' : 'no', $n((float) $row['net']), $n((float) $row['vat']), ! empty($row['adjustment']) ? 'yes' : '']);
                 }
             }
 
@@ -68,11 +71,16 @@ final class VatReturnExportController extends Controller
                 fputcsv($out, []);
                 fputcsv($out, ['Needs attention']);
                 foreach ($report['attention'] as $group) {
-                    fputcsv($out, [$group['title'], count($group['rows']) . ' document(s)', $n($group['amount']), $n($group['vat']), $group['note']]);
+                    fputcsv($out, [$safe($group['title']), count($group['rows']) . ' document(s)', $n($group['amount']), $n($group['vat']), $safe($group['note'])]);
                     foreach ($group['rows'] as $row) {
-                        fputcsv($out, ['', $row['source'], $row['document'], $row['date'] ?? '', $row['customer'], '', $n((float) $row['net']), $n((float) $row['vat'])]);
+                        fputcsv($out, ['', $row['source'], $safe($row['document']), $row['date'] ?? '', $safe($row['customer']), '', $n((float) $row['net']), $n((float) $row['vat'])]);
                     }
                 }
+            }
+            fputcsv($out, []);
+            fputcsv($out, ['Accountant to confirm (figures above not changed for these)']);
+            foreach (VatReturn::TO_CONFIRM as $point) {
+                fputcsv($out, [$point]);
             }
             fclose($out);
         }, "vat-return-{$year}-Q{$quarter}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -1,6 +1,9 @@
 {
     "app": "accounting",
-    "title": { "en": "VAT return: the quarter on the NBR form's lines", "ar": "الإقرار الضريبي: الربع على بنود نموذج الجهاز الوطني للإيرادات" },
+    "title": {
+        "en": "VAT return: the quarter on the NBR form's lines",
+        "ar": "الإقرار الضريبي: الربع على بنود نموذج الجهاز الوطني للإيرادات"
+    },
     "points": {
         "en": [
             "A new VAT return page puts the company's sales and purchases on the lines of the NBR VAT return, for one quarter at a time.",
@@ -17,16 +20,18 @@
         "en": [
             "Until now the ERP only had a VAT report on limousine expenses. The VAT charged on car hire and limousine trips had to be added up by hand for the quarterly return.",
             "Now one page does it. Car hire orders with VAT go on \"Standard rated sales at 10%\". Limousine trips inside Bahrain go on \"Zero rated domestic sales\". VAT paid on expenses in Bahrain goes on \"Standard rated domestic purchases at 10%\", and the page works out the VAT due.",
-            "Each sale is counted once, in the quarter of its invoice or of the day the hire or trip began, whichever came first. A trip cancelled after it was invoiced in an earlier quarter comes off in the quarter it was cancelled.",
+            "Each sale is counted once, in the quarter of whichever came first: its invoice, the first money received for it, or the day the hire or trip began. A trip cancelled after it was invoiced in an earlier quarter comes off in the quarter it was cancelled.",
             "Some figures are listed under \"Needs attention\" instead of being filed. These include orders with no VAT, delivery and fuel charges billed without VAT, invoices with no order behind them, and limousine trips to another country charged without VAT, which the owner is confirming with NBR.",
+            "A box called \"Accountant to confirm\" lists treatments the accountant should decide on, such as whether trips abroad belong on the exports line. The figures are not changed for them.",
             "The page only reads. It never changes the VAT on an order or a trip.",
             "Who can open it: the owner, the accountants, and anyone the owner gives it to in Settings, Users."
         ],
         "ar": [
             "حتى الآن كان في النظام تقرير ضريبة لمصاريف الليموزين فقط، وكانت ضريبة تأجير السيارات ورحلات الليموزين تُجمع يدوياً للإقرار الربع سنوي.",
             "الآن تقوم صفحة واحدة بذلك. طلبات التأجير التي عليها ضريبة تذهب إلى \"المبيعات الخاضعة للنسبة الأساسية 10%\". رحلات الليموزين داخل البحرين تذهب إلى \"المبيعات المحلية الخاضعة لنسبة الصفر\". ضريبة المصاريف المدفوعة في البحرين تذهب إلى \"المشتريات المحلية الخاضعة للنسبة الأساسية 10%\"، وتحسب الصفحة الضريبة المستحقة.",
-            "كل عملية بيع تُحسب مرة واحدة، في ربع فاتورتها أو ربع يوم بدء التأجير أو الرحلة، أيهما أسبق. والرحلة التي تُلغى بعد أن صدرت فاتورتها في ربع سابق تُخصم في الربع الذي أُلغيت فيه.",
+            "كل عملية بيع تُحسب مرة واحدة، في ربع أسبق هذه التواريخ: فاتورتها، أو أول مبلغ استُلم عنها، أو يوم بدء التأجير أو الرحلة. والرحلة التي تُلغى بعد أن صدرت فاتورتها في ربع سابق تُخصم في الربع الذي أُلغيت فيه.",
             "بعض الأرقام تظهر تحت \"تحتاج إلى مراجعة\" بدلاً من إدخالها في الإقرار. منها الطلبات بدون ضريبة، ورسوم التوصيل والوقود المحسوبة بدون ضريبة، والفواتير التي ليس وراءها طلب، ورحلات الليموزين إلى دولة أخرى المحسوبة بدون ضريبة، وهذه الأخيرة يتأكد منها المالك مع الجهاز.",
+            "مربع بعنوان \"يؤكدها المحاسب\" يذكر معالجات يقررها المحاسب، مثل ما إذا كانت الرحلات إلى الخارج مكانها بند الصادرات. والأرقام لا تتغير بسببها.",
             "الصفحة للقراءة فقط، ولا تغيّر الضريبة على أي طلب أو رحلة.",
             "من يمكنه فتحها: المالك، والمحاسبون، ومن يعطيه المالك الصلاحية من الإعدادات ثم المستخدمين."
         ]
@@ -54,15 +59,24 @@
     "images": [
         {
             "after": "dashboard-tile-after.png",
-            "caption": { "en": "The VAT return tile on the home page.", "ar": "بطاقة الإقرار الضريبي في الصفحة الرئيسية." }
+            "caption": {
+                "en": "The VAT return tile on the home page.",
+                "ar": "بطاقة الإقرار الضريبي في الصفحة الرئيسية."
+            }
         },
         {
             "after": "vat-return-after.png",
-            "caption": { "en": "The return for one quarter, on the NBR lines (demo data).", "ar": "الإقرار لربع واحد على بنود الجهاز (بيانات تجريبية)." }
+            "caption": {
+                "en": "The return for one quarter, on the NBR lines (demo data).",
+                "ar": "الإقرار لربع واحد على بنود الجهاز (بيانات تجريبية)."
+            }
         },
         {
             "after": "vat-return-ar.png",
-            "caption": { "en": "The same page in Arabic.", "ar": "الصفحة نفسها بالعربية." }
+            "caption": {
+                "en": "The same page in Arabic.",
+                "ar": "الصفحة نفسها بالعربية."
+            }
         }
     ]
 }

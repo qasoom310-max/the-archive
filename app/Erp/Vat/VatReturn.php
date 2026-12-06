@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Erp\Vat;
 
+use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoBooking;
@@ -33,10 +34,15 @@ use Modules\Rental\Models\RentalOrder;
  *    never claimed; expenses without VAT go on the non-registered / zero /
  *    exempt purchases line.
  *
- * The tax date (which period a sale falls in): the earlier of the invoice
- * date and the day the supply began (rental start / trip start). That is the
- * NBR rule (the earliest of supply, invoice and payment) as far as the ERP
- * records it; an advance paid before both is not visible here (see attention).
+ * The tax date (which period a sale falls in) is the NBR rule, the earliest of
+ * supply, invoice and payment: the day the supply began (rental start / trip
+ * start), the first invoice, and the first money received (a payment or
+ * receipt on the rental order; a receipt on the limousine booking). The whole
+ * order or trip is placed on that date — an advance does not split it across
+ * periods. For a limousine trip, an invoice or receipt dated before the trip
+ * was added to its booking is not its tax point (the booking's invoice is
+ * raised when the booking is made and follows later changes). Orders and trips
+ * are read as they are now; one edited after its period ended is listed.
  *
  * Classification (NBR Transportation Guide / Executive Regulations Art 78):
  *  - VAT charged at 10% → "Standard rated sales at 10%".
@@ -110,6 +116,21 @@ final class VatReturn
     public const MANUAL_LINES = [self::S_GCC, self::S_REVERSE, self::S_EXPORTS, self::S_EXEMPT, self::P_IMPORTS_CUSTOMS, self::P_IMPORTS_DEFERRED, self::P_IMPORTS_REVERSE, self::P_REVERSE];
 
     public const HOME = 'BH';
+
+    /**
+     * Treatments the accountant must confirm. Shown on the page and in the CSV; the
+     * figures are NOT changed for any of them.
+     */
+    public const TO_CONFIRM = [
+        'A trip cancelled for a coupon stays on the bill, and the coupon then pays for a new order: the same money may be taxed twice.',
+        'The negative Adjustments for cancelled trips have no credit note document behind them yet.',
+        'If NBR confirms that trips from Bahrain to another country are zero-rated, they belong on line 5 (Exports), not line 4.',
+        'Chauffeur hire by the hour (a car with a driver at the customer\'s disposal) may be standard-rated (10%) rather than zero-rated transport.',
+        'Car hire orders with no VAT may need VAT worked out as 1/11 of the price and declared on line 1(a).',
+        'Line 13 takes every limousine expense without VAT, including salaries and fees that are not purchases.',
+        'VAT on purchases comes only from limousine expenses; VAT paid on other costs is not in the ERP, so line 8(a) is understated.',
+        'Trips with no destination country are treated as inside Bahrain.',
+    ];
 
     public readonly Carbon $from;
 
@@ -200,6 +221,25 @@ final class VatReturn
         return round($vatDue + $corrections - $carriedForward, 3);
     }
 
+    /**
+     * The report reads orders and trips as they are NOW. One changed after the period ended
+     * (an extension, an extra charge, a fuel charge, a re-priced trip) may differ from what
+     * was filed for that period: listed so the accountant can compare.
+     *
+     * @param  array<string, array<string, mixed>>  $attention
+     * @param  array<string, mixed>  $row
+     */
+    private function flagChangedLater(array &$attention, ?Carbon $updatedAt, array $row): void
+    {
+        $end = $this->to->copy()->endOfDay();
+        if ($updatedAt === null || ! $end->isPast() || ! $updatedAt->greaterThan($end)) {
+            return;
+        }
+        self::flag($attention, 'changed_after_period', 'Changed after the period ended',
+            'These orders and trips were edited after the period closed. The figures here are as they are now; compare them with what was filed for this period.',
+            ['changed' => $updatedAt->toDateString()] + $row, (float) $row['net'], (float) $row['vat']);
+    }
+
     /** The first day of the return period (month or quarter, as this report) a date falls in. */
     private function periodStart(Carbon $date): Carbon
     {
@@ -246,25 +286,36 @@ final class VatReturn
             return;
         }
         $hasInvoices = Schema::hasTable('rental_invoices');
+        $hasPayments = Schema::hasTable('rental_order_payments');
         $hasFlag = Schema::hasColumn('rental_orders', 'delivery_taxed');
+        // Money received: a payment taken on the order or a receipt (coupon credit is not money).
+        $moneyIn = static fn ($p) => $p->whereIn('kind', [\Modules\Rental\Models\RentalOrderPayment::KIND_PAYMENT, \Modules\Rental\Models\RentalOrderPayment::KIND_RECEIPT])->where('amount', '>', 0);
+        $to = $this->to->toDateString();
 
         $orders = RentalOrder::query()
             ->with(['customer:id,name,vat_number'])
             ->when($hasInvoices, fn ($q) => $q->withMin('invoices as first_invoice_date', 'issue_date'))
-            // Drafts count only once invoiced; cancelled ones are sorted out below.
-            ->where(function ($q) use ($hasInvoices): void {
+            ->when($hasPayments, fn ($q) => $q->withMin(['payments as first_payment_date' => $moneyIn], 'date'))
+            // Drafts count once invoiced or paid; cancelled ones are sorted out below.
+            ->where(function ($q) use ($hasInvoices, $hasPayments, $moneyIn): void {
                 $q->whereIn('state', [RentalOrder::STATE_ACTIVE, RentalOrder::STATE_CLOSED, RentalOrder::STATE_CANCELLED]);
                 if ($hasInvoices) {
                     $q->orWhereHas('invoices');
                 }
+                if ($hasPayments) {
+                    $q->orWhereHas('payments', $moneyIn);
+                }
             })
-            // Tax date (earlier of invoice and start) inside the period.
+            // The tax date is never later than the start, so an order that started before the
+            // period cannot fall in it; the exact earliest-of check is done below.
             ->where(fn ($s) => $s->whereNull('start_date')->orWhereDate('start_date', '>=', $this->from->toDateString()))
-            ->when($hasInvoices, fn ($q) => $q->whereDoesntHave('invoices', fn ($i) => $i->whereDate('issue_date', '<', $this->from->toDateString())))
-            ->where(function ($q) use ($hasInvoices): void {
-                $q->whereDate('start_date', '<=', $this->to->toDateString());
+            ->where(function ($q) use ($hasInvoices, $hasPayments, $moneyIn, $to): void {
+                $q->whereDate('start_date', '<=', $to);
                 if ($hasInvoices) {
-                    $q->orWhereHas('invoices', fn ($i) => $i->whereDate('issue_date', '<=', $this->to->toDateString()));
+                    $q->orWhereHas('invoices', fn ($i) => $i->whereDate('issue_date', '<=', $to));
+                }
+                if ($hasPayments) {
+                    $q->orWhereHas('payments', fn ($p) => $moneyIn($p)->whereDate('date', '<=', $to));
                 }
             })
             ->orderBy('id')
@@ -272,7 +323,10 @@ final class VatReturn
 
         foreach ($orders as $order) {
             $invoiceDate = $order->getAttribute('first_invoice_date') !== null ? Carbon::parse((string) $order->getAttribute('first_invoice_date')) : null;
-            $taxDate = self::earliest($invoiceDate, $order->start_date);
+            $paymentDate = $order->getAttribute('first_payment_date') !== null ? Carbon::parse((string) $order->getAttribute('first_payment_date')) : null;
+            // NBR: the earliest of supply, invoice and payment. The whole order is placed there
+            // (an advance does not split the order across periods).
+            $taxDate = self::earliest(self::earliest($invoiceDate, $paymentDate), $order->start_date);
             if (! $this->inPeriod($taxDate)) {
                 continue;
             }
@@ -285,6 +339,7 @@ final class VatReturn
                 'date' => $taxDate?->toDateString(), 'customer' => (string) ($order->customer->name ?? ''),
                 'registered' => $registered, 'net' => $base, 'vat' => $vat,
             ];
+            $this->flagChangedLater($attention, $order->updated_at, $row);
 
             if ($order->state === RentalOrder::STATE_CANCELLED) {
                 if ($invoiceDate !== null) {
@@ -317,7 +372,7 @@ final class VatReturn
             if ($untaxed > 0.0) {
                 self::flag($attention, 'rental_untaxed_charges', 'Delivery and fuel charges billed without VAT',
                     'NBR treats delivery, fuel recharges and similar fees as part of the rental (10%). They were billed without VAT and are not on any line. Ask the accountant how to treat them.',
-                    $row + ['net' => $untaxed, 'vat' => 0.0], $untaxed, 0.0);
+                    ['net' => $untaxed, 'vat' => 0.0] + $row, $untaxed, 0.0);
             }
         }
 
@@ -345,28 +400,31 @@ final class VatReturn
             return;
         }
         $hasInvoices = Schema::hasTable('limo_invoices');
+        $hasReceipts = Schema::hasTable('limo_receipts');
+        $receiptsBy = static fn (string $to) => \Modules\Limousine\Models\LimoReceipt::query()->select('booking_id')->whereNotNull('booking_id')->where('amount', '>', 0)->whereDate('date', '<=', $to);
 
         $legs = LimoLeg::query()
             ->where('legable_type', LimoBooking::class)
             ->with(['legable' => function ($q) use ($hasInvoices): void {
                 $q->with('customer:id,name,vat_number');
                 if ($hasInvoices) {
-                    $q->withMin('invoices as first_invoice_date', 'issue_date');
+                    $q->with('invoices:id,booking_id,issue_date');
                 }
             }])
-            // Tax date (earlier of invoice and trip start) inside the period, or cancelled inside it.
-            ->where(function ($q) use ($hasInvoices): void {
+            // The tax date is never later than the trip start, so a trip that started before the
+            // period cannot fall in it (exact earliest-of check below); or cancelled inside it.
+            ->where(function ($q) use ($hasInvoices, $hasReceipts, $receiptsBy): void {
                 $from = $this->from->toDateString();
                 $to = $this->to->toDateString();
-                $q->where(function ($q) use ($hasInvoices, $from, $to): void {
+                $q->where(function ($q) use ($hasInvoices, $hasReceipts, $receiptsBy, $from, $to): void {
                     $q->where(fn ($s) => $s->whereNull('start_at')->orWhereDate('start_at', '>=', $from));
-                    if ($hasInvoices) {
-                        $q->whereDoesntHaveMorph('legable', [LimoBooking::class], fn ($b) => $b->whereHas('invoices', fn ($i) => $i->whereDate('issue_date', '<', $from)));
-                    }
-                    $q->where(function ($q) use ($hasInvoices, $to): void {
+                    $q->where(function ($q) use ($hasInvoices, $hasReceipts, $receiptsBy, $to): void {
                         $q->whereDate('start_at', '<=', $to);
                         if ($hasInvoices) {
                             $q->orWhereHasMorph('legable', [LimoBooking::class], fn ($b) => $b->whereHas('invoices', fn ($i) => $i->whereDate('issue_date', '<=', $to)));
+                        }
+                        if ($hasReceipts) {
+                            $q->orWhereHasMorph('legable', [LimoBooking::class], fn ($b) => $b->whereIn('id', $receiptsBy($to)));
                         }
                     });
                 })->orWhereBetween('cancelled_at', [$this->from, $this->to->copy()->endOfDay()]);
@@ -374,13 +432,43 @@ final class VatReturn
             ->orderBy('id')
             ->get();
 
+        // Money received per booking (date of each receipt), for the payment tax point.
+        $receiptDates = [];
+        if ($hasReceipts && $legs->isNotEmpty()) {
+            \Modules\Limousine\Models\LimoReceipt::query()->whereIn('booking_id', $legs->pluck('legable_id')->unique()->all())
+                ->where('amount', '>', 0)->whereNotNull('date')->get(['booking_id', 'date'])
+                ->each(function ($r) use (&$receiptDates): void {
+                    $receiptDates[(int) $r->booking_id][] = Carbon::parse((string) $r->date)->startOfDay();
+                });
+        }
+
         foreach ($legs as $leg) {
             $booking = $leg->legable;
             if (! $booking instanceof LimoBooking) {
                 continue;
             }
-            $invoiceDate = $booking->getAttribute('first_invoice_date') !== null ? Carbon::parse((string) $booking->getAttribute('first_invoice_date')) : null;
-            $taxDate = self::earliest($invoiceDate, $leg->start_at?->copy()->startOfDay());
+            // A booking's invoice is raised when the booking is made and its total follows later
+            // changes, so an invoice or receipt dated BEFORE this trip was added is not a tax point
+            // for it (a trip added in November to a September booking belongs to November).
+            $created = $leg->getAttribute('created_at');
+            $added = ($created instanceof DateTimeInterface ? Carbon::instance($created) : $leg->start_at)?->copy()->startOfDay();
+            $valid = static fn (?Carbon $d): bool => $d !== null && ($added === null || ! $d->lessThan($added));
+            $invoiceDate = null;
+            if ($hasInvoices) {
+                foreach ($booking->invoices as $invoice) {
+                    $d = $invoice->issue_date?->copy()->startOfDay();
+                    if ($valid($d)) {
+                        $invoiceDate = self::earliest($invoiceDate, $d);
+                    }
+                }
+            }
+            $paymentDate = null;
+            foreach ($receiptDates[$booking->id] ?? [] as $d) {
+                if ($valid($d)) {
+                    $paymentDate = self::earliest($paymentDate, $d);
+                }
+            }
+            $taxDate = self::earliest(self::earliest($invoiceDate, $paymentDate), $leg->start_at?->copy()->startOfDay());
             $vat = round((float) $leg->vat, 3);
             $net = round(max(0.0, (float) $leg->net_amount - $vat), 3);
             $from = strtoupper(trim((string) ($leg->from_country ?? ''))) ?: self::HOME;
@@ -425,6 +513,8 @@ final class VatReturn
             $lines[$line]['amount'] += $net;
             $lines[$line]['vat'] += $vat;
             $lines[$line]['rows'][] = $row + ['line' => $line];
+            $updated = $leg->getAttribute('updated_at');
+            $this->flagChangedLater($attention, $updated instanceof DateTimeInterface ? Carbon::instance($updated) : null, $row);
 
             if ($to !== self::HOME && $vat <= 0.0) {
                 self::flag($attention, 'limo_international_zero', 'Limousine trips from Bahrain to another country with no VAT',
@@ -469,9 +559,18 @@ final class VatReturn
             ->orderBy('id')->get();
 
         foreach ($orders as $order) {
-            $vat = round((float) $order->tax_total, 3);
-            $net = round((float) $order->total - $vat, 3);
+            // `tax_total` is worked out on the list price (before the customer discount and any
+            // prepaid credit), and `total` also carries an untaxed delivery charge. So the amount
+            // is the subtotal less discount and credit, and the VAT is scaled to it.
+            $subtotal = (float) $order->subtotal;
+            $net = round(max(0.0, $subtotal - (float) $order->credit_applied - (float) $order->customer_discount_total), 3);
+            $vat = $subtotal > 0.0 ? round((float) $order->tax_total * $net / $subtotal, 3) : 0.0;
             $row = ['source' => 'pos', 'document' => (string) $order->reference, 'id' => $order->id, 'date' => ($order->ordered_at ?? $order->created_at)?->toDateString(), 'customer' => (string) ($order->customer_name ?? ''), 'registered' => false, 'net' => $net, 'vat' => $vat];
+            if ((float) $order->delivery_charge > 0.0) {
+                self::flag($attention, 'pos_delivery_untaxed', 'Shop delivery charges billed without VAT',
+                    'The delivery charged to the customer is outside the VAT worked out on the sale and is not on any line. Delivery with a sale is usually part of it (10%); check with the accountant.',
+                    ['net' => round((float) $order->delivery_charge, 3), 'vat' => 0.0] + $row, (float) $order->delivery_charge, 0.0);
+            }
             if ($vat > 0.0) {
                 $lines[self::S_STANDARD]['amount'] += $net;
                 $lines[self::S_STANDARD]['vat'] += $vat;

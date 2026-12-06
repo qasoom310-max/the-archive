@@ -118,6 +118,96 @@ final class VatReturnTest extends TestCase
         $this->assertNotNull($untaxed);
         $this->assertSame(['RO/old'], array_column($untaxed['rows'], 'document'));
         $this->assertSame(10.0, $untaxed['amount']);
+        // The row shows the untaxed charge itself, not the order's taxed amount and VAT.
+        $this->assertSame(10.0, $untaxed['rows'][0]['net']);
+        $this->assertSame(0.0, $untaxed['rows'][0]['vat']);
+    }
+
+    public function test_an_advance_payment_is_a_tax_point_and_a_paid_draft_counts(): void
+    {
+        // Starts in January, paid in November: Q4 — even while still a draft.
+        $draft = $this->order('RO/advance', '2027-01-10', 200, 20, RentalOrder::STATE_DRAFT);
+        DB::table('rental_order_payments')->insert(['order_id' => $draft->id, 'date' => '2026-11-15', 'amount' => 50, 'kind' => 'payment', 'created_at' => now(), 'updated_at' => now()]);
+        // Coupon credit is not money: no tax point from it.
+        $credit = $this->order('RO/credit-only', '2027-01-12', 100, 10, RentalOrder::STATE_DRAFT);
+        DB::table('rental_order_payments')->insert(['order_id' => $credit->id, 'date' => '2026-11-15', 'amount' => 100, 'kind' => 'credit', 'created_at' => now(), 'updated_at' => now()]);
+
+        $q4 = (new VatReturn(2026, 4))->report();
+        $q1 = (new VatReturn(2027, 1))->report();
+
+        $this->assertSame(['RO/advance'], array_column($q4['lines'][VatReturn::S_STANDARD]['rows'], 'document'));
+        $this->assertSame('2026-11-15', $q4['lines'][VatReturn::S_STANDARD]['rows'][0]['date']);
+        $this->assertSame([], $q1['lines'][VatReturn::S_STANDARD]['rows']); // never counted twice
+    }
+
+    public function test_a_trip_added_later_to_an_older_booking_is_dated_by_itself_not_the_old_invoice(): void
+    {
+        $leg = $this->leg('2026-11-20', 40, 4);
+        // The booking's invoice was raised in September, before this trip was added in November.
+        LimoInvoice::query()->create(['booking_id' => $leg->legable_id, 'issue_date' => '2026-09-01', 'total' => 44]);
+        DB::table('limo_legs')->where('id', $leg->id)->update(['created_at' => '2026-11-05 10:00:00', 'updated_at' => '2026-11-05 10:00:00']);
+        // A receipt taken after the trip was added, before it runs, is its tax point.
+        $paid = $this->leg('2027-01-20', 60, 6);
+        DB::table('limo_legs')->where('id', $paid->id)->update(['created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00']);
+        DB::table('limo_receipts')->insert(['booking_id' => $paid->legable_id, 'date' => '2026-12-02', 'amount' => 66, 'method' => 'cash', 'created_at' => now(), 'updated_at' => now()]);
+
+        $q3 = (new VatReturn(2026, 3))->report();
+        $q4 = (new VatReturn(2026, 4))->report();
+
+        $this->assertSame([], $q3['lines'][VatReturn::S_STANDARD]['rows']);
+        $this->assertSame(100.0, $q4['lines'][VatReturn::S_STANDARD]['amount']);
+        $this->assertSame(['2026-11-20', '2026-12-02'], array_column($q4['lines'][VatReturn::S_STANDARD]['rows'], 'date'));
+    }
+
+    public function test_an_order_changed_after_its_period_ended_is_listed(): void
+    {
+        $order = $this->order('RO/extended', '2026-09-10', 100, 10);
+        DB::table('rental_orders')->where('id', $order->id)->update(['updated_at' => '2026-11-01 09:00:00']);
+        $this->order('RO/untouched', '2026-09-11', 50, 5);
+        DB::table('rental_orders')->where('reference', 'RO/untouched')->update(['updated_at' => '2026-09-30 09:00:00']);
+
+        $q3 = (new VatReturn(2026, 3))->report();
+        $changed = collect($q3['attention'])->firstWhere('key', 'changed_after_period');
+
+        $this->assertNotNull($changed);
+        $this->assertSame(['RO/extended'], array_column($changed['rows'], 'document'));
+        $this->assertSame('2026-11-01', $changed['rows'][0]['changed']);
+        // The current quarter has not ended: nothing can have changed "after" it.
+        $this->assertNull(collect((new VatReturn(2026, 4))->report()['attention'])->firstWhere('key', 'changed_after_period'));
+    }
+
+    public function test_shop_sales_use_the_discounted_amount_and_scaled_vat(): void
+    {
+        app(ModuleManager::class)->install('pos');
+        $session = DB::table('pos_sessions')->insertGetId(['reference' => 'S/1', 'state' => 'closed', 'created_at' => now(), 'updated_at' => now()]);
+        // List 100 + 10 tax; 20 customer discount; 5 delivery on top. Total 95 paid.
+        DB::table('pos_orders')->insert([
+            'reference' => 'POS/1', 'pos_session_id' => $session, 'state' => 'paid', 'subtotal' => 100, 'tax_total' => 10,
+            'customer_discount_total' => 20, 'credit_applied' => 0, 'delivery_charge' => 5, 'total' => 95,
+            'ordered_at' => '2026-11-10 12:00:00', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $r = (new VatReturn(2026, 4))->report();
+
+        $this->assertSame(80.0, $r['lines'][VatReturn::S_STANDARD]['amount']); // 100 − 20
+        $this->assertSame(8.0, $r['lines'][VatReturn::S_STANDARD]['vat']);     // 10 × 80/100
+        $delivery = collect($r['attention'])->firstWhere('key', 'pos_delivery_untaxed');
+        $this->assertNotNull($delivery);
+        $this->assertSame(5.0, $delivery['amount']);
+    }
+
+    public function test_the_csv_never_lets_a_typed_name_run_as_a_formula(): void
+    {
+        $customer = RentalCustomer::query()->create(['name' => '=HYPERLINK("http://x","click")']);
+        $this->order('+RO/9', '2026-11-01', 100, 10, extra: ['customer_id' => $customer->id]);
+        $this->actingAs(User::factory()->create(['is_accountant' => true]));
+
+        $csv = $this->get('/reports/vat-return/export?year=2026&quarter=4')->assertOk()->streamedContent();
+
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringContainsString("'+RO/9", $csv);
+        $this->assertStringNotContainsString(',=HYPERLINK', $csv);
+        $this->assertStringContainsString('Accountant to confirm', $csv);
     }
 
     public function test_limousine_inside_bahrain_is_zero_rated_and_trips_abroad_are_flagged(): void
@@ -145,9 +235,11 @@ final class VatReturnTest extends TestCase
     {
         $leg = $this->leg('2026-09-20', 50, 5, 'BH', ['status' => LimoLeg::STATUS_CANCELLED, 'cancelled_at' => '2026-10-15 12:00', 'refund_outcome' => LimoLeg::REFUND_REFUNDED]);
         LimoInvoice::query()->create(['booking_id' => $leg->legable_id, 'issue_date' => '2026-09-15', 'total' => 55]);
+        DB::table('limo_legs')->where('id', $leg->id)->update(['created_at' => '2026-09-10 10:00:00']); // booked before its invoice
         // Invoiced and cancelled in the same quarter: never counted.
         $same = $this->leg('2026-11-20', 70, 7, 'BH', ['status' => LimoLeg::STATUS_CANCELLED, 'cancelled_at' => '2026-11-25 12:00', 'refund_outcome' => LimoLeg::REFUND_REFUNDED]);
         LimoInvoice::query()->create(['booking_id' => $same->legable_id, 'issue_date' => '2026-11-01', 'total' => 77]);
+        DB::table('limo_legs')->where('id', $same->id)->update(['created_at' => '2026-10-30 10:00:00']);
 
         $q3 = (new VatReturn(2026, 3))->report();
         $q4 = (new VatReturn(2026, 4))->report();

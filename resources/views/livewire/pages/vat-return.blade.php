@@ -146,6 +146,16 @@
         </div>
     @endif
 
+    <div class="mb-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-indigo-200" data-vat-return-confirm>
+        <h2 class="text-sm font-semibold text-chrome-900">{{ __('Accountant to confirm') }}</h2>
+        <p class="mt-1 text-xs text-chrome-500">{{ __('How these are treated affects the return. The figures above are not changed for them.') }}</p>
+        <ul class="mt-2 list-disc space-y-1 ps-5 text-sm text-chrome-700">
+            @foreach (\App\Erp\Vat\VatReturn::TO_CONFIRM as $point)
+                <li>{{ __($point) }}</li>
+            @endforeach
+        </ul>
+    </div>
+
     @if ($report['out_of_scope'] !== [])
         <p class="mb-6 text-xs text-chrome-500" data-vat-return-out-of-scope>
             {{ __('Trips that start outside Bahrain are outside Bahrain VAT and are left off the return: :count, :amount.', ['count' => count($report['out_of_scope']), 'amount' => $money(array_sum(array_column($report['out_of_scope'], 'net')))]) }}

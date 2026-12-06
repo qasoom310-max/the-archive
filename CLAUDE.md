@@ -5462,8 +5462,15 @@ Lines are matched by NBR label (the portal numbers them 1(a)…19; the older gui
 
 How sales are counted:
 - **Each sale is counted once**, from the record carrying its VAT: rental orders and limo legs, never their invoices or receipts.
-- **Tax date** = the earlier of the first invoice's `issue_date` and the supply start (order `start_date` / leg `start_at`). This is the NBR earliest-of rule as far as the ERP records it; an advance paid before both is not visible.
-- **Rental orders included:** active, closed, cancelled, or any state once invoiced. A draft with no invoice is not a supply yet.
+- **Tax date** = the NBR earliest-of rule: supply start (order `start_date` / leg `start_at`), first invoice `issue_date`, and first money received. Money received means `rental_order_payments` of kind payment/receipt with amount > 0 (coupon credit is not money) or a `limo_receipts` row on the booking. The whole order or leg is placed on that date (an advance does not split it).
+- **Limo legs:** an invoice or receipt dated before the leg's `created_at` is ignored for that leg. A booking's invoice is raised at creation and `followTotal()` rewrites it, so a leg added in November to a September booking belongs to November.
+- **Lower bound:** the tax date is never after the start, so `start >= period start` is a safe lower bound for the query; the exact check is done in PHP.
+- **Rental orders included:** active, closed, cancelled, or any state once invoiced or paid. A draft with neither is not a supply yet.
+- **POS:**
+  - amount = `subtotal − credit_applied − customer_discount_total`
+  - VAT = `tax_total × amount / subtotal`
+  - `tax_total` is worked on the list price, and `total` carries the untaxed `delivery_charge`, which is flagged `pos_delivery_untaxed`.
+- **Read as they are now:** an order or leg counted in a past period whose `updated_at` is after the period end is listed as `changed_after_period` (extensions, extra or fuel charges, re-priced trips).
 
 Corrections and reversals:
 - A limousine leg that is not billable (cancelled, money not kept) and was invoiced in an EARLIER period than its `cancelled_at` comes off as a negative **Adjustment** (and VAT) on its line in the cancellation period. This is the credit-note rule. In the same period it never counts.
@@ -5478,7 +5485,19 @@ Corrections and reversals:
 - `limo_international_zero`, the **exposure**: a BH→abroad trip in a car under 10 seats is 10% per NBR's transport guide. The owner is confirming with NBR; both "10% on top" and "1/11 included" figures are shown.
 - `limo_vat_not_10`, `pos_no_vat`, `expense_missing_invoice`, `expense_foreign_vat` (never claimable).
 
-Also: `RentalOrder::invoices()` was added (HasMany by `order_id`). Tests: `VatReturnTest` (8).
+**Accountant to confirm** (`VatReturn::TO_CONFIRM`, shown on the page and in the CSV; the figures are not changed for any of them):
+- coupon cancellations may be taxed twice;
+- Adjustments have no credit-note document;
+- BH→abroad belongs on line 5 if NBR confirms zero-rating;
+- hourly chauffeur hire may be standard-rated;
+- no-VAT orders may need 1/11 on 1(a);
+- line 13 includes salaries/fees from limo expenses;
+- 8(a) is understated (only limo expenses carry input VAT);
+- legs with no destination country count as domestic.
+
+**CSV:** text cells (document, customer, group title/note) starting with `= + - @` TAB or CR get a leading `'` so they cannot run as formulas. Numbers are untouched, so negative adjustments stay numeric.
+
+Also: `RentalOrder::invoices()` was added (HasMany by `order_id`). Tests: `VatReturnTest` (13).
 
 ---
 

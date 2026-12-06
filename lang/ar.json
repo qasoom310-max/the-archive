@@ -4800,5 +4800,19 @@
     "The VAT was typed on the trip. Check the rate before filing.": "الضريبة كُتبت يدوياً على الرحلة. راجع النسبة قبل التقديم.",
     "Not on any line. Check whether these items are standard-rated.": "غير موجودة في أي بند. تحقق مما إذا كانت هذه الأصناف خاضعة للنسبة الأساسية.",
     "Claimed on the purchases line. A claim needs the supplier's tax invoice; add it before filing.": "مُطالب بها في بند المشتريات. المطالبة تحتاج إلى الفاتورة الضريبية من المورد؛ أضفها قبل التقديم.",
-    "Not claimable in Bahrain: a cost, left off the return.": "لا يمكن استردادها في البحرين: تكلفة، ولا تدخل في الإقرار."
+    "Not claimable in Bahrain: a cost, left off the return.": "لا يمكن استردادها في البحرين: تكلفة، ولا تدخل في الإقرار.",
+    "Accountant to confirm": "يؤكدها المحاسب",
+    "How these are treated affects the return. The figures above are not changed for them.": "طريقة معالجة هذه البنود تؤثر على الإقرار. الأرقام أعلاه لم تُغيَّر بسببها.",
+    "A trip cancelled for a coupon stays on the bill, and the coupon then pays for a new order: the same money may be taxed twice.": "الرحلة الملغاة مقابل قسيمة تبقى في الفاتورة، ثم تدفع القسيمة طلباً جديداً: قد يُحسب الضريبة على نفس المال مرتين.",
+    "The negative Adjustments for cancelled trips have no credit note document behind them yet.": "التسويات السالبة للرحلات الملغاة ليس وراءها مستند إشعار دائن بعد.",
+    "If NBR confirms that trips from Bahrain to another country are zero-rated, they belong on line 5 (Exports), not line 4.": "إذا أكد الجهاز الوطني للإيرادات أن الرحلات من البحرين إلى دولة أخرى خاضعة لنسبة الصفر، فمكانها البند 5 (الصادرات) وليس البند 4.",
+    "Chauffeur hire by the hour (a car with a driver at the customer's disposal) may be standard-rated (10%) rather than zero-rated transport.": "تأجير سيارة بسائق بالساعة (سيارة وسائق تحت تصرف العميل) قد يخضع للنسبة الأساسية (10%) وليس لنسبة الصفر المطبقة على النقل.",
+    "Car hire orders with no VAT may need VAT worked out as 1/11 of the price and declared on line 1(a).": "طلبات التأجير بدون ضريبة قد تحتاج إلى احتساب الضريبة كـ 1/11 من السعر والإفصاح عنها في البند 1(أ).",
+    "Line 13 takes every limousine expense without VAT, including salaries and fees that are not purchases.": "البند 13 يأخذ كل مصاريف الليموزين بدون ضريبة، بما فيها الرواتب والرسوم التي ليست مشتريات.",
+    "VAT on purchases comes only from limousine expenses; VAT paid on other costs is not in the ERP, so line 8(a) is understated.": "الضريبة على المشتريات تأتي من مصاريف الليموزين فقط؛ الضريبة المدفوعة على التكاليف الأخرى غير موجودة في النظام، لذلك البند 8(أ) أقل من الحقيقي.",
+    "Trips with no destination country are treated as inside Bahrain.": "الرحلات التي لا تحدد دولة الوصول تُعامل على أنها داخل البحرين.",
+    "Changed after the period ended": "عُدّلت بعد انتهاء الفترة",
+    "These orders and trips were edited after the period closed. The figures here are as they are now; compare them with what was filed for this period.": "هذه الطلبات والرحلات عُدّلت بعد إغلاق الفترة. الأرقام هنا كما هي الآن؛ قارنها بما قُدّم لهذه الفترة.",
+    "Shop delivery charges billed without VAT": "رسوم توصيل المتجر المحسوبة بدون ضريبة",
+    "The delivery charged to the customer is outside the VAT worked out on the sale and is not on any line. Delivery with a sale is usually part of it (10%); check with the accountant.": "رسوم التوصيل على العميل خارج الضريبة المحسوبة على البيع ولا تظهر في أي بند. التوصيل مع البيع عادة جزء منه (10%)؛ راجع المحاسب."
 }

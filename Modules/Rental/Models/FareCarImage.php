@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Storage;
  */
 final class FareCarImage extends Model
 {
+    use \Modules\Rental\Models\Concerns\TouchesFareCatalogue;
+
     protected $table = 'rental_fare_car_images';
 
     /** @var list<string> */

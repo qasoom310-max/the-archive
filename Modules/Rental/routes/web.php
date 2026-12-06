@@ -62,6 +62,8 @@ use Modules\Rental\Livewire\DeliveryPlaceForm;
 use Modules\Rental\Livewire\DeliveryPlaces;
 use Modules\Rental\Livewire\ExtraForm;
 use Modules\Rental\Livewire\Extras;
+use Modules\Rental\Http\Controllers\FareCatalogueApiController;
+use Modules\Rental\Livewire\FareCatalogueSettings;
 use Modules\Rental\Livewire\FareCarForm;
 use Modules\Rental\Livewire\FareCars;
 use Modules\Rental\Livewire\SupplierForm;
@@ -76,6 +78,24 @@ use Modules\Rental\Livewire\Suppliers;
 Route::post('/rental/web-booking', WebBookingController::class)
     ->middleware('throttle:120,1')
     ->name('rental.web_booking.receive');
+
+/*
+ * The website car catalogue (Rent Car Fares step 3), read by the WordPress
+ * plugin server-to-server. Outside `auth` (no session); the path-bound HMAC
+ * signature, checked against this workspace's catalogue secret, is the only
+ * credential. api/v1/* is CSRF-excepted in bootstrap/app.php. Every visitor
+ * arrives from the one WordPress server, so the limits are per site, not per
+ * person; the plugin caches the catalogue (ETag) and asks quotes on demand.
+ * Contract: CLAUDE.md "Rent Car Fares — website API".
+ */
+Route::get('/api/v1/workspaces/{ws}/rent-cars', [FareCatalogueApiController::class, 'index'])
+    ->where('ws', '[0-9]+')->middleware('throttle:60,1')->name('api.rent_cars.index');
+Route::get('/api/v1/workspaces/{ws}/rent-cars/{slug}', [FareCatalogueApiController::class, 'show'])
+    ->where(['ws' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->middleware('throttle:120,1')->name('api.rent_cars.show');
+Route::get('/api/v1/workspaces/{ws}/rent-cars/{slug}/availability', [FareCatalogueApiController::class, 'availability'])
+    ->where(['ws' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->middleware('throttle:300,1')->name('api.rent_cars.availability');
+Route::post('/api/v1/workspaces/{ws}/rent-cars/{slug}/quote', [FareCatalogueApiController::class, 'quote'])
+    ->where(['ws' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->middleware('throttle:300,1')->name('api.rent_cars.quote');
 
 Route::middleware('auth')->group(function (): void {
     // App landing — the operations dashboard (fleet availability KPIs).
@@ -215,6 +235,8 @@ Route::middleware('auth')->group(function (): void {
     // Two segments, so the /app/{module} wildcard cannot shadow it — the same
     // shape as the limousine portal's own settings route.
     Route::get('/app/settings/web-bookings', WebBookingSettings::class)->name('rental.web_booking.settings');
+    // The website car catalogue's connection (Rent Car Fares step 3).
+    Route::get('/app/settings/rent-car-catalogue', FareCatalogueSettings::class)->name('rental.fare_catalogue.settings');
 
     // Rent Car Fares (2026-12-06): the cars the website sells, run from the
     // ERP only. Slugs match the model keys' resources (rental.fare_car,

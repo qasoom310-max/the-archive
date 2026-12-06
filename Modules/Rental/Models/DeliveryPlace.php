@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class DeliveryPlace extends Model implements DefinesIrModel
 {
+    use \Modules\Rental\Models\Concerns\TouchesFareCatalogue;
+
     protected $table = 'rental_delivery_places';
 
     /** @var list<string> */

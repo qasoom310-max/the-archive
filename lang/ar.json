@@ -4814,5 +4814,15 @@
     "Changed after the period ended": "عُدّلت بعد انتهاء الفترة",
     "These orders and trips were edited after the period closed. The figures here are as they are now; compare them with what was filed for this period.": "هذه الطلبات والرحلات عُدّلت بعد إغلاق الفترة. الأرقام هنا كما هي الآن؛ قارنها بما قُدّم لهذه الفترة.",
     "Shop delivery charges billed without VAT": "رسوم توصيل المتجر المحسوبة بدون ضريبة",
-    "The delivery charged to the customer is outside the VAT worked out on the sale and is not on any line. Delivery with a sale is usually part of it (10%); check with the accountant.": "رسوم التوصيل على العميل خارج الضريبة المحسوبة على البيع ولا تظهر في أي بند. التوصيل مع البيع عادة جزء منه (10%)؛ راجع المحاسب."
+    "The delivery charged to the customer is outside the VAT worked out on the sale and is not on any line. Delivery with a sale is usually part of it (10%); check with the accountant.": "رسوم التوصيل على العميل خارج الضريبة المحسوبة على البيع ولا تظهر في أي بند. التوصيل مع البيع عادة جزء منه (10%)؛ راجع المحاسب.",
+    "Catalogue version": "إصدار الكتالوج",
+    "How the website reads the cars, prices and availability from this database.": "كيف يقرأ الموقع السيارات والأسعار والتوفّر من قاعدة البيانات هذه.",
+    "Let the website read the car catalogue": "السماح للموقع بقراءة كتالوج السيارات",
+    "Not sent: :reason": "لم يُرسل: :reason",
+    "Off, the website gets nothing. Every request is checked against the shared secret below.": "عند الإيقاف لا يحصل الموقع على شيء. يُتحقق من كل طلب بالمفتاح السري المشترك أدناه.",
+    "Set a shared secret before switching the catalogue on.": "عيّن مفتاحاً سرياً مشتركاً قبل تشغيل الكتالوج.",
+    "Tell the website now": "أبلغ الموقع الآن",
+    "The website was told about the latest catalogue.": "تم إبلاغ الموقع بآخر كتالوج.",
+    "Website car catalogue": "كتالوج سيارات الموقع",
+    "When a car, price, picture, extra or delivery place changes, the ERP tells this website to fetch the new catalogue.": "عند تغيّر سيارة أو سعر أو صورة أو إضافة أو مكان توصيل، يُبلغ النظام هذا الموقع ليجلب الكتالوج الجديد."
 }

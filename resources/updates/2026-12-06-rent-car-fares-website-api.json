@@ -1,0 +1,66 @@
+{
+    "app": "rental",
+    "title": { "en": "Rent Car Fares: the website's connection", "ar": "أسعار تأجير السيارات: اتصال الموقع" },
+    "points": {
+        "en": [
+            "A new Website settings page under Rent Car Fares connects the ERP to the website's new car plugin.",
+            "Once switched on, the website reads the active cars, prices with VAT, pictures and delivery places from here, and asks the ERP for each customer's price and whether the car is free."
+        ],
+        "ar": [
+            "صفحة جديدة لإعدادات الموقع داخل أسعار تأجير السيارات تربط النظام بإضافة السيارات الجديدة في الموقع.",
+            "بعد تشغيلها يقرأ الموقع من هنا السيارات النشطة والأسعار شاملة الضريبة والصور وأماكن التوصيل، ويسأل النظام عن سعر كل عميل وهل السيارة متاحة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now the car pages on the website were typed into WordPress by hand, so prices and cars there drifted away from what the company really has.",
+            "Now the ERP is the only place cars are kept. The website plugin reads them over a signed connection: every request carries a signature made with a secret only the ERP and the website know, so nobody else can read or fake it.",
+            "Prices go out with 10% VAT included, as Bahrain requires for prices shown to customers. Suppliers, their prices, profit and plate numbers never leave the ERP.",
+            "When anyone changes a car, a price, a picture, an extra or a delivery place, the ERP tells the website to fetch the new list.",
+            "For our own cars the website shows whether a car is free for the chosen dates and, if not, the nearest free day. For cars rented in on request it shows \"on request\" and the team confirms.",
+            "Only the people who may change Rent Car Fares can open this page. It stays off until it is switched on."
+        ],
+        "ar": [
+            "حتى الآن كانت صفحات السيارات في الموقع تُكتب يدوياً في ووردبريس، فابتعدت الأسعار والسيارات هناك عمّا تملكه الشركة فعلاً.",
+            "الآن النظام هو المكان الوحيد للسيارات. تقرأها إضافة الموقع عبر اتصال موقّع: كل طلب يحمل توقيعاً مصنوعاً بسرّ لا يعرفه إلا النظام والموقع، فلا يستطيع أحد غيرهما قراءتها أو تزويرها.",
+            "تخرج الأسعار شاملة ضريبة 10%، كما تشترط البحرين للأسعار المعروضة على العملاء. ولا تخرج من النظام أسماء الموردين ولا أسعارهم ولا الربح ولا أرقام اللوحات.",
+            "عندما يغيّر أي شخص سيارة أو سعراً أو صورة أو إضافة أو مكان توصيل، يُبلغ النظام الموقع ليجلب القائمة الجديدة.",
+            "لسياراتنا يعرض الموقع هل السيارة متاحة في التواريخ المختارة، وإن لم تكن فأقرب يوم متاح. وللسيارات المستأجرة عند الطلب يعرض \"عند الطلب\" ويؤكد الفريق.",
+            "لا يفتح هذه الصفحة إلا من يحق له تعديل أسعار تأجير السيارات. وتبقى مغلقة حتى يتم تشغيلها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent Car Fares from the dashboard.",
+            "Press Website settings at the top.",
+            "Press Generate to make a shared secret, and copy it into the website plugin's settings right away (it is not shown again).",
+            "Type the website address, for example https://www.wanaan-bh.com.",
+            "Tick Let the website read the car catalogue and press Save.",
+            "Copy the Address shown under What to put in WordPress into the plugin as well.",
+            "If the website ever looks out of date, press Tell the website now."
+        ],
+        "ar": [
+            "افتح أسعار تأجير السيارات من لوحة التحكم.",
+            "اضغط إعدادات الموقع في الأعلى.",
+            "اضغط توليد لإنشاء مفتاح سري مشترك، وانسخه فوراً إلى إعدادات إضافة الموقع (لن يظهر مرة أخرى).",
+            "اكتب عنوان الموقع، مثل https://www.wanaan-bh.com.",
+            "اختر السماح للموقع بقراءة كتالوج السيارات واضغط حفظ.",
+            "انسخ العنوان الظاهر تحت ما يوضع في ووردبريس إلى الإضافة أيضاً.",
+            "إذا بدا الموقع غير محدّث، اضغط أبلغ الموقع الآن."
+        ]
+    },
+    "images": [
+        {
+            "after": "fares-button-after.png",
+            "caption": { "en": "The new Website settings button on Rent Car Fares (shown to the people who may change it).", "ar": "زر إعدادات الموقع الجديد في أسعار تأجير السيارات (يظهر لمن يحق له التعديل)." }
+        },
+        {
+            "after": "settings-after.png",
+            "caption": { "en": "The Website car catalogue settings (demo data).", "ar": "إعدادات كتالوج سيارات الموقع (بيانات تجريبية)." }
+        },
+        {
+            "after": "settings-after-ar.png",
+            "caption": { "en": "The same page in Arabic.", "ar": "نفس الصفحة بالعربية." }
+        }
+    ]
+}

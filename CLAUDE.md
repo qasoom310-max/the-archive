@@ -3793,6 +3793,61 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
   - A property test checks rental(n+1) ≥ rental(n) for n = 1..120 on 8 cards (tiers off, month off, steep and odd prices).
 - Tests: `RentalFarePriceCalculatorTest` (28).
 
+**Rent Car Fares — website API (step 3, 2026-12-06).** The new WordPress plugin (step 5) is built from this section. Everything server-to-server; nothing for the browser to call.
+- Files:
+  - `Modules/Rental/Http/Controllers/FareCatalogueApiController.php`
+  - `Modules/Rental/Services/FareCatalogue.php` (payload, ETag, version and ping)
+  - `Modules/Rental/Services/FareAvailability.php`
+  - `Modules/Rental/Models/RentalCatalogueConfiguration.php` (table `rental_catalogue_configuration`, migration `900078`)
+  - Settings: `FareCatalogueSettings` at `/app/settings/rent-car-catalogue`, reached from the "Website settings" button on Rent Car Fares
+  - Tests: `RentalFareWebsiteApiTest` (11)
+- Configuration: one row per database with `shared_secret` (encrypted), `enabled` (default off), `site_url` (https only) and `version`.
+  - It is its OWN secret, separate from the web-booking and limousine portal secrets, so a leaked plugin key signs for nothing else.
+  - The settings page needs `User::canEditRentFares()`. The secret is write-only, with Generate making 64 hex characters. "Tell the website now" bumps the version and pings with the debounce skipped.
+- Signing: the path-bound scheme, `PortalSignature::signRequest()`. HMAC-SHA256 of `METHOD\nPATH\nTIMESTAMP.BODY`.
+  - PATH is the URL path, plus `?` and the raw query string when there is one. Availability signs its query.
+  - Headers are `X-Wanaan-Timestamp` (Unix seconds, ±300 s) and `X-Wanaan-Signature` (hex).
+  - The secret is THIS workspace's catalogue secret. The workspace is resolved before entering it (`find()`, never a fallback).
+  - Every rejection is the same `401 {"error":"unauthorized"}`. That covers bad or missing signature, unknown workspace, switched off, tables missing, and internal errors (logged).
+- Endpoints (`{ws}` = the workspace row id, shown on the settings page; `{slug}` = `[a-z0-9-]+`):
+  - `GET /api/v1/workspaces/{ws}/rent-cars`, throttle 60/min. Response: `{version, currency:"BHD", vat_rate:10, cars:[car…], delivery_places:[{id, name:{en,ar}, fee, fee_incl_vat}]}`.
+    - Active cards only, in `sort` order.
+    - `ETag` = sha1 of the version plus the row count and max(updated_at) of `rental_fare_cars`, `rental_fare_car_images`, `rental_extras`, `rental_fare_car_extra` and `rental_delivery_places`. Send `If-None-Match` and get `304` when nothing changed.
+  - `GET …/rent-cars/{slug}`, throttle 120/min: `{car, delivery_places}`. `404 {"error":"not found"}` when the car is inactive or unknown.
+  - `GET …/rent-cars/{slug}/availability?pickup=ISO&return=ISO`, throttle 300/min: `{availability:{status, next_available_pickup}}`.
+  - `POST …/rent-cars/{slug}/quote`, throttle 300/min.
+    - Body: `{pickup, return, drop_off_place_id?, collection_place_id?, extras?:[{id, qty?}]}`, with qty 1..10, at most 20 extras and no extra listed twice.
+    - Response: `{quote:{days, tier, lines:[{kind, label:{en,ar}, qty, unit, amount}], subtotal, vat_rate, vat_amount, total, deposit, total_with_deposit, capped_from, capped_to}, availability:{…}}`.
+    - `422 {"error": message}` (or `{"error":"invalid","fields":[…]}`) for bad input, an unknown or inactive place, an extra not offered, or an unpriceable length. Nothing is ever silently dropped from a price.
+  - Dates are ISO-8601. With no offset they are read in Asia/Bahrain. The return must be after the pick-up, the pick-up no more than 1 day in the past and no more than 2 years ahead, and the stay at most 366 days.
+- The car object is `FareCar::publicPayload()` enriched by `FareCatalogue::car()`:
+  - Base fields: `slug`, `replaces_old_url`, `name{en,ar}`, `category`, `year`, `or_similar`, `specs{seats,doors,bags,transmission,fuel}` and `on_request`.
+  - `prices`:
+    - `tiers[{from_days, per_day, per_day_incl_vat}]`, enabled tiers only
+    - `monthly` and `monthly_incl_vat`
+    - `deposit`, which carries no VAT
+    - `from_per_day_incl_vat`, the cheapest per-day tier with VAT, or null for a month-only card
+  - Other details: `km{per_day,extra_fee}`, `insurance{included{en,ar},excess}`, `rules{saudi_allowed,min_driver_age}` and `extras[{name{en,ar}, price, price_incl_vat, per: day|booking}]`.
+  - `images[{main, large, medium, small, alt{en,ar}}]` are absolute public URLs (1600×1200, 600×450, 300×225).
+  - `seo{title, description, focus_keyword, long_description, image_alt}` and `geo{summary, faq, areas_served}`. These are the LIVE fields, which only staff edits or an approved Marketing Manager draft ever change; drafts never go out.
+  - `updated_at`.
+  - Money is JSON numbers with the zero fraction kept (`22.0`). Customer-facing figures are the `*_incl_vat` ones, because Bahrain requires consumer prices to include VAT.
+- Availability (`FareAvailability`):
+  - On-request cards always answer `on_request`; the team confirms with a supplier.
+  - Owned cards are `available` when at least one linked OWNED car (never `is_outside`) meets all of these:
+    - It is active and not in Maintenance.
+    - Its registration AND insurance are valid to the return DAY. That is stricter than `scopeBookable()`, which checks today only.
+    - No open order holds it: `RentalOrder::overlappingOpenOrder()`, where DRAFT and ACTIVE hold and closed/cancelled don't. The check is by day and inclusive, the cautious side, since REQUEST mode means the team confirms anyway.
+  - Otherwise the answer is `unavailable`, with `next_available_pickup` = the first start up to 30 days later (same length) that is free, or null.
+  - No plate or vehicle id is ever returned.
+- Change tracking: the trait `Models\Concerns\TouchesFareCatalogue` is on `FareCar`, `FareCarImage`, `RentalExtra` and `DeliveryPlace`.
+  - On the model, not in the provider, because the module provider only boots once the module is installed.
+  - saved/deleted → `FareCatalogue::changed()`, which runs once per request after commit: bump `version` and ping.
+  - The ping is `POST {site_url}/wp-json/wanaan/v1/rent-cars/refresh` with body `{version, ws}` (ws null for Main), signed the same way.
+    - It is sent only when enabled with a site URL and secret, with a 5 s debounce and a 3 s timeout. It never throws or breaks a save.
+    - It carries no prices; the site fetches them itself.
+- Never in any response: sources, suppliers, their prices, profit, plates or fleet ids. The test scans every endpoint's body for them.
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

@@ -31,6 +31,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 final class RentalExtra extends Model implements DefinesIrModel
 {
+    use \Modules\Rental\Models\Concerns\TouchesFareCatalogue;
+
     protected $table = 'rental_extras';
 
     public const PER = ['day', 'booking'];

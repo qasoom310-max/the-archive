@@ -93,6 +93,8 @@ use Illuminate\Support\Str;
  */
 final class FareCar extends Model implements DefinesIrModel
 {
+    use \Modules\Rental\Models\Concerns\TouchesFareCatalogue;
+
     protected $table = 'rental_fare_cars';
 
     /**

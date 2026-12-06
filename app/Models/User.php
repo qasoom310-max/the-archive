@@ -34,6 +34,7 @@ use Throwable;
  * @property bool $can_request_driver_payments  May be named as having asked for a limousine driver's payment
  * @property bool $can_backdate_rentals      May give a Rent A Car order a pick-up date in the past
  * @property bool $can_stamp_travel_permits  May print a travel authorization with the stamp and signature
+ * @property bool $can_edit_closed_rentals May edit a closed Rent A Car order (with a reason) without being the owner
  * @property bool $can_charge_late_fees  May add a late-payment charge to a limousine customer without being an admin
  * @property list<string>|null $report_pages  Report pages opened to this person by name (see REPORT_PAGES)
  * @property bool $reports_access  Opens the owner's reports (Daily Summary, Profit & Expenses, Car income, Payroll) without being an admin
@@ -72,6 +73,7 @@ final class User extends Authenticatable
         'reports_access',
         'report_pages',
         'can_charge_late_fees',
+        'can_edit_closed_rentals',
         'is_paused',
         'paused_at',
         'home_workspace_id',
@@ -103,6 +105,7 @@ final class User extends Authenticatable
             'reports_access' => 'boolean',
             'report_pages' => 'array',
             'can_charge_late_fees' => 'boolean',
+            'can_edit_closed_rentals' => 'boolean',
             'trip_details_locked' => 'boolean',
             'trip_reminders' => 'boolean',
             'is_paused' => 'boolean',
@@ -233,6 +236,17 @@ final class User extends Authenticatable
             'daily', 'profit' => $this->seesOwnerReports() || $this->hasReportPage($page),
             default => $this->isAdmin() || $this->hasReportPage($page),
         };
+    }
+
+    /**
+     * Whether this user may edit a CLOSED Rent A Car order. The owner always
+     * may; anyone else only when named (users.can_edit_closed_rentals), and
+     * then each change needs a reason (OrderForm). Not every admin: a closed
+     * order is a finished contract. Column-guarded.
+     */
+    public function canEditClosedRentals(): bool
+    {
+        return $this->isSuperAdmin() || ($this->getAttribute('can_edit_closed_rentals') ?? false) === true;
     }
 
     /** Late-payment charges on a limousine customer: admins, and anyone the owner named. */

@@ -1,0 +1,55 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Named staff can correct a closed rental order",
+        "ar": "يمكن لموظفين محددين تصحيح طلب إيجار مغلق"
+    },
+    "points": {
+        "en": [
+            "A closed rental order can now be edited by the people the owner names, not only the owner.",
+            "Each change to a closed order needs a written reason, which is kept in the activity log."
+        ],
+        "ar": [
+            "أصبح بإمكان الأشخاص الذين يحددهم المالك تعديل طلب الإيجار المغلق، وليس المالك وحده.",
+            "كل تعديل على طلب مغلق يحتاج إلى سبب مكتوب، ويُحفظ في سجل النشاط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, once a rental order was closed, every field was greyed out for everyone except the owner. Staff who found a mistake on a closed order (a wrong KM, a wrong date, a missing note) had to ask the owner to fix it.",
+            "Now the owner can give this right to named people. For them a closed order opens like any other, with a yellow note at the top. Before saving they must write why they are changing it. The change and the reason are written to the activity log, so the owner can always see who changed a closed order and why.",
+            "Everyone else still sees the closed order locked, as before. The owner still edits without writing a reason. Correcting the return figures (return KM, fuel and charges) stays with the owner."
+        ],
+        "ar": [
+            "في السابق، بعد إغلاق طلب الإيجار كانت كل الحقول معطلة للجميع عدا المالك. والموظف الذي يجد خطأ في طلب مغلق (كيلومترات خاطئة، تاريخ خاطئ، ملاحظة ناقصة) كان عليه أن يطلب من المالك تصحيحه.",
+            "الآن يستطيع المالك منح هذه الصلاحية لأشخاص محددين. بالنسبة لهم يفتح الطلب المغلق مثل أي طلب آخر، مع ملاحظة صفراء في الأعلى. وقبل الحفظ يجب أن يكتبوا سبب التعديل. يُسجَّل التعديل والسبب في سجل النشاط، فيعرف المالك دائماً من غيّر الطلب المغلق ولماذا.",
+            "بقية الموظفين يرون الطلب المغلق مقفلاً كما كان. والمالك ما زال يعدّل دون كتابة سبب. أما تصحيح أرقام الإرجاع (كيلومترات الإرجاع والوقود والرسوم) فيبقى للمالك."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders, and open the closed order.",
+            "Change what needs correcting.",
+            "In the box under the summary, write why you are changing this closed order (for example: wrong return KM typed).",
+            "Press Save order. Without a reason the order is not saved.",
+            "Owner: to give or take this right, open Settings, then Users, press the 3-dot menu on the person, and tick or untick \"Can edit closed rental orders\" under Extra rights."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم الطلبات، وافتح الطلب المغلق.",
+            "غيّر ما يحتاج إلى تصحيح.",
+            "في الخانة تحت الملخص، اكتب سبب تعديل هذا الطلب المغلق (مثال: كُتبت كيلومترات الإرجاع خطأ).",
+            "اضغط حفظ الطلب. بدون سبب لا يُحفظ الطلب.",
+            "للمالك: لمنح هذه الصلاحية أو سحبها، افتح الإعدادات، ثم المستخدمين، واضغط قائمة النقاط الثلاث بجانب الشخص، وفعّل أو ألغِ «يمكنه تعديل طلبات الإيجار المغلقة» تحت الصلاحيات الإضافية."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "A closed order for a named staff member: before, locked; now open, with the reason box next to Save.",
+                "ar": "طلب مغلق لموظف محدد: في السابق كان مقفلاً، والآن مفتوح مع خانة السبب بجانب زر الحفظ."
+            }
+        }
+    ]
+}

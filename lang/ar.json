@@ -4679,5 +4679,10 @@
     "Fee": "الرسوم",
     "Delivery Place": "مكان التوصيل",
     "Car Supplier": "مورد السيارات",
-    "1 day (per day)": "يوم واحد (لليوم)"
+    "1 day (per day)": "يوم واحد (لليوم)",
+    "reason for the change": "سبب التغيير",
+    "This order is closed. You may change it, but write the reason next to Save: it is kept in the activity log.": "هذا الطلب مغلق. يمكنك تعديله، لكن اكتب السبب بجانب زر الحفظ: يُحفظ في سجل النشاط.",
+    "Why are you changing this closed order?": "لماذا تعدّل هذا الطلب المغلق؟",
+    "For example: wrong return KM typed": "مثال: كُتبت كيلومترات الإرجاع خطأ",
+    "Can edit closed rental orders": "يمكنه تعديل طلبات الإيجار المغلقة"
 }

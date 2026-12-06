@@ -831,6 +831,23 @@ final class UserManager extends Component
         app(\App\Erp\Activity\ActivityLogger::class)->log('user_late_fees', (string) $target->email, ($on ? 'Late fees allowed for ' : 'Late fees removed from ') . $target->name);
     }
 
+    /** The owner's switch: may this person edit a closed rental order (users.can_edit_closed_rentals). */
+    public function toggleClosedRentals(int $id): void
+    {
+        $this->guardAdmin();
+        abort_unless($this->actorIsSuperAdmin(), 403);
+        abort_unless(\Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_closed_rentals'), 404);
+
+        $target = User::query()->find($id);
+        if ($target === null || $target->isSuperAdmin()) {
+            return;
+        }
+
+        $on = ! $target->can_edit_closed_rentals;
+        $target->forceFill(['can_edit_closed_rentals' => $on])->save();
+        app(\App\Erp\Activity\ActivityLogger::class)->log('user_updated', (string) $target->email, ($on ? 'Closed rental orders opened for ' : 'Closed rental orders locked again for ') . $target->name);
+    }
+
     /** The owner opens or closes one report page for one person (users.report_pages). */
     public function toggleReportPage(int $id, string $page): void
     {
@@ -1120,6 +1137,7 @@ final class UserManager extends Component
                 $tripSwitches ? [TripStaffSwitches::LOCK, TripStaffSwitches::REMINDERS] : [],
                 \Illuminate\Support\Facades\Schema::hasColumn('users', 'report_pages') ? ['report_pages'] : [],
                 \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_charge_late_fees') ? ['can_charge_late_fees'] : [],
+                \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_closed_rentals') ? ['can_edit_closed_rentals'] : [],
             ));
 
         return view('livewire.settings.user-manager', [

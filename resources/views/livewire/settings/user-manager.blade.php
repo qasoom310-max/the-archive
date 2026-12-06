@@ -346,6 +346,13 @@
                                                 {{ __('Can add late fees') }}
                                             </button>
                                         @endunless
+                                        @if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_closed_rentals'))
+                                            <button type="button" wire:click="toggleClosedRentals({{ $user->id }})" data-closed-rentals
+                                                class="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-700 hover:bg-chrome-50">
+                                                <span class="flex size-4 items-center justify-center rounded border {{ $user->can_edit_closed_rentals ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-chrome-300' }}">@if ($user->can_edit_closed_rentals)✓@endif</span>
+                                                {{ __('Can edit closed rental orders') }}
+                                            </button>
+                                        @endif
                                         @foreach (\App\Models\User::REPORT_PAGES as $pageKey => $pageName)
                                             <button type="button" wire:click="toggleReportPage({{ $user->id }}, '{{ $pageKey }}')" data-report-page="{{ $pageKey }}"
                                                 class="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-700 hover:bg-chrome-50">

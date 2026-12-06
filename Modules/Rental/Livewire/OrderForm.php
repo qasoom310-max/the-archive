@@ -109,6 +109,9 @@ final class OrderForm extends Component
 
     public string $notes = '';
 
+    /** Why a closed order is being changed: required from anyone but the owner. */
+    public string $closedEditReason = '';
+
     /**
      * Document uploads. Stored paths come from the direct-upload controller
      * (a single synchronous POST that works on Hostinger shared hosting, unlike
@@ -405,13 +408,21 @@ final class OrderForm extends Component
     public function save(): void
     {
         $this->guardSave($this->id === null);
-        // A closed order is locked: only a super-admin may edit it after the
-        // fact. (The UI also hides the Save button + disables the fields, but
-        // this is the authoritative server-side guard.)
+        // A closed order is locked: only the owner, and the people he names
+        // (users.can_edit_closed_rentals), may edit it after the fact; the
+        // named ones must say why. (The UI also disables the fields and hides
+        // the Save button, but this is the authoritative server-side guard.)
+        $closedEdit = false;
         if ($this->id !== null && ! $this->isSuperAdmin()) {
             $existing = RentalOrder::query()->find($this->id);
             if ($existing !== null && $existing->state === RentalOrder::STATE_CLOSED) {
-                abort(403);
+                abort_unless($this->mayEditClosed(), 403);
+                $closedEdit = true;
+                $this->validate(
+                    ['closedEditReason' => ['required', 'string', 'min:5', 'max:500']],
+                    [],
+                    ['closedEditReason' => __('reason for the change')],
+                );
             }
         }
 
@@ -491,7 +502,11 @@ final class OrderForm extends Component
         $order->recalcTotals();
         $order->save();
 
-        app(ActivityLogger::class)->logFor($order, $wasNew ? 'created' : 'updated');
+        app(ActivityLogger::class)->logFor(
+            $order,
+            $wasNew ? 'created' : 'updated',
+            $closedEdit ? 'Closed order changed. Reason: ' . trim($this->closedEditReason) : null,
+        );
 
         // Abdullah: praise and a push on a new order, a question on an odd rate.
         app(\Modules\Rental\Services\AbdullahOrderWatch::class)->saved($order, $wasNew, Auth::user() instanceof User ? Auth::user() : null);
@@ -964,6 +979,14 @@ final class OrderForm extends Component
         });
     }
 
+    /** The owner, or someone he named, may edit a closed order. */
+    private function mayEditClosed(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->canEditClosedRentals();
+    }
+
     /** A super-admin may settle a deposit early / use a lapsed-papers car. */
     private function isSuperAdmin(): bool
     {
@@ -1175,6 +1198,11 @@ final class OrderForm extends Component
             // A closed order is read-only for everyone except a super-admin.
             'locked' => $this->id !== null
                 && $this->state === RentalOrder::STATE_CLOSED
+                && ! $this->mayEditClosed(),
+            // Named people editing a closed order must give a reason.
+            'closedNeedsReason' => $this->id !== null
+                && $this->state === RentalOrder::STATE_CLOSED
+                && $this->mayEditClosed()
                 && ! $this->isSuperAdmin(),
         ]);
     }

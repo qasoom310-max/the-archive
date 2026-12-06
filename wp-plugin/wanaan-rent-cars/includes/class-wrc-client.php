@@ -142,24 +142,6 @@ final class WRC_Client {
 
 	/** Keeps only what the pages use, in the shapes they expect. */
 	private static function clean_catalogue( array $json ) {
-		$cars = array();
-		foreach ( (array) $json['cars'] as $car ) {
-			if ( is_array( $car ) && isset( $car['slug'] ) && is_string( $car['slug'] ) && 1 === preg_match( '/^[a-z0-9-]+$/', $car['slug'] ) ) {
-				$cars[] = $car;
-			}
-		}
-		$places = array();
-		foreach ( (array) ( $json['delivery_places'] ?? array() ) as $place ) {
-			if ( is_array( $place ) && isset( $place['id'] ) && is_numeric( $place['id'] ) ) {
-				$places[] = $place;
-			}
-		}
-
-		return array(
-			'cars'            => $cars,
-			'delivery_places' => $places,
-			'vat_rate'        => isset( $json['vat_rate'] ) && is_numeric( $json['vat_rate'] ) ? (float) $json['vat_rate'] : 10.0,
-			'version'         => isset( $json['version'] ) ? (int) $json['version'] : 0,
-		);
+		return WRC_View::clean_catalogue( $json );
 	}
 }

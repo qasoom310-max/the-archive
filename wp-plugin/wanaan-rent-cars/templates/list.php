@@ -12,7 +12,7 @@ $t        = static function ( $key ) use ( $lang ) { return WRC_Strings::get( $k
 
 $categories = array();
 foreach ( $cars as $car ) {
-	if ( isset( $car['category'] ) && isset( WRC_Strings::ALL[ $car['category'] ] ) ) {
+	if ( isset( $car['category'] ) && WRC_Strings::has( $car['category'] ) ) {
 		$categories[ $car['category'] ] = $t( $car['category'] );
 	}
 }
@@ -66,7 +66,7 @@ get_header();
 							<?php endif; ?>
 						</span>
 						<span class="wrc-card-body">
-							<span class="wrc-card-cat"><?php echo esc_html( isset( WRC_Strings::ALL[ $car['category'] ?? '' ] ) ? $t( $car['category'] ) : '' ); ?></span>
+							<span class="wrc-card-cat"><?php echo esc_html( WRC_Strings::has( $car['category'] ?? null ) ? $t( $car['category'] ) : '' ); ?></span>
 							<h2 class="wrc-card-name"><?php echo esc_html( $name ); ?><?php if ( ! empty( $car['or_similar'] ) ) : ?> <small><?php echo esc_html( $t( 'or_similar' ) ); ?></small><?php endif; ?></h2>
 							<span class="wrc-specs"><?php echo esc_html( implode( ' · ', WRC_View::spec_chips( $car, $lang ) ) ); ?></span>
 							<?php if ( null !== $price ) : ?>

@@ -3885,7 +3885,13 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - The ERP's refresh ping (`POST /wp-json/wanaan/v1/rent-cars/refresh`) is checked over the exact request path and the raw body, with ±300 s and `hash_equals`. A `ws` other than the configured one gets a 409. It only drops the fresh copy.
   - If the ERP is down, the last-good copy keeps the pages up and it retries after 60 s.
   - A page view makes no ERP call while the copy is fresh.
-- Price check: the car page's form posts to OUR `POST /wp-json/wanaan/v1/rent-cars/quote`, which needs a REST nonce and allows 30/min per IP.
+- Price check: the car page's form posts to OUR `POST /wp-json/wanaan/v1/rent-cars/quote`.
+  - What protects the ERP is the load limits:
+    - 30 a minute per visitor
+    - 200 a minute for the whole site (`SITE_QUOTES_PER_MIN`)
+    - identical questions answered from a 60-second transient keyed `sha1(slug|lang|body)`
+  - The visitor is `REMOTE_ADDR`, unless Settings → Rent cars names ONE proxy header to trust (`CF-Connecting-IP`, `X-Real-IP` or `X-Forwarded-For`, first IP only). It's off by default, because a visitor can send any header.
+  - The REST nonce is also checked, but for logged-out visitors it is the same for everyone. It only stops other sites' pages from posting; it is not anti-automation.
   - A cached page may carry an expired nonce. The script then fetches `GET …/rent-cars/nonce` and retries once.
   - `WRC_View::quote_body()` rebuilds the question:
     - datetime-local is read in Bahrain, then sent as ISO with offset
@@ -3893,8 +3899,12 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
     - place ids, extras de-duplicated, qty 1..10, at most 20
   - `WRC_View::public_quote()` returns only figures and labels in the page's language plus availability (available / unavailable + next free date / on request).
 - SEO/GEO (`WRC_Seo`), only on these pages:
-  - Rank Math's head output (`rank_math/head`) is removed, and so are core canonical, shortlink and `wp_robots`.
-  - The plugin prints the title (`pre_get_document_title`), description, robots, canonical, hreflang and Open Graph from the APPROVED SEO/GEO fields.
+  - Removed on these pages:
+    - Rank Math's head output (`rank_math/head`)
+    - Polylang's hreflang (`pll_rel_hreflang_attributes` → empty, plus its `wp_head` action when reachable)
+    - core canonical, shortlink and `wp_robots`
+  - The plugin prints the title, description, robots, canonical, hreflang and Open Graph from the APPROVED SEO/GEO fields.
+  - The title goes through `pre_get_document_title`, which WordPress prints UNESCAPED, so it is returned as `esc_html(wp_strip_all_tags())`. No other filter hands ERP text to core output.
   - JSON-LD: `Car` with an `Offer` (BHD, `valueAddedTaxIncluded`, per DAY or MON, seller `AutoRental` with areaServed), `FAQPage` and `BreadcrumbList`. It is hex-escaped so it can't close the script tag.
   - The list's filters work in the browser, so filtered views have no URLs to index.
 - "Request booking": `POST …/rent-cars/request` is a **placeholder (TODO step 4)**. It books nothing and answers 501 "coming soon" with a pointer to WhatsApp. Step 4 replaces it with the ERP booking endpoint, which needs a nonce or idempotency key because of the 5-minute replay window. WhatsApp links carry the car and the chosen dates.
@@ -3902,12 +3912,22 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - Every output is escaped. Server texts are put in the page with `textContent`, never HTML.
   - Long descriptions are `wpautop(esc_html())`.
   - Images are used only when they are https URLs, with width and height (1600×1200 / 600×450) and lazy loading.
-- Tests: `php tests/run.php`, 228 checks with no WordPress needed:
-  - the signature byte-for-byte against the ERP's `PortalSignature::signRequest` (required from this repo), plus a fixed vector
-  - ping verification
-  - money, texts, pictures and srcset, price rows, FAQ, redirect mapping, JSON-LD, the WhatsApp link, the quote body bounds and the public quote whitelist
-  - every UI string in both languages, with matching placeholders
-- Not yet checked inside a real WordPress: the theme wrapper, the Polylang `/ar/` routing and the Rank Math removal. Test on `/rent-new/` after upload.
+- Shapes: `WRC_View::clean_catalogue()` / `clean_car()` / `clean_place()` coerce every field the ERP sends to the type the templates expect.
+  - Strings become strings, numbers become finite floats or null, pairs become `{en,ar}`.
+  - Unknown categories become `''`. Pictures must be https and must have a large size.
+  - Duplicate slugs are dropped.
+  - `WRC_Strings::get()` and `has()` are safe for any value, so a wrong type from the ERP can't cause a fatal.
+- Redirect guard: a `replaces_old_url` equal to the list or to any current car's address (either language) is ignored, so it can never loop or hide a live page.
+- Deactivation deletes the `rewrite_rules` option rather than flushing. The plugin's rules were already added on `init`, so a flush would save them again.
+- Tests (no WordPress needed):
+  - `php tests/run.php`, 301 checks:
+    - the signature byte-for-byte against the ERP's `PortalSignature::signRequest` (required from this repo), plus a fixed vector
+    - ping verification
+    - money, texts, pictures and srcset, price rows, FAQ, redirect mapping and its guards, JSON-LD, the WhatsApp link, the quote body bounds and the public quote whitelist
+    - hostile shapes in every field
+    - every UI string in both languages, with matching placeholders
+  - `php tests/render.php`, 37 checks: renders the list and every car page in both languages from a catalogue full of wrong types, with WordPress stand-ins, and checks nothing errors and nothing comes out unescaped.
+- Not yet checked inside a real WordPress: the theme wrapper, Polylang `/ar/` routing and hreflang, canonical-redirect timing, the Rank Math removal, and Elementor/Hello warnings. The README has the "check on /rent-new/" list.
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

@@ -35,6 +35,11 @@ final class WRC_Seo {
 		if ( defined( 'RANK_MATH_VERSION' ) ) {
 			remove_all_actions( 'rank_math/head' );
 		}
+		// Polylang would print its own hreflang (pointing at the home pages) next to ours.
+		add_filter( 'pll_rel_hreflang_attributes', '__return_empty_array', 99 );
+		if ( function_exists( 'PLL' ) && is_object( PLL() ) && isset( PLL()->filters_links ) && is_object( PLL()->filters_links ) ) {
+			remove_action( 'wp_head', array( PLL()->filters_links, 'wp_head' ) );
+		}
 		remove_action( 'wp_head', 'rel_canonical' );
 		remove_action( 'wp_head', 'wp_shortlink_wp_head' );
 		add_filter( 'wp_robots', '__return_empty_array', 99 );
@@ -43,8 +48,9 @@ final class WRC_Seo {
 		add_action( 'wp_head', array( __CLASS__, 'head' ), 1 );
 	}
 
+	/** WordPress prints the document title unescaped, so it is plain, escaped text here. */
 	public static function title() {
-		return self::meta()['title'];
+		return esc_html( wp_strip_all_tags( self::meta()['title'] ) );
 	}
 
 	/** <html lang="ar" dir="rtl"> on the Arabic pages, whatever the site's default. */

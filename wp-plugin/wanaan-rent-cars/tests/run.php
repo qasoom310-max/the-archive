@@ -124,6 +124,45 @@ same( 'redirect keeps Arabic', '/ar/rent/gmc-yukon/', WRC_View::redirect_for( $c
 check( 'no redirect for an unrelated path', null === WRC_View::redirect_for( $catalogue, '/about-us/', 'rent' ) );
 check( 'no redirect loop onto itself', null === WRC_View::redirect_for( array( 'cars' => array( array( 'slug' => 'a', 'replaces_old_url' => '/rent/a/' ) ) ), '/rent/a/', 'rent' ) );
 
+// Our own live addresses are never redirected, whatever a "replaces old page" says.
+$guarded = array(
+	'cars' => array(
+		array( 'slug' => 'a', 'replaces_old_url' => '/rent/' ),
+		array( 'slug' => 'b', 'replaces_old_url' => '/ar/rent/a/' ),
+		array( 'slug' => 'c', 'replaces_old_url' => '/rent/old-c/' ),
+	),
+);
+check( 'guard: the list is never redirected', null === WRC_View::redirect_for( $guarded, '/rent/', 'rent' ) );
+check( 'guard: the Arabic list is never redirected', null === WRC_View::redirect_for( array( 'cars' => array( array( 'slug' => 'a', 'replaces_old_url' => '/ar/rent/' ) ) ), '/ar/rent/', 'rent' ) );
+check( 'guard: another current car (ar) is never redirected', null === WRC_View::redirect_for( $guarded, '/ar/rent/a/', 'rent' ) );
+same( 'guard: a real old address still redirects', '/rent/c/', WRC_View::redirect_for( $guarded, '/rent/old-c', 'rent' ) );
+
+// ── Hostile shapes: every field the wrong type ──
+$hostile_values = array( null, array(), array( 'x' => array( 1 ) ), new stdClass(), true, -1, 'x', NAN, INF );
+foreach ( $hostile_values as $i => $bad ) {
+	$hostile = array(
+		'slug' => 'car-' . $i, 'replaces_old_url' => $bad, 'name' => $bad, 'category' => $bad, 'year' => $bad, 'or_similar' => $bad,
+		'specs' => $bad, 'on_request' => $bad, 'prices' => array( 'tiers' => array( $bad, array( 'from_days' => $bad, 'per_day_incl_vat' => $bad ) ), 'monthly_incl_vat' => $bad, 'deposit' => $bad, 'from_per_day_incl_vat' => $bad ),
+		'km' => $bad, 'insurance' => array( 'included' => $bad, 'excess' => $bad ), 'rules' => $bad, 'extras' => array( $bad, array( 'id' => $bad, 'name' => $bad, 'price_incl_vat' => $bad ) ),
+		'images' => array( $bad, array( 'large' => $bad, 'alt' => $bad ) ), 'seo' => $bad, 'geo' => array( 'summary' => $bad, 'faq' => array( $bad ), 'areas_served' => $bad ), 'updated_at' => $bad,
+	);
+	$clean = WRC_View::clean_car( $hostile );
+	check( "hostile #$i: still a car", is_array( $clean ) && 'car-' . $i === $clean['slug'] );
+	check( "hostile #$i: strings are strings", is_string( $clean['category'] ) && is_string( $clean['name']['en'] ) && is_string( $clean['replaces_old_url'] ) && is_string( $clean['updated_at'] ) );
+	check( "hostile #$i: no bad picture", array() === $clean['images'] || WRC_View::is_https( $clean['images'][0]['large'] ) );
+	check( "hostile #$i: numbers or null", null === $clean['prices']['deposit'] || is_float( $clean['prices']['deposit'] ) );
+	check( "hostile #$i: renders headline without error", null === WRC_View::headline_price( $clean, 'ar' ) || is_string( WRC_View::headline_price( $clean, 'ar' ) ) );
+	check( "hostile #$i: json-ld builds", is_array( WRC_View::car_json_ld( $clean, 'en', 'https://s/c/', 'https://s/', 'https://s/', 'W', '' ) ) );
+	check( "hostile #$i: strings lookup safe", '' === WRC_Strings::get( $bad, 'en' ) || is_string( WRC_Strings::get( $bad, 'en' ) ) );
+}
+check( 'hostile: no slug → dropped', null === WRC_View::clean_car( array( 'slug' => array( 'a' ) ) ) );
+check( 'hostile: bad slug chars → dropped', null === WRC_View::clean_car( array( 'slug' => '../x' ) ) );
+$cat = WRC_View::clean_catalogue( array( 'cars' => array( array( 'slug' => 'a' ), array( 'slug' => 'a' ), 'junk' ), 'delivery_places' => array( array( 'id' => 'x' ), array( 'id' => 2, 'name' => 'Airport', 'fee_incl_vat' => '5.5' ) ), 'vat_rate' => array() ) );
+same( 'clean catalogue: duplicate slugs dropped', 1, count( $cat['cars'] ) );
+same( 'clean catalogue: places coerced', array( array( 'id' => 2, 'name' => array( 'en' => 'Airport', 'ar' => '' ), 'fee' => 0.0, 'fee_incl_vat' => 5.5 ) ), $cat['delivery_places'] );
+same( 'clean catalogue: vat default', 10.0, $cat['vat_rate'] );
+same( 'clean catalogue: garbage', array( 'cars' => array(), 'delivery_places' => array(), 'vat_rate' => 10.0, 'version' => 0 ), WRC_View::clean_catalogue( 'nope' ) );
+
 // ── Structured data ──
 $ld = WRC_View::car_json_ld( $car, 'en', 'https://site.test/rent/toyota-crown/', 'https://site.test/rent/', 'https://site.test/', 'Wanaan', '97312345678' );
 same( 'json-ld: car, FAQ, breadcrumb', array( 'Car', 'FAQPage', 'BreadcrumbList' ), array_column( $ld, '@type' ) );

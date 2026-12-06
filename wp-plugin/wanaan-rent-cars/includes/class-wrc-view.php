@@ -18,6 +18,199 @@ final class WRC_View {
 
 	const TIMEZONE = 'Asia/Bahrain';
 
+	// ── Shapes: whatever the ERP sends, the pages get exactly these types ──
+
+	const CATEGORIES = array( 'economy', 'sedan', 'suv', 'luxury', 'van' );
+
+	/**
+	 * One car with every field coerced to the type the templates expect, or
+	 * null when it has no usable slug. Unknown keys are dropped.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function clean_car( $car ) {
+		if ( ! is_array( $car ) || ! isset( $car['slug'] ) || ! is_string( $car['slug'] ) || 1 !== preg_match( '/^[a-z0-9-]{1,120}$/', $car['slug'] ) ) {
+			return null;
+		}
+		$specs    = self::arr( $car['specs'] ?? null );
+		$prices   = self::arr( $car['prices'] ?? null );
+		$km       = self::arr( $car['km'] ?? null );
+		$ins      = self::arr( $car['insurance'] ?? null );
+		$rules    = self::arr( $car['rules'] ?? null );
+		$seo      = self::arr( $car['seo'] ?? null );
+		$geo      = self::arr( $car['geo'] ?? null );
+		$category = self::str( $car['category'] ?? '' );
+
+		$tiers = array();
+		foreach ( self::arr( $prices['tiers'] ?? null ) as $tier ) {
+			$tier = self::arr( $tier );
+			if ( null !== self::num( $tier['per_day_incl_vat'] ?? null ) ) {
+				$tiers[] = array(
+					'from_days'        => max( 1, (int) self::num( $tier['from_days'] ?? 1 ) ),
+					'per_day'          => (float) self::num( $tier['per_day'] ?? 0 ),
+					'per_day_incl_vat' => (float) self::num( $tier['per_day_incl_vat'] ),
+				);
+			}
+		}
+		$extras = array();
+		foreach ( self::arr( $car['extras'] ?? null ) as $extra ) {
+			$extra = self::arr( $extra );
+			$id    = (int) self::num( $extra['id'] ?? 0 );
+			if ( $id > 0 && null !== self::num( $extra['price_incl_vat'] ?? null ) ) {
+				$extras[] = array(
+					'id'             => $id,
+					'name'           => self::pair( $extra['name'] ?? null ),
+					'price'          => (float) self::num( $extra['price'] ?? 0 ),
+					'price_incl_vat' => (float) self::num( $extra['price_incl_vat'] ),
+					'per'            => 'day' === ( $extra['per'] ?? '' ) ? 'day' : 'booking',
+				);
+			}
+		}
+		$images = array();
+		foreach ( self::arr( $car['images'] ?? null ) as $image ) {
+			$image = self::arr( $image );
+			$one   = array( 'main' => ! empty( $image['main'] ) && true === (bool) $image['main'] );
+			foreach ( array( 'large', 'medium', 'small' ) as $size ) {
+				$url          = self::str( $image[ $size ] ?? '' );
+				$one[ $size ] = self::is_https( $url ) ? $url : '';
+			}
+			$one['alt'] = self::pair( $image['alt'] ?? null );
+			if ( '' !== $one['large'] ) {
+				$images[] = $one;
+			}
+		}
+		$faq = array();
+		foreach ( self::arr( $geo['faq'] ?? null ) as $row ) {
+			$row   = self::arr( $row );
+			$faq[] = array(
+				'q_en' => self::str( $row['q_en'] ?? '' ),
+				'a_en' => self::str( $row['a_en'] ?? '' ),
+				'q_ar' => self::str( $row['q_ar'] ?? '' ),
+				'a_ar' => self::str( $row['a_ar'] ?? '' ),
+			);
+		}
+
+		return array(
+			'slug'             => $car['slug'],
+			'replaces_old_url' => self::str( $car['replaces_old_url'] ?? '' ),
+			'name'             => self::pair( $car['name'] ?? null ),
+			'category'         => in_array( $category, self::CATEGORIES, true ) ? $category : '',
+			'year'             => self::int_or_null( $car['year'] ?? null ),
+			'or_similar'       => true === ( $car['or_similar'] ?? false ),
+			'on_request'       => true === ( $car['on_request'] ?? false ),
+			'specs'            => array(
+				'seats'        => self::int_or_null( $specs['seats'] ?? null ),
+				'doors'        => self::int_or_null( $specs['doors'] ?? null ),
+				'bags'         => self::int_or_null( $specs['bags'] ?? null ),
+				'transmission' => self::str( $specs['transmission'] ?? '' ),
+				'fuel'         => self::str( $specs['fuel'] ?? '' ),
+			),
+			'prices'           => array(
+				'tiers'                 => $tiers,
+				'monthly'               => self::num( $prices['monthly'] ?? null ),
+				'monthly_incl_vat'      => self::num( $prices['monthly_incl_vat'] ?? null ),
+				'deposit'               => self::num( $prices['deposit'] ?? null ),
+				'from_per_day_incl_vat' => self::num( $prices['from_per_day_incl_vat'] ?? null ),
+			),
+			'km'               => array( 'per_day' => self::int_or_null( $km['per_day'] ?? null ), 'extra_fee' => self::num( $km['extra_fee'] ?? null ) ),
+			'insurance'        => array( 'included' => self::pair( $ins['included'] ?? null ), 'excess' => self::num( $ins['excess'] ?? null ) ),
+			'rules'            => array( 'saudi_allowed' => true === ( $rules['saudi_allowed'] ?? false ), 'min_driver_age' => self::int_or_null( $rules['min_driver_age'] ?? null ) ),
+			'extras'           => $extras,
+			'images'           => $images,
+			'seo'              => array(
+				'title'            => self::pair( $seo['title'] ?? null ),
+				'description'      => self::pair( $seo['description'] ?? null ),
+				'focus_keyword'    => self::str( $seo['focus_keyword'] ?? '' ),
+				'long_description' => self::pair( $seo['long_description'] ?? null ),
+				'image_alt'        => self::pair( $seo['image_alt'] ?? null ),
+			),
+			'geo'              => array(
+				'summary'      => self::pair( $geo['summary'] ?? null ),
+				'faq'          => $faq,
+				'areas_served' => array_values( array_filter( array_map( array( __CLASS__, 'str' ), self::arr( $geo['areas_served'] ?? null ) ), 'strlen' ) ),
+			),
+			'updated_at'       => self::str( $car['updated_at'] ?? '' ),
+		);
+	}
+
+	/** @return array{cars:list<array>, delivery_places:list<array>, vat_rate:float, version:int} */
+	public static function clean_catalogue( $json ) {
+		$json   = self::arr( $json );
+		$cars   = array();
+		$seen   = array();
+		foreach ( self::arr( $json['cars'] ?? null ) as $car ) {
+			$car = self::clean_car( $car );
+			if ( null !== $car && ! isset( $seen[ $car['slug'] ] ) ) {
+				$seen[ $car['slug'] ] = true;
+				$cars[]               = $car;
+			}
+		}
+		$places = array();
+		foreach ( self::arr( $json['delivery_places'] ?? null ) as $place ) {
+			$place = self::clean_place( $place );
+			if ( null !== $place ) {
+				$places[] = $place;
+			}
+		}
+		$vat = self::num( $json['vat_rate'] ?? null );
+
+		return array(
+			'cars'            => $cars,
+			'delivery_places' => $places,
+			'vat_rate'        => null === $vat ? 10.0 : $vat,
+			'version'         => (int) self::num( $json['version'] ?? 0 ),
+		);
+	}
+
+	/** @return array{id:int, name:array{en:string,ar:string}, fee:float, fee_incl_vat:float}|null */
+	public static function clean_place( $place ) {
+		$place = self::arr( $place );
+		$id    = (int) self::num( $place['id'] ?? 0 );
+
+		return $id > 0 ? array(
+			'id'           => $id,
+			'name'         => self::pair( $place['name'] ?? null ),
+			'fee'          => (float) self::num( $place['fee'] ?? 0 ),
+			'fee_incl_vat' => (float) self::num( $place['fee_incl_vat'] ?? 0 ),
+		) : null;
+	}
+
+	/** @return array<int|string,mixed> */
+	private static function arr( $v ) {
+		return is_array( $v ) ? $v : array();
+	}
+
+	/** A trimmed string from a scalar; anything else is ''. */
+	public static function str( $v ) {
+		return is_string( $v ) || is_int( $v ) || is_float( $v ) ? trim( (string) $v ) : '';
+	}
+
+	/** A finite number from a number or numeric string; anything else is null. */
+	private static function num( $v ) {
+		if ( is_int( $v ) || is_float( $v ) || ( is_string( $v ) && is_numeric( $v ) ) ) {
+			$f = (float) $v;
+
+			return is_finite( $f ) ? $f : null;
+		}
+
+		return null;
+	}
+
+	private static function int_or_null( $v ) {
+		$n = self::num( $v );
+
+		return null === $n ? null : (int) $n;
+	}
+
+	/** @return array{en:string, ar:string} */
+	private static function pair( $v ) {
+		if ( is_array( $v ) ) {
+			return array( 'en' => self::str( $v['en'] ?? '' ), 'ar' => self::str( $v['ar'] ?? '' ) );
+		}
+
+		return array( 'en' => self::str( $v ), 'ar' => '' );
+	}
+
 	/** "22.000 BD" / "22.000 د.ب" — BHD has three decimals. */
 	public static function money( $amount, $lang ) {
 		return number_format( (float) $amount, 3, '.', ',' ) . ' ' . WRC_Strings::get( 'bd', $lang );
@@ -166,7 +359,7 @@ final class WRC_View {
 		}
 		foreach ( array( 'transmission', 'fuel' ) as $key ) {
 			$value = isset( $specs[ $key ] ) && is_string( $specs[ $key ] ) ? $specs[ $key ] : '';
-			if ( isset( WRC_Strings::ALL[ $value ] ) ) {
+			if ( WRC_Strings::has( $value ) ) {
 				$chips[] = WRC_Strings::get( $value, $lang );
 			}
 		}
@@ -262,6 +455,18 @@ final class WRC_View {
 	public static function redirect_for( array $catalogue, $request_path, $prefix = 'rent' ) {
 		$asked = self::normalise_path( $request_path );
 		if ( null === $asked ) {
+			return null;
+		}
+		// Our own live addresses (the list, and every current car, in both
+		// languages) are never redirected, whatever a "replaces old page" says.
+		$ours = array( self::path( $prefix, 'en' ) => true, self::path( $prefix, 'ar' ) => true );
+		foreach ( (array) ( $catalogue['cars'] ?? array() ) as $car ) {
+			if ( is_array( $car ) && ! empty( $car['slug'] ) && is_string( $car['slug'] ) ) {
+				$ours[ self::path( $prefix, 'en', $car['slug'] ) ] = true;
+				$ours[ self::path( $prefix, 'ar', $car['slug'] ) ] = true;
+			}
+		}
+		if ( isset( $ours[ $asked ] ) ) {
 			return null;
 		}
 		foreach ( (array) ( $catalogue['cars'] ?? array() ) as $car ) {

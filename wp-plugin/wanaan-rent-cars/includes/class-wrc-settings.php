@@ -16,11 +16,14 @@ final class WRC_Settings {
 	const SECRET_OPTION = 'wrc_secret';
 	const CONSTANT      = 'WANAAN_RENT_CARS_SECRET';
 
+	/** The one proxy header an admin may choose to trust for the visitor's address (none by default). */
+	const PROXY_HEADERS = array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR' );
+
 	/** Test pages live here until the switch-over. */
 	const TEST_PREFIX = 'rent-new';
 	const LIVE_PREFIX = 'rent';
 
-	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string} */
+	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string, proxy_header:string} */
 	public static function all() {
 		$saved = get_option( self::OPTION, array() );
 		$all   = array_merge(
@@ -33,6 +36,7 @@ final class WRC_Settings {
 				'booking_label_ar' => '',
 				'business_name'    => 'Wanaan',
 				'languages'        => 'both',
+				'proxy_header'     => '',
 			),
 			is_array( $saved ) ? $saved : array()
 		);

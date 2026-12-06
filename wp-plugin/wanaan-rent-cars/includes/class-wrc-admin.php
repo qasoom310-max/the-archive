@@ -77,6 +77,14 @@ final class WRC_Admin {
 							<option value="both" <?php selected( $s['languages'], 'both' ); ?>>English and Arabic (/ar/…)</option>
 							<option value="en" <?php selected( $s['languages'], 'en' ); ?>>English only</option>
 						</select></td></tr>
+					<tr><th scope="row"><label for="wrc-proxy">Visitor address</label></th>
+						<td><select id="wrc-proxy" name="proxy_header">
+							<option value="" <?php selected( $s['proxy_header'], '' ); ?>>The connection's own address (REMOTE_ADDR)</option>
+							<?php foreach ( WRC_Settings::PROXY_HEADERS as $header ) : ?>
+								<option value="<?php echo esc_attr( $header ); ?>" <?php selected( $s['proxy_header'], $header ); ?>><?php echo esc_html( $header ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">Used only to limit price checks per visitor. Choose a header ONLY if the site sits behind that one proxy (e.g. Cloudflare); otherwise a visitor could fake it.</p></td></tr>
 					<tr><th scope="row">Take over /rent/ URLs</th>
 						<td><label><input type="checkbox" name="takeover" value="1" <?php checked( $s['takeover'] ); ?>>
 						Serve the cars at /rent/ (and /ar/rent/), redirect the old car pages, and add them to the sitemap.</label>
@@ -115,6 +123,7 @@ final class WRC_Admin {
 			'booking_label_ar' => isset( $_POST['booking_label_ar'] ) ? sanitize_text_field( wp_unslash( $_POST['booking_label_ar'] ) ) : '',
 			'languages'        => isset( $_POST['languages'] ) && 'en' === $_POST['languages'] ? 'en' : 'both',
 			'takeover'         => ! empty( $_POST['takeover'] ),
+			'proxy_header'     => isset( $_POST['proxy_header'] ) && in_array( $_POST['proxy_header'], WRC_Settings::PROXY_HEADERS, true ) ? (string) $_POST['proxy_header'] : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked against a fixed list.
 		);
 		update_option( WRC_Settings::OPTION, $new, true );
 

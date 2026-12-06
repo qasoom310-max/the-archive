@@ -5,8 +5,11 @@
  *  POST /wp-json/wanaan/v1/rent-cars/refresh  — the ERP says the catalogue changed.
  *       Server to server; the ERP's HMAC signature is the only credential.
  *  POST /wp-json/wanaan/v1/rent-cars/quote    — the car page asks for a price.
- *       Public: checked input, a WordPress nonce, 30 a minute per visitor; the
- *       secret never leaves this server and only figures and labels go back.
+ *       Public. The load limits are what protect the ERP: 30 a minute per
+ *       visitor, 200 a minute for the whole site, identical questions answered
+ *       from a 60-second cache. (The REST nonce is anonymous — the same for every
+ *       logged-out visitor — so it only stops other sites' pages, not scripts.)
+ *       The secret never leaves this server; only figures and labels go back.
  *  POST /wp-json/wanaan/v1/rent-cars/request  — "Request booking".
  *       TODO (Step 4): send the request to the ERP's booking endpoint (with an
  *       idempotency key). Until then it books nothing and says so honestly.
@@ -16,8 +19,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class WRC_Rest {
 
-	const NS             = 'wanaan/v1';
-	const QUOTES_PER_MIN = 30;
+	const NS                  = 'wanaan/v1';
+	const QUOTES_PER_MIN      = 30;
+	const SITE_QUOTES_PER_MIN = 200;
+	const QUOTE_CACHE_SECONDS = 60;
 
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
@@ -106,6 +111,16 @@ final class WRC_Rest {
 			return self::reply( array( 'error' => WRC_Strings::get( $body, $lang ) ), 422 );
 		}
 
+		// The same question within a minute (many visitors, the same dates) is answered from cache.
+		$key    = 'wrc_qc_' . sha1( $slug . '|' . $lang . '|' . wp_json_encode( $body ) );
+		$cached = get_transient( $key );
+		if ( is_array( $cached ) ) {
+			return self::reply( $cached, 200 );
+		}
+		if ( self::site_too_busy() ) {
+			return self::reply( array( 'error' => WRC_Strings::get( 'error_busy', $lang ) ), 429 );
+		}
+
 		$answer = WRC_Client::quote( $slug, $body );
 		if ( 422 === $answer['status'] ) {
 			return self::reply( array( 'error' => WRC_Strings::get( 'error_dates', $lang ) ), 422 );
@@ -114,6 +129,7 @@ final class WRC_Rest {
 		if ( null === $public ) {
 			return self::reply( array( 'error' => WRC_Strings::get( 'error_generic', $lang ) ), 502 );
 		}
+		set_transient( $key, $public, self::QUOTE_CACHE_SECONDS );
 
 		return self::reply( $public, 200 );
 	}
@@ -133,15 +149,39 @@ final class WRC_Rest {
 
 	/** At most QUOTES_PER_MIN quotes a minute from one visitor. */
 	private static function too_many() {
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
-		$key = 'wrc_q_' . md5( $ip . '|' . gmdate( 'YmdHi' ) );
-		$n   = (int) get_transient( $key );
-		if ( $n >= self::QUOTES_PER_MIN ) {
+		return self::over( 'wrc_q_' . md5( self::visitor() . '|' . gmdate( 'YmdHi' ) ), self::QUOTES_PER_MIN );
+	}
+
+	/** At most SITE_QUOTES_PER_MIN fresh quotes a minute for the whole site, however many visitors. */
+	private static function site_too_busy() {
+		return self::over( 'wrc_qs_' . gmdate( 'YmdHi' ), self::SITE_QUOTES_PER_MIN );
+	}
+
+	private static function over( $key, $limit ) {
+		$n = (int) get_transient( $key );
+		if ( $n >= $limit ) {
 			return true;
 		}
 		set_transient( $key, $n + 1, 70 );
 
 		return false;
+	}
+
+	/**
+	 * Who is asking: REMOTE_ADDR, unless the site sits behind ONE proxy named in
+	 * the settings (off by default; any other header is ignored, since a visitor
+	 * can send whatever headers it likes).
+	 */
+	private static function visitor() {
+		$header = (string) WRC_Settings::get( 'proxy_header' );
+		if ( in_array( $header, WRC_Settings::PROXY_HEADERS, true ) && ! empty( $_SERVER[ $header ] ) ) {
+			$first = trim( explode( ',', sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) ) )[0] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			if ( false !== filter_var( $first, FILTER_VALIDATE_IP ) ) {
+				return $first;
+			}
+		}
+
+		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 	}
 
 	private static function reply( array $body, $status ) {

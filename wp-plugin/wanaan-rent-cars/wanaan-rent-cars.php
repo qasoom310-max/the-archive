@@ -82,7 +82,12 @@ function wrc_activate() {
 	delete_option( 'wrc_rules_version' );
 }
 
+/**
+ * Our rules were added on init in this same request, so flush_rewrite_rules()
+ * here would save them again. Deleting the stored rules makes WordPress build
+ * them afresh on the next page load, without this plugin.
+ */
 function wrc_deactivate() {
 	delete_option( 'wrc_rules_version' );
-	flush_rewrite_rules( false );
+	delete_option( 'rewrite_rules' );
 }

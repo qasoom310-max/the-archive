@@ -94,9 +94,17 @@ final class WRC_Strings {
 	);
 
 	public static function get( $key, $lang ) {
+		if ( ! is_string( $key ) ) {
+			return '';
+		}
 		$lang = 'ar' === $lang ? 'ar' : 'en';
 
 		return isset( self::ALL[ $key ] ) ? self::ALL[ $key ][ $lang ] : $key;
+	}
+
+	/** True for a known label key (safe for any value, arrays included). */
+	public static function has( $key ) {
+		return is_string( $key ) && isset( self::ALL[ $key ] );
 	}
 
 	/** @return array<string,string> every label in one language, for the page's script. */

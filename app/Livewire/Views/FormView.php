@@ -917,6 +917,8 @@ final class FormView extends Component
             'nextId' => $this->nextId(),
             'hints' => $hints,
             'warnings' => $warnings,
+            // Save shows only for someone who may write (or create, for a new record).
+            'canSave' => $this->may($record->exists ? Permission::Write : Permission::Create),
         ]);
     }
 }

@@ -28,6 +28,10 @@ final class AccessControl
             return false;
         }
 
+        if (in_array($modelKey, self::RENT_FARES_MODELS, true)) {
+            return $this->rentFares($user, $modelKey, $permission);
+        }
+
         if ($user->isAdmin()) {
             return $user->mayAdministerApp($this->moduleOf($modelKey));
         }
@@ -45,6 +49,27 @@ final class AccessControl
                 }
             })
             ->exists();
+    }
+
+    /**
+     * Rent Car Fares and its lists follow the owner's rule (2026-12-06), not the
+     * per-app access grid: anyone who may open Rent Car Fares (report page
+     * `rent_fares`) may LOOK; only the people with "Can change Rent Car Fares"
+     * ticked in Settings → Users (and admins of Rent A Car) may change anything.
+     * The car suppliers (names, phones, their prices) are for those people only.
+     */
+    public const RENT_FARES_MODELS = ['rental.fare_car', 'rental.delivery_place', 'rental.extra', 'rental.supplier'];
+
+    private function rentFares(User $user, string $modelKey, Permission $permission): bool
+    {
+        if ($user->canEditRentFares()) {
+            return true;
+        }
+        if ($permission !== Permission::Read || $modelKey === 'rental.supplier') {
+            return false;
+        }
+
+        return $user->seesReportPage('rent_fares');
     }
 
     public function denies(?Authenticatable $user, string $modelKey, Permission $permission): bool

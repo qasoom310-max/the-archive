@@ -3710,9 +3710,14 @@ Rules:
   - Over a month: months × the monthly amount, plus the remaining days at their tier.
 
 Screens:
-- `/app/rental/fare_car` (`FareCars`, `FareCarForm`): bespoke, guarded by `Concerns\GuardsRentFares`. The form has 10 tabs.
-  - Anyone with `User::seesReportPage('rent_fares')` has full use. That is admins, or anyone given `rent_fares` or `fares` by name.
-  - Otherwise the per-app access on `rental.fare_car` applies.
+- WHO MAY LOOK AND WHO MAY CHANGE (owner, 2026-12-06: only Via, Mac and Hasan change; the owner ticks them, never hard-code names).
+  - `AccessControl::allows()` sends `RENT_FARES_MODELS` (`rental.fare_car`, `.delivery_place`, `.extra`, `.supplier`) to `rentFares()`. The per-app access grid does NOT apply to them.
+  - Change (Write / Create / Unlink) is allowed only when `User::canEditRentFares()` is true. That means an admin who may administer Rent A Car, or the per-user tick `rent_fares_edit` ("Can change Rent Car Fares", a `User::REPORT_PAGES` entry stored in `users.report_pages`, ticked in Settings → Users → Extra rights).
+  - Look (Read) is allowed for anyone with `seesReportPage('rent_fares')`: admins, people given `rent_fares`, `fares` or `rent_fares_edit`.
+  - `rental.supplier` Read needs the edit right too. View-only people never see the Sources tab, its data (not loaded into the Livewire state, `?tab=sources` falls back to the first tab) or the Car suppliers page.
+  - Every action re-checks server-side: `FareCarForm` save / pictures / FAQ / sources, `FareCars::toggleActive`, and the engine list / form views.
+  - View-only screens hide New, Save, Delete and Active, and grey out fields. `FormView` passes `canSave` (Write, or Create for a new record); without it the form hides Save and wraps the fields in a disabled `<fieldset class="contents">`. That applies to every app's engine form, a general improvement.
+- `/app/rental/fare_car` (`FareCars`, `FareCarForm`): bespoke, guarded by `Concerns\GuardsRentFares`, which defers to the rule above. The form has 10 tabs (9 for view-only people).
   - The Extras tab is a checklist of the shared list, with a price box for `price_per_car` extras.
   - The Sources tab shows our 1-day price minus the supplier's price, plus a wa.me link.
 - `/app/rental/supplier`, `/app/rental/delivery_place` and `/app/rental/extra`: the engine's list / form views. They are reached from buttons on the Rent Car Fares page.
@@ -3720,7 +3725,7 @@ Screens:
   - It is a dashboard "Reports & Team" tile right after Website fares, shown only when the `rental.fare_car.index` route exists. Its `$pageOf` key is `rent_fares` (a new `User::REPORT_PAGES` entry, ticked per person in Settings → Users).
   - `ModuleMenu::HIDDEN_MODELS` keeps `rental.fare_car`, `.supplier`, `.delivery_place` and `.extra` out of every app menu (tiles, top bar, app switcher), and the Rent A Car home has no link.
 
-Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (5).
+Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

@@ -107,7 +107,7 @@
                         {{ __('Not saved') }}
                     </span>
                 </div>
-            @else
+            @elseif ($canSave)
                 {{-- `wire:loading.attr="disabled"` blocks a rapid second
                      click on the Save button while the create request is
                      in flight — without it, two near-simultaneous submits
@@ -124,6 +124,8 @@
         </div>
     </div>
 
+    {{-- Someone who may only read sees the fields greyed out and no Save. --}}
+    <fieldset class="contents" @disabled(! $canSave)>
     <div class="grid grid-cols-1 {{ $gridCols }} gap-4 p-6">
         @foreach ($fields as $field)
             @php
@@ -398,9 +400,11 @@
         @endforeach
     </div>
 
+    </fieldset>
+
     {{-- On a phone the Save button at the top is a long scroll back from the
          last box, so a new record gets a second one here. Same submit. --}}
-    @if (! $record->exists)
+    @if (! $record->exists && $canSave)
         <div class="border-t border-chrome-100 p-4 sm:hidden" data-form-save-bottom>
             <button type="submit" wire:loading.attr="disabled" wire:target="save"
                     class="o-btn-primary w-full justify-center py-3 disabled:cursor-not-allowed disabled:opacity-60">{{ __('Save') }}</button>

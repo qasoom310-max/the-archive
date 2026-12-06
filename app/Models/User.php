@@ -217,8 +217,10 @@ final class User extends Authenticatable
     /** The pages that can be opened one by one (users.report_pages). */
     public const REPORT_PAGES = [
         'fares' => 'Website fares',
-        // The rental cars the website sells (Rent Car Fares, 2026-12-06).
+        // The rental cars the website sells (Rent Car Fares, 2026-12-06): to look…
         'rent_fares' => 'Rent Car Fares',
+        // …and to change them (owner: only the people ticked here, plus admins).
+        'rent_fares_edit' => 'Can change Rent Car Fares',
         'corporate' => 'Corporate rates',
         'daily' => 'Daily Summary',
         'profit' => 'Profit & Expenses',
@@ -236,8 +238,9 @@ final class User extends Authenticatable
         return match ($page) {
             'car_income' => $this->seesCarIncome(),
             'daily', 'profit' => $this->seesOwnerReports() || $this->hasReportPage($page),
-            // Same people as Website fares, plus anyone given this page by name.
-            'rent_fares' => $this->isAdmin() || $this->hasReportPage('rent_fares') || $this->hasReportPage('fares'),
+            // Same people as Website fares, plus anyone given this page (or the right to change it) by name.
+            'rent_fares' => $this->isAdmin() || $this->hasReportPage('rent_fares') || $this->hasReportPage('fares') || $this->canEditRentFares(),
+            'rent_fares_edit' => $this->canEditRentFares(),
             default => $this->isAdmin() || $this->hasReportPage($page),
         };
     }
@@ -251,6 +254,17 @@ final class User extends Authenticatable
     public function canEditClosedRentals(): bool
     {
         return $this->isSuperAdmin() || ($this->getAttribute('can_edit_closed_rentals') ?? false) === true;
+    }
+
+    /**
+     * Who may CHANGE Rent Car Fares and its lists (cars, prices, pictures,
+     * delivery places, extras, suppliers) — owner, 2026-12-06: only the people
+     * ticked "Can change Rent Car Fares" in Settings → Users, and admins of
+     * Rent A Car. Everyone else who can open it only looks.
+     */
+    public function canEditRentFares(): bool
+    {
+        return ($this->isAdmin() && $this->mayAdministerApp('rental')) || $this->hasReportPage('rent_fares_edit');
     }
 
     /** Late-payment charges on a limousine customer: admins, and anyone the owner named. */

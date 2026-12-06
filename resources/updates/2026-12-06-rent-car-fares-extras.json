@@ -1,14 +1,19 @@
 {
     "app": "rental",
-    "title": { "en": "Rent Car Fares moves beside Website fares, with one list of extras", "ar": "أسعار تأجير السيارات تنتقل بجانب أسعار الموقع، مع قائمة إضافات واحدة" },
+    "title": {
+        "en": "Rent Car Fares: beside Website fares, one list of extras, and who may change it",
+        "ar": "أسعار تأجير السيارات: بجانب أسعار الموقع، وقائمة إضافات واحدة، ومن يمكنه التعديل"
+    },
     "points": {
         "en": [
             "Rent Car Fares now opens from the home page, in Reports & Team, right beside Website fares. It is no longer inside Rent A Car.",
-            "Extras (child seat, extra driver, full insurance, cleaning…) are now one shared list. Each car can switch an extra off, and set its own price where the extra allows it."
+            "Extras (child seat, extra driver, full insurance, cleaning…) are now one shared list. Each car can switch an extra off, and set its own price where the extra allows it.",
+            "Only the people ticked \"Can change Rent Car Fares\" in Settings, Users (and admins) can change cars, prices, pictures, delivery places and extras. Everyone else who can open it only looks, and does not see the suppliers."
         ],
         "ar": [
             "أسعار تأجير السيارات تُفتح الآن من الصفحة الرئيسية، في التقارير والفريق، بجانب أسعار الموقع مباشرة. ولم تعد داخل تأجير السيارات.",
-            "الإضافات (مقعد أطفال، سائق إضافي، تأمين شامل، تنظيف…) أصبحت قائمة واحدة موحّدة. يمكن لكل سيارة إيقاف أي إضافة، وتحديد سعرها الخاص إذا سمحت الإضافة بذلك."
+            "الإضافات (مقعد أطفال، سائق إضافي، تأمين شامل، تنظيف…) أصبحت قائمة واحدة موحّدة. يمكن لكل سيارة إيقاف أي إضافة، وتحديد سعرها الخاص إذا سمحت الإضافة بذلك.",
+            "فقط الأشخاص المحدّد لهم \"يمكنه تعديل أسعار تأجير السيارات\" في الإعدادات، المستخدمون (والمسؤولون) يمكنهم تعديل السيارات والأسعار والصور وأماكن التوصيل والإضافات. وكل من يستطيع فتحها غيرهم يشاهد فقط، ولا يرى الموردين."
         ]
     },
     "details": {
@@ -17,14 +22,16 @@
             "Delivery places, Car suppliers and the new Extras list open from the buttons at the top of the Rent Car Fares page.",
             "Until now every car had its own list of extras, typed again for each car. Now there is one list of extras with one price each. Every extra is offered with every car, unless the car switches it off.",
             "An extra marked \"Each car may set its own price\" (for example full insurance, which costs more on a luxury car) shows a price box on each car. Leave it empty and the car uses the shared price.",
-            "Any extras already typed on cars were moved into the shared list, and each car keeps offering exactly what it offered before."
+            "Any extras already typed on cars were moved into the shared list, and each car keeps offering exactly what it offered before.",
+            "The owner decided that only a few people may change Rent Car Fares. Anyone else who can open it sees every page with the boxes greyed out and no New, Save, Delete or Active buttons, and the system refuses any change they try. The Sources tab and the Car suppliers page (supplier names, phones and their prices) are shown only to the people who may change Rent Car Fares."
         ],
         "ar": [
             "كانت أسعار تأجير السيارات داخل تأجير السيارات. أراد المالك أن تكون الأسعار التي يعرضها الموقع في مكان واحد، فأصبحت الآن في الصفحة الرئيسية بجانب أسعار الموقع (أسعار الليموزين). من يرى أسعار الموقع يرى أسعار تأجير السيارات أيضاً، ويمكن إعطاؤها لشخص وحدها من الإعدادات، المستخدمون.",
             "أماكن التوصيل وموردو السيارات وقائمة الإضافات الجديدة تُفتح من الأزرار أعلى صفحة أسعار تأجير السيارات.",
             "حتى الآن كانت لكل سيارة قائمة إضافات خاصة بها، تُكتب من جديد لكل سيارة. الآن توجد قائمة إضافات واحدة بسعر واحد لكل إضافة. وكل إضافة تُقدَّم مع كل سيارة، إلا إذا أوقفتها السيارة.",
             "الإضافة المعلّمة بـ \"يمكن لكل سيارة تحديد سعرها الخاص\" (مثل التأمين الشامل الذي يكلف أكثر في السيارة الفاخرة) يظهر لها مربع سعر في كل سيارة. اتركه فارغاً لتأخذ السيارة السعر الموحّد.",
-            "أي إضافات كانت مكتوبة على السيارات نُقلت إلى القائمة الموحّدة، وتبقى كل سيارة تقدم ما كانت تقدمه تماماً."
+            "أي إضافات كانت مكتوبة على السيارات نُقلت إلى القائمة الموحّدة، وتبقى كل سيارة تقدم ما كانت تقدمه تماماً.",
+            "قرر المالك أن عدداً قليلاً فقط من الأشخاص يمكنهم تعديل أسعار تأجير السيارات. أما غيرهم ممن يستطيع فتحها فيرى كل الصفحات والمربعات رمادية دون أزرار جديد أو حفظ أو حذف أو تفعيل، ويرفض النظام أي تعديل يحاولونه. تبويب المصادر وصفحة موردي السيارات (أسماء الموردين وهواتفهم وأسعارهم) تظهر فقط لمن يمكنهم تعديل أسعار تأجير السيارات."
         ]
     },
     "guide": {
@@ -33,19 +40,39 @@
             "Press Extras at the top of the page. Press New, type the extra in English and Arabic, its price, and whether it is charged per day or once per booking.",
             "Tick \"Each car may set its own price\" if the price differs by car, then press Save.",
             "Open a car and its Extras tab. Untick any extra this car does not offer, and type the car's own price where there is a price box.",
-            "Press Save."
+            "Press Save.",
+            "To let someone change Rent Car Fares: open Settings, then Users, press the menu next to the person, and tick \"Can change Rent Car Fares\" under Extra rights."
         ],
         "ar": [
             "اذهب إلى الصفحة الرئيسية وابحث عن التقارير والفريق. اضغط أسعار تأجير السيارات، بجانب أسعار الموقع.",
             "اضغط الإضافات أعلى الصفحة. اضغط جديد، واكتب الإضافة بالإنجليزية والعربية وسعرها، وهل تُحتسب لليوم أو مرة واحدة للحجز.",
             "حدّد \"يمكن لكل سيارة تحديد سعرها الخاص\" إذا كان السعر يختلف حسب السيارة، ثم اضغط حفظ.",
             "افتح سيارة ثم تبويب الإضافات. أزل التحديد عن أي إضافة لا تقدمها هذه السيارة، واكتب سعر السيارة حيث يوجد مربع سعر.",
-            "اضغط حفظ."
+            "اضغط حفظ.",
+            "للسماح لشخص بتعديل أسعار تأجير السيارات: افتح الإعدادات ثم المستخدمون، واضغط القائمة بجانب الشخص، وحدّد \"يمكنه تعديل أسعار تأجير السيارات\" تحت الصلاحيات الإضافية."
         ]
     },
     "images": [
-        { "after": "dashboard-after.png", "caption": { "en": "Rent Car Fares on the home page, beside Website fares.", "ar": "أسعار تأجير السيارات في الصفحة الرئيسية، بجانب أسعار الموقع." } },
-        { "after": "extras-list-after.png", "caption": { "en": "The shared list of extras.", "ar": "قائمة الإضافات الموحّدة." } },
-        { "after": "extras-tab-after.png", "caption": { "en": "A car's Extras tab: on/off for each shared extra, and its own price for full insurance.", "ar": "تبويب الإضافات في السيارة: تشغيل أو إيقاف لكل إضافة، وسعرها الخاص للتأمين الشامل." } }
+        {
+            "after": "dashboard-after.png",
+            "caption": {
+                "en": "Rent Car Fares on the home page, beside Website fares.",
+                "ar": "أسعار تأجير السيارات في الصفحة الرئيسية، بجانب أسعار الموقع."
+            }
+        },
+        {
+            "after": "extras-list-after.png",
+            "caption": {
+                "en": "The shared list of extras.",
+                "ar": "قائمة الإضافات الموحّدة."
+            }
+        },
+        {
+            "after": "extras-tab-after.png",
+            "caption": {
+                "en": "A car's Extras tab: on/off for each shared extra, and its own price for full insurance.",
+                "ar": "تبويب الإضافات في السيارة: تشغيل أو إيقاف لكل إضافة، وسعرها الخاص للتأمين الشامل."
+            }
+        }
     ]
 }

@@ -49,13 +49,13 @@ final class RentalFareCarTest extends TestCase
         Livewire::test(FareCarForm::class)->assertForbidden();
     }
 
-    public function test_a_granted_user_can_open_and_read_only_cannot_switch_a_car(): void
+    public function test_a_viewer_can_open_but_cannot_switch_a_car(): void
     {
         $car = FareCar::query()->create(['name_en' => 'Toyota Camry', 'slug' => 'toyota-camry']);
+        // The per-app access grid does not apply to Rent Car Fares: even a full
+        // grant on the model gives no right to change it without the edit tick.
         $this->grantEveryone('rental.fare_car');
-        \App\Models\Auth\ModelAccess::query()->where('model', 'rental.fare_car')->whereNull('group_id')
-            ->update(['perm_write' => false, 'perm_create' => false]);
-        $this->actingAs(User::factory()->create(['is_admin' => false]));
+        $this->actingAs(User::factory()->create(['is_admin' => false, 'report_pages' => ['rent_fares']]));
 
         $list = Livewire::test(FareCars::class);
         $list->assertSee('Toyota Camry');

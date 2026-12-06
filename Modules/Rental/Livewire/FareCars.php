@@ -80,6 +80,7 @@ final class FareCars extends Component
             'categories' => FareCar::categoryOptions(),
             'mayEdit' => $this->mayFares(Permission::Write),
             'mayCreate' => $this->mayFares(Permission::Create),
+            'seesSources' => $this->seesSources(),
         ]);
     }
 }

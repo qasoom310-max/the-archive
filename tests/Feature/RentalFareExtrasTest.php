@@ -145,12 +145,101 @@ final class RentalFareExtrasTest extends TestCase
         $this->assertArrayHasKey('rent_fares', User::REPORT_PAGES);
 
         $this->actingAs($ownKey);
-        Livewire::test(FareCars::class)->call('toggleActive', $car->id);
-        $this->assertTrue($car->refresh()->active, 'The page is fully usable by whoever sees its tile.');
-        Livewire::test(FareCarForm::class, ['id' => $car->id])->call('save')->assertHasNoErrors();
+        Livewire::test(FareCars::class)->assertSee('GMC Yukon');
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->assertSet('name_en', 'GMC Yukon');
 
         $this->actingAs($nobody);
         Livewire::test(FareCars::class)->assertForbidden();
+    }
+
+    // ── Only the people ticked "Can change Rent Car Fares" (and admins) change anything (owner, 2026-12-06) ──
+
+    public function test_a_viewer_can_open_everything_but_every_change_is_refused(): void
+    {
+        $car = $this->car();
+        $car->forceFill(['rate_3d' => 50, 'rate_3d_enabled' => true])->save();
+        $extra = RentalExtra::query()->create(['name_en' => 'Child seat', 'price' => 3]);
+        $place = \Modules\Rental\Models\DeliveryPlace::query()->create(['name_en' => 'Airport', 'fee' => 5]);
+        $viewer = User::factory()->create(['is_admin' => false, 'report_pages' => ['rent_fares']]);
+        $this->actingAs($viewer);
+
+        $this->assertFalse($viewer->canEditRentFares());
+        $list = Livewire::test(FareCars::class);
+        $list->assertDontSee('/app/rental/fare_car/new')->assertDontSee('role="switch"', false);
+        $list->call('toggleActive', $car->id)->assertForbidden();
+
+        $form = Livewire::test(FareCarForm::class, ['id' => $car->id]);
+        $form->assertSee('disabled', false)->assertDontSee('wire:target="save"', false);
+        $form->set('rate_1d', '1')->call('save')->assertForbidden();
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->call('addFaq')->assertForbidden();
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->call('removeImage', 1)->assertForbidden();
+        Livewire::test(FareCarForm::class)->assertForbidden();
+        $this->assertSame(60.0, $car->refresh()->rate_1d);
+        $this->assertFalse($car->active);
+
+        // The shared lists open read-only, with no New.
+        Livewire::test(Extras::class)->assertOk()->assertDontSee('/app/rental/extra/new');
+        Livewire::test(\Modules\Rental\Livewire\DeliveryPlaces::class)->assertOk()->assertDontSee('/app/rental/delivery_place/new');
+        $access = app(\App\Erp\Security\AccessControl::class);
+        foreach (['rental.extra', 'rental.delivery_place', 'rental.fare_car'] as $model) {
+            $this->assertTrue($access->allows($viewer, $model, \App\Erp\Security\Permission::Read), $model);
+            foreach ([\App\Erp\Security\Permission::Write, \App\Erp\Security\Permission::Create, \App\Erp\Security\Permission::Unlink] as $perm) {
+                $this->assertFalse($access->allows($viewer, $model, $perm), $model . ' ' . $perm->name);
+            }
+        }
+        // The engine's form shows no Save and refuses one sent anyway.
+        $props = ['model' => RentalExtra::class, 'modelKey' => 'rental.extra', 'recordId' => $extra->id, 'title' => 'Extra'];
+        Livewire::test(\App\Livewire\Views\FormView::class, $props)->assertSee('<fieldset class="contents" disabled', false);
+        // Changing a box (it saves by itself) and pressing Save are both refused.
+        Livewire::test(\App\Livewire\Views\FormView::class, $props)->set('form.price', 99)->assertForbidden();
+        Livewire::test(\App\Livewire\Views\FormView::class, $props)->call('save')->assertForbidden();
+        $newProps = ['model' => RentalExtra::class, 'modelKey' => 'rental.extra', 'title' => 'Extra'];
+        Livewire::test(\App\Livewire\Views\FormView::class, $newProps)->assertDontSee('wire:target="save"', false);
+        $this->assertSame(3.0, $extra->refresh()->price);
+        $this->assertSame(5.0, $place->refresh()->fee);
+    }
+
+    public function test_a_viewer_never_sees_suppliers_or_their_prices(): void
+    {
+        $car = $this->car();
+        $supplier = \Modules\Rental\Models\RentalSupplier::query()->create(['company' => 'Secret Rent Co', 'phone' => '39990000']);
+        $car->sources()->create(['supplier_id' => $supplier->id, 'their_price_per_day' => 41.25]);
+        $viewer = User::factory()->create(['is_admin' => false, 'report_pages' => ['fares']]);
+        $this->actingAs($viewer);
+
+        $form = Livewire::test(FareCarForm::class, ['id' => $car->id]);
+        $form->assertSet('sources', [])->assertDontSee('Secret Rent Co')->assertDontSee('41.25')->assertDontSee('Sources');
+        $form->call('setTab', 'sources')->assertSet('tab', 'car');
+        Livewire::withQueryParams(['tab' => 'sources'])->test(FareCarForm::class, ['id' => $car->id])->assertSet('tab', 'car')->assertDontSee('Secret Rent Co');
+        Livewire::test(FareCars::class)->assertDontSee('/app/rental/supplier');
+        Livewire::test('views.list-view', ['model' => \Modules\Rental\Models\RentalSupplier::class, 'modelKey' => 'rental.supplier', 'title' => 'Car Suppliers'])->assertDontSee('Secret Rent Co');
+        $this->assertFalse(app(\App\Erp\Security\AccessControl::class)->allows($viewer, 'rental.supplier', \App\Erp\Security\Permission::Read));
+    }
+
+    public function test_someone_ticked_can_change_and_sees_sources(): void
+    {
+        $car = $this->car();
+        $supplier = \Modules\Rental\Models\RentalSupplier::query()->create(['company' => 'Al Noor Rent']);
+        $editor = User::factory()->create(['is_admin' => false, 'report_pages' => ['rent_fares_edit']]);
+        $this->assertTrue($editor->canEditRentFares());
+        $this->assertTrue($editor->seesReportPage('rent_fares'), 'The edit tick also opens the page.');
+        $this->assertArrayHasKey('rent_fares_edit', User::REPORT_PAGES);
+        $this->actingAs($editor);
+
+        Livewire::test(FareCars::class)->assertSee('/app/rental/supplier')->call('toggleActive', $car->id);
+        $this->assertTrue($car->refresh()->active);
+        Livewire::test(FareCarForm::class, ['id' => $car->id])
+            ->assertSee('Sources')
+            ->call('addSource')->set('sources.0.supplier_id', (string) $supplier->id)->set('sources.0.their_price_per_day', '40')
+            ->set('rate_1d', '65')
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame(65.0, $car->refresh()->rate_1d);
+        $this->assertSame(40.0, $car->sources()->sole()->their_price_per_day);
+        Livewire::test(FareCarForm::class)->set('name_en', 'Kia Pegas')->set('rate_1d', '9')->call('save')->assertHasNoErrors();
+        $this->assertSame(2, FareCar::query()->count());
+
+        // A Rent A Car admin keeps the right too.
+        $this->assertTrue(User::factory()->create(['is_admin' => true])->canEditRentFares());
     }
 
     public function test_the_extras_list_opens_and_the_page_links_to_it(): void

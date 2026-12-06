@@ -36,7 +36,7 @@
     @endif
 
     <nav class="mb-4 flex flex-wrap gap-1 border-b border-chrome-200" aria-label="{{ __('Sections') }}">
-        @foreach ($tabs as $key => $title)
+        @foreach ($seesSources ? $tabs : array_diff_key($tabs, ['sources' => true]) as $key => $title)
             @php
                 $tabFields = [
                     'car' => ['name_en', 'name_ar', 'category', 'year', 'seats', 'doors', 'bags', 'transmission', 'fuel', 'sourcing', 'sort'],
@@ -59,6 +59,8 @@
 
     <form wire:submit="save" class="space-y-4">
         <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6">
+        {{-- Someone who may only look sees every field greyed out. --}}
+        <fieldset class="contents" @disabled(! $mayEdit)>
 
             {{-- Car & specs --}}
             @if ($tab === 'car')
@@ -294,6 +296,7 @@
                     @endforelse
                 </div>
             @endif
+        </fieldset>
         </div>
 
         @if ($mayEdit)

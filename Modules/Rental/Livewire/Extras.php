@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Livewire;
 
+use App\Erp\Security\AccessControl;
+use App\Erp\Security\Permission;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -16,6 +19,9 @@ final class Extras extends Component
 {
     public function render(): View
     {
-        return view('rental::extras');
+        // Only the people who may change Rent Car Fares see New (AccessControl::rentFares()).
+        return view('rental::extras', [
+            'mayCreate' => app(AccessControl::class)->allows(Auth::user(), 'rental.extra', Permission::Create),
+        ]);
     }
 }

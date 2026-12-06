@@ -16,8 +16,10 @@
                class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 transition hover:bg-chrome-50">{{ __('Delivery places') }}</a>
             <a href="{{ url('/app/rental/extra') }}" wire:navigate
                class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 transition hover:bg-chrome-50">{{ __('Extras') }}</a>
+            @if ($seesSources)
             <a href="{{ url('/app/rental/supplier') }}" wire:navigate
                class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 transition hover:bg-chrome-50">{{ __('Car suppliers') }}</a>
+            @endif
             @if ($mayCreate)
                 <a href="{{ url('/app/rental/fare_car/new') }}" wire:navigate class="o-btn-primary">{{ __('New car') }}</a>
             @endif

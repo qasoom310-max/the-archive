@@ -1,0 +1,80 @@
+/* Wanaan Rent Cars — scoped to .wrc; logical properties so Arabic (rtl) mirrors by itself. */
+.wrc { --wrc-ink: #16202b; --wrc-muted: #5b6876; --wrc-line: #e3e8ee; --wrc-accent: #0f7b74; --wrc-accent-ink: #fff; --wrc-soft: #f4f7f9; --wrc-warn: #b45309;
+	max-width: 1200px; margin-inline: auto; padding: 24px 16px 48px; color: var(--wrc-ink); line-height: 1.55; box-sizing: border-box; }
+.wrc *, .wrc *::before, .wrc *::after { box-sizing: inherit; }
+.wrc h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 6px; }
+.wrc h2 { font-size: 1.15rem; margin: 24px 0 10px; }
+.wrc small { font-weight: 400; font-size: .75em; color: var(--wrc-muted); }
+.wrc-muted { color: var(--wrc-muted); }
+.wrc-empty { padding: 24px; background: var(--wrc-soft); border-radius: 10px; text-align: center; }
+
+/* List */
+.wrc-head { margin-block-end: 16px; }
+.wrc-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-block-end: 18px; }
+.wrc-filters label { display: grid; gap: 4px; font-size: .85rem; color: var(--wrc-muted); }
+.wrc-filters select, .wrc-filters input { min-height: 40px; padding: 6px 10px; border: 1px solid var(--wrc-line); border-radius: 8px; background: #fff; min-inline-size: 110px; }
+.wrc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wrc-chip { min-height: 40px; padding: 6px 14px; border: 1px solid var(--wrc-line); border-radius: 999px; background: #fff; cursor: pointer; font: inherit; }
+.wrc-chip.is-on { background: var(--wrc-accent); color: var(--wrc-accent-ink); border-color: var(--wrc-accent); }
+.wrc-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wrc-card { border: 1px solid var(--wrc-line); border-radius: 12px; overflow: hidden; background: #fff; transition: box-shadow .15s; }
+.wrc-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+.wrc-card[hidden] { display: none; }
+.wrc-card-link { display: grid; color: inherit; text-decoration: none; height: 100%; }
+.wrc-card-img { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--wrc-soft); }
+.wrc-card-img img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.wrc-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fff7ed; color: var(--wrc-warn); font-size: .8rem; font-weight: 600; }
+.wrc-card-img .wrc-badge { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; }
+.wrc-card-body { display: grid; gap: 4px; padding: 12px 14px 16px; }
+.wrc-card-cat { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--wrc-muted); }
+.wrc-card-name { font-size: 1.1rem; margin: 0; }
+.wrc-specs { font-size: .9rem; color: var(--wrc-muted); }
+.wrc-price { font-weight: 700; font-size: 1.05rem; color: var(--wrc-accent); }
+.wrc-cta { margin-block-start: 6px; font-weight: 600; }
+
+/* Car page */
+.wrc-crumbs { font-size: .88rem; color: var(--wrc-muted); margin-block-end: 14px; }
+.wrc-crumbs a { color: inherit; }
+.wrc-car-top { display: grid; gap: 28px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+.wrc-gallery { display: grid; gap: 8px; grid-template-columns: repeat(4, 1fr); }
+.wrc-gallery figure { margin: 0; aspect-ratio: 4 / 3; background: var(--wrc-soft); border-radius: 10px; overflow: hidden; }
+.wrc-gallery img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.wrc-main-img { grid-column: 1 / -1; }
+.wrc-lead { font-size: 1.05rem; }
+.wrc-prices, .wrc-lines { inline-size: 100%; border-collapse: collapse; }
+.wrc-prices th, .wrc-prices td, .wrc-lines th, .wrc-lines td { padding: 8px 4px; border-block-end: 1px solid var(--wrc-line); text-align: start; font-weight: 400; }
+.wrc-prices td, .wrc-lines td { text-align: end; white-space: nowrap; }
+.wrc-lines .wrc-total th, .wrc-lines .wrc-total td { font-weight: 700; font-size: 1.1rem; border-block-end: 0; }
+.wrc-quote, .wrc-request { display: grid; gap: 12px; margin-block-start: 18px; padding: 16px; border: 1px solid var(--wrc-line); border-radius: 12px; background: var(--wrc-soft); }
+.wrc-quote h2 { margin: 0; }
+.wrc-row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.wrc-quote label, .wrc-request label { display: grid; gap: 4px; font-size: .88rem; }
+.wrc-quote input, .wrc-quote select, .wrc-request input, .wrc-request textarea { min-height: 42px; padding: 8px 10px; border: 1px solid var(--wrc-line); border-radius: 8px; background: #fff; font: inherit; inline-size: 100%; }
+.wrc-extras { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.wrc-extras legend { font-size: .88rem; margin-block-end: 4px; }
+.wrc-extras label { display: flex; gap: 8px; align-items: center; }
+.wrc-extras input { min-height: auto; inline-size: auto; }
+.wrc-btn { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; padding: 10px 20px; border: 0; border-radius: 10px; background: var(--wrc-accent); color: var(--wrc-accent-ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+.wrc-btn[disabled] { opacity: .6; cursor: progress; }
+.wrc-ghost { background: #fff; color: var(--wrc-accent); border: 2px solid var(--wrc-accent); }
+.wrc-wa { background: #1fa855; }
+.wrc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 14px; }
+.wrc-request[hidden] { display: none; }
+.wrc-status { font-weight: 700; margin: 0 0 6px; }
+.wrc-status-available { color: #15803d; }
+.wrc-status-unavailable { color: #b91c1c; }
+.wrc-status-on_request { color: var(--wrc-warn); }
+.wrc-error { color: #b91c1c; margin: 0; }
+.wrc-details ul { padding-inline-start: 20px; }
+.wrc-faq details { border-block-end: 1px solid var(--wrc-line); padding: 10px 0; }
+.wrc-faq summary { cursor: pointer; font-weight: 600; }
+.wrc-updated { margin-block-start: 28px; font-size: .85rem; }
+
+@media (max-width: 900px) {
+	.wrc-car-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+	.wrc-row { grid-template-columns: 1fr; }
+	.wrc-gallery { grid-template-columns: repeat(3, 1fr); }
+	.wrc-actions .wrc-btn { flex: 1 1 100%; }
+}

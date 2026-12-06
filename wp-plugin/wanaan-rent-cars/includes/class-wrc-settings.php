@@ -1,0 +1,87 @@
+<?php
+/**
+ * The plugin's settings, kept in wp_options.
+ *
+ * The shared secret is the ERP's "Website car catalogue" secret (its own,
+ * not WANAAN_PORTAL_SECRET). It is kept in its own non-autoloaded option, or
+ * — better — in wp-config.php as WANAAN_RENT_CARS_SECRET, which wins. It is
+ * never printed back to any page or script.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+final class WRC_Settings {
+
+	const OPTION        = 'wrc_settings';
+	const SECRET_OPTION = 'wrc_secret';
+	const CONSTANT      = 'WANAAN_RENT_CARS_SECRET';
+
+	/** Test pages live here until the switch-over. */
+	const TEST_PREFIX = 'rent-new';
+	const LIVE_PREFIX = 'rent';
+
+	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string} */
+	public static function all() {
+		$saved = get_option( self::OPTION, array() );
+		$all   = array_merge(
+			array(
+				'erp_url'          => 'https://erp.wanaan-bh.com',
+				'workspace'        => 7,
+				'takeover'         => false,
+				'whatsapp'         => '',
+				'booking_label_en' => '',
+				'booking_label_ar' => '',
+				'business_name'    => 'Wanaan',
+				'languages'        => 'both',
+			),
+			is_array( $saved ) ? $saved : array()
+		);
+		$all['workspace'] = (int) $all['workspace'];
+		$all['takeover']  = (bool) $all['takeover'];
+
+		return $all;
+	}
+
+	public static function get( $key ) {
+		$all = self::all();
+
+		return $all[ $key ] ?? null;
+	}
+
+	public static function secret() {
+		if ( defined( self::CONSTANT ) && '' !== (string) constant( self::CONSTANT ) ) {
+			return (string) constant( self::CONSTANT );
+		}
+
+		return (string) get_option( self::SECRET_OPTION, '' );
+	}
+
+	public static function secret_from_constant() {
+		return defined( self::CONSTANT ) && '' !== (string) constant( self::CONSTANT );
+	}
+
+	/** "rent" once we have taken over the old pages, "rent-new" before. */
+	public static function prefix() {
+		return self::get( 'takeover' ) ? self::LIVE_PREFIX : self::TEST_PREFIX;
+	}
+
+	/** Arabic pages are served only when the site has them (Polylang) or the setting says so. */
+	public static function serves_arabic() {
+		$mode = (string) self::get( 'languages' );
+
+		return 'en' !== $mode;
+	}
+
+	/** The WhatsApp number: this plugin's, else the site-wide WhatsApp Number plugin's. */
+	public static function whatsapp() {
+		$typed = WRC_View::whatsapp_digits( self::get( 'whatsapp' ) );
+		if ( '' !== $typed ) {
+			return $typed;
+		}
+		if ( class_exists( 'WWN_Number' ) && method_exists( 'WWN_Number', 'current' ) ) {
+			return WRC_View::whatsapp_digits( WWN_Number::current() );
+		}
+
+		return '';
+	}
+}

@@ -3859,6 +3859,56 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
   - Middleware: these routes sit in the module `web` group, like the pricing API (session/cookie middleware runs, CSRF is excepted for `api/v1/*`). They're left that way to match the pricing API rather than special-cased.
   - Tests: `RentalFareWebsiteApiTest` (16), including a pass through the real routes: signature over the raw query bytes, a POST with no CSRF token, and throttle middleware present.
 
+**Rent Car Fares — WordPress plugin `wp-plugin/wanaan-rent-cars/` (step 5, built 2026-12-06, 1.0.0).**
+Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP: `php tests/build-zip.php out.zip` writes forward-slash entries and leaves out `tests/`. It replaces the Booking & Rental Manager (rbfw) car pages; the ERP is the only place cars are edited.
+- Secret: the ERP's catalogue secret (Rent Car Fares → Website settings), NOT `WANAAN_PORTAL_SECRET`. It goes in `WANAAN_RENT_CARS_SECRET` in wp-config.php (preferred), or the write-only box in Settings → Rent cars (option `wrc_secret`, not autoloaded). It is never output to a page or script.
+- Settings → Rent cars (manage_options, nonces):
+  - ERP URL, https only, default `https://erp.wanaan-bh.com`
+  - database number (default 7)
+  - WhatsApp (falls back to the WhatsApp Number plugin)
+  - business name, booking button labels, languages (both or English only)
+  - **Take over /rent/ URLs** (default OFF)
+  - "Test connection" and "Fetch the cars again now"
+- Pages are virtual: rewrite rules, the theme's `get_header()`/`get_footer()`, and the main query returns no posts (`posts_pre_query`).
+  - With the switch OFF, the list and cars are at `/rent-new/` and `/rent-new/{slug}/`, plus `/ar/…`. They are `noindex, nofollow` and not in any sitemap, so the team tests on the live site while rbfw still serves `/rent/`.
+  - With it ON (switch-over day, step 7):
+    - The pages move to `/rent/` and `/ar/rent/`.
+    - `replaces_old_url` addresses 301 to the car that replaces them, and any other `/rent/<slug>/` we don't have 301s to `/rent/`. Redirects run only under `/rent/` or on a 404, never over an existing page.
+    - `/rent-cars-sitemap.xml` is served and added to Rank Math's sitemap index (`rank_math/sitemap/index`).
+  - Changing the switch flushes rules on the next load (`wrc_rules_version`).
+- Language: `/ar/` uses the ERP's `_ar` fields, `lang="ar" dir="rtl"`, and hreflang en/ar/x-default.
+  - The site runs Polylang in directory mode, with the Hello Elementor theme and Rank Math, from the saved live HTML. The rules carry their own optional `ar/` prefix, so they don't depend on Polylang rewriting them.
+  - Texts fall back to the other language when one is empty.
+- Data (`WRC_Client`):
+  - Signed calls as in the website API section above.
+  - The catalogue is a 10-minute "fresh" transient, plus a non-autoloaded last-good option holding the ETag. Expiry → `If-None-Match` → 304 keeps the copy.
+  - The ERP's refresh ping (`POST /wp-json/wanaan/v1/rent-cars/refresh`) is checked over the exact request path and the raw body, with ±300 s and `hash_equals`. A `ws` other than the configured one gets a 409. It only drops the fresh copy.
+  - If the ERP is down, the last-good copy keeps the pages up and it retries after 60 s.
+  - A page view makes no ERP call while the copy is fresh.
+- Price check: the car page's form posts to OUR `POST /wp-json/wanaan/v1/rent-cars/quote`, which needs a REST nonce and allows 30/min per IP.
+  - A cached page may carry an expired nonce. The script then fetches `GET …/rent-cars/nonce` and retries once.
+  - `WRC_View::quote_body()` rebuilds the question:
+    - datetime-local is read in Bahrain, then sent as ISO with offset
+    - the same date bounds as the ERP
+    - place ids, extras de-duplicated, qty 1..10, at most 20
+  - `WRC_View::public_quote()` returns only figures and labels in the page's language plus availability (available / unavailable + next free date / on request).
+- SEO/GEO (`WRC_Seo`), only on these pages:
+  - Rank Math's head output (`rank_math/head`) is removed, and so are core canonical, shortlink and `wp_robots`.
+  - The plugin prints the title (`pre_get_document_title`), description, robots, canonical, hreflang and Open Graph from the APPROVED SEO/GEO fields.
+  - JSON-LD: `Car` with an `Offer` (BHD, `valueAddedTaxIncluded`, per DAY or MON, seller `AutoRental` with areaServed), `FAQPage` and `BreadcrumbList`. It is hex-escaped so it can't close the script tag.
+  - The list's filters work in the browser, so filtered views have no URLs to index.
+- "Request booking": `POST …/rent-cars/request` is a **placeholder (TODO step 4)**. It books nothing and answers 501 "coming soon" with a pointer to WhatsApp. Step 4 replaces it with the ERP booking endpoint, which needs a nonce or idempotency key because of the 5-minute replay window. WhatsApp links carry the car and the chosen dates.
+- Security:
+  - Every output is escaped. Server texts are put in the page with `textContent`, never HTML.
+  - Long descriptions are `wpautop(esc_html())`.
+  - Images are used only when they are https URLs, with width and height (1600×1200 / 600×450) and lazy loading.
+- Tests: `php tests/run.php`, 228 checks with no WordPress needed:
+  - the signature byte-for-byte against the ERP's `PortalSignature::signRequest` (required from this repo), plus a fixed vector
+  - ping verification
+  - money, texts, pictures and srcset, price rows, FAQ, redirect mapping, JSON-LD, the WhatsApp link, the quote body bounds and the public quote whitelist
+  - every UI string in both languages, with matching placeholders
+- Not yet checked inside a real WordPress: the theme wrapper, the Polylang `/ar/` routing and the Rank Math removal. Test on `/rent-new/` after upload.
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

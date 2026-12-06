@@ -7,7 +7,10 @@ namespace Modules\Rental\Support;
 use App\Erp\Notifications\NotificationItem;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Schema;
+use Modules\Rental\Models\FareCar;
 use Modules\Rental\Models\RentalMaintenance;
+use Modules\Rental\Services\FareSeoDrafts;
 use Modules\Rental\Models\RentalOrder;
 use Modules\Rental\Models\Vehicle;
 
@@ -151,6 +154,22 @@ final class RentalNotifications
                 level: $approved ? 'info' : 'warning',
                 group: __('Your requests'),
             );
+        }
+
+        // People who may change Rent Car Fares — the Marketing Manager's SEO draft
+        // for a car is ready to review (owner, 2026-12-06). One alert per car; it
+        // goes once the draft is approved or discarded.
+        if ($user->canEditRentFares() && Schema::hasColumn('rental_fare_cars', 'seo_status')) {
+            $ready = FareCar::query()->where('seo_status', FareSeoDrafts::DRAFT)->orderBy('seo_draft_at')->limit(20)->get(['id', 'name_en']);
+            foreach ($ready as $car) {
+                $items[] = new NotificationItem(
+                    title: __('SEO draft ready: :car', ['car' => $car->name_en]),
+                    description: __('From the Marketing Manager. Approve or discard it on the car.'),
+                    url: url('/app/rental/fare_car/' . $car->id . '?tab=seo'),
+                    level: 'info',
+                    group: __('Rent Car Fares'),
+                );
+            }
         }
 
         return $items;

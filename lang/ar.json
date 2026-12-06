@@ -4715,5 +4715,7 @@
     "Ask Marketing Manager for SEO": "اطلب SEO من مدير التسويق",
     "Asked :time.": "طُلب :time.",
     "No draft yet: you can ask again.": "لا توجد مسودة بعد: يمكنك الطلب مرة أخرى.",
-    "Ask again": "اطلب مرة أخرى"
+    "Ask again": "اطلب مرة أخرى",
+    "SEO draft ready: :car": "مسودة SEO جاهزة: :car",
+    "From the Marketing Manager. Approve or discard it on the car.": "من مدير التسويق. وافق عليها أو تجاهلها في صفحة السيارة."
 }

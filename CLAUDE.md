@@ -3757,7 +3757,8 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
   - Approve and Discard write an activity-log row on the car: Approve with each copied field before → after, Discard with the field names.
   - A missing car and one nobody asked about get the same 422 (`FareSeoDrafts::NOT_WAITING`), so ids cannot be probed.
   - The GET lists the 20 NEWEST requests. The card and list show how long ago it was asked, and "Ask again" refreshes `seo_requested_at`, which the office treats as a new request.
-- Tests: `RentalFareSeoByMarketingTest` (10).
+- Bell alert (owner, 2026-12-06): `RentalNotifications` gives every user who `canEditRentFares()` one "SEO draft ready: <car>" item per car in `draft`, which also reaches the phone pop-ups. It is gone once the draft is approved or discarded.
+- Tests: `RentalFareSeoByMarketingTest` (11).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

@@ -237,6 +237,24 @@ final class RentalFareSeoByMarketingTest extends TestCase
         $this->assertSame(FareSeoDrafts::REQUESTED, $car->seo_status);
     }
 
+    public function test_editors_get_a_bell_alert_while_a_draft_waits_and_viewers_do_not(): void
+    {
+        $car = $this->car(['seo_status' => 'requested']);
+        $editor = $this->editor();
+        $viewer = User::factory()->create(['is_admin' => false, 'report_pages' => ['rent_fares']]);
+        // The module's bell provider, as NotificationBellTest reads it (the bell and the phone pop-ups both come from it).
+        $titles = fn (User $u): array => array_map(fn ($i) => $i->title, app(\Modules\Rental\Support\RentalNotifications::class)->for($u));
+
+        $this->assertNotContains('SEO draft ready: Ford Expedition', $titles($editor), 'Nothing while it is only requested.');
+
+        app(FareSeoDrafts::class)->acceptDraft($car, ['seo_title_en' => 'Drafted']);
+        $this->assertContains('SEO draft ready: Ford Expedition', $titles($editor));
+        $this->assertNotContains('SEO draft ready: Ford Expedition', $titles($viewer));
+
+        app(FareSeoDrafts::class)->approve($car->refresh(), $editor);
+        $this->assertNotContains('SEO draft ready: Ford Expedition', $titles($editor), 'Gone once approved.');
+    }
+
     public function test_the_write_right_is_switched_on_per_key_from_the_command_line(): void
     {
         [$token] = app(OfficeTokens::class)->issue('AI office (office.wanaan-bh.com)', [(int) $this->main->id]);

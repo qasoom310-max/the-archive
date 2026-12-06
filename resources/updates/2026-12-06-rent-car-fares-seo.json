@@ -7,11 +7,13 @@
     "points": {
         "en": [
             "On a car's SEO or GEO tab, press \"Ask Marketing Manager for SEO\". The office's Marketing Manager writes the Google titles, descriptions, page text, summary and questions in English and Arabic.",
-            "His draft waits on the car for you to approve or discard. Nothing changes on the card until you approve it."
+            "His draft waits on the car for you to approve or discard. Nothing changes on the card until you approve it.",
+            "When a draft is ready, the people who may change Rent Car Fares get a bell alert (and a phone pop-up) \"SEO draft ready\" with the car name. It goes away once the draft is approved or discarded."
         ],
         "ar": [
             "في تبويب SEO أو GEO للسيارة، اضغط \"اطلب SEO من مدير التسويق\". يكتب مدير التسويق في المكتب عناوين ووصف Google ونص الصفحة والملخص والأسئلة بالعربية والإنجليزية.",
-            "تنتظر مسودته على السيارة لتوافق عليها أو تتجاهلها. لا يتغير شيء في البطاقة حتى توافق."
+            "تنتظر مسودته على السيارة لتوافق عليها أو تتجاهلها. لا يتغير شيء في البطاقة حتى توافق.",
+            "عندما تجهز المسودة يصل لمن يمكنهم تعديل أسعار تأجير السيارات تنبيه في الجرس (وإشعار على الهاتف) \"مسودة SEO جاهزة\" مع اسم السيارة. ويختفي بعد الموافقة على المسودة أو تجاهلها."
         ]
     },
     "details": {
@@ -35,7 +37,7 @@
             "Open Rent Car Fares from the home page and open a car.",
             "Press the SEO tab (or GEO).",
             "Press \"Ask Marketing Manager for SEO\". The car shows \"Waiting for the Marketing Manager\".",
-            "When the draft is ready, the car shows \"SEO draft ready to review\", also in the list under its name.",
+            "When the draft is ready, you get a bell alert \"SEO draft ready\" with the car name (press it to open the car). The car also shows \"SEO draft ready to review\", and so does the list under its name.",
             "Open the SEO tab again and read each field: \"Now\" and \"Draft\".",
             "Press \"Approve the draft\" to use it, or \"Discard the draft\" to keep the card as it is. You can edit the fields afterwards and press Save as usual.",
             "If no draft comes (the card says how long ago you asked), press \"Ask again\"."
@@ -44,7 +46,7 @@
             "افتح أسعار تأجير السيارات من الصفحة الرئيسية وافتح سيارة.",
             "اضغط تبويب SEO (أو GEO).",
             "اضغط \"اطلب SEO من مدير التسويق\". تظهر على السيارة عبارة \"بانتظار مدير التسويق\".",
-            "عندما تجهز المسودة تظهر على السيارة عبارة \"مسودة SEO جاهزة للمراجعة\"، وكذلك في القائمة تحت اسمها.",
+            "عندما تجهز المسودة يصلك تنبيه في الجرس \"مسودة SEO جاهزة\" مع اسم السيارة (اضغطه لفتح السيارة). وتظهر على السيارة عبارة \"مسودة SEO جاهزة للمراجعة\"، وكذلك في القائمة تحت اسمها.",
             "افتح تبويب SEO مرة أخرى واقرأ كل حقل: \"الآن\" و\"مسودة\".",
             "اضغط \"الموافقة على المسودة\" لاستخدامها، أو \"تجاهل المسودة\" لإبقاء البطاقة كما هي. يمكنك تعديل الحقول بعد ذلك والضغط على حفظ كالمعتاد.",
             "إذا لم تصل مسودة (تُظهر البطاقة منذ متى طلبت)، اضغط \"اطلب مرة أخرى\"."

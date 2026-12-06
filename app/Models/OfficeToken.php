@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $token_hash
  * @property list<int> $workspace_ids
+ * @property bool $may_write_fare_seo
  * @property Carbon|null $last_used_at
  * @property Carbon|null $revoked_at
  * @property Carbon|null $created_at
@@ -24,6 +25,16 @@ final class OfficeToken extends Model
 {
     /** @var list<string> */
     protected $fillable = ['name', 'token_hash', 'workspace_ids', 'last_used_at', 'revoked_at'];
+
+    /**
+     * The one write an office key may ever do, when switched on for it
+     * (`office:key fare-seo`): post an SEO draft for a Rent Car Fares card a
+     * person asked for. Column-guarded, so an ERP not yet migrated says no.
+     */
+    public function mayWriteFareSeo(): bool
+    {
+        return ! $this->isRevoked() && ($this->getAttribute('may_write_fare_seo') ?? false) === true;
+    }
 
     /** @var list<string> */
     protected $hidden = ['token_hash'];
@@ -40,6 +51,7 @@ final class OfficeToken extends Model
     {
         return [
             'workspace_ids' => 'array',
+            'may_write_fare_seo' => 'boolean',
             'last_used_at' => 'datetime',
             'revoked_at' => 'datetime',
         ];

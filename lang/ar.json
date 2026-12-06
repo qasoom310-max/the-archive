@@ -4698,5 +4698,19 @@
     "Extra": "إضافة",
     "Each car may set its own price": "يمكن لكل سيارة تحديد سعرها الخاص",
     "Can change Rent Car Fares": "يمكنه تعديل أسعار تأجير السيارات",
-    "The picture is too big to process (more than 12 million pixels). Make it smaller and try again.": "الصورة كبيرة جداً للمعالجة (أكثر من 12 مليون بكسل). صغّرها وحاول مرة أخرى."
+    "The picture is too big to process (more than 12 million pixels). Make it smaller and try again.": "الصورة كبيرة جداً للمعالجة (أكثر من 12 مليون بكسل). صغّرها وحاول مرة أخرى.",
+    "No SEO request": "لا يوجد طلب SEO",
+    "Waiting for the Marketing Manager": "بانتظار مدير التسويق",
+    "SEO draft ready to review": "مسودة SEO جاهزة للمراجعة",
+    "SEO approved": "تمت الموافقة على SEO",
+    "Asked. The Marketing Manager writes a draft; it shows here for you to approve.": "تم الطلب. يكتب مدير التسويق مسودة، وتظهر هنا لتوافق عليها.",
+    "There is no draft to approve.": "لا توجد مسودة للموافقة عليها.",
+    "Draft approved: the SEO and GEO fields now hold it.": "تمت الموافقة على المسودة: أصبحت حقول SEO وGEO تحتويها الآن.",
+    "Draft discarded. Nothing on the card changed.": "تم تجاهل المسودة. لم يتغير شيء في البطاقة.",
+    "SEO by the Marketing Manager": "SEO من مدير التسويق",
+    "The office's Marketing Manager writes the SEO and GEO text from this card and his SEO plan. His draft waits here; nothing changes until you approve it.": "يكتب مدير التسويق في المكتب نصوص SEO وGEO من هذه البطاقة ومن خطته للـSEO. تنتظر مسودته هنا، ولا يتغير شيء حتى توافق عليها.",
+    "Put this draft into the SEO and GEO fields?": "هل تضع هذه المسودة في حقول SEO وGEO؟",
+    "Approve the draft": "الموافقة على المسودة",
+    "Discard the draft": "تجاهل المسودة",
+    "Ask Marketing Manager for SEO": "اطلب SEO من مدير التسويق"
 }

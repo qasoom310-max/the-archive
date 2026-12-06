@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Rental\Livewire;
 
 use App\Erp\Security\Permission;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -23,6 +25,7 @@ use Modules\Rental\Models\RentalExtra;
 use Modules\Rental\Models\RentalSupplier;
 use Modules\Rental\Models\Vehicle;
 use Modules\Rental\Services\FareCarImages;
+use Modules\Rental\Services\FareSeoDrafts;
 
 /**
  * One Rent Car Fares card, in tabs: car & specs, pictures, prices, km &
@@ -523,6 +526,47 @@ final class FareCarForm extends Component
         }
     }
 
+    // ── SEO by the office's Marketing Manager (owner, 2026-12-06) ──
+
+    /** Ask the Marketing Manager to write this car's SEO and GEO text. */
+    public function askForSeo(): void
+    {
+        $this->guardFares(Permission::Write);
+        $car = FareCar::query()->findOrFail($this->id ?? 0);
+        app(FareSeoDrafts::class)->request($car, $this->currentUser());
+        $this->flash = __('Asked. The Marketing Manager writes a draft; it shows here for you to approve.');
+    }
+
+    /** Put the Marketing Manager's draft into the live fields. */
+    public function approveSeoDraft(): void
+    {
+        $this->guardFares(Permission::Write);
+        $car = FareCar::query()->findOrFail($this->id ?? 0);
+        if (! app(FareSeoDrafts::class)->approve($car, $this->currentUser())) {
+            $this->error = __('There is no draft to approve.');
+
+            return;
+        }
+        $this->fillFrom($car->refresh());
+        $this->flash = __('Draft approved: the SEO and GEO fields now hold it.');
+    }
+
+    public function discardSeoDraft(): void
+    {
+        $this->guardFares(Permission::Write);
+        $car = FareCar::query()->findOrFail($this->id ?? 0);
+        app(FareSeoDrafts::class)->discard($car, $this->currentUser());
+        $this->flash = __('Draft discarded. Nothing on the card changed.');
+    }
+
+    private function currentUser(): User
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
     public function render(): View
     {
         if (in_array($this->tab, self::EDITOR_TABS, true) && ! $this->seesSources()) {
@@ -542,6 +586,7 @@ final class FareCarForm extends Component
             'oneDay' => $oneDay,
             'slugLocked' => $car !== null && $car->isPublished(),
             'mayEdit' => $this->mayFares($this->id === null ? Permission::Create : Permission::Write),
+            'seoLabels' => FareSeoDrafts::statusLabels(),
         ]);
     }
 }

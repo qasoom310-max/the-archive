@@ -1,0 +1,61 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Rent Car Fares: the Marketing Manager writes each car's SEO",
+        "ar": "أسعار تأجير السيارات: مدير التسويق يكتب SEO لكل سيارة"
+    },
+    "points": {
+        "en": [
+            "On a car's SEO or GEO tab, press \"Ask Marketing Manager for SEO\". The office's Marketing Manager writes the Google titles, descriptions, page text, summary and questions in English and Arabic.",
+            "His draft waits on the car for you to approve or discard. Nothing changes on the card until you approve it."
+        ],
+        "ar": [
+            "في تبويب SEO أو GEO للسيارة، اضغط \"اطلب SEO من مدير التسويق\". يكتب مدير التسويق في المكتب عناوين ووصف Google ونص الصفحة والملخص والأسئلة بالعربية والإنجليزية.",
+            "تنتظر مسودته على السيارة لتوافق عليها أو تتجاهلها. لا يتغير شيء في البطاقة حتى توافق."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now the SEO and GEO text of each car had to be written by hand, by someone who knows the company's search plan.",
+            "The office's Marketing Manager already knows that plan: the keywords, the pages that already exist on the website and what customers search for. Now he writes the text for each car you ask about, from the car's own facts only.",
+            "Prices are never written into the text: the website shows them live, so the text never goes out of date when a price changes.",
+            "His draft is kept apart from the live text. You see each field as it is now and as he drafted it, and choose Approve or Discard. A draft is never used by itself.",
+            "Only the people who may change Rent Car Fares can ask, approve or discard. The office never sees suppliers, their prices or the plate numbers."
+        ],
+        "ar": [
+            "حتى الآن كان يجب كتابة نصوص SEO وGEO لكل سيارة يدوياً، من شخص يعرف خطة البحث للشركة.",
+            "مدير التسويق في المكتب يعرف هذه الخطة: الكلمات المفتاحية، والصفحات الموجودة على الموقع، وما يبحث عنه العملاء. الآن يكتب النص لكل سيارة تطلبها، من معلومات السيارة نفسها فقط.",
+            "لا تُكتب الأسعار في النص أبداً: الموقع يعرضها مباشرة، فلا يصبح النص قديماً عند تغيير السعر.",
+            "تُحفظ مسودته منفصلة عن النص الحالي. ترى كل حقل كما هو الآن وكما كتبه، وتختار الموافقة أو التجاهل. لا تُستخدم أي مسودة من تلقاء نفسها.",
+            "فقط من يمكنهم تعديل أسعار تأجير السيارات يمكنهم الطلب أو الموافقة أو التجاهل. لا يرى المكتب الموردين ولا أسعارهم ولا أرقام اللوحات."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent Car Fares from the home page and open a car.",
+            "Press the SEO tab (or GEO).",
+            "Press \"Ask Marketing Manager for SEO\". The car shows \"Waiting for the Marketing Manager\".",
+            "When the draft is ready, the car shows \"SEO draft ready to review\", also in the list under its name.",
+            "Open the SEO tab again and read each field: \"Now\" and \"Draft\".",
+            "Press \"Approve the draft\" to use it, or \"Discard the draft\" to keep the card as it is. You can edit the fields afterwards and press Save as usual."
+        ],
+        "ar": [
+            "افتح أسعار تأجير السيارات من الصفحة الرئيسية وافتح سيارة.",
+            "اضغط تبويب SEO (أو GEO).",
+            "اضغط \"اطلب SEO من مدير التسويق\". تظهر على السيارة عبارة \"بانتظار مدير التسويق\".",
+            "عندما تجهز المسودة تظهر على السيارة عبارة \"مسودة SEO جاهزة للمراجعة\"، وكذلك في القائمة تحت اسمها.",
+            "افتح تبويب SEO مرة أخرى واقرأ كل حقل: \"الآن\" و\"مسودة\".",
+            "اضغط \"الموافقة على المسودة\" لاستخدامها، أو \"تجاهل المسودة\" لإبقاء البطاقة كما هي. يمكنك تعديل الحقول بعد ذلك والضغط على حفظ كالمعتاد."
+        ]
+    },
+    "images": [
+        {
+            "after": "draft-after.png",
+            "caption": { "en": "The Marketing Manager's draft on a car, beside what is there now.", "ar": "مسودة مدير التسويق على السيارة، بجانب ما هو موجود الآن." }
+        },
+        {
+            "after": "list-after.png",
+            "caption": { "en": "The car list shows which cars wait for SEO or have a draft ready.", "ar": "قائمة السيارات تُظهر أي السيارات تنتظر SEO أو لديها مسودة جاهزة." }
+        }
+    ]
+}

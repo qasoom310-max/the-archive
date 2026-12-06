@@ -57,6 +57,63 @@
         @endforeach
     </nav>
 
+    {{-- SEO by the office's Marketing Manager: ask, then approve or discard his draft. --}}
+    @if ($car !== null && in_array($tab, ['seo', 'geo'], true))
+        @php
+            $seoStatus = $car->seo_status ?? 'none';
+            $draft = is_array($car->seo_draft) ? $car->seo_draft : [];
+            $draftLabels = [
+                'slug' => __('Website address'),
+                'seo_title_en' => __('Google title') . ' (' . __('English') . ')', 'seo_title_ar' => __('Google title') . ' (' . __('Arabic') . ')',
+                'seo_description_en' => __('Google description') . ' (' . __('English') . ')', 'seo_description_ar' => __('Google description') . ' (' . __('Arabic') . ')',
+                'focus_keyword' => __('Main search keyword'),
+                'long_description_en' => __('Car page text (English)'), 'long_description_ar' => __('Car page text (Arabic)'),
+                'image_alt_en' => __('Picture text for Google (English)'), 'image_alt_ar' => __('Picture text for Google (Arabic)'),
+                'summary_en' => __('Short summary (English, 2–3 sentences)'), 'summary_ar' => __('Short summary (Arabic, 2–3 sentences)'),
+                'faq' => __('Questions and answers'), 'areas_served' => __('Areas served (one per line)'),
+            ];
+            $show = function (mixed $value): string {
+                if (is_array($value)) {
+                    return collect($value)->map(fn ($row) => is_array($row)
+                        ? trim(($row['q_en'] ?? '') . ' — ' . ($row['a_en'] ?? '') . ' / ' . ($row['q_ar'] ?? '') . ' — ' . ($row['a_ar'] ?? ''), ' —/')
+                        : (string) $row)->implode("\n");
+                }
+
+                return (string) ($value ?? '');
+            };
+        @endphp
+        <section class="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06]" aria-labelledby="seo-by-marketing">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="seo-by-marketing" class="text-sm font-semibold text-chrome-800">{{ __('SEO by the Marketing Manager') }}</h2>
+                <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $seoStatus === 'draft' ? 'bg-amber-50 text-amber-800' : ($seoStatus === 'approved' ? 'bg-emerald-50 text-emerald-800' : ($seoStatus === 'requested' ? 'bg-sky-50 text-sky-800' : 'bg-chrome-50 text-chrome-600')) }}">{{ __($seoLabels[$seoStatus] ?? $seoStatus) }}</span>
+            </div>
+            <p class="mt-1 text-xs text-chrome-500">{{ __('The office\'s Marketing Manager writes the SEO and GEO text from this card and his SEO plan. His draft waits here; nothing changes until you approve it.') }}</p>
+
+            @if ($seoStatus === 'draft' && $draft !== [])
+                <div class="mt-3 space-y-2">
+                    @foreach ($draft as $field => $value)
+                        <div class="grid gap-2 rounded-lg bg-chrome-50 p-2 text-xs sm:grid-cols-[12rem_1fr_1fr]">
+                            <span class="font-medium text-chrome-700">{{ $draftLabels[$field] ?? $field }}</span>
+                            <span class="whitespace-pre-line text-chrome-500" @if (str_ends_with($field, '_ar')) dir="rtl" @endif><span class="block text-[11px] uppercase text-chrome-400">{{ __('Now') }}</span>{{ $show($car->{$field}) ?: '—' }}</span>
+                            <span class="whitespace-pre-line text-chrome-900" @if (str_ends_with($field, '_ar')) dir="rtl" @endif><span class="block text-[11px] uppercase text-amber-700">{{ __('Draft') }}</span>{{ $show($value) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if ($mayEdit)
+                <div class="mt-3 flex flex-wrap gap-2">
+                    @if ($seoStatus === 'draft')
+                        <button type="button" wire:click="approveSeoDraft" wire:confirm="{{ __('Put this draft into the SEO and GEO fields?') }}" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700">{{ __('Approve the draft') }}</button>
+                        <button type="button" wire:click="discardSeoDraft" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Discard the draft') }}</button>
+                    @elseif ($seoStatus !== 'requested')
+                        <button type="button" wire:click="askForSeo" class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-800 hover:bg-primary-100">{{ __('Ask Marketing Manager for SEO') }}</button>
+                    @endif
+                </div>
+            @endif
+        </section>
+    @endif
+
     <form wire:submit="save" class="space-y-4">
         <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6">
         {{-- Someone who may only look sees every field greyed out. --}}

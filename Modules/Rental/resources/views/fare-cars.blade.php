@@ -72,6 +72,9 @@
                                     <span class="block font-medium text-chrome-900">{{ $car->name_en }}@if ($car->or_similar) <span class="text-xs font-normal text-chrome-500">{{ __('or similar') }}</span>@endif</span>
                                     @if ($car->name_ar)<span class="block text-xs text-chrome-500" dir="rtl">{{ $car->name_ar }}</span>@endif
                                     <span class="block text-xs text-chrome-400">/rent/{{ $car->slug }}/</span>
+                                    @if (in_array($car->seo_status ?? 'none', ['requested', 'draft'], true))
+                                        <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium {{ $car->seo_status === 'draft' ? 'bg-amber-50 text-amber-800' : 'bg-sky-50 text-sky-800' }}">{{ __(\Modules\Rental\Services\FareSeoDrafts::statusLabels()[$car->seo_status]) }}</span>
+                                    @endif
                                 </span>
                             </a>
                         </td>

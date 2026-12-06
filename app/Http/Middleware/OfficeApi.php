@@ -46,16 +46,29 @@ final class OfficeApi
     ) {
     }
 
-    public function handle(Request $request, Closure $next): Response
+    /** The middleware parameter of the one write route: an SEO draft for a Rent Car Fares card. */
+    public const WRITE_FARE_SEO = 'fare_seo';
+
+    /**
+     * @param  string|null  $write  null on every read route; {@see WRITE_FARE_SEO} on the
+     *                              single write route, which needs POST and a key
+     *                              switched on for it, and is the only request that
+     *                              runs without the read-only lock
+     */
+    public function handle(Request $request, Closure $next, ?string $write = null): Response
     {
-        if (! $request->isMethod('GET') && ! $request->isMethod('HEAD')) {
-            return self::error(405, 'The office API is read only.');
+        $writing = $write === self::WRITE_FARE_SEO;
+        if ($writing ? ! $request->isMethod('POST') : (! $request->isMethod('GET') && ! $request->isMethod('HEAD'))) {
+            return self::error(405, $writing ? 'Send the draft with POST.' : 'The office API is read only.');
         }
 
         $plain = $request->bearerToken();
         $token = is_string($plain) ? $this->tokens->find($plain) : null;
         if (! $token instanceof OfficeToken) {
             return self::error(401, 'Missing, unknown or revoked office key.');
+        }
+        if ($writing && ! $token->mayWriteFareSeo()) {
+            return self::error(403, 'This key may not write Rent Car Fares SEO drafts (office:key fare-seo switches it on).');
         }
 
         // The one request without a company: which companies may this key read?
@@ -100,7 +113,9 @@ final class OfficeApi
             $request->attributes->set(self::WORKSPACE, $workspace);
             $request->attributes->set(self::TOKEN, $token);
 
-            self::readOnly(true);
+            // The draft route writes its few SEO columns itself (and nothing else:
+            // see FareSeoDrafts); every other request is locked read-only.
+            self::readOnly(! $writing);
 
             try {
                 return $next($request);

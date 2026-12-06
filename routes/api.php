@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\App\AuthController;
 use App\Http\Controllers\Api\App\DeviceController;
+use App\Http\Controllers\Api\Office\OfficeFareSeoController;
 use App\Http\Controllers\Api\Office\OfficeLimousineController;
 use App\Http\Controllers\Api\Office\OfficeMoneyController;
 use App\Http\Controllers\Api\Office\OfficePosController;
@@ -68,4 +69,14 @@ Route::prefix('office/v1')->middleware(['throttle:120,1', OfficeApi::class])->gr
     Route::get('/money/in', [OfficeMoneyController::class, 'in']);
     Route::get('/money/out', [OfficeMoneyController::class, 'out']);
     Route::get('/pos/sales', [OfficePosController::class, 'sales']);
+    Route::get('/rental/fare-seo-requests', [OfficeFareSeoController::class, 'requests']);
+});
+
+/*
+| The ONE thing an office key may write (owner, 2026-12-06): an SEO draft for a
+| Rent Car Fares card a person asked the Marketing Manager for. Only a key
+| switched on for it (`office:key fare-seo`); it lands as a draft a person approves.
+*/
+Route::prefix('office/v1')->middleware(['throttle:30,1', OfficeApi::class . ':' . OfficeApi::WRITE_FARE_SEO])->group(function (): void {
+    Route::post('/rental/fare-cars/{id}/seo-draft', [OfficeFareSeoController::class, 'draft'])->whereNumber('id');
 });

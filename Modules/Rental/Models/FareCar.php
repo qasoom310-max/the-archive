@@ -83,6 +83,13 @@ use Illuminate\Support\Str;
  * @property list<string>|null $areas_served
  * @property Carbon|null $published_at
  * @property Carbon|null $updated_at
+ * @property string $seo_status  none | requested | draft | approved ({@see \Modules\Rental\Services\FareSeoDrafts})
+ * @property Carbon|null $seo_requested_at
+ * @property int|null $seo_requested_by
+ * @property array<string, mixed>|null $seo_draft  the Marketing Manager's draft, kept apart until a person approves it
+ * @property Carbon|null $seo_draft_at
+ * @property Carbon|null $seo_reviewed_at
+ * @property int|null $seo_reviewed_by
  */
 final class FareCar extends Model implements DefinesIrModel
 {
@@ -133,7 +140,7 @@ final class FareCar extends Model implements DefinesIrModel
         'category' => 'sedan', 'or_similar' => true, 'transmission' => 'automatic', 'fuel' => 'petrol',
         'sourcing' => self::SOURCING_OWNED, 'active' => false, 'sort' => 0, 'saudi_allowed' => false,
         'rate_1d_enabled' => false, 'rate_3d_enabled' => false, 'rate_7d_enabled' => false,
-        'rate_14d_enabled' => false, 'monthly_amount_enabled' => false,
+        'rate_14d_enabled' => false, 'monthly_amount_enabled' => false, 'seo_status' => 'none',
     ];
 
     /**
@@ -146,6 +153,8 @@ final class FareCar extends Model implements DefinesIrModel
             'active' => 'boolean', 'sort' => 'integer', 'deposit' => 'float', 'km_per_day' => 'integer',
             'extra_km_fee' => 'float', 'excess_amount' => 'float', 'saudi_allowed' => 'boolean', 'min_driver_age' => 'integer',
             'faq' => 'array', 'areas_served' => 'array', 'published_at' => 'datetime',
+            'seo_draft' => 'array', 'seo_requested_at' => 'datetime', 'seo_draft_at' => 'datetime',
+            'seo_reviewed_at' => 'datetime', 'seo_requested_by' => 'integer', 'seo_reviewed_by' => 'integer',
         ];
         foreach ([...array_keys(self::TIERS), 'monthly_amount'] as $rate) {
             $casts[$rate] = 'float';

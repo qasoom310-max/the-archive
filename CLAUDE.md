@@ -3743,6 +3743,17 @@ Hardening after an independent review (2026-12-06):
 
 Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFixesTest` (9).
 
+**Rent Car Fares SEO is written by the office's Marketing Manager (2026-12-06, the owner's call).** `Modules\Rental\Services\FareSeoDrafts` holds every rule.
+- Status `rental_fare_cars.seo_status` (migration `900077`): `none → requested → draft → approved`, or back to `none` on Discard. It is not mass-assignable; only the service moves it.
+- In the card's SEO and GEO tabs, an editor (`canEditRentFares`) presses "Ask Marketing Manager for SEO", then later approves or discards the draft. A panel shows each field as it is now and as drafted. The list shows "Waiting…" or "Draft ready" under the name.
+- The draft lives in `seo_draft` (JSON) and never touches the live fields. Approve copies only the SEO/GEO fields. The slug is copied only while the car has never been published and nobody else has it. Approve records who and when. Nothing is ever approved by itself.
+- Office API:
+  - `GET rental/fare-seo-requests` (read-only, like every other route) lists up to 20 requested cars. It uses `factsFor()`: `publicPayload()` without images, plus the active delivery place names. It never includes suppliers, their prices, profit or plates.
+  - `POST rental/fare-cars/{id}/seo-draft` is the ONLY write an office key can do. It is routed through `OfficeApi:fare_seo`: POST only, a key with `office_tokens.may_write_fare_seo` (core migration `2026_12_06_100003`, false for every key), and the only office request run without SQLite `query_only`.
+  - `acceptDraft()` refuses any field outside the SEO/GEO list (422), validates lengths and FAQ keys, and takes a draft only while the car is `requested`/`draft`. It writes only the three draft columns, through the query builder, so `updated_at` does not move.
+- Switch the right on: `php artisan office:key fare-seo "<key name or id>"`, and `--off` to remove it. `office:key list` shows a "Fare SEO drafts" column. The office's "Connect the ERP and the SEO system" workflow has an input for it.
+- Tests: `RentalFareSeoByMarketingTest` (6).
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

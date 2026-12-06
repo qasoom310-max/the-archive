@@ -3909,17 +3909,18 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - The list's filters work in the browser, so filtered views have no URLs to index.
 - **"Request booking" → the ERP's `booking-request` (step 4), wired 2026-12-07.** WhatsApp links still carry the car and the chosen dates.
   - **Form:** on the car page (EN/AR). It has name, phone (with a Bahrain/GCC hint), email and notes. Dates, delivery, collection and extras are taken from the price-check form; if no dates are chosen it says "press Check first".
-    - A honeypot field `website` is hidden off-screen.
+    - A honeypot field `wrc_zq7_fax` (`WRC_Booking::HONEYPOT`, a nonsense name with a neutral label, so autofill never fills it) is hidden off-screen.
     - A `[data-turnstile]` slot holds the Cloudflare widget, drawn with explicit render when the form opens.
     - It shows "Prices include VAT. The refundable deposit is paid when you collect the car." That note also sits under the price table.
-  - **Form token:** `GET /wp-json/wanaan/v1/rent-cars/form-token?slug=` (no-store, 30 an hour per visitor) is fetched when the visitor OPENS the form. It is never printed into the page, because Hostinger's page cache would hand the same token, and so the same `request_key`, to every visitor.
+  - **Form token:** `GET /wp-json/wanaan/v1/rent-cars/form-token?slug=` (no-store, cache-busted with `&_=Date.now()`, 30 an hour per visitor) is fetched when the visitor OPENS the form. `/wp-json/wanaan/` must also be excluded in LiteSpeed Cache and Cloudflare (README checklist). It is never printed into the page, because Hostinger's page cache would hand the same token, and so the same `request_key`, to every visitor.
     - `WRC_Form_Tokens` keeps a 2-hour transient `wrc_form_<40 hex>` holding the server-made `request_key` (32 of A-Za-z0-9), `issued_at` and `slug`.
   - **`POST /wp-json/wanaan/v1/rent-cars/request` checks, in order:**
     1. REST nonce (retried once with a fresh one on 403)
-    2. 10 an hour per visitor and 20 a minute site-wide (`visitor()` as for quotes)
+    2. 10 an hour per visitor (`visitor()` as for quotes). Limit counters take a TTL: 70 s for per-minute keys (`…YmdHi`), `HOUR_TTL` 3700 s for per-hour keys (`…YmdH`); before the review every key lived 70 s, so "per hour" was really per 70 s.
     3. token valid and for this slug (else `kind:expired`, and the script fetches a new token)
     4. honeypot empty and at least `MIN_FILL_SECONDS` (4) since the token was issued, at most 2 h
-    5. Turnstile when the site key AND the secret are both set, verified server-side at `challenges.cloudflare.com/turnstile/v0/siteverify` (remoteip only when it is a valid IP; only `success === true` passes; unreachable fails)
+    4b. the site-wide 20 a minute is counted only now, after a valid token, so junk posts cannot use it up
+    5. Turnstile when the site key AND the secret are both set, rendered with action `wrc_booking`; the answer must be `success === true`, `action === wrc_booking` and `hostname` equal to the site's host (ignoring `www.` and case); verified server-side at `challenges.cloudflare.com/turnstile/v0/siteverify` (remoteip only when it is a valid IP; only `success === true` passes; unreachable fails)
     6. car is in the catalogue
     7. `WRC_Booking::customer()` (the ERP's phone rules: 8 digits → +973; 966/9, 971/8–9, 965/974/968/8; text loses control, bidi and zero-width characters)
     8. `WRC_View::quote_body()` for the trip
@@ -3927,7 +3928,9 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - **Key lifecycle:**
     - Success (201/200 with a reference) burns the token.
     - An UNKNOWN outcome (unreachable or 5xx) keeps the key, so a resend is answered with the first request.
-    - Every definite answer (422, 409 not available, 409 key reused, 429, 401, 404) rotates the key. The corrected form is a different body, and the ERP would refuse the old key.
+    - 409 `request_key already used` means the ERP already holds a request from this form (the first send went through but its answer was lost). It is shown as "already received" (`request_already`), and the token is burnt.
+    - `kind:expired` really reaches the browser now (`array_merge`, not `+`, which kept the default `error`), so the script drops the token and fetches a new one.
+    - Every other definite answer (422, 409 not available, 429, 401, 404) rotates the key. The corrected form is a different body, and the ERP would refuse the old key.
   - **Answers (`WRC_Booking::outcome`)** are always our EN/AR words, never the ERP's:
     - `received` + reference: "our team will confirm by WhatsApp or email shortly"
     - `unavailable` + the nearest free date
@@ -3949,12 +3952,13 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
 - Redirect guard: a `replaces_old_url` equal to the list or to any current car's address (either language) is ignored, so it can never loop or hide a live page.
 - Deactivation deletes the `rewrite_rules` option rather than flushing. The plugin's rules were already added on `init`, so a flush would save them again.
 - Tests (no WordPress needed):
-  - `php tests/run.php`, 403 checks. Besides the list below, the booking: phones, customer cleaning, honeypot and timing, Turnstile with a stubbed HTTP call, `request_key` issue/rotate/burn on an in-memory store, the ERP body, the booking call's signature against `PortalSignature`, and every response mapping (never the ERP's words):
+  - `php tests/run.php`, 410 checks. Besides the list below, the booking: phones, customer cleaning, honeypot and timing, Turnstile with a stubbed HTTP call, `request_key` issue/rotate/burn on an in-memory store, the ERP body, the booking call's signature against `PortalSignature`, and every response mapping (never the ERP's words):
     - the signature byte-for-byte against the ERP's `PortalSignature::signRequest` (required from this repo), plus a fixed vector
     - ping verification
     - money, texts, pictures and srcset, price rows, FAQ, redirect mapping and its guards, JSON-LD, the WhatsApp link, the quote body bounds and the public quote whitelist
     - hostile shapes in every field
     - every UI string in both languages, with matching placeholders
+  - `php tests/rest.php`, 22 checks: `WRC_Rest` with WordPress stand-ins. It covers no-store replies, `over()` counting and TTLs (minute 70 s, hour 3700 s), the form token and its hourly counter, unknown and other-car tokens → `kind:expired`, invalid tokens not counted site-wide, a real token counted, too-fast and honeypot refusals, a bad nonce, the hourly limit, and the script's expired → refetch branch, cache-buster and Turnstile action.
   - `php tests/render.php`, 53 checks: renders the list and every car page in both languages from a catalogue full of wrong types, with WordPress stand-ins. It checks nothing errors, nothing comes out unescaped, and the request form, honeypot, Turnstile slot and deposit note are there.
 - Not yet checked inside a real WordPress: the theme wrapper, Polylang `/ar/` routing and hreflang, canonical-redirect timing, the Rank Math removal, and Elementor/Hello warnings. The README has the "check on /rent-new/" list.
 

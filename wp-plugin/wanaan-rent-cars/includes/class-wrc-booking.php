@@ -19,7 +19,11 @@ final class WRC_Booking {
 	/** A form token older than this is refused (the visitor gets a new one). */
 	const MAX_FORM_SECONDS = 7200;
 
-	const HONEYPOT = 'website';
+	/** A nonsense field name no browser autofill or password manager will ever fill. */
+	const HONEYPOT = 'wrc_zq7_fax';
+
+	/** The Turnstile action the widget is rendered with; Cloudflare echoes it back. */
+	const TURNSTILE_ACTION = 'wrc_booking';
 
 	const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
@@ -131,10 +135,13 @@ final class WRC_Booking {
 
 	/**
 	 * Cloudflare Turnstile, checked on the server before anything goes to the ERP.
+	 * Passes only on success === true, for OUR site's hostname and OUR action, so a
+	 * token solved on another site (or for another form) is refused.
 	 *
 	 * @param callable $post function(string $url, array $form): ?array — the decoded JSON answer, or null when unreachable
+	 * @param string   $host this site's host name, e.g. www.wanaan-bh.com
 	 */
-	public static function turnstile_ok( $secret, $token, $ip, callable $post ) {
+	public static function turnstile_ok( $secret, $token, $ip, callable $post, $host = '' ) {
 		if ( '' === (string) $secret ) {
 			return true; // not configured: honeypot + timing only
 		}
@@ -146,8 +153,16 @@ final class WRC_Booking {
 			$form['remoteip'] = $ip;
 		}
 		$answer = $post( self::TURNSTILE_VERIFY_URL, $form );
+		if ( ! is_array( $answer ) || true !== ( $answer['success'] ?? null ) ) {
+			return false;
+		}
+		if ( self::TURNSTILE_ACTION !== ( $answer['action'] ?? null ) ) {
+			return false;
+		}
+		$expected = strtolower( preg_replace( '/^www\./i', '', (string) $host ) );
+		$got      = is_string( $answer['hostname'] ?? null ) ? strtolower( preg_replace( '/^www\./i', '', $answer['hostname'] ) ) : '';
 
-		return is_array( $answer ) && true === ( $answer['success'] ?? null );
+		return '' === $expected || $expected === $got;
 	}
 
 	/** A request_key the ERP accepts: 32 of A-Za-z0-9. */
@@ -216,6 +231,12 @@ final class WRC_Booking {
 
 		$error = isset( $json['error'] ) && is_string( $json['error'] ) ? strtolower( $json['error'] ) : '';
 
+		// The key was used before with a different body: the ERP already holds a
+		// request from this form (e.g. the first send went through but its answer
+		// was lost, then the visitor changed a field). Say so; the token is burnt.
+		if ( 409 === $status && 'request_key already used' === $error ) {
+			return array( 'kind' => 'received', 'status' => 200, 'message' => WRC_Strings::get( 'request_already', $lang ), 'keep_key' => false );
+		}
 		if ( 409 === $status && 'not available' === $error ) {
 			$next    = isset( $json['availability']['next_available_pickup'] ) && is_string( $json['availability']['next_available_pickup'] ) ? WRC_View::date_label( $json['availability']['next_available_pickup'] ) : '';
 			$message = WRC_Strings::get( 'unavailable', $lang ) . ( '' !== $next ? ' — ' . sprintf( WRC_Strings::get( 'next_free', $lang ), $next ) : '' );

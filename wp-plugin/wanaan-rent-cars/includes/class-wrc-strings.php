@@ -94,6 +94,7 @@ final class WRC_Strings {
 		'phone_hint'              => array( 'en' => 'Bahrain or GCC mobile, e.g. 3XXXXXXX or +966…', 'ar' => 'جوال بحريني أو خليجي، مثل 3XXXXXXX أو ‎+966…' ),
 		'trip_from_check'         => array( 'en' => 'Your dates, delivery and extras are taken from the price check above.', 'ar' => 'تُؤخذ التواريخ والتوصيل والإضافات من فحص السعر أعلاه.' ),
 		'request_received'        => array( 'en' => 'Request received — reference %s. Our team will confirm by WhatsApp or email shortly.', 'ar' => 'تم استلام طلبك — المرجع %s. سيؤكد فريقنا عبر واتساب أو البريد الإلكتروني قريباً.' ),
+		'request_already'         => array( 'en' => 'We already have a request from this form. Our team will confirm by WhatsApp or email shortly; for changes, message us on WhatsApp.', 'ar' => 'لدينا طلب من هذا النموذج بالفعل. سيؤكد فريقنا عبر واتساب أو البريد الإلكتروني قريباً، ولأي تعديل راسلنا على واتساب.' ),
 		'error_too_many_requests' => array( 'en' => 'Too many requests. Please message us on WhatsApp.', 'ar' => 'طلبات كثيرة. يرجى مراسلتنا على واتساب.' ),
 		'error_fields'            => array( 'en' => 'Please check the highlighted fields.', 'ar' => 'يرجى مراجعة الحقول المحددة.' ),
 		'error_request_refused'   => array( 'en' => 'We could not take this request for these dates or options. Please check the price again or message us on WhatsApp.', 'ar' => 'تعذر قبول الطلب لهذه التواريخ أو الخيارات. تحقق من السعر مجدداً أو راسلنا على واتساب.' ),

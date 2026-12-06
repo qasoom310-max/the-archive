@@ -24,6 +24,8 @@ final class WRC_Rest {
 	const QUOTES_PER_MIN      = 30;
 	const SITE_QUOTES_PER_MIN = 200;
 	const QUOTE_CACHE_SECONDS = 60;
+	const MINUTE_TTL            = 70;
+	const HOUR_TTL              = 3700;
 	const TOKENS_PER_HOUR       = 30;
 	const BOOKINGS_PER_HOUR     = 10;
 	const SITE_BOOKINGS_PER_MIN = 20;
@@ -150,7 +152,7 @@ final class WRC_Rest {
 	/** A token for a "Request booking" form opened now (never in the cached page itself). */
 	public static function form_token( WP_REST_Request $request ) {
 		$slug = (string) $request->get_param( 'slug' );
-		if ( 1 !== preg_match( '/^[a-z0-9-]{1,120}$/', $slug ) || self::over( 'wrc_t_' . md5( self::visitor() . '|' . gmdate( 'YmdH' ) ), self::TOKENS_PER_HOUR ) ) {
+		if ( 1 !== preg_match( '/^[a-z0-9-]{1,120}$/', $slug ) || self::over( 'wrc_t_' . md5( self::visitor() . '|' . gmdate( 'YmdH' ) ), self::TOKENS_PER_HOUR, self::HOUR_TTL ) ) {
 			return self::reply( array( 'error' => 'busy' ), 429 );
 		}
 
@@ -167,15 +169,19 @@ final class WRC_Rest {
 		$params = $request->get_json_params();
 		$params = is_array( $params ) ? $params : array();
 		$lang   = 'ar' === ( $params['lang'] ?? '' ) ? 'ar' : 'en';
+		// $extra wins over the defaults (e.g. kind "expired", which makes the page fetch a new token).
 		$fail   = static function ( $key, $status, $extra = array() ) use ( $lang ) {
-			return self::reply( array( 'kind' => 'error', 'message' => WRC_Strings::get( $key, $lang ) ) + $extra, $status );
+			return self::reply( array_merge( array( 'kind' => 'error', 'message' => WRC_Strings::get( $key, $lang ) ), $extra ), $status );
+		};
+		$busy   = static function () use ( $lang ) {
+			return self::reply( array( 'kind' => 'busy', 'message' => WRC_Strings::get( 'error_too_many_requests', $lang ) ), 429 );
 		};
 
 		if ( ! wp_verify_nonce( (string) $request->get_header( 'x_wp_nonce' ), 'wp_rest' ) ) {
 			return $fail( 'error_generic', 403 );
 		}
-		if ( self::over( 'wrc_b_' . md5( self::visitor() . '|' . gmdate( 'YmdH' ) ), self::BOOKINGS_PER_HOUR ) || self::over( 'wrc_bs_' . gmdate( 'YmdHi' ), self::SITE_BOOKINGS_PER_MIN ) ) {
-			return self::reply( array( 'kind' => 'busy', 'message' => WRC_Strings::get( 'error_too_many_requests', $lang ) ), 429 );
+		if ( self::over( 'wrc_b_' . md5( self::visitor() . '|' . gmdate( 'YmdH' ) ), self::BOOKINGS_PER_HOUR, self::HOUR_TTL ) ) {
+			return $busy();
 		}
 
 		$tokens = WRC_Form_Tokens::wordpress();
@@ -185,11 +191,17 @@ final class WRC_Rest {
 		if ( null === $form || $form['slug'] !== $slug ) {
 			return $fail( 'error_expired', 422, array( 'kind' => 'expired' ) );
 		}
+		// The site-wide cap counts only requests that carry a real form token, so
+		// junk posts cannot use it up and lock real customers out.
+		if ( self::over( 'wrc_bs_' . gmdate( 'YmdHi' ), self::SITE_BOOKINGS_PER_MIN, self::MINUTE_TTL ) ) {
+			return $busy();
+		}
 		$spam = WRC_Booking::spam_check( $params, $form['issued_at'], time() );
 		if ( null !== $spam ) {
 			return $fail( $spam, 422, array( 'kind' => 'error_expired' === $spam ? 'expired' : 'error' ) );
 		}
-		if ( ! WRC_Booking::turnstile_ok( WRC_Settings::turnstile_site_key() ? WRC_Settings::turnstile_secret() : '', $params['turnstile'] ?? '', self::visitor(), array( __CLASS__, 'post_form' ) ) ) {
+		$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! WRC_Booking::turnstile_ok( WRC_Settings::turnstile_site_key() ? WRC_Settings::turnstile_secret() : '', $params['turnstile'] ?? '', self::visitor(), array( __CLASS__, 'post_form' ), $host ) ) {
 			return $fail( 'error_captcha', 422 );
 		}
 		if ( null === WRC_View::find_car( WRC_Client::catalogue(), $slug ) ) {
@@ -248,12 +260,17 @@ final class WRC_Rest {
 		return self::over( 'wrc_qs_' . gmdate( 'YmdHi' ), self::SITE_QUOTES_PER_MIN );
 	}
 
-	private static function over( $key, $limit ) {
+	/**
+	 * Counts one more under $key and says whether the limit was already reached.
+	 * $ttl must outlive the window the key names: 70 s for a per-minute key
+	 * (…YmdHi), 3700 s for a per-hour key (…YmdH).
+	 */
+	public static function over( $key, $limit, $ttl = self::MINUTE_TTL ) {
 		$n = (int) get_transient( $key );
 		if ( $n >= $limit ) {
 			return true;
 		}
-		set_transient( $key, $n + 1, 70 );
+		set_transient( $key, $n + 1, (int) $ttl );
 
 		return false;
 	}
@@ -275,7 +292,7 @@ final class WRC_Rest {
 		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 	}
 
-	private static function reply( array $body, $status ) {
+	public static function reply( array $body, $status ) {
 		$response = new WP_REST_Response( $body, $status );
 		$response->header( 'Cache-Control', 'no-store' );
 

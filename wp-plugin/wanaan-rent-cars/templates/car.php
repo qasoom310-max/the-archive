@@ -123,7 +123,7 @@ get_header();
 				<label><?php echo esc_html( $t( 'email' ) ); ?><input name="email" type="email" autocomplete="email" maxlength="160" dir="ltr"><span class="wrc-field-error" data-field-error="email"></span></label>
 				<label><?php echo esc_html( $t( 'notes' ) ); ?><textarea name="notes" rows="2" maxlength="1000"></textarea><span class="wrc-field-error" data-field-error="notes"></span></label>
 				<?php // A field people never see; a bot that fills every field gives itself away. ?>
-				<div class="wrc-hp" aria-hidden="true"><label>Website<input name="<?php echo esc_attr( WRC_Booking::HONEYPOT ); ?>" type="text" tabindex="-1" autocomplete="off" value=""></label></div>
+				<div class="wrc-hp" aria-hidden="true"><label>Leave this empty<input name="<?php echo esc_attr( WRC_Booking::HONEYPOT ); ?>" type="text" tabindex="-1" autocomplete="off" value=""></label></div>
 				<div data-turnstile></div>
 				<span class="wrc-field-error" data-field-error="dates"></span><span class="wrc-field-error" data-field-error="trip"></span>
 				<p class="wrc-muted wrc-small"><?php echo esc_html( $t( 'deposit_note' ) ); ?></p>

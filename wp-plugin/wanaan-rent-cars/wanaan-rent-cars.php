@@ -76,6 +76,7 @@ function wrc_assets() {
 			'formTokenUrl' => esc_url_raw( rest_url( 'wanaan/v1/rent-cars/form-token' ) ),
 			'turnstile' => $turnstile,
 			'honeypot' => WRC_Booking::HONEYPOT,
+			'turnstileAction' => WRC_Booking::TURNSTILE_ACTION,
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'whatsapp' => WRC_Settings::whatsapp(),
 			'carName'  => 'car' === $page['view'] && is_array( $page['car'] ) ? WRC_View::name( $page['car'], $page['lang'] ) : '',

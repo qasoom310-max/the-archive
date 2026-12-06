@@ -31,6 +31,12 @@ Manager (rbfw) car pages on switch-over day.
 - [ ] A car page with the cache plugin on: wait a day (or clear the cookies) and check a
       price again — it must still work (the page fetches a fresh token if its own expired).
 - [ ] Price check with delivery, collection and an extra matches the ERP's Price check.
+- [ ] Caching: `/wp-json/wanaan/` is EXCLUDED from every cache — LiteSpeed Cache (LiteSpeed Cache →
+      Cache → Excludes → Do Not Cache URIs: `/wp-json/wanaan/`) and Cloudflare (a Cache Rule
+      "URI path starts with /wp-json/wanaan/ → Bypass cache"). The plugin already sends `no-store`
+      and adds a cache-buster to the form token request, but a cache told to "cache everything"
+      can still ignore that. Check: open the request form twice in two private windows — the
+      two form tokens (Network tab, `form-token`) must differ.
 - [ ] Request booking (English and Arabic), with a test name and the office's own phone:
   - [ ] Shows "Request received — reference WR/…" and the deposit/VAT note; the request is
         in the ERP (Rent A Car → Orders, draft "Website request") and info@ got the email.
@@ -39,7 +45,10 @@ Manager (rbfw) car pages on switch-over day.
   - [ ] A wrong phone (e.g. a UK number) highlights the phone field; nothing reaches the ERP.
   - [ ] An owned car on busy dates answers "Not available — Free from …".
   - [ ] With Turnstile keys set: the widget shows inside the form and requests work; with a
-        wrong secret every request is refused ("complete the check").
+        wrong secret every request is refused ("complete the check"). The Turnstile widget's
+        hostname list in Cloudflare must include the site's host (www.wanaan-bh.com).
+  - [ ] Leave the form open over 2 hours, then send: it says "form expired", fetches a new one,
+        and the next send works.
   - [ ] Six requests in an hour from the same phone: the sixth says "Too many requests — WhatsApp us".
   - [ ] View the page source after a request: no name, phone or email anywhere in the HTML
         (the answer comes over a no-store REST call only).
@@ -90,4 +99,6 @@ Undo: untick "Take over /rent/ URLs" and switch the old plugin back on.
   `PortalSignature`, the redirect guards and every field with hostile shapes.
 - `php tests/render.php` — renders the list and every car page, in English and Arabic,
   from a catalogue full of wrong types, with stand-ins for the WordPress functions.
+- `php tests/rest.php` — the REST endpoints with WordPress stand-ins: no-store replies, rate
+  limits and their lifetimes, expired tokens, where the site-wide cap starts counting.
 - Build the upload ZIP with `php tests/build-zip.php [out.zip]`.

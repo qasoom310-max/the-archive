@@ -88,7 +88,7 @@ foreach ( array( 'en', 'ar' ) as $lang ) {
 		try {
 			$html = render( 'car.php', array( 'view' => 'car', 'lang' => $lang, 'slug' => $car['slug'], 'car' => $car, 'catalogue' => $catalogue ) );
 			check( "car {$car['slug']} ($lang) renders", false !== strpos( $html, 'data-quote' ) && false !== strpos( $html, '<!--footer-->' ) );
-			check( "car {$car['slug']} ($lang) has the request form with honeypot", false !== strpos( $html, 'data-request' ) && false !== strpos( $html, 'name="website"' ) && false !== strpos( $html, 'data-turnstile' ) && false !== strpos( $html, 'wrc-deposit-note' ) );
+			check( "car {$car['slug']} ($lang) has the request form with honeypot", false !== strpos( $html, 'data-request' ) && false !== strpos( $html, 'name="' . WRC_Booking::HONEYPOT . '"' ) && false !== strpos( $html, 'data-turnstile' ) && false !== strpos( $html, 'wrc-deposit-note' ) );
 			check( "car {$car['slug']} ($lang) escapes", false === strpos( $html, '<script>x' ) && false === strpos( $html, '<b>Crown' ) && false === strpos( $html, 'javascript:' ) );
 		} catch ( Throwable $e ) {
 			check( "car {$car['slug']} ($lang) renders: " . $e->getMessage() . ' @' . basename( $e->getFile() ) . ':' . $e->getLine(), false );

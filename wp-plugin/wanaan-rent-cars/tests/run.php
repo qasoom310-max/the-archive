@@ -241,11 +241,11 @@ same( 'customer: every field refused', array( 'name', 'phone', 'email', 'notes' 
 same( 'customer: wrong types refused', array( 'name', 'phone' ), WRC_Booking::customer( array( 'name' => array( 'x' ), 'phone' => new stdClass(), 'email' => array() ) )['errors'] );
 
 // Anti-spam: honeypot and fill time.
-same( 'spam: a person after 10 s', null, WRC_Booking::spam_check( array( 'website' => '' ), 1000, 1010 ) );
+same( 'spam: a person after 10 s', null, WRC_Booking::spam_check( array( WRC_Booking::HONEYPOT => '' ), 1000, 1010 ) );
 same( 'spam: too fast (3 s)', 'error_spam', WRC_Booking::spam_check( array(), 1000, 1003 ) );
 same( 'spam: exactly the minimum is fine', null, WRC_Booking::spam_check( array(), 1000, 1000 + WRC_Booking::MIN_FILL_SECONDS ) );
-same( 'spam: honeypot filled', 'error_spam', WRC_Booking::spam_check( array( 'website' => 'http://spam' ), 1000, 1100 ) );
-same( 'spam: honeypot as an array', 'error_spam', WRC_Booking::spam_check( array( 'website' => array() ), 1000, 1100 ) );
+same( 'spam: honeypot filled', 'error_spam', WRC_Booking::spam_check( array( WRC_Booking::HONEYPOT => 'http://spam' ), 1000, 1100 ) );
+same( 'spam: honeypot as an array', 'error_spam', WRC_Booking::spam_check( array( WRC_Booking::HONEYPOT => array() ), 1000, 1100 ) );
 same( 'spam: form too old', 'error_expired', WRC_Booking::spam_check( array(), 1000, 1000 + WRC_Booking::MAX_FORM_SECONDS + 1 ) );
 
 // Turnstile, with the HTTP call stubbed.
@@ -259,8 +259,14 @@ $http   = static function ( $answer ) use ( &$posted ) {
 };
 check( 'turnstile: off without a secret (no call)', WRC_Booking::turnstile_ok( '', '', '1.2.3.4', $http( null ) ) && array() === $posted );
 check( 'turnstile: empty token refused (no call)', ! WRC_Booking::turnstile_ok( 's3cret', '', '1.2.3.4', $http( array( 'success' => true ) ) ) && array() === $posted );
-check( 'turnstile: success passes', WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => true ) ) ) );
+$good = array( 'success' => true, 'action' => WRC_Booking::TURNSTILE_ACTION, 'hostname' => 'www.wanaan-bh.com' );
+check( 'turnstile: success for our site and action passes', WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( $good ), 'www.wanaan-bh.com' ) );
 same( 'turnstile: posts secret, response, remoteip to Cloudflare', array( WRC_Booking::TURNSTILE_VERIFY_URL, array( 'secret' => 's3cret', 'response' => 'tok', 'remoteip' => '1.2.3.4' ) ), $posted[0] );
+check( 'turnstile: www and case do not matter for the host', WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'hostname' => 'WANAAN-BH.com' ) + $good ), 'www.wanaan-bh.com' ) );
+check( 'turnstile: a token solved on another site is refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'hostname' => 'evil.example' ) + $good ), 'www.wanaan-bh.com' ) );
+check( 'turnstile: a missing hostname is refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => true, 'action' => WRC_Booking::TURNSTILE_ACTION ) ), 'www.wanaan-bh.com' ) );
+check( 'turnstile: another action is refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'action' => 'login' ) + $good ), 'www.wanaan-bh.com' ) );
+check( 'turnstile: no action is refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => true, 'hostname' => 'www.wanaan-bh.com' ) ), 'www.wanaan-bh.com' ) );
 check( 'turnstile: failure refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => false, 'error-codes' => array( 'invalid-input-response' ) ) ) ) );
 check( 'turnstile: "true" string is not success', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( array( 'success' => 'true' ) ) ) );
 check( 'turnstile: unreachable refused', ! WRC_Booking::turnstile_ok( 's3cret', 'tok', '1.2.3.4', $http( null ) ) );
@@ -311,7 +317,7 @@ same( 'outcome 201 with an odd reference: treated as down, key kept', array( 'do
 $o = WRC_Booking::outcome( 409, array( 'error' => 'not available', 'availability' => array( 'status' => 'unavailable', 'next_available_pickup' => '2026-12-20T10:00:00+03:00' ) ), 'en' );
 same( 'outcome 409: not available with the nearest date', array( 'unavailable', 'Not available on these dates — Free from 20 Dec 2026', false ), array( $o['kind'], $o['message'], $o['keep_key'] ) );
 $o = WRC_Booking::outcome( 409, array( 'error' => 'request_key already used' ), 'en' );
-same( 'outcome 409 key reused: down, new key next time', array( 'down', false ), array( $o['kind'], $o['keep_key'] ) );
+same( 'outcome 409 key reused: already received (token burnt, not "down")', array( 'received', false, WRC_Strings::get( 'request_already', 'en' ) ), array( $o['kind'], $o['keep_key'], $o['message'] ) );
 same( 'outcome 429: busy', 'busy', WRC_Booking::outcome( 429, array( 'error' => 'too many requests' ), 'en' )['kind'] );
 $o = WRC_Booking::outcome( 422, array( 'error' => 'invalid', 'fields' => array( 'customer.phone', 'customer.name', 'pickup', 'extras.0.id', 'weird', array() ) ), 'ar' );
 same( 'outcome 422: fields mapped to our form', array( 'phone', 'name', 'dates', 'trip' ), array_keys( $o['fields'] ) );

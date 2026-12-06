@@ -195,14 +195,14 @@
 		var widget = null;
 
 		function getToken() {
-			return fetch(C.formTokenUrl + (C.formTokenUrl.indexOf('?') < 0 ? '?' : '&') + 'slug=' + encodeURIComponent(C.slug), { credentials: 'same-origin', cache: 'no-store' })
+			return fetch(C.formTokenUrl + (C.formTokenUrl.indexOf('?') < 0 ? '?' : '&') + 'slug=' + encodeURIComponent(C.slug) + '&_=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
 				.then(function (r) { return r.json(); })
 				.then(function (j) { token = (j && j.token) || ''; });
 		}
 		function drawTurnstile() {
 			var box = request.querySelector('[data-turnstile]');
 			if (!C.turnstile || !box || widget !== null || !window.turnstile) { return; }
-			widget = window.turnstile.render(box, { sitekey: C.turnstile, language: C.lang === 'ar' ? 'ar' : 'en' });
+			widget = window.turnstile.render(box, { sitekey: C.turnstile, action: C.turnstileAction || 'wrc_booking', language: C.lang === 'ar' ? 'ar' : 'en' });
 		}
 		function clearErrors() {
 			Array.prototype.forEach.call(request.querySelectorAll('[data-field-error]'), function (n) { n.textContent = ''; });
@@ -236,7 +236,7 @@
 			var extras = Array.prototype.slice.call(quote.querySelectorAll('input[name="extra"]:checked')).map(function (box) {
 				return { id: parseInt(box.value, 10), qty: 1 };
 			});
-			var hp = request.querySelector('input[name="' + (C.honeypot || 'website') + '"]');
+			var hp = request.querySelector('input[name="' + C.honeypot + '"]');
 			var body = {
 				slug: C.slug,
 				lang: C.lang,
@@ -256,7 +256,7 @@
 					extras: extras
 				}
 			};
-			body[C.honeypot || 'website'] = hp ? hp.value : '';
+			body[C.honeypot] = hp ? hp.value : '';
 			send.disabled = true;
 			out.textContent = S.sending;
 

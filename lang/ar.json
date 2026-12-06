@@ -4712,5 +4712,8 @@
     "Put this draft into the SEO and GEO fields?": "هل تضع هذه المسودة في حقول SEO وGEO؟",
     "Approve the draft": "الموافقة على المسودة",
     "Discard the draft": "تجاهل المسودة",
-    "Ask Marketing Manager for SEO": "اطلب SEO من مدير التسويق"
+    "Ask Marketing Manager for SEO": "اطلب SEO من مدير التسويق",
+    "Asked :time.": "طُلب :time.",
+    "No draft yet: you can ask again.": "لا توجد مسودة بعد: يمكنك الطلب مرة أخرى.",
+    "Ask again": "اطلب مرة أخرى"
 }

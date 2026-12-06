@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Services;
 
+use App\Erp\Activity\ActivityLogger;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,16 @@ final class FareSeoDrafts
         'image_alt_en' => 255, 'image_alt_ar' => 255,
         'summary_en' => 1000, 'summary_ar' => 1000,
     ];
+
+    /**
+     * The office hears the same refusal for a car that does not exist and for one
+     * nobody asked about, so a key cannot learn which ids exist.
+     */
+    public const NOT_WAITING = 'No car is waiting for an SEO draft with that number. It may not exist, or nobody asked (or it was already reviewed); ask again in the ERP first.';
+
+    public function __construct(private readonly ActivityLogger $activity)
+    {
+    }
 
     public const MAX_FAQ = 10;
 
@@ -99,7 +110,7 @@ final class FareSeoDrafts
     public function acceptDraft(FareCar $car, array $input): array
     {
         if (! in_array($car->seo_status, [self::REQUESTED, self::DRAFT], true)) {
-            return ['Nobody asked for SEO on this car (or it was already reviewed); ask again in the ERP first.'];
+            return [self::NOT_WAITING];
         }
         $allowed = [...array_keys(self::TEXT_FIELDS), 'slug', 'faq', 'areas_served'];
         $unknown = array_values(array_diff(array_keys($input), $allowed));
@@ -159,14 +170,17 @@ final class FareSeoDrafts
         }
 
         // Only the SEO columns, without touching updated_at: a draft is not a
-        // change to what the website shows.
-        DB::table($car->getTable())->where('id', $car->id)->update([
-            'seo_draft' => json_encode($draft, JSON_UNESCAPED_UNICODE),
-            'seo_status' => self::DRAFT,
-            'seo_draft_at' => Carbon::now(),
-        ]);
+        // change to what the website shows. Compare-and-set: if a person
+        // approved, discarded or re-asked in the meantime, the draft is refused.
+        $updated = DB::table($car->getTable())->where('id', $car->id)
+            ->whereIn('seo_status', [self::REQUESTED, self::DRAFT])
+            ->update([
+                'seo_draft' => json_encode($draft, JSON_UNESCAPED_UNICODE),
+                'seo_status' => self::DRAFT,
+                'seo_draft_at' => Carbon::now(),
+            ]);
 
-        return [];
+        return $updated === 1 ? [] : [self::NOT_WAITING];
     }
 
     /** Copy the draft into the live fields. Returns false when there is no draft. */
@@ -184,19 +198,38 @@ final class FareSeoDrafts
             $live['slug'] = $draft['slug'];
         }
 
-        $car->forceFill($live + [
-            'seo_status' => self::APPROVED,
-            'seo_draft' => null,
-            'seo_draft_at' => null,
-            'seo_reviewed_at' => Carbon::now(),
-            'seo_reviewed_by' => $by->id,
-        ])->save();
+        // Compare-and-set on the draft we read: if the office posted a newer draft
+        // (or someone else approved or discarded) in the meantime, nothing changes.
+        $before = array_intersect_key($car->getAttributes(), $live);
+        $taken = DB::transaction(function () use ($car, $live, $by): bool {
+            $claimed = FareCar::query()->whereKey($car->id)->where('seo_status', self::DRAFT)
+                ->where('seo_draft_at', $car->getRawOriginal('seo_draft_at'))
+                ->update(['seo_status' => self::APPROVED]);
+            if ($claimed !== 1) {
+                return false;
+            }
+            $car->forceFill($live + [
+                'seo_status' => self::APPROVED,
+                'seo_draft' => null,
+                'seo_draft_at' => null,
+                'seo_reviewed_at' => Carbon::now(),
+                'seo_reviewed_by' => $by->id,
+            ])->save();
+
+            return true;
+        });
+        if (! $taken) {
+            return false;
+        }
+
+        $this->activity->logFor($car, 'updated', 'SEO draft from the Marketing Manager approved. ' . $this->changes($before, $live), $by);
 
         return true;
     }
 
     public function discard(FareCar $car, User $by): void
     {
+        $draft = is_array($car->seo_draft) ? $car->seo_draft : [];
         $car->forceFill([
             'seo_status' => self::NONE,
             'seo_draft' => null,
@@ -204,5 +237,29 @@ final class FareSeoDrafts
             'seo_reviewed_at' => Carbon::now(),
             'seo_reviewed_by' => $by->id,
         ])->save();
+
+        $this->activity->logFor($car, 'updated', 'SEO draft from the Marketing Manager discarded (fields: ' . (implode(', ', array_keys($draft)) ?: 'none') . ').', $by);
+    }
+
+    /**
+     * "field: «before» → «after»" for the audit trail, each value cut short.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function changes(array $before, array $after): string
+    {
+        $show = static function (mixed $value): string {
+            $text = is_array($value) ? (string) json_encode($value, JSON_UNESCAPED_UNICODE) : (string) ($value ?? '');
+            $text = trim($text) === '' ? '—' : trim($text);
+
+            return mb_strlen($text) > 300 ? mb_substr($text, 0, 300) . '…' : $text;
+        };
+        $lines = [];
+        foreach ($after as $field => $value) {
+            $lines[] = $field . ': «' . $show($before[$field] ?? null) . '» → «' . $show($value) . '»';
+        }
+
+        return implode('; ', $lines);
     }
 }

@@ -88,6 +88,9 @@
                 <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $seoStatus === 'draft' ? 'bg-amber-50 text-amber-800' : ($seoStatus === 'approved' ? 'bg-emerald-50 text-emerald-800' : ($seoStatus === 'requested' ? 'bg-sky-50 text-sky-800' : 'bg-chrome-50 text-chrome-600')) }}">{{ __($seoLabels[$seoStatus] ?? $seoStatus) }}</span>
             </div>
             <p class="mt-1 text-xs text-chrome-500">{{ __('The office\'s Marketing Manager writes the SEO and GEO text from this card and his SEO plan. His draft waits here; nothing changes until you approve it.') }}</p>
+            @if ($seoStatus === 'requested' && $car->seo_requested_at)
+                <p class="mt-1 text-xs text-sky-800">{{ __('Asked :time.', ['time' => $car->seo_requested_at->diffForHumans()]) }}@if ($car->seo_requested_at->lt(now()->subDay())) {{ __('No draft yet: you can ask again.') }}@endif</p>
+            @endif
 
             @if ($seoStatus === 'draft' && $draft !== [])
                 <div class="mt-3 space-y-2">
@@ -106,7 +109,9 @@
                     @if ($seoStatus === 'draft')
                         <button type="button" wire:click="approveSeoDraft" wire:confirm="{{ __('Put this draft into the SEO and GEO fields?') }}" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700">{{ __('Approve the draft') }}</button>
                         <button type="button" wire:click="discardSeoDraft" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Discard the draft') }}</button>
-                    @elseif ($seoStatus !== 'requested')
+                    @elseif ($seoStatus === 'requested')
+                        <button type="button" wire:click="askForSeo" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Ask again') }}</button>
+                    @else
                         <button type="button" wire:click="askForSeo" class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-800 hover:bg-primary-100">{{ __('Ask Marketing Manager for SEO') }}</button>
                     @endif
                 </div>

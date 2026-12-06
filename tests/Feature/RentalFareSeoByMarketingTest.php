@@ -168,6 +168,75 @@ final class RentalFareSeoByMarketingTest extends TestCase
         $this->assertSame('ford-expedition', $car->refresh()->slug);
     }
 
+    public function test_a_missing_car_and_one_nobody_asked_about_get_the_same_answer(): void
+    {
+        $car = $this->car();
+        $key = $this->key(true);
+
+        $missing = $this->postJson('/api/office/v1/rental/fare-cars/999999/seo-draft', ['seo_title_en' => 'X'], $this->headers($key));
+        $notAsked = $this->postJson('/api/office/v1/rental/fare-cars/' . $car->id . '/seo-draft', ['seo_title_en' => 'X'], $this->headers($key));
+
+        $missing->assertStatus(422);
+        $notAsked->assertStatus(422);
+        $this->assertSame($missing->json('error'), $notAsked->json('error'));
+    }
+
+    public function test_a_draft_arriving_after_a_person_decided_is_refused_and_approve_needs_the_draft_it_showed(): void
+    {
+        $drafts = app(FareSeoDrafts::class);
+        $car = $this->car(['seo_status' => 'requested']);
+        $stale = FareCar::query()->findOrFail($car->id); // read while still "requested"
+
+        $this->assertSame([], $drafts->acceptDraft($car, ['seo_title_en' => 'First']));
+        $drafts->discard($car->refresh(), $this->editor());
+        // The office's second post was built on the old status: compare-and-set refuses it.
+        $this->assertSame([FareSeoDrafts::NOT_WAITING], $drafts->acceptDraft($stale, ['seo_title_en' => 'Late']));
+        $this->assertNull($car->refresh()->seo_draft);
+
+        // Approving a draft that was replaced in the meantime changes nothing.
+        $drafts->request($car, $this->editor());
+        $drafts->acceptDraft($car->refresh(), ['seo_title_en' => 'Seen by the editor']);
+        $seen = $car->refresh();
+        $this->travel(1)->minutes();
+        $drafts->acceptDraft($car->refresh(), ['seo_title_en' => 'Newer draft']);
+        $this->assertFalse($drafts->approve($seen, $this->editor()));
+        $this->assertSame(['Live title', FareSeoDrafts::DRAFT], [$car->refresh()->seo_title_en, $car->seo_status]);
+    }
+
+    public function test_approve_and_discard_leave_an_audit_trail_with_before_and_after(): void
+    {
+        $drafts = app(FareSeoDrafts::class);
+        $car = $this->car(['seo_status' => 'requested']);
+        $drafts->acceptDraft($car, ['seo_title_en' => 'Drafted title']);
+        $editor = $this->editor();
+
+        $this->assertTrue($drafts->approve($car->refresh(), $editor));
+        $log = \App\Models\ActivityLog::query()->latest('id')->firstOrFail();
+        $this->assertSame($editor->id, $log->user_id);
+        $this->assertStringContainsString('approved', (string) $log->description);
+        $this->assertStringContainsString('seo_title_en: «Live title» → «Drafted title»', (string) $log->description);
+
+        $drafts->request($car->refresh(), $editor);
+        $drafts->acceptDraft($car->refresh(), ['summary_en' => 'Short']);
+        $drafts->discard($car->refresh(), $editor);
+        $this->assertStringContainsString('discarded (fields: summary_en)', (string) \App\Models\ActivityLog::query()->latest('id')->firstOrFail()->description);
+    }
+
+    public function test_asking_again_moves_the_request_forward(): void
+    {
+        $car = $this->car();
+        $editor = $this->editor();
+        app(FareSeoDrafts::class)->request($car, $editor);
+        $first = $car->refresh()->seo_requested_at;
+
+        $this->travel(2)->days();
+        $this->actingAs($editor);
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')->assertSee('Ask again')->call('askForSeo');
+
+        $this->assertTrue($car->refresh()->seo_requested_at->gt($first));
+        $this->assertSame(FareSeoDrafts::REQUESTED, $car->seo_status);
+    }
+
     public function test_the_write_right_is_switched_on_per_key_from_the_command_line(): void
     {
         [$token] = app(OfficeTokens::class)->issue('AI office (office.wanaan-bh.com)', [(int) $this->main->id]);

@@ -37,7 +37,8 @@
             "Press \"Ask Marketing Manager for SEO\". The car shows \"Waiting for the Marketing Manager\".",
             "When the draft is ready, the car shows \"SEO draft ready to review\", also in the list under its name.",
             "Open the SEO tab again and read each field: \"Now\" and \"Draft\".",
-            "Press \"Approve the draft\" to use it, or \"Discard the draft\" to keep the card as it is. You can edit the fields afterwards and press Save as usual."
+            "Press \"Approve the draft\" to use it, or \"Discard the draft\" to keep the card as it is. You can edit the fields afterwards and press Save as usual.",
+            "If no draft comes (the card says how long ago you asked), press \"Ask again\"."
         ],
         "ar": [
             "افتح أسعار تأجير السيارات من الصفحة الرئيسية وافتح سيارة.",
@@ -45,17 +46,24 @@
             "اضغط \"اطلب SEO من مدير التسويق\". تظهر على السيارة عبارة \"بانتظار مدير التسويق\".",
             "عندما تجهز المسودة تظهر على السيارة عبارة \"مسودة SEO جاهزة للمراجعة\"، وكذلك في القائمة تحت اسمها.",
             "افتح تبويب SEO مرة أخرى واقرأ كل حقل: \"الآن\" و\"مسودة\".",
-            "اضغط \"الموافقة على المسودة\" لاستخدامها، أو \"تجاهل المسودة\" لإبقاء البطاقة كما هي. يمكنك تعديل الحقول بعد ذلك والضغط على حفظ كالمعتاد."
+            "اضغط \"الموافقة على المسودة\" لاستخدامها، أو \"تجاهل المسودة\" لإبقاء البطاقة كما هي. يمكنك تعديل الحقول بعد ذلك والضغط على حفظ كالمعتاد.",
+            "إذا لم تصل مسودة (تُظهر البطاقة منذ متى طلبت)، اضغط \"اطلب مرة أخرى\"."
         ]
     },
     "images": [
         {
             "after": "draft-after.png",
-            "caption": { "en": "The Marketing Manager's draft on a car, beside what is there now.", "ar": "مسودة مدير التسويق على السيارة، بجانب ما هو موجود الآن." }
+            "caption": {
+                "en": "The Marketing Manager's draft on a car, beside what is there now.",
+                "ar": "مسودة مدير التسويق على السيارة، بجانب ما هو موجود الآن."
+            }
         },
         {
             "after": "list-after.png",
-            "caption": { "en": "The car list shows which cars wait for SEO or have a draft ready.", "ar": "قائمة السيارات تُظهر أي السيارات تنتظر SEO أو لديها مسودة جاهزة." }
+            "caption": {
+                "en": "The car list shows which cars wait for SEO or have a draft ready.",
+                "ar": "قائمة السيارات تُظهر أي السيارات تنتظر SEO أو لديها مسودة جاهزة."
+            }
         }
     ]
 }

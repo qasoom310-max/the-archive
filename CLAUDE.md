@@ -3752,7 +3752,12 @@ Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFi
   - `POST rental/fare-cars/{id}/seo-draft` is the ONLY write an office key can do. It is routed through `OfficeApi:fare_seo`: POST only, a key with `office_tokens.may_write_fare_seo` (core migration `2026_12_06_100003`, false for every key), and the only office request run without SQLite `query_only`.
   - `acceptDraft()` refuses any field outside the SEO/GEO list (422), validates lengths and FAQ keys, and takes a draft only while the car is `requested`/`draft`. It writes only the three draft columns, through the query builder, so `updated_at` does not move.
 - Switch the right on: `php artisan office:key fare-seo "<key name or id>"`, and `--off` to remove it. `office:key list` shows a "Fare SEO drafts" column. The office's "Connect the ERP and the SEO system" workflow has an input for it.
-- Tests: `RentalFareSeoByMarketingTest` (6).
+- After an independent review:
+  - `acceptDraft()` is compare-and-set (`whereIn(seo_status, requested|draft)`; 0 rows means refused). `approve()` claims the exact draft it showed (`seo_draft_at` unchanged), or nothing changes.
+  - Approve and Discard write an activity-log row on the car: Approve with each copied field before → after, Discard with the field names.
+  - A missing car and one nobody asked about get the same 422 (`FareSeoDrafts::NOT_WAITING`), so ids cannot be probed.
+  - The GET lists the 20 NEWEST requests. The card and list show how long ago it was asked, and "Ask again" refreshes `seo_requested_at`, which the office treats as a new request.
+- Tests: `RentalFareSeoByMarketingTest` (10).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

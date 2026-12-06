@@ -239,7 +239,8 @@ final class User extends Authenticatable
             'car_income' => $this->seesCarIncome(),
             'daily', 'profit' => $this->seesOwnerReports() || $this->hasReportPage($page),
             // Same people as Website fares, plus anyone given this page (or the right to change it) by name.
-            'rent_fares' => $this->isAdmin() || $this->hasReportPage('rent_fares') || $this->hasReportPage('fares') || $this->canEditRentFares(),
+            // An admin counts only if they administer Rent A Car (an admin scoped to POS does not).
+            'rent_fares' => ($this->isAdmin() && $this->mayAdministerApp('rental')) || $this->hasReportPage('rent_fares') || $this->hasReportPage('fares') || $this->canEditRentFares(),
             'rent_fares_edit' => $this->canEditRentFares(),
             default => $this->isAdmin() || $this->hasReportPage($page),
         };

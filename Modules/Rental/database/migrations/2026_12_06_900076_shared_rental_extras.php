@@ -67,40 +67,49 @@ return new class () extends Migration {
         $moved = [];
         DB::transaction(function () use ($rows, &$moved): void {
             $sort = (int) DB::table('rental_extras')->max('sort');
-            foreach ($rows->groupBy(fn ($r): string => mb_strtolower(trim((string) $r->name_en))) as $group) {
+            // Run again (a deploy retried after a crash), an extra already moved is
+            // reused by its English name, never created twice.
+            $existing = DB::table('rental_extras')->get()->keyBy(fn ($e): string => mb_strtolower(trim((string) $e->name_en)));
+            foreach ($rows->groupBy(fn ($r): string => mb_strtolower(trim((string) $r->name_en))) as $name => $group) {
                 $first = $group->first();
-                // The price most cars charge becomes the shared one.
-                $shared = (float) $group->countBy(fn ($r): string => number_format((float) $r->price, 3, '.', ''))->sortDesc()->keys()->first();
+                $already = $existing->get($name);
+                // The price most cars charge becomes the shared one (or the existing extra's).
+                $shared = $already !== null
+                    ? (float) $already->price
+                    : (float) $group->countBy(fn ($r): string => number_format((float) $r->price, 3, '.', ''))->sortDesc()->keys()->first();
                 $differs = $group->contains(fn ($r): bool => abs((float) $r->price - $shared) > 0.0005);
 
-                $extraId = DB::table('rental_extras')->insertGetId([
-                    'name_en' => trim((string) $first->name_en),
-                    'name_ar' => $group->pluck('name_ar')->filter()->first(),
-                    'price' => $shared,
-                    'per' => in_array($first->per, ['day', 'booking'], true) ? $first->per : 'booking',
-                    'price_per_car' => $differs,
-                    'active' => true,
-                    'sort' => ++$sort,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                if ($already !== null) {
+                    $extraId = (int) $already->id;
+                    if ($differs && ! (bool) $already->price_per_car) {
+                        DB::table('rental_extras')->where('id', $extraId)->update(['price_per_car' => true, 'updated_at' => now()]);
+                    }
+                } else {
+                    $extraId = DB::table('rental_extras')->insertGetId([
+                        'name_en' => trim((string) $first->name_en),
+                        'name_ar' => $group->pluck('name_ar')->filter()->first(),
+                        'price' => $shared,
+                        'per' => in_array($first->per, ['day', 'booking'], true) ? $first->per : 'booking',
+                        'price_per_car' => $differs,
+                        'active' => true,
+                        'sort' => ++$sort,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
 
                 $byCar = $group->unique('fare_car_id')->keyBy('fare_car_id');
                 foreach (DB::table('rental_fare_cars')->pluck('id') as $carId) {
                     $row = $byCar->get($carId);
+                    $key = ['fare_car_id' => $carId, 'extra_id' => $extraId];
                     // A car that did not offer this extra before keeps not offering it.
                     if ($row === null) {
-                        DB::table('rental_fare_car_extra')->insert(['fare_car_id' => $carId, 'extra_id' => $extraId, 'enabled' => false, 'price_override' => null]);
+                        DB::table('rental_fare_car_extra')->updateOrInsert($key, ['enabled' => false, 'price_override' => null]);
 
                         continue;
                     }
                     $override = abs((float) $row->price - $shared) > 0.0005 ? (float) $row->price : null;
-                    DB::table('rental_fare_car_extra')->insert([
-                        'fare_car_id' => $carId,
-                        'extra_id' => $extraId,
-                        'enabled' => (bool) $row->enabled,
-                        'price_override' => $override,
-                    ]);
+                    DB::table('rental_fare_car_extra')->updateOrInsert($key, ['enabled' => (bool) $row->enabled, 'price_override' => $override]);
                 }
                 $moved[] = trim((string) $first->name_en) . ' (' . $group->count() . ' car row(s), shared ' . $shared . ($differs ? ', per-car prices kept' : '') . ')';
             }
@@ -111,6 +120,14 @@ return new class () extends Migration {
 
     public function down(): void
     {
+        // Rolling back would throw away the shared extras and every car's
+        // settings. Refuse while there are any: they must be removed by hand
+        // (or the rollback skipped) on purpose, never lost silently.
+        if (Schema::hasTable('rental_extras') && (DB::table('rental_extras')->exists()
+            || (Schema::hasTable('rental_fare_car_extra') && DB::table('rental_fare_car_extra')->exists()))) {
+            throw new RuntimeException('Not rolled back: the shared extras list has entries that would be lost. Remove them first if you really mean to.');
+        }
+
         Schema::dropIfExists('rental_fare_car_extra');
         Schema::dropIfExists('rental_extras');
         if (! Schema::hasTable('rental_fare_extras')) {

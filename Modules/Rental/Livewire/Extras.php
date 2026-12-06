@@ -17,6 +17,11 @@ use Livewire\Component;
 #[Title('Extras')]
 final class Extras extends Component
 {
+    public function mount(): void
+    {
+        app(AccessControl::class)->authorize(Auth::user(), 'rental.extra', Permission::Read);
+    }
+
     public function render(): View
     {
         // Only the people who may change Rent Car Fares see New (AccessControl::rentFares()).

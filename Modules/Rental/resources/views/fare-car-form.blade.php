@@ -36,7 +36,7 @@
     @endif
 
     <nav class="mb-4 flex flex-wrap gap-1 border-b border-chrome-200" aria-label="{{ __('Sections') }}">
-        @foreach ($seesSources ? $tabs : array_diff_key($tabs, ['sources' => true]) as $key => $title)
+        @foreach ($seesSources ? $tabs : array_diff_key($tabs, ['sources' => true, 'fleet' => true]) as $key => $title)
             @php
                 $tabFields = [
                     'car' => ['name_en', 'name_ar', 'category', 'year', 'seats', 'doors', 'bags', 'transmission', 'fuel', 'sourcing', 'sort'],

@@ -17,6 +17,11 @@ use Livewire\Component;
 #[Title('Car Suppliers')]
 final class Suppliers extends Component
 {
+    public function mount(): void
+    {
+        app(AccessControl::class)->authorize(Auth::user(), 'rental.supplier', Permission::Read);
+    }
+
     public function render(): View
     {
         // Only the people who may change Rent Car Fares see New (AccessControl::rentFares()).

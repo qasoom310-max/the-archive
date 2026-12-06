@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -33,42 +34,80 @@ final class FareCarImages
     /** Uploads larger than this are refused before decoding (bytes). */
     public const MAX_BYTES = 12 * 1024 * 1024;
 
-    /** Store a picture for a card; the first picture becomes the main one. */
+    /**
+     * Pictures with more pixels than this are refused before GD decodes them:
+     * an 8000×6000 photo needs ~200 MB of memory to open and would crash the
+     * request. 25 million pixels is far above the 1600×1200 the site needs.
+     */
+    public const MAX_PIXELS = 25_000_000;
+
+    /**
+     * Store a picture for a card; the first picture becomes the main one.
+     * The count and the main flag are decided under a lock, so two uploads at
+     * the same moment can neither pass the limit nor both become main.
+     */
     public function add(FareCar $car, string $sourcePath): FareCarImage
     {
-        $count = $car->images()->count();
-        if ($count >= FareCar::MAX_GALLERY + 1) {
+        if ($car->images()->count() >= FareCar::MAX_GALLERY + 1) {
             throw new InvalidArgumentException(__('A car can have one main picture and up to :n more.', ['n' => FareCar::MAX_GALLERY]));
         }
 
+        // The slow part (decoding and resizing) runs before the lock.
         $path = $this->store($sourcePath);
 
-        return $car->images()->create([
-            'path' => $path,
-            'is_main' => $count === 0,
-            'sort' => $count,
-        ]);
+        try {
+            return DB::transaction(function () use ($car, $path): FareCarImage {
+                FareCar::query()->whereKey($car->id)->lockForUpdate()->first();
+                $existing = FareCarImage::query()->where('fare_car_id', $car->id)->get(['id', 'is_main']);
+                if ($existing->count() >= FareCar::MAX_GALLERY + 1) {
+                    throw new InvalidArgumentException(__('A car can have one main picture and up to :n more.', ['n' => FareCar::MAX_GALLERY]));
+                }
+
+                return $car->images()->create([
+                    'path' => $path,
+                    'is_main' => ! $existing->contains('is_main', true),
+                    'sort' => $existing->count(),
+                ]);
+            });
+        } catch (\Throwable $e) {
+            // Nothing points at the files any more: don't leave them behind.
+            Storage::disk('public')->delete([$path, self::sizePath($path, 600), self::sizePath($path, 300)]);
+            throw $e;
+        }
     }
 
-    /** Make one picture the card's main picture. */
+    /** Make one picture the card's main picture (exactly one). */
     public function makeMain(FareCarImage $image): void
     {
-        FareCarImage::query()->where('fare_car_id', $image->fare_car_id)->update(['is_main' => false]);
-        $image->forceFill(['is_main' => true])->save();
+        DB::transaction(function () use ($image): void {
+            FareCarImage::query()->where('fare_car_id', $image->fare_car_id)->whereKeyNot($image->id)->update(['is_main' => false]);
+            $image->forceFill(['is_main' => true])->save();
+        });
     }
 
-    /** Delete a picture and its files; another becomes main if it was. */
+    /**
+     * Delete a picture; another becomes main if it was. The row goes first and
+     * the files only after, so a failure never leaves a row pointing at
+     * deleted files.
+     */
     public function remove(FareCarImage $image): void
     {
         $wasMain = $image->is_main;
         $carId = $image->fare_car_id;
+        DB::transaction(function () use ($image, $wasMain, $carId): void {
+            $image->delete();
+            if ($wasMain) {
+                $next = FareCarImage::query()->where('fare_car_id', $carId)->orderBy('sort')->orderBy('id')->first();
+                $next?->forceFill(['is_main' => true])->save();
+            }
+        });
         $image->deleteFiles();
-        $image->delete();
+    }
 
-        if ($wasMain) {
-            $next = FareCarImage::query()->where('fare_car_id', $carId)->orderBy('sort')->orderBy('id')->first();
-            $next?->forceFill(['is_main' => true])->save();
-        }
+    /** The path of one of the smaller copies (600 or 300 wide) of a master path. */
+    public static function sizePath(string $master, int $width): string
+    {
+        return preg_replace('/\.jpg$/', '-' . $width . '.jpg', $master) ?? $master;
     }
 
     /**
@@ -88,9 +127,15 @@ final class FareCarImages
         if ($info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
             throw new InvalidArgumentException(__('Upload a JPG, PNG or WebP picture.'));
         }
+        if ((int) $info[0] * (int) $info[1] > self::MAX_PIXELS) {
+            throw new InvalidArgumentException(__('The picture is too big to process (more than 25 million pixels). Make it smaller and try again.'));
+        }
         $source = @imagecreatefromstring((string) file_get_contents($sourcePath));
         if ($source === false) {
             throw new InvalidArgumentException(__('That file could not be read as a picture.'));
+        }
+        if ($info[2] === IMAGETYPE_JPEG) {
+            $source = self::uprightFromExif($source, $sourcePath);
         }
 
         [$cropX, $cropY, $cropW, $cropH] = self::cropBox(imagesx($source), imagesy($source));
@@ -112,6 +157,51 @@ final class FareCarImages
         imagedestroy($source);
 
         return $master;
+    }
+
+    /**
+     * A phone photo is stored sideways with an EXIF "Orientation" saying how to
+     * turn it; GD ignores that, so the car would show on its side. Turn it the
+     * way the camera meant. Without the exif extension the picture is left as is.
+     */
+    public static function uprightFromExif(\GdImage $image, string $path): \GdImage
+    {
+        if (! function_exists('exif_read_data')) {
+            return $image;
+        }
+        $exif = @exif_read_data($path);
+        $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
+
+        return self::orient($image, $orientation);
+    }
+
+    /**
+     * Apply an EXIF orientation (1–8) to an image. imagerotate() turns
+     * anticlockwise, so -90 is a quarter turn clockwise.
+     *   2 mirror · 3 half turn · 4 upside-down mirror · 5 mirror + clockwise
+     *   6 clockwise · 7 mirror + anticlockwise (as flip + clockwise) · 8 anticlockwise
+     */
+    public static function orient(\GdImage $image, int $orientation): \GdImage
+    {
+        [$flip, $angle] = match ($orientation) {
+            2 => [IMG_FLIP_HORIZONTAL, 0],
+            3 => [null, 180],
+            4 => [IMG_FLIP_VERTICAL, 0],
+            5 => [IMG_FLIP_VERTICAL, -90],
+            6 => [null, -90],
+            7 => [IMG_FLIP_HORIZONTAL, -90],
+            8 => [null, 90],
+            default => [null, 0],
+        };
+        if ($flip !== null) {
+            imageflip($image, $flip);
+        }
+        if ($angle === 0) {
+            return $image;
+        }
+        $rotated = imagerotate($image, $angle, 0);
+
+        return $rotated === false ? $image : $rotated;
     }
 
     /**

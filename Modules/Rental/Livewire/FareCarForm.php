@@ -42,6 +42,9 @@ final class FareCarForm extends Component
 
     public const TABS = ['car', 'pictures', 'prices', 'km', 'extras', 'rules', 'seo', 'geo', 'sources', 'fleet'];
 
+    /** Tabs (and their data) for the people who may change Rent Car Fares only: suppliers and fleet plates. */
+    public const EDITOR_TABS = ['sources', 'fleet'];
+
     #[Locked]
     public ?int $id = null;
 
@@ -180,7 +183,7 @@ final class FareCarForm extends Component
 
             return;
         }
-        $car = FareCar::query()->with($this->seesSources() ? ['extraSettings', 'sources', 'vehicles'] : ['extraSettings', 'vehicles'])->findOrFail($id);
+        $car = FareCar::query()->with($this->seesSources() ? ['extraSettings', 'sources', 'vehicles'] : ['extraSettings'])->findOrFail($id);
         $this->id = $car->id;
         $this->fillFrom($car);
     }
@@ -219,7 +222,8 @@ final class FareCarForm extends Component
             'last_used_on' => (string) $s->last_used_on?->toDateString(),
             'notes' => (string) $s->notes,
         ])->values()->all();
-        $this->vehicleIds = $car->vehicles->pluck('id')->map(fn ($v): string => (string) $v)->all();
+        // Fleet plates, like suppliers, are for the people who may change fares only.
+        $this->vehicleIds = ! $this->seesSources() ? [] : $car->vehicles->pluck('id')->map(fn ($v): string => (string) $v)->all();
     }
 
     /** Every shared extra starts on, at the shared price, unless the car set otherwise. */
@@ -237,6 +241,14 @@ final class FareCarForm extends Component
         }
     }
 
+    /** One text from a posted row, whatever was sent (a tampered array or number is never trusted as text). */
+    private static function text(mixed $row, string $key): string
+    {
+        $value = is_array($row) ? ($row[$key] ?? '') : '';
+
+        return is_string($value) || is_int($value) || is_float($value) ? trim((string) $value) : '';
+    }
+
     private static function amount(float $value): string
     {
         return rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
@@ -244,7 +256,7 @@ final class FareCarForm extends Component
 
     public function setTab(string $tab): void
     {
-        if (in_array($tab, self::TABS, true) && ($tab !== 'sources' || $this->seesSources())) {
+        if (in_array($tab, self::TABS, true) && (! in_array($tab, self::EDITOR_TABS, true) || $this->seesSources())) {
             $this->tab = $tab;
         }
     }
@@ -450,7 +462,10 @@ final class FareCarForm extends Component
             'image_alt_ar' => $nullable($this->image_alt_ar),
             'summary_en' => $nullable($this->summary_en),
             'summary_ar' => $nullable($this->summary_ar),
-            'faq' => array_values(array_filter(array_map(fn (array $r): array => array_map('trim', $r), $this->faq),
+            'faq' => array_values(array_filter(array_map(fn (mixed $r): array => [
+                'q_en' => self::text($r, 'q_en'), 'a_en' => self::text($r, 'a_en'),
+                'q_ar' => self::text($r, 'q_ar'), 'a_ar' => self::text($r, 'a_ar'),
+            ], $this->faq),
                 fn (array $r): bool => $r['q_en'] !== '' || $r['q_ar'] !== '')),
             'areas_served' => array_values(array_filter(array_map('trim', preg_split('/\r?\n|,/', $this->areas) ?: []), fn (string $a): bool => $a !== '')),
         ]);
@@ -480,21 +495,23 @@ final class FareCarForm extends Component
             }
             $car->extraSettings()->sync($settings);
 
-            $car->sources()->delete();
-            foreach ($this->sources as $source) {
-                $car->sources()->create([
-                    'supplier_id' => (int) $source['supplier_id'],
-                    'their_price_per_day' => trim((string) $source['their_price_per_day']) === '' ? null : (float) $source['their_price_per_day'],
-                    'last_used_on' => trim((string) $source['last_used_on']) === '' ? null : $source['last_used_on'],
-                    'notes' => trim((string) $source['notes']) ?: null,
-                ]);
-            }
+            if ($this->seesSources()) {
+                $car->sources()->delete();
+                foreach ($this->sources as $source) {
+                    $car->sources()->create([
+                        'supplier_id' => (int) $source['supplier_id'],
+                        'their_price_per_day' => trim((string) $source['their_price_per_day']) === '' ? null : (float) $source['their_price_per_day'],
+                        'last_used_on' => trim((string) $source['last_used_on']) === '' ? null : $source['last_used_on'],
+                        'notes' => trim((string) $source['notes']) ?: null,
+                    ]);
+                }
 
-            // Only the company's own cars can stand behind a card — never an
-            // outside (rented-in) car.
-            $owned = Vehicle::query()->owned()->whereIn('id', array_map('intval', $this->vehicleIds))->pluck('id')->all();
-            $car->vehicles()->sync($owned);
-            $this->vehicleIds = array_map('strval', $owned);
+                // Only the company's own cars can stand behind a card — never an
+                // outside (rented-in) car.
+                $owned = Vehicle::query()->owned()->whereIn('id', array_map('intval', $this->vehicleIds))->pluck('id')->all();
+                $car->vehicles()->sync($owned);
+                $this->vehicleIds = array_map('strval', $owned);
+            }
         });
 
         $isNew = $this->id === null;
@@ -508,7 +525,7 @@ final class FareCarForm extends Component
 
     public function render(): View
     {
-        if ($this->tab === 'sources' && ! $this->seesSources()) {
+        if (in_array($this->tab, self::EDITOR_TABS, true) && ! $this->seesSources()) {
             $this->tab = 'car';
         }
         $car = $this->id !== null ? FareCar::query()->with('images')->find($this->id) : null;
@@ -521,7 +538,7 @@ final class FareCarForm extends Component
             'seesSources' => $this->seesSources(),
             'suppliers' => ! $this->seesSources() ? collect() : RentalSupplier::query()->where('active', true)->orWhereIn('id', array_map('intval', array_column($this->sources, 'supplier_id')))->orderBy('company')->get(),
             // The company's own active cars only: an outside car is never offered.
-            'ownedVehicles' => Vehicle::query()->owned()->where(fn ($q) => $q->where('active', true)->orWhereIn('id', array_map('intval', $this->vehicleIds)))->orderBy('name')->get(['id', 'name', 'plate_no', 'color']),
+            'ownedVehicles' => ! $this->seesSources() ? collect() : Vehicle::query()->owned()->where(fn ($q) => $q->where('active', true)->orWhereIn('id', array_map('intval', $this->vehicleIds)))->orderBy('name')->get(['id', 'name', 'plate_no', 'color']),
             'oneDay' => $oneDay,
             'slugLocked' => $car !== null && $car->isPublished(),
             'mayEdit' => $this->mayFares($this->id === null ? Permission::Create : Permission::Write),

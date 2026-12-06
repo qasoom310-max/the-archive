@@ -46,7 +46,7 @@ final class FareCarImage extends Model
     /** The path of one of the smaller copies (600 or 300 wide). */
     public function sizePath(int $width): string
     {
-        return preg_replace('/\.jpg$/', '-' . $width . '.jpg', $this->path) ?? $this->path;
+        return \Modules\Rental\Services\FareCarImages::sizePath($this->path, $width);
     }
 
     /** @return array{large: string, medium: string, small: string} */

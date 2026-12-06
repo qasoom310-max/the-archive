@@ -165,7 +165,11 @@ final class OrderImporter
         $customer = $this->resolveCustomer($customerName, $cpr, $phone);
         $vehicle = $this->resolveVehicle($cell('car'));
 
-        $order = new RentalOrder([
+        $order = new RentalOrder();
+        // An order from the old system keeps its figures: its delivery was not
+        // taxed, so a later payment's re-figure must not add VAT to it.
+        $order->delivery_taxed = false;
+        $order->fill([
             'customer_id' => $customer->id,
             'phone' => $phone !== '' ? $phone : null,
             'vehicle_id' => $vehicle?->id,

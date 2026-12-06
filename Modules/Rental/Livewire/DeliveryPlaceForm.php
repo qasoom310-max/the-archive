@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Livewire;
 
+use App\Erp\Security\AccessControl;
+use App\Erp\Security\Permission;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -22,6 +25,8 @@ final class DeliveryPlaceForm extends Component
     public function mount(int|string|null $id = null): void
     {
         $this->id = is_numeric($id) ? (int) $id : null;
+        // Checked before the record is loaded, so nothing of it shows to someone who may not see it.
+        app(AccessControl::class)->authorize(Auth::user(), 'rental.delivery_place', $this->id === null ? Permission::Create : Permission::Read);
     }
 
     public function render(): View

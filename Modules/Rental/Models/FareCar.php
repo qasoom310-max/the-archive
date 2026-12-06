@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -155,6 +156,13 @@ final class FareCar extends Model implements DefinesIrModel
             if ($car->active && $car->published_at === null) {
                 $car->published_at = Carbon::now();
             }
+        });
+
+        // The picture rows go with the card (foreign key cascade); their files
+        // must go too, once the card is really gone.
+        self::deleting(function (self $car): void {
+            $images = $car->images()->get();
+            DB::afterCommit(static fn () => $images->each(fn (FareCarImage $image) => $image->deleteFiles()));
         });
     }
 

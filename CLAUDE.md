@@ -3725,7 +3725,23 @@ Screens:
   - It is a dashboard "Reports & Team" tile right after Website fares, shown only when the `rental.fare_car.index` route exists. Its `$pageOf` key is `rent_fares` (a new `User::REPORT_PAGES` entry, ticked per person in Settings → Users).
   - `ModuleMenu::HIDDEN_MODELS` keeps `rental.fare_car`, `.supplier`, `.delivery_place` and `.extra` out of every app menu (tiles, top bar, app switcher), and the Rent A Car home has no link.
 
-Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8).
+Hardening after an independent review (2026-12-06):
+- View-only people get neither the fleet plates (`FareCarForm::EDITOR_TABS` = sources and fleet: not loaded, tab hidden, `?tab=` falls back) nor any supplier data.
+- `SupplierForm`, `ExtraForm` and `DeliveryPlaceForm`, plus their lists, authorize in `mount()` before loading a record. A guessed `/app/rental/supplier/N` shows nothing.
+- An admin counts for `rent_fares` only if they administer Rent A Car.
+- Pictures:
+  - Refused above `FareCarImages::MAX_PIXELS` (25 million) before GD decodes, which would otherwise exhaust memory.
+  - JPEGs are turned upright from EXIF Orientation (`orient()`, skipped without the exif extension).
+  - `add()` decides count and main under a row lock, and removes stored files if the row fails.
+  - `remove()` deletes the row before the files.
+  - Deleting a `FareCar` removes its picture files after commit.
+- Migration `900076`:
+  - Re-running `up()` merges into existing extras by English name and uses `updateOrInsert` for pivots, so nothing is duplicated.
+  - `down()` throws while shared extras or settings exist.
+- `OrderImporter` creates legacy orders with `delivery_taxed = false`.
+- `FareCarForm::save()` rewrites sources and fleet links only for people who may see them. FAQ rows are read defensively.
+
+Tests: `RentalFareCarTest` (10), `RentalFareExtrasTest` (8), `RentalFareReviewFixesTest` (9).
 
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 

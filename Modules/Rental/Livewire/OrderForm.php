@@ -1099,6 +1099,10 @@ final class OrderForm extends Component
         $order->vat_rate = RentalOrder::DEFAULT_VAT_RATE; // fixed rate, not user-editable
         $order->delivery = $this->delivery;
         $order->pickup = $this->pickup;
+        // An existing order keeps the delivery-VAT rule it was priced under.
+        if ($this->id !== null) {
+            $order->delivery_taxed = (bool) RentalOrder::query()->whereKey($this->id)->value('delivery_taxed');
+        }
         $order->advance_amount = $this->toFloat($this->advance_amount);
         $order->recalcTotals();
 
@@ -1164,6 +1168,7 @@ final class OrderForm extends Component
             'previewSubtotal' => $preview->subtotal,
             'previewVat' => $preview->vat_amount,
             'previewDelivery' => $preview->delivery_charges,
+            'previewDeliveryTaxed' => $preview->delivery_taxed,
             'previewTotal' => $preview->total,
             'previewBalance' => $preview->balance,
             'isEditing' => $this->id !== null,

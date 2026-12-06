@@ -44,23 +44,61 @@ final class RentalOrderContractTest extends TestCase
         $order->rate = 10;          // 5 days × 10 = 50 amount
         $order->discount = 5;        // amount net of discount = 45
         $order->vat_rate = 10;
-        $order->delivery = true;     // flat drop-off fee 5 (not taxed)
+        $order->delivery = true;     // flat drop-off fee 5 (taxed, new order)
         $order->advance_amount = 20;
         $order->recalcTotals();
 
         $this->assertSame(5, $order->days);
         $this->assertSame(50.0, $order->subtotal);
         $this->assertSame(5.0, $order->delivery_charges); // fixed fee, derived from the flag
-        // VAT on the rental only: (50 − 5) × 10% = 4.5; delivery added after VAT.
-        $this->assertSame(4.5, $order->vat_amount);
-        $this->assertSame(54.5, $order->total);          // 45 + 4.5 + 5
-        $this->assertSame(34.5, $order->balance);        // 54.5 − 20
+        // VAT on the rental and the delivery: (50 − 5 + 5) × 10% = 5.
+        $this->assertSame(5.0, $order->vat_amount);
+        $this->assertSame(55.0, $order->total);          // 45 + 5 + 5
+        $this->assertSame(35.0, $order->balance);        // 55 − 20
     }
 
-    public function test_the_delivery_charge_is_not_taxed(): void
+    public function test_a_new_order_taxes_the_delivery_charge(): void
+    {
+        // NBR: delivering the hired car is part of the rental, 10% (2026-12-06).
+        // 2 days × 30 with a 10 BD drop-off + pick-up: VAT on 70 = 7, total 77.
+        $order = new RentalOrder();
+        $this->assertTrue($order->delivery_taxed);
+        $order->start_date = Carbon::parse('2026-12-07');
+        $order->end_date = Carbon::parse('2026-12-09');
+        $order->rate_type = 'daily';
+        $order->rate = 30;
+        $order->vat_rate = 10;
+        $order->delivery = true;
+        $order->pickup = true;
+        $order->recalcTotals();
+
+        $this->assertSame(10.0, $order->delivery_charges);
+        $this->assertSame(7.0, $order->vat_amount);
+        $this->assertSame(77.0, $order->total);
+    }
+
+    public function test_an_order_made_before_the_change_keeps_delivery_untaxed_when_refigured(): void
+    {
+        // An order already in the database (delivery_taxed false by the migration):
+        // recording a payment re-runs recalcTotals and must not change its VAT.
+        $order = new RentalOrder();
+        $order->forceFill(['reference' => 'RO/01677', 'rate_type' => 'daily', 'rate' => 30, 'start_date' => '2026-11-05', 'end_date' => '2026-11-07', 'vat_rate' => 10, 'delivery' => true, 'pickup' => true])->saveQuietly();
+        \Illuminate\Support\Facades\DB::table('rental_orders')->where('id', $order->id)->update(['delivery_taxed' => false]);
+
+        $order = RentalOrder::query()->findOrFail($order->id);
+        $order->advance_amount = 20;
+        $order->recalcTotals();
+
+        $this->assertFalse($order->delivery_taxed);
+        $this->assertSame(6.0, $order->vat_amount);
+        $this->assertSame(76.0, $order->total);
+    }
+
+    public function test_the_delivery_charge_is_not_taxed_on_orders_priced_under_the_old_rule(): void
     {
         // RO/01677: 2 days × 30 with a 10 BD delivery. VAT is 6 (on the 60), not 7.
         $order = new RentalOrder();
+        $order->delivery_taxed = false;
         $order->start_date = Carbon::parse('2026-11-05');
         $order->end_date = Carbon::parse('2026-11-07');
         $order->rate_type = 'daily';

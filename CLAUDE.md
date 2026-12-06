@@ -3665,6 +3665,15 @@ test_an_older_receipt_prints_no_prepared_by_line}`.
 
 **Rental VAT no longer applies to the delivery / pick-up charge (2026-11-03, the owner's call).** `RentalOrder::recalcTotals()`: VAT = (rental − discount + extra charge) × rate, then delivery charges are added untaxed. RO/01677 (60 + 10 delivery) goes from VAT 7 to VAT 6, total 76. This reverses f408058 (2026-06-25), which had taxed delivery as part of a composite supply. Rental migration `2026_11_03_900061` re-figures only draft/active orders with nothing received, no invoice, and a VAT that exactly matches the old formula (VAT, total and balance only; logged); everything else is left as it was. Tests: `RentalOrderContractTest` (+2).
 
+**Rental VAT applies to the delivery / pick-up charge again, per order (2026-12-06, the owner after the NBR rules).**
+- Why: Executive Regulations Art 6 / 25(A) and the VAT General Guide §6.7.2 treat delivering the hired car as ancillary to the rental, so it is one standard-rated supply.
+- New column `rental_orders.delivery_taxed` (migration `2026_12_06_900073`). Every row already in the database is `false` and keeps delivery untaxed. The model default is `true`, so only orders created from now on tax it.
+- `recalcTotals()` honours the flag. A payment, receipt or return on an old order re-runs it, so this guarantees an issued invoice never changes.
+- `OrderForm::previewOrder()` reads the saved order's flag.
+- The order-form summary and the hire agreement list delivery before VAT when it is taxed, and after it when not. The invoice already lists it before VAT.
+- Limousine is unchanged (0% domestic).
+- Tests: `RentalOrderContractTest` (+2, 2 updated).
+
 **The limousine receipt is stamped, not counter-signed (shipped 2026-09-07):**
 
 `limousine::receipt-pdf`'s second signature slot said **"Customer signature"**;

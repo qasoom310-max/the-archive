@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Schema;
  * @property bool $pickup
  * @property string|null $delivery_location
  * @property float $delivery_charges
+ * @property bool $delivery_taxed  delivery/pick-up charges carry VAT (orders made from 2026-12-06); older orders keep them untaxed
  * @property float $deposit
  * @property string $deposit_status
  * @property float $deposit_deducted
@@ -172,6 +173,8 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
         'delivery' => false,
         'pickup' => false,
         'delivery_charges' => 0,
+        // New orders tax delivery (2026-12-06); rows already in the database default to false.
+        'delivery_taxed' => true,
         'deposit' => 0,
         'deposit_status' => self::DEPOSIT_HELD,
         'deposit_deducted' => 0,
@@ -205,6 +208,7 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
             'delivery' => 'boolean',
             'pickup' => 'boolean',
             'delivery_charges' => 'float',
+            'delivery_taxed' => 'boolean',
             'deposit' => 'float',
             'deposit_deducted' => 'float',
             'deposit_images' => 'array',
@@ -331,14 +335,20 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
         $this->delivery_charges = ($this->delivery ? self::DELIVERY_FEE : 0.0)
             + ($this->pickup ? self::PICKUP_FEE : 0.0);
 
-        // VAT is on the rental only: the rental net of discount plus any extra
-        // charge (an extra day, a fee…). The drop-off / pick-up charge is added
-        // after VAT, untaxed — the owner's decision on 2026-11-03 (it had been
-        // taxed since 2026-06-25 as part of a composite supply).
+        // VAT is on the rental net of discount plus any extra charge (an extra
+        // day, a fee…), and on the drop-off / pick-up charge for orders made
+        // from 2026-12-06: delivering the hired car is part of the rental, one
+        // standard-rated supply under the NBR rules. Orders made before keep
+        // delivery untaxed as they were invoiced (2026-11-03 → 2026-12-06 rule).
         $taxable = max(0.0, $this->subtotal - $this->discount) + max(0.0, $this->extra_charge);
+        $untaxedDelivery = $this->delivery_charges;
+        if ($this->delivery_taxed) {
+            $taxable += $this->delivery_charges;
+            $untaxedDelivery = 0.0;
+        }
         $this->vat_amount = round($taxable * ($this->vat_rate / 100), 3);
         // Fuel-shortfall charge (amount + flat service fee) is billed at return.
-        $this->total = round($taxable + $this->vat_amount + $this->delivery_charges + $this->fuelChargeTotal(), 3);
+        $this->total = round($taxable + $this->vat_amount + $untaxedDelivery + $this->fuelChargeTotal(), 3);
         $this->balance = round(max(0.0, $this->total - $this->advance_amount), 3);
 
         // Payment status follows the money: a full advance pays it, part of it is

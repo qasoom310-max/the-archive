@@ -1,0 +1,46 @@
+{
+    "app": "rental",
+    "title": { "en": "VAT on the delivery and pick-up charge", "ar": "ضريبة القيمة المضافة على رسوم التوصيل والاستلام" },
+    "points": {
+        "en": [
+            "New car hire orders now add 10% VAT on the delivery and pick-up charge, the same as on the rental.",
+            "Orders made before today keep their figures exactly as they were invoiced."
+        ],
+        "ar": [
+            "طلبات تأجير السيارات الجديدة تضيف الآن ضريبة 10% على رسوم التوصيل والاستلام، مثل الإيجار نفسه.",
+            "الطلبات التي أُنشئت قبل اليوم تبقى أرقامها كما صدرت فواتيرها تماماً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until today the delivery and pick-up charge was added after VAT, with no VAT on it.",
+            "The Bahrain VAT rules treat bringing the hired car to the customer, or collecting it, as part of the rental itself, so it carries the same 10% VAT.",
+            "Now every new order puts the delivery charge before VAT, and the VAT covers it. On the order screen and the hire agreement the delivery line now sits above the VAT line.",
+            "Orders made before this change are not touched: recording a payment or a return on them keeps their VAT and total as they were invoiced.",
+            "This is a change to how the total is worked out, so there are no pictures."
+        ],
+        "ar": [
+            "حتى اليوم كانت رسوم التوصيل والاستلام تُضاف بعد الضريبة، دون ضريبة عليها.",
+            "قواعد ضريبة القيمة المضافة في البحرين تعتبر توصيل السيارة المؤجرة إلى العميل أو استلامها منه جزءاً من الإيجار نفسه، فتخضع لنفس الضريبة 10%.",
+            "الآن كل طلب جديد يضع رسوم التوصيل قبل الضريبة، وتشملها الضريبة. في شاشة الطلب وعقد التأجير أصبح سطر التوصيل فوق سطر الضريبة.",
+            "الطلبات التي أُنشئت قبل هذا التغيير لا تتأثر: تسجيل دفعة أو إرجاع عليها يُبقي ضريبتها وإجماليها كما صدرت فواتيرها.",
+            "هذا تغيير في طريقة حساب الإجمالي، لذلك لا توجد صور."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders, and press New.",
+            "Fill in the car, dates and rate as usual.",
+            "Tick Delivery or Pick-up if the customer needs it.",
+            "Look at the Summary box: the delivery charge is listed before VAT, and the VAT includes it.",
+            "Save the order. The invoice and the hire agreement show the same figures."
+        ],
+        "ar": [
+            "افتح تأجير السيارات ثم الطلبات واضغط جديد.",
+            "أدخل السيارة والتواريخ والسعر كالمعتاد.",
+            "اختر التوصيل أو الاستلام إذا احتاجه العميل.",
+            "انظر إلى مربع الملخص: رسوم التوصيل تظهر قبل الضريبة، والضريبة تشملها.",
+            "احفظ الطلب. الفاتورة وعقد التأجير يعرضان نفس الأرقام."
+        ]
+    }
+}

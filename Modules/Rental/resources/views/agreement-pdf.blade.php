@@ -107,8 +107,9 @@
             <table class="money">
                 <tr><td>{{ __('Amount') }}</td><td class="r">{{ ValueFormat::money($order->subtotal) }}</td></tr>
                 <tr><td>{{ __('Discount') }}</td><td class="r">− {{ ValueFormat::money($order->discount) }}</td></tr>
+                @if ($order->delivery_taxed)<tr><td>{{ __('Delivery charges') }}</td><td class="r">+ {{ ValueFormat::money($order->delivery_charges) }}</td></tr>@endif
                 <tr><td>{{ __('VAT') }} ({{ rtrim(rtrim(number_format($order->vat_rate, 2), '0'), '.') }}%)</td><td class="r">+ {{ ValueFormat::money($order->vat_amount) }}</td></tr>
-                <tr><td>{{ __('Delivery charges') }}</td><td class="r">+ {{ ValueFormat::money($order->delivery_charges) }}</td></tr>
+                @unless ($order->delivery_taxed)<tr><td>{{ __('Delivery charges') }}</td><td class="r">+ {{ ValueFormat::money($order->delivery_charges) }}</td></tr>@endunless
                 @if ($order->fuelChargeTotal() > 0)<tr><td>{{ __('Fuel charge') }}</td><td class="r">+ {{ ValueFormat::money($order->fuelChargeTotal()) }}</td></tr>@endif
                 <tr class="net"><td>{{ __('Net total') }}</td><td class="r">{{ ValueFormat::money($order->total) }}</td></tr>
                 <tr><td>{{ __('Advance') }}</td><td class="r">− {{ ValueFormat::money($order->advance_amount) }}</td></tr>

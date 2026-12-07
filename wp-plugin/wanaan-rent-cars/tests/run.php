@@ -123,6 +123,12 @@ check( 'normalise empty', null === WRC_View::normalise_path( '' ) );
 check( 'normalise root', null === WRC_View::normalise_path( 'https://x/' ) );
 same( 'redirect old address to its car', '/rent/toyota-crown/', WRC_View::redirect_for( $catalogue, '/rent/toyota-crown-old', 'rent' ) );
 same( 'redirect keeps Arabic', '/ar/rent/gmc-yukon/', WRC_View::redirect_for( $catalogue, '/ar/rent/yukon/', 'rent' ) );
+same( 'old category page to the list', '/rent/', WRC_View::old_category_target( 'https://www.wanaan-bh.com/rbfw_caregory/suv/', 'rent' ) );
+same( 'old Arabic category page to the Arabic list', '/ar/rent/', WRC_View::old_category_target( '/ar/rbfw_caregory/luxury', 'rent' ) );
+same( 'old category root to the list', '/rent/', WRC_View::old_category_target( '/rbfw_caregory/', 'rent' ) );
+check( 'old category: deeper path left alone', null === WRC_View::old_category_target( '/rbfw_caregory/suv/page/2/x/', 'rent' ) );
+check( 'old category: other pages left alone', null === WRC_View::old_category_target( '/about-us/', 'rent' ) );
+check( 'old category: look-alike left alone', null === WRC_View::old_category_target( '/rbfw_caregory-x/suv/', 'rent' ) );
 check( 'no redirect for an unrelated path', null === WRC_View::redirect_for( $catalogue, '/about-us/', 'rent' ) );
 check( 'no redirect loop onto itself', null === WRC_View::redirect_for( array( 'cars' => array( array( 'slug' => 'a', 'replaces_old_url' => '/rent/a/' ) ) ), '/rent/a/', 'rent' ) );
 

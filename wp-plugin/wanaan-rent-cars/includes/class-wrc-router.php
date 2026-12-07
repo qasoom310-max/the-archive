@@ -109,6 +109,12 @@ final class WRC_Router {
 			wp_safe_redirect( home_url( $target ), 301, 'Wanaan Rent Cars' );
 			exit;
 		}
+		// The old plugin's category pages, which no longer exist.
+		$category = WRC_View::old_category_target( $path, WRC_Settings::LIVE_PREFIX );
+		if ( null !== $category ) {
+			wp_safe_redirect( home_url( $category ), 301, 'Wanaan Rent Cars' );
+			exit;
+		}
 		// An old /rent/<slug>/ we no longer have.
 		$asked = WRC_View::normalise_path( $path );
 		if ( null !== $asked && 1 === preg_match( '#^/(ar/)?rent/([^/]+)/$#', $asked, $m ) && null === WRC_View::find_car( $catalogue, $m[2] ) ) {

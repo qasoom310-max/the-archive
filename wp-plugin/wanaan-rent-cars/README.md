@@ -62,6 +62,8 @@ Manager (rbfw) car pages on switch-over day.
    /ar/rent/, old addresses redirect (301), the car pages join the sitemap
    (`/rent-cars-sitemap.xml`, also listed in Rank Math's index).
 4. Settings → General → Timezone: Bahrain (the site was on Cairo).
+5. Open `/rbfw_caregory/suv/`: it must forward to `/rent/`. If it shows the home page
+   instead, Settings → Permalinks → Save (clears the old plugin's address rules) and check again.
 
 Undo: untick "Take over /rent/ URLs" and switch the old plugin back on.
 

@@ -445,6 +445,20 @@ final class WRC_View {
 	}
 
 	/**
+	 * The old plugin's category pages ("/rbfw_caregory/suv/", sic) die when
+	 * it is switched off; send them to our list in the same language.
+	 * Null for anything else.
+	 */
+	public static function old_category_target( $request_path, $prefix = 'rent' ) {
+		$asked = self::normalise_path( $request_path );
+		if ( null === $asked || 1 !== preg_match( '#^/(ar/)?rbfw_caregory(/[^/]+)?/$#', $asked, $m ) ) {
+			return null;
+		}
+
+		return self::path( $prefix, '' !== ( $m[1] ?? '' ) ? 'ar' : 'en' );
+	}
+
+	/**
 	 * Where an old address goes once we take over /rent/: the car that
 	 * replaces it, else the list for anything else under /rent/ (or
 	 * /ar/rent/). Null means "not ours, leave it".

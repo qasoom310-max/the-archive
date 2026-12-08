@@ -1,0 +1,53 @@
+{
+    "app": "system",
+    "title": {
+        "en": "On a phone, a long pop-up window now scrolls down to its Save button",
+        "ar": "على الهاتف، النافذة المنبثقة الطويلة تنزل الآن حتى زر الحفظ"
+    },
+    "points": {
+        "en": [
+            "A pop-up window taller than the phone screen now scrolls, so its Save and Close buttons can always be reached.",
+            "The buttons stop above the bottom bar and the Abdullah button instead of hiding under them."
+        ],
+        "ar": [
+            "النافذة المنبثقة الأطول من شاشة الهاتف تنزل الآن، فيمكن دائماً الوصول إلى زري الحفظ والإغلاق.",
+            "تتوقف الأزرار فوق الشريط السفلي وزر عبدالله بدلاً من أن تختفي تحتهما."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a pop-up window such as Assign car & driver stayed fixed in the middle of the screen. On a phone, when it was taller than the screen (for example after choosing \"Another company's car\"), its bottom part went under the bottom bar and could not be scrolled, so Save could not be pressed.",
+            "Now every pop-up window in the system scrolls when it does not fit. It starts at the top of the screen, and there is room under it so its buttons come up above the bottom bar and the Abdullah button.",
+            "Short windows, and all windows on a computer, look the same as before."
+        ],
+        "ar": [
+            "في السابق كانت النافذة المنبثقة، مثل «تعيين السيارة والسائق»، ثابتة في وسط الشاشة. على الهاتف، إذا كانت أطول من الشاشة (مثلاً بعد اختيار «سيارة شركة أخرى»)، كان جزؤها السفلي يختفي تحت الشريط السفلي ولا يمكن النزول إليه، فلا يمكن الضغط على حفظ.",
+            "الآن كل نافذة منبثقة في النظام تنزل عندما لا تتسع لها الشاشة. تبدأ من أعلى الشاشة، وتحتها مساحة تكفي لتظهر أزرارها فوق الشريط السفلي وزر عبدالله.",
+            "النوافذ القصيرة، وكل النوافذ على الكمبيوتر، تبقى كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "On your phone, open Limousine, then Bookings.",
+            "Open a trip's menu and press Assign car & driver.",
+            "Fill in the car and the driver, then scroll down inside the window with your finger.",
+            "Press Save at the bottom of the window."
+        ],
+        "ar": [
+            "على هاتفك افتح الليموزين ثم الحجوزات.",
+            "افتح قائمة الرحلة واضغط «تعيين السيارة والسائق».",
+            "اختر السيارة والسائق، ثم انزل بإصبعك داخل النافذة.",
+            "اضغط حفظ في أسفل النافذة."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Assign car & driver on a phone: before, Save was hidden under the bottom bar; now the window scrolls up and Save can be pressed.",
+                "ar": "تعيين السيارة والسائق على الهاتف: في السابق كان زر الحفظ مخفياً تحت الشريط السفلي؛ الآن تنزل النافذة ويمكن الضغط على حفظ."
+            }
+        }
+    ]
+}

@@ -1189,7 +1189,25 @@ html.ui-glass.ui-modern .g-tile-violet .g-chip:first-child { background: rgba(17
     html.ui-glass .g-rail-divider { width: 1px; height: 26px; margin: 0 6px; }
     html.ui-glass [data-tip]::after { display: none; }
     html.ui-glass [data-abdullah] { bottom: 92px; }
+    /* A dialog sits under the bottom bar and the Abdullah button (the shell
+       is its own layer), so leave room below it to scroll its buttons clear. */
+    html.ui-glass .fixed.inset-0.flex.items-center.justify-center {
+        padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+    }
 }
+
+/* ── Dialogs taller than the screen scroll ──
+   Every dialog is a full-screen backdrop that centres its box. On a short
+   screen the box grew past both edges and its buttons could not be reached
+   (the backdrop did not scroll). Now the backdrop scrolls, and the box is
+   centred with auto margins, which drop to 0 when it does not fit, so it
+   starts at the top instead of being cut off at both ends. */
+.fixed.inset-0.flex.items-center.justify-center {
+    align-items: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.fixed.inset-0.flex.items-center.justify-center > * { margin-block: auto; }
 
 /* ── Print / PDF: never glass. Plain paper, shell chrome hidden. ── */
 @media print {

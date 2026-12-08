@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoInvoice;
+use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoQuotation;
 
 /**
@@ -126,10 +127,14 @@ final class InvoiceServiceDates
                 ->whereIn('legable_id', $chunk)
                 ->whereNotNull('start_at')
                 ->groupBy('legable_id')
-                ->selectRaw('legable_id, MIN(start_at) as first_at')
+                // A cancelled trip is not billed, so it does not date the
+                // invoice: the first trip still running does. Only when every
+                // trip was cancelled does the first one count.
+                ->selectRaw('legable_id, MIN(CASE WHEN COALESCE(status, ?) <> ? THEN start_at END) as billed_at, MIN(start_at) as first_at', ['', LimoLeg::STATUS_CANCELLED])
                 ->get()
                 ->each(static function (object $row) use (&$out): void {
-                    $out[(int) $row->legable_id] = substr((string) $row->first_at, 0, 10);
+                    $at = $row->billed_at ?? $row->first_at;
+                    $out[(int) $row->legable_id] = substr((string) $at, 0, 10);
                 });
         }
 

@@ -181,7 +181,7 @@ final class LimoLeg extends Model
 
         // An invoice is read by when its trips ran; keep that date in step.
         $serviceDates = static function (self $leg): void {
-            if ($leg->wasRecentlyCreated || ! $leg->exists || $leg->wasChanged(['start_at', 'legable_id', 'legable_type'])) {
+            if ($leg->wasRecentlyCreated || ! $leg->exists || $leg->wasChanged(['start_at', 'status', 'legable_id', 'legable_type'])) {
                 \Modules\Limousine\Support\InvoiceServiceDates::syncForParent((string) $leg->legable_type, (int) $leg->legable_id);
             }
         };

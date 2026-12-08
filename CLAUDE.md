@@ -2741,6 +2741,8 @@ a commitment to the whole list.
 The total is still computed either way and simply not printed, so the two
 copies can never disagree about the trips behind them.
 
+**A booking's invoice follows its customer, and is dated by billed trips (fixed 2026-12-08).** Trips 26387, 26402, 26388, 26409, 26239, 26434, 26469, 26237, 26258 had invoices the office could not find on the Invoices page. `createInvoice()` set the invoice's `customer_id` once, so changing the booking's customer later left the invoice (and receipts) under the old one: a search or bulk invoice for the new customer missed it. `LimoBooking::syncInvoice()` now calls `followCustomer()` (invoice + the booking's receipts that were on the old customer; never an invoice already in a bulk invoice). `InvoiceServiceDates` dates an invoice by its first NOT cancelled trip (all cancelled = first trip), and a leg's status change re-syncs it. Limousine migration `2026_12_08_950091` moved existing out-of-step invoices (ERP-entered bookings only, not bulked; backup first, logged) and re-synced every service date. Test: `LimoInvoiceFollowsBookingTest` (4).
+
 **Old-system invoices show their trips on the combined invoice (fixed
 2026-10-06):** Braxtone's September combined invoice printed 16 rows of bare
 "Limousine services". Those were invoices from `LegacyInvoiceImporter` with no

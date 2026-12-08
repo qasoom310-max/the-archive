@@ -666,11 +666,38 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
     public function syncInvoice(): LimoInvoice
     {
         $invoice = $this->createInvoice();
+        $this->followCustomer($invoice);
         if ($invoice->followTotal((float) $this->fare)) {
             $this->syncPaymentFromAdvance();
         }
 
         return $invoice;
+    }
+
+    /**
+     * The invoice bills whoever the booking is for. Changing the booking's
+     * customer after the invoice was raised used to leave the invoice (and its
+     * receipts) under the old customer, so the invoice vanished from a search
+     * or a bulk invoice for the new one. An invoice already sent in a bulk
+     * invoice keeps its customer: that bulk invoice is one customer's.
+     */
+    public function followCustomer(LimoInvoice $invoice): bool
+    {
+        $customerId = $this->customer_id;
+        if ($customerId === null || (int) $invoice->customer_id === (int) $customerId || $invoice->bulk_invoice_id !== null) {
+            return false;
+        }
+
+        $old = $invoice->customer_id;
+        $invoice->customer_id = (int) $customerId;
+        $invoice->save();
+
+        LimoReceipt::query()
+            ->where(fn ($q) => $q->where('booking_id', $this->id)->orWhere('invoice_id', $invoice->id))
+            ->where(fn ($q) => $old === null ? $q->whereNull('customer_id') : $q->where('customer_id', $old))
+            ->update(['customer_id' => (int) $customerId]);
+
+        return true;
     }
 
     public function createInvoice(): LimoInvoice

@@ -1,0 +1,51 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "A trip's invoice now shows under the right customer and month",
+        "ar": "فاتورة الرحلة تظهر الآن تحت العميل والشهر الصحيحين"
+    },
+    "points": {
+        "en": [
+            "Changing a booking's customer now moves its invoice and receipts to the new customer.",
+            "An invoice is dated by its first trip that was not cancelled, so it shows in the right month."
+        ],
+        "ar": [
+            "تغيير عميل الحجز ينقل الآن فاتورته وإيصالاته إلى العميل الجديد.",
+            "تُؤرَّخ الفاتورة بأول رحلة لم تُلغَ، فتظهر في الشهر الصحيح."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, when someone changed the customer on a booking after its invoice was made, the invoice stayed under the first customer. Searching the Invoices page for the new customer, or making a bulk invoice for them, did not find it, even though the trip showed the invoice.",
+            "Also, an invoice was dated by the booking's first trip even if that trip was cancelled, so it could fall into the month before.",
+            "Now the invoice and its receipts follow the booking's customer every time the booking is saved, and the date comes from the first trip that is still billed. Invoices that were already under the wrong customer have been moved. An invoice already sent in a bulk invoice keeps its customer."
+        ],
+        "ar": [
+            "في السابق، إذا غيّر أحدٌ عميل الحجز بعد إصدار فاتورته، بقيت الفاتورة تحت العميل الأول. البحث في صفحة الفواتير عن العميل الجديد، أو عمل فاتورة مجمّعة له، لم يكن يجدها رغم أن الرحلة تُظهر الفاتورة.",
+            "كذلك كانت الفاتورة تُؤرَّخ بأول رحلة في الحجز حتى لو أُلغيت، فقد تقع في الشهر السابق.",
+            "الآن تتبع الفاتورة وإيصالاتها عميل الحجز في كل مرة يُحفظ فيها الحجز، ويُؤخذ التاريخ من أول رحلة ما زالت محسوبة. الفواتير التي كانت تحت العميل الخطأ نُقلت. أما الفاتورة المُرسلة ضمن فاتورة مجمّعة فتبقى على عميلها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices.",
+            "Type the customer's name, or a trip number, in Search.",
+            "If you change a booking's customer, open the booking and press Save: its invoice moves with it."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الفواتير.",
+            "اكتب اسم العميل أو رقم الرحلة في البحث.",
+            "إذا غيّرت عميل الحجز، افتح الحجز واضغط حفظ: تنتقل فاتورته معه."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Searching the new customer on the Invoices page: before, nothing was found; now their invoices show.",
+                "ar": "البحث عن العميل الجديد في صفحة الفواتير: في السابق لم يظهر شيء، والآن تظهر فواتيره."
+            }
+        }
+    ]
+}

@@ -176,6 +176,21 @@ final class CustomerCheck
     }
 
     /**
+     * Record these bookings as checked, as they stand now, without a log line
+     * each: for a correction the caller has already logged.
+     *
+     * @param  list<int>  $bookingIds
+     */
+    public function markChecked(array $bookingIds): void
+    {
+        foreach ($this->cases() as $case) {
+            if (in_array($case['booking_id'], $bookingIds, true)) {
+                $this->markDone($case);
+            }
+        }
+    }
+
+    /**
      * What the 2026-12-08 repair moved, from its activity-log line:
      * "INV/01234 (customer 12 → 34)".
      *

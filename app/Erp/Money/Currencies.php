@@ -80,6 +80,37 @@ final class Currencies
         return self::$cache = $byCode;
     }
 
+    /** Set only while a download is being made in another currency. */
+    private static ?DisplayCurrency $display = null;
+
+    /** The conversion in force for the download being made, or null. */
+    public static function display(): ?DisplayCurrency
+    {
+        return self::$display;
+    }
+
+    /**
+     * Run $fn with every default-currency amount printed in another currency.
+     * Always put back afterwards, even when $fn throws, so nothing else in the
+     * request (or the next test) is converted by accident.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $fn
+     * @return T
+     */
+    public static function showingIn(?DisplayCurrency $display, \Closure $fn): mixed
+    {
+        $previous = self::$display;
+        self::$display = $display;
+
+        try {
+            return $fn();
+        } finally {
+            self::$display = $previous;
+        }
+    }
+
     /** Reset memo — used by tests that mutate the catalogue between cases. */
     public static function flushCache(): void
     {
@@ -116,6 +147,13 @@ final class Currencies
      */
     public static function format(float|int|string|null $amount, ?string $code = null): string
     {
+        // A download asked for in another currency: every amount printed in
+        // the database's own currency comes out converted. An explicit code
+        // is left alone, so a document can still state its original total.
+        if ($code === null && self::$display !== null) {
+            return self::$display->format($amount);
+        }
+
         $currency = $code === null ? self::active() : (self::find($code) ?? self::active());
 
         return $currency->format($amount);

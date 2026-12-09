@@ -6,6 +6,7 @@ namespace Modules\Rental\Livewire;
 
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
+use App\Livewire\Concerns\PicksDocumentCurrency;
 use App\Livewire\Concerns\SelectsListRows;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -26,6 +27,7 @@ use Modules\Rental\Services\RentalInvoiceRows;
 final class Invoices extends Component
 {
     use GuardsModelAccess;
+    use PicksDocumentCurrency;
     use SelectsListRows;
     use WithPagination;
 

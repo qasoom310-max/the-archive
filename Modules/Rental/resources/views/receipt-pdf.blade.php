@@ -175,6 +175,8 @@
         </tr>
     </table>
 
+    <x-currency-note :amount="$amount" :amount-label="__('Amount received')" :vat="$showBreakdown ? $vatAmount : null" />
+
     @if ($notes !== '')
         <p class="doc-note"><b>{{ __('Remarks') }}:</b> {{ $notes }}</p>
     @endif

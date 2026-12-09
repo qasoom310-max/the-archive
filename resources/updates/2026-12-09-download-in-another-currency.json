@@ -1,0 +1,59 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Download invoices and receipts in another currency",
+        "ar": "تنزيل الفواتير والإيصالات بعملة أخرى"
+    },
+    "points": {
+        "en": [
+            "The Invoices and Receipts lists (Limousine and Rent A Car) have a new Currency choice beside CSV, Excel, PDF and Print.",
+            "Pick a currency, such as Saudi Riyal, and every download from that list shows the amounts in it at today's rate.",
+            "Each converted file says which currency and rate it uses, and still states the original total in dinars."
+        ],
+        "ar": [
+            "في قوائم الفواتير والإيصالات (الليموزين وتأجير السيارات) خيار جديد للعملة بجانب CSV وExcel وPDF والطباعة.",
+            "اختر عملة، مثل الريال السعودي، فتظهر المبالغ في كل ملف تنزّله من تلك القائمة بهذه العملة حسب سعر اليوم.",
+            "كل ملف محوَّل يذكر العملة والسعر المستخدمين، ويذكر أيضاً المجموع الأصلي بالدينار."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, an invoice or receipt could only be downloaded in the company's own currency. When a customer from Saudi Arabia or another country asked for the amount in their currency, it had to be worked out by hand.",
+            "Now there is a Currency choice at the top of the downloads on the Invoices and Receipts lists. It starts on the company's own currency, so nothing changes until you pick another one. Once you pick one, the screen shows today's rate, and every download from that list uses it: the PDF of each invoice or receipt, the download button on each row, a bulk invoice, and the CSV, Excel, PDF and Print of the list.",
+            "The rate is today's market rate. If it cannot be fetched, the Saudi Riyal, UAE Dirham, Qatari Riyal, Omani Rial and US Dollar still work, because they are fixed to the dinar. For other currencies the download says the rate could not be fetched, so wrong figures are never printed.",
+            "Only the downloaded copy is converted. The invoice is still issued and owed in dinars, and nothing saved in the system changes. Each converted copy says so, and states the original total (and the VAT, when there is VAT) in dinars. The file name ends with the currency code, for example INV-00012-SAR, so it is easy to tell apart from the normal copy."
+        ],
+        "ar": [
+            "في السابق كان يمكن تنزيل الفاتورة أو الإيصال بعملة الشركة فقط. وعندما يطلب عميل من السعودية أو من بلد آخر المبلغ بعملته، كان يجب حسابه يدوياً.",
+            "الآن يوجد خيار للعملة أعلى أزرار التنزيل في قائمتي الفواتير والإيصالات. يبدأ على عملة الشركة، فلا يتغير شيء حتى تختار عملة أخرى. عندما تختار عملة يظهر سعر اليوم على الشاشة، وتستخدمه كل الملفات التي تنزّلها من تلك القائمة: ملف PDF لكل فاتورة أو إيصال، وزر التنزيل في كل سطر، والفاتورة المجمّعة، وملفات CSV وExcel وPDF وطباعة القائمة.",
+            "السعر هو سعر السوق لليوم. إذا تعذّر جلبه، يبقى الريال السعودي والدرهم الإماراتي والريال القطري والريال العماني والدولار الأمريكي يعملون، لأنها مرتبطة بسعر ثابت مع الدينار. أما العملات الأخرى فيظهر عند التنزيل أن السعر لم يُجلب، حتى لا تُطبع أرقام خاطئة.",
+            "التحويل في النسخة المنزّلة فقط. تبقى الفاتورة صادرة ومستحقة بالدينار، ولا يتغير شيء محفوظ في النظام. وكل نسخة محوّلة تذكر ذلك، وتذكر المجموع الأصلي (والضريبة إن وُجدت) بالدينار. وينتهي اسم الملف برمز العملة، مثل INV-00012-SAR، ليسهل تمييزه عن النسخة العادية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine (or Rent A Car), then Invoices or Receipts.",
+            "Next to CSV, Excel, PDF and Print, open the Currency list and pick the currency, for example SAR · Saudi Riyal.",
+            "Check today's rate shown next to it.",
+            "Press the download button on a row for one invoice or receipt, or press CSV, Excel, PDF or Print for the list.",
+            "To go back to dinars, pick the first choice in the Currency list (the company's own currency, as issued)."
+        ],
+        "ar": [
+            "افتح الليموزين (أو تأجير السيارات)، ثم الفواتير أو الإيصالات.",
+            "بجانب CSV وExcel وPDF والطباعة، افتح قائمة العملة واختر العملة، مثلاً SAR · الريال السعودي.",
+            "تأكد من سعر اليوم الظاهر بجانبها.",
+            "اضغط زر التنزيل في أي سطر لفاتورة أو إيصال واحد، أو اضغط CSV أو Excel أو PDF أو الطباعة للقائمة كلها.",
+            "للعودة إلى الدينار، اختر الخيار الأول في قائمة العملة (عملة الشركة، كما صدرت)."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The Invoices list: before, only CSV, Excel, PDF and Print; now a Currency choice with today's rate sits in front of them.",
+                "ar": "قائمة الفواتير: في السابق CSV وExcel وPDF والطباعة فقط؛ الآن يوجد قبلها خيار للعملة مع سعر اليوم."
+            }
+        }
+    ]
+}

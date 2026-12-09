@@ -6,6 +6,7 @@ namespace Modules\Limousine\Livewire;
 
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
+use App\Livewire\Concerns\PicksDocumentCurrency;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +39,7 @@ use Modules\Limousine\Support\TripInvoiceLookup;
 final class Invoices extends Component
 {
     use GuardsModelAccess;
+    use PicksDocumentCurrency;
     use WithPagination;
 
     #[Url]

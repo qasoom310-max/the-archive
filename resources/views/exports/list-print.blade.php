@@ -62,6 +62,11 @@
         </table>
     @endif
 
+    {{-- Downloaded in another currency: which one, at what rate. --}}
+    @if (($currencyNote ?? null) !== null)
+        <p data-currency-note style="margin-top:8px; font-size:10px; color:#44403c">{{ $currencyNote }}</p>
+    @endif
+
     <x-document-footer :fixed="$forPdf" />
 </body>
 </html>

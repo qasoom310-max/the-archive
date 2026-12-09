@@ -105,13 +105,14 @@
         ]);
     @endphp
     <div class="mb-3 flex flex-wrap items-center gap-2">
-        <a href="{{ url('/app/limousine/receipt/export/csv') }}?{{ $exportQuery }}"
+        @include('partials.document-currency-picker')
+        <a href="{{ url('/app/limousine/receipt/export/csv') }}?{{ $exportQuery }}{{ $this->currencyQuery('&') }}"
            class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">{{ __('CSV') }}</a>
-        <a href="{{ url('/app/limousine/receipt/export/excel') }}?{{ $exportQuery }}"
+        <a href="{{ url('/app/limousine/receipt/export/excel') }}?{{ $exportQuery }}{{ $this->currencyQuery('&') }}"
            class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">{{ __('Excel') }}</a>
-        <a href="{{ url('/app/limousine/receipt/export/pdf') }}?{{ $exportQuery }}"
+        <a href="{{ url('/app/limousine/receipt/export/pdf') }}?{{ $exportQuery }}{{ $this->currencyQuery('&') }}"
            class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">{{ __('PDF') }}</a>
-        <a href="{{ url('/app/limousine/receipt/export/print') }}?{{ $exportQuery }}" target="_blank" rel="noopener"
+        <a href="{{ url('/app/limousine/receipt/export/print') }}?{{ $exportQuery }}{{ $this->currencyQuery('&') }}" target="_blank" rel="noopener"
            class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">{{ __('Print') }}</a>
         @if (count($selected) > 0)
             <span class="ms-1 inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 ring-1 ring-primary-200">
@@ -172,8 +173,8 @@
                             {{-- The receipt itself; a bulk payment downloads all of
                                  its receipts as one PDF, one page each. --}}
                             <a href="{{ $isBatch
-                                    ? url('/app/limousine/receipt/export/pdf') . '?ids=' . implode(',', $groupIds)
-                                    : url('/app/limousine/receipt/' . $first->id . '/download') }}"
+                                    ? url('/app/limousine/receipt/export/pdf') . '?ids=' . implode(',', $groupIds) . $this->currencyQuery('&')
+                                    : url('/app/limousine/receipt/' . $first->id . '/download') . $this->currencyQuery() }}"
                                data-receipt-download
                                class="inline-flex items-center gap-1 rounded-lg border border-chrome-200 px-2.5 py-1.5 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">
                                 <svg class="size-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 3a.75.75 0 0 1 .75.75v6.44l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06l1.72 1.72V3.75A.75.75 0 0 1 10 3ZM3.75 14a.75.75 0 0 1 .75.75v.75h11v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-1.5A.75.75 0 0 1 3.75 14Z"/></svg>
@@ -272,7 +273,7 @@
                                     {{ __('Edit') }}
                                 </a>
                             @endif
-                            <a href="{{ url('/app/limousine/receipt/' . $receipt->id . '/download') }}"
+                            <a href="{{ url('/app/limousine/receipt/' . $receipt->id . '/download') . $this->currencyQuery() }}"
                                class="ms-1 inline-flex items-center gap-1 rounded-lg border border-chrome-200 px-2.5 py-1 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">
                                 <svg class="size-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 3a.75.75 0 0 1 .75.75v6.44l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06l1.72 1.72V3.75A.75.75 0 0 1 10 3ZM3.75 14a.75.75 0 0 1 .75.75v.75h11v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-1.5A.75.75 0 0 1 3.75 14Z"/></svg>
                                 {{ __('Download') }}

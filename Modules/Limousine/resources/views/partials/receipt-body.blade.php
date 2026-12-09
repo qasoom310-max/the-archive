@@ -117,6 +117,8 @@
         <p class="settled" style="margin-top:8px; font-weight:bold">{{ __('Paid in full — nothing further owed.') }}</p>
     @endif
 
+    <x-currency-note :amount="$amount" :amount-label="__('Amount received')" />
+
     @if ($notes !== '')
         <p class="doc-note"><b>{{ __('Note') }}:</b> {{ $notes }}</p>
     @endif

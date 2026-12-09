@@ -4873,5 +4873,12 @@
     "The order total (:now) is not the :quoted the customer was quoted.": "إجمالي الطلب (:now) ليس :quoted الذي عُرض على العميل.",
     "The order total (:now) is not the :quoted the customer was quoted. Tell the customer, tick \"Price changed — I told the customer\", then confirm.": "إجمالي الطلب (:now) ليس :quoted الذي عُرض على العميل. أبلغ العميل، وضع علامة على \"تغيّر السعر — أبلغت العميل\"، ثم أكّد.",
     "This order already has a payment link waiting to be paid.": "لهذا الطلب رابط دفع بانتظار الدفع بالفعل.",
-    "Website payment to refund or confirm: :ref": "دفعة من الموقع للاسترداد أو التأكيد: :ref"
+    "Website payment to refund or confirm: :ref": "دفعة من الموقع للاسترداد أو التأكيد: :ref",
+    "Amounts shown in :currency at :rate (rate of :date). For reference only: the documents are issued in :base.": "المبالغ معروضة بعملة :currency بسعر :rate (سعر يوم :date). للاطلاع فقط: المستندات صادرة بعملة :base.",
+    "Today's rate for :currency could not be fetched. Try again in a minute, or download without a currency.": "تعذّر جلب سعر صرف :currency اليوم. حاول بعد دقيقة، أو نزّل الملف دون اختيار عملة.",
+    "In :currency": "بعملة :currency",
+    "as issued": "كما صدرت",
+    "Currency of the downloads": "عملة الملفات المنزّلة",
+    "Today's rate: :rate": "سعر اليوم: :rate",
+    "Today's rate could not be fetched. Try again in a minute.": "تعذّر جلب سعر اليوم. حاول بعد دقيقة."
 }

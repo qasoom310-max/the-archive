@@ -67,7 +67,7 @@
                     </td>
                     <td class="whitespace-nowrap px-4 py-2 text-end">
                         @unless ($cancelled)
-                            <a href="{{ url('/app/limousine/invoice/bulk/' . $bulk->id . '/download') }}"
+                            <a href="{{ url('/app/limousine/invoice/bulk/' . $bulk->id . '/download') . $this->currencyQuery() }}"
                                title="{{ __('Download bulk invoice') }}" aria-label="{{ __('Download bulk invoice') }}" class="{{ $btn }}">
                                 <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 3a.75.75 0 0 1 .75.75v6.44l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06l1.72 1.72V3.75A.75.75 0 0 1 10 3ZM3.75 14a.75.75 0 0 1 .75.75v.75h11v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-1.5A.75.75 0 0 1 3.75 14Z"/></svg>
                             </a>

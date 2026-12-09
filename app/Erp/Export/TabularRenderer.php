@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Erp\Export;
 
+use App\Erp\Money\Currencies;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Response;
@@ -33,7 +34,12 @@ final class TabularRenderer
      */
     public function csv(array $headings, iterable $rows, string $filenameBase): StreamedResponse
     {
-        return \response()->streamDownload(function () use ($rows, $headings): void {
+        $rows = $this->withCurrencyNote($headings, $rows);
+        $display = Currencies::display();
+
+        // Streamed after the response leaves the controller, so the currency
+        // in force now is carried into the stream.
+        $write = function () use ($rows, $headings): void {
             $out = fopen('php://output', 'w');
             if ($out === false) {
                 return;
@@ -47,6 +53,10 @@ final class TabularRenderer
                 fputcsv($out, $this->line($row, $headings));
             }
             fclose($out);
+        };
+
+        return \response()->streamDownload(static function () use ($display, $write): void {
+            Currencies::showingIn($display, $write);
         }, $filenameBase . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
@@ -56,7 +66,10 @@ final class TabularRenderer
      */
     public function excel(array $headings, iterable $rows, string $filenameBase): StreamedResponse
     {
-        return \response()->streamDownload(function () use ($rows, $headings): void {
+        $rows = $this->withCurrencyNote($headings, $rows);
+        $display = Currencies::display();
+
+        $write = function () use ($rows, $headings): void {
             $book = new Spreadsheet();
             $sheet = $book->getActiveSheet();
             self::writeRow($sheet, array_values($headings), 1);
@@ -75,6 +88,10 @@ final class TabularRenderer
             (new Xlsx($book))->save('php://output');
             // Spreadsheets hold their sheets in memory until released.
             $book->disconnectWorksheets();
+        };
+
+        return \response()->streamDownload(static function () use ($display, $write): void {
+            Currencies::showingIn($display, $write);
         }, $filenameBase . '.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
@@ -95,6 +112,8 @@ final class TabularRenderer
             'headings' => $headings,
             'title' => $title,
             'forPdf' => true,
+            // Under the table, not in a cell: a long line in a cell widens its column.
+            'currencyNote' => Currencies::display()?->note(),
         ])->setPaper('a4', $paper)->download($filenameBase . '.pdf');
     }
 
@@ -109,6 +128,7 @@ final class TabularRenderer
             'headings' => $headings,
             'title' => $title,
             'forPdf' => false,
+            'currencyNote' => Currencies::display()?->note(),
         ]);
     }
 
@@ -131,6 +151,36 @@ final class TabularRenderer
                 $sheet->setCellValue($cell, $value);
             }
         }
+    }
+
+    /**
+     * The rows, plus one last line saying which currency and rate the amounts
+     * are in, when the download was asked for in another currency. Written
+     * into the first column of a CSV or Excel sheet; the PDF and Print views
+     * put it under the table instead.
+     *
+     * @param  array<string, string>  $headings
+     * @param  iterable<array<string, string>>  $rows
+     * @return iterable<array<string, string>>
+     */
+    private function withCurrencyNote(array $headings, iterable $rows): iterable
+    {
+        $display = Currencies::display();
+        $first = array_key_first($headings);
+        if ($display === null || $first === null) {
+            return $rows;
+        }
+
+        $note = [$first => $display->note()];
+
+        if (is_array($rows)) {
+            return [...array_values($rows), $note];
+        }
+
+        return (static function () use ($rows, $note): \Generator {
+            yield from $rows;
+            yield $note;
+        })();
     }
 
     /**

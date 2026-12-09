@@ -205,35 +205,35 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/quotation/{id}', QuotationForm::class)->whereNumber('id')->name('limousine.quotation.edit');
 
     // Invoices.
-    Route::get('/app/limousine/invoice/export/csv', [LimoInvoiceExportController::class, 'csv'])->name('limousine.invoice.export.csv');
-    Route::get('/app/limousine/invoice/export/excel', [LimoInvoiceExportController::class, 'excel'])->name('limousine.invoice.export.excel');
-    Route::get('/app/limousine/invoice/export/pdf', [LimoInvoiceExportController::class, 'pdf'])->name('limousine.invoice.export.pdf');
-    Route::get('/app/limousine/invoice/export/print', [LimoInvoiceExportController::class, 'print'])->name('limousine.invoice.export.print');
+    Route::get('/app/limousine/invoice/export/csv', [LimoInvoiceExportController::class, 'csv'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.export.csv');
+    Route::get('/app/limousine/invoice/export/excel', [LimoInvoiceExportController::class, 'excel'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.export.excel');
+    Route::get('/app/limousine/invoice/export/pdf', [LimoInvoiceExportController::class, 'pdf'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.export.pdf');
+    Route::get('/app/limousine/invoice/export/print', [LimoInvoiceExportController::class, 'print'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.export.print');
     Route::post('/app/limousine/invoice/import', LimoInvoiceImportController::class)->name('limousine.invoice.import');
     Route::get('/app/limousine/invoice', Invoices::class)->name('limousine.invoice.index');
     Route::get('/app/limousine/invoice/new', InvoiceForm::class)->name('limousine.invoice.create');
     // Before the {id} form route, so "combined" is never read as an invoice id.
     Route::get('/app/limousine/invoice/combined', LimoCombinedInvoiceController::class)
-        ->name('limousine.invoice.combined');
+        ->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.combined');
     // A saved bulk invoice, as the one document the customer is sent.
     Route::get('/app/limousine/invoice/bulk/{bulk}/download', LimoBulkInvoiceController::class)
-        ->whereNumber('bulk')->name('limousine.invoice.bulk.download');
+        ->whereNumber('bulk')->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.bulk.download');
     // Before the {id} form route, so "download" is never read as an invoice id.
     Route::get('/app/limousine/invoice/{invoice}/download', LimoInvoiceController::class)
-        ->whereNumber('invoice')->name('limousine.invoice.download');
+        ->whereNumber('invoice')->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.download');
     Route::get('/app/limousine/invoice/{id}', InvoiceForm::class)->whereNumber('id')->name('limousine.invoice.edit');
 
     // Receipts.
-    Route::get('/app/limousine/receipt/export/csv', [LimoReceiptExportController::class, 'csv'])->name('limousine.receipt.export.csv');
-    Route::get('/app/limousine/receipt/export/excel', [LimoReceiptExportController::class, 'excel'])->name('limousine.receipt.export.excel');
-    Route::get('/app/limousine/receipt/export/pdf', [LimoReceiptExportController::class, 'pdf'])->name('limousine.receipt.export.pdf');
-    Route::get('/app/limousine/receipt/export/print', [LimoReceiptExportController::class, 'print'])->name('limousine.receipt.export.print');
+    Route::get('/app/limousine/receipt/export/csv', [LimoReceiptExportController::class, 'csv'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.csv');
+    Route::get('/app/limousine/receipt/export/excel', [LimoReceiptExportController::class, 'excel'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.excel');
+    Route::get('/app/limousine/receipt/export/pdf', [LimoReceiptExportController::class, 'pdf'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.pdf');
+    Route::get('/app/limousine/receipt/export/print', [LimoReceiptExportController::class, 'print'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.print');
     Route::post('/app/limousine/receipt/import', LimoReceiptImportController::class)->name('limousine.receipt.import');
     Route::get('/app/limousine/receipt', Receipts::class)->name('limousine.receipt.index');
     Route::get('/app/limousine/receipt/new', ReceiptForm::class)->name('limousine.receipt.create');
     // Before the {id} form route, so "download" is never read as a receipt id.
     Route::get('/app/limousine/receipt/{receipt}/download', LimoReceiptController::class)
-        ->whereNumber('receipt')->name('limousine.receipt.download');
+        ->whereNumber('receipt')->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.download');
     Route::get('/app/limousine/receipt/{id}', ReceiptForm::class)->whereNumber('id')->name('limousine.receipt.edit');
 
     // Expenses.

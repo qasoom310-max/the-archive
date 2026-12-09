@@ -116,6 +116,8 @@
     </tr>
 </table>
 
+<x-currency-note :amount="$total" />
+
 <x-bank-details />
 
 <x-document-footer />

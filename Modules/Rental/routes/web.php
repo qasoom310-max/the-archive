@@ -138,29 +138,29 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/rental/quotation/{id}', QuotationForm::class)->whereNumber('id')->name('rental.quotation.edit');
 
     // Invoices — bills (one-click from an order, or standalone).
-    Route::get('/app/rental/invoice/export/csv', [RentalInvoiceExportController::class, 'csv'])->name('rental.invoice.export.csv');
-    Route::get('/app/rental/invoice/export/excel', [RentalInvoiceExportController::class, 'excel'])->name('rental.invoice.export.excel');
-    Route::get('/app/rental/invoice/export/pdf', [RentalInvoiceExportController::class, 'pdf'])->name('rental.invoice.export.pdf');
-    Route::get('/app/rental/invoice/export/print', [RentalInvoiceExportController::class, 'print'])->name('rental.invoice.export.print');
+    Route::get('/app/rental/invoice/export/csv', [RentalInvoiceExportController::class, 'csv'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.invoice.export.csv');
+    Route::get('/app/rental/invoice/export/excel', [RentalInvoiceExportController::class, 'excel'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.invoice.export.excel');
+    Route::get('/app/rental/invoice/export/pdf', [RentalInvoiceExportController::class, 'pdf'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.invoice.export.pdf');
+    Route::get('/app/rental/invoice/export/print', [RentalInvoiceExportController::class, 'print'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.invoice.export.print');
     Route::post('/app/rental/invoice/import', RentalInvoiceImportController::class)->name('rental.invoice.import');
     Route::get('/app/rental/invoice', Invoices::class)->name('rental.invoice.index');
     Route::get('/app/rental/invoice/new', InvoiceForm::class)->name('rental.invoice.create');
     // Before the {id} form route, so "download" is never read as an invoice id.
     Route::get('/app/rental/invoice/{invoice}/download', RentalInvoiceController::class)
-        ->whereNumber('invoice')->name('rental.invoice.download');
+        ->whereNumber('invoice')->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.invoice.download');
     Route::get('/app/rental/invoice/{id}', InvoiceForm::class)->whereNumber('id')->name('rental.invoice.edit');
 
     // Receipts — payments against invoices.
-    Route::get('/app/rental/receipt/export/csv', [RentalReceiptExportController::class, 'csv'])->name('rental.receipt.export.csv');
-    Route::get('/app/rental/receipt/export/excel', [RentalReceiptExportController::class, 'excel'])->name('rental.receipt.export.excel');
-    Route::get('/app/rental/receipt/export/pdf', [RentalReceiptExportController::class, 'pdf'])->name('rental.receipt.export.pdf');
-    Route::get('/app/rental/receipt/export/print', [RentalReceiptExportController::class, 'print'])->name('rental.receipt.export.print');
+    Route::get('/app/rental/receipt/export/csv', [RentalReceiptExportController::class, 'csv'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.receipt.export.csv');
+    Route::get('/app/rental/receipt/export/excel', [RentalReceiptExportController::class, 'excel'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.receipt.export.excel');
+    Route::get('/app/rental/receipt/export/pdf', [RentalReceiptExportController::class, 'pdf'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.receipt.export.pdf');
+    Route::get('/app/rental/receipt/export/print', [RentalReceiptExportController::class, 'print'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.receipt.export.print');
     Route::post('/app/rental/receipt/import', RentalReceiptImportController::class)->name('rental.receipt.import');
     Route::get('/app/rental/receipt', Receipts::class)->name('rental.receipt.index');
     Route::get('/app/rental/receipt/new', ReceiptForm::class)->name('rental.receipt.create');
     // Before the {id} form route, so "download" is never read as a receipt id.
     Route::get('/app/rental/receipt/{receipt}/download', RentalReceiptController::class)
-        ->whereNumber('receipt')->name('rental.receipt.download');
+        ->whereNumber('receipt')->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('rental.receipt.download');
     Route::get('/app/rental/receipt/{id}', ReceiptForm::class)->whereNumber('id')->name('rental.receipt.edit');
 
     // Replacements — swap a customer's car for another.

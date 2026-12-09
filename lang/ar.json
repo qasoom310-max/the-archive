@@ -4920,5 +4920,14 @@
     "Coupon credit spent on these bookings goes back to its coupon.": "رصيد القسائم المصروف على هذه الحجوزات يعود إلى قسيمته.",
     "A payment link was paid online for these bookings. Its record is kept; the money paid is deleted with the receipts.": "دُفع رابط دفع إلكترونياً لهذه الحجوزات. يبقى سجله؛ ويُحذف المبلغ المدفوع مع الإيصالات.",
     "An unpaid payment link is cancelled here, but a customer who already has it could still pay on the website.": "رابط الدفع غير المدفوع يُلغى هنا، لكن العميل الذي لديه الرابط قد يدفع عبر الموقع.",
-    "trips :trips": "الرحلات :trips"
+    "trips :trips": "الرحلات :trips",
+    "Nothing to invoice.": "لا يوجد ما يُفوتر.",
+    ":count invoices raised.": "تم إصدار :count فاتورة.",
+    "Limousine invoices": "فواتير الليموزين",
+    "Includes :amount on :count trips not invoiced yet.": "يشمل :amount على :count رحلة لم تصدر لها فاتورة بعد.",
+    "Trips not invoiced yet": "رحلات لم تصدر لها فاتورة بعد",
+    "Owed, but no invoice was ever raised, so they are not on the statement and Receive payment cannot reach them.": "عليها مبالغ مستحقة لكن لم تصدر لها فاتورة، لذلك لا تظهر في كشف الحساب ولا يصل إليها «استلام دفعة».",
+    "Raise an invoice for each of these bookings?": "إصدار فاتورة لكل حجز من هذه الحجوزات؟",
+    "Raise all invoices": "إصدار كل الفواتير",
+    "Part paid without a receipt: invoice it from the booking": "مدفوع جزئياً بدون إيصال: أصدر فاتورته من صفحة الحجز"
 }

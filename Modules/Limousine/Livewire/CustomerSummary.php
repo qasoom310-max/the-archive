@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Livewire;
 
+use App\Erp\Activity\ActivityLogger;
+use App\Erp\Security\AccessControl;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use Illuminate\Contracts\View\View;
@@ -21,6 +23,7 @@ use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoQuotation;
 use Modules\Limousine\Models\LimoReceipt;
 use Modules\Limousine\Services\AccountPayment;
+use Modules\Limousine\Support\UninvoicedBookings;
 
 /**
  * Everything one customer has asked us for, on one page.
@@ -34,6 +37,10 @@ use Modules\Limousine\Services\AccountPayment;
  * the invoice is the document the customer owes under, and it stops following
  * a trip's price once money has landed against it. Adding up fares instead
  * would quietly re-price history.
+ *
+ * The one exception is a booking that owes money and was never invoiced (old
+ * trips imported as unpaid): it is added to Outstanding and listed with a
+ * button that raises its invoice, see {@see UninvoicedBookings}.
  */
 #[Layout('components.layouts.app')]
 #[Title('Customer')]
@@ -165,6 +172,42 @@ final class CustomerSummary extends Component
         session()->flash('toast', __('Late payment charge added.'));
     }
 
+    /** Who may raise an invoice for a trip that has none. */
+    private function mayInvoice(): bool
+    {
+        return app(AccessControl::class)->allows(Auth::user(), 'limousine.invoice', Permission::Create);
+    }
+
+    /**
+     * Raise invoices for this customer's owed trips that have none: one
+     * booking, or every one listed. Only bookings still on that list are
+     * touched, so a stale page cannot invoice something twice or invoice
+     * another customer's booking.
+     */
+    public function invoiceTrips(?int $bookingId = null): void
+    {
+        $this->guardAccess(Permission::Read);
+        abort_unless($this->mayInvoice(), 403);
+
+        $bookings = UninvoicedBookings::forCustomer($this->id)
+            ->filter(fn (LimoBooking $b): bool => ($bookingId === null || (int) $b->id === $bookingId)
+                && ! UninvoicedBookings::hasMoneyWithoutReceipts($b));
+
+        $references = [];
+        foreach ($bookings as $booking) {
+            $references[] = UninvoicedBookings::invoice($booking)->reference;
+        }
+
+        if ($references === []) {
+            session()->flash('toast', __('Nothing to invoice.'));
+
+            return;
+        }
+
+        app(ActivityLogger::class)->log('invoiced', __('Limousine invoices'), implode(', ', $references));
+        session()->flash('toast', __(':count invoices raised.', ['count' => count($references)]));
+    }
+
     /** Pay-on-account dialog: open when set. */
     public bool $paying = false;
 
@@ -270,6 +313,11 @@ final class CustomerSummary extends Component
         $billed = round((float) $invoices->sum('total'), 3);
         $received = round((float) $invoices->sum('amount_paid'), 3);
 
+        // Owed trips with no invoice at all: counted in Outstanding so this
+        // page agrees with the bookings list, and listed so they get billed.
+        $uninvoiced = UninvoicedBookings::forCustomer($customer->id);
+        $uninvoicedOwed = UninvoicedBookings::owed($uninvoiced);
+
         // Their trips, newest first — the same unit the queue dispatches, so
         // what they see here matches what they see there.
         $legs = LimoLeg::query()
@@ -302,7 +350,10 @@ final class CustomerSummary extends Component
             'billed' => $billed,
             'received' => $received,
             // Floored: an overpaid account is settled, not owed a negative.
-            'outstanding' => round(max(0.0, $billed - $received), 3),
+            'outstanding' => round(max(0.0, $billed - $received) + $uninvoicedOwed, 3),
+            'uninvoiced' => $uninvoiced,
+            'uninvoicedOwed' => $uninvoicedOwed,
+            'canInvoice' => $uninvoiced->isNotEmpty() && $this->mayInvoice(),
             'tripCount' => $tripCount,
             'legs' => $legs,
             'openInvoices' => $invoices->filter(fn (LimoInvoice $i) => $i->balance() > 0)->take(self::SHOWN),

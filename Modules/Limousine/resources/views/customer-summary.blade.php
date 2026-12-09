@@ -51,6 +51,11 @@
                 <div class="mt-2 text-2xl font-bold {{ $c['tone'] }}">
                     {{ $c['money'] ? \App\Erp\Views\ValueFormat::money($c['value']) : $c['value'] }}
                 </div>
+                @if ($c['label'] === __('Outstanding') && $uninvoicedOwed > 0)
+                    <div class="mt-1 text-xs text-chrome-500" data-outstanding-uninvoiced>
+                        {{ __('Includes :amount on :count trips not invoiced yet.', ['amount' => \App\Erp\Views\ValueFormat::money($uninvoicedOwed), 'count' => $uninvoiced->sum(fn ($b) => $b->legs->where('status', '!=', 'cancelled')->count())]) }}
+                    </div>
+                @endif
             </div>
         @endforeach
     </div>
@@ -101,6 +106,55 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+    @endif
+
+    {{-- Trips that owe money and were never invoiced (old trips imported as
+         unpaid). Counted in Outstanding; raising the invoice puts them on the
+         statement and under Receive payment like any other bill. --}}
+    @if ($uninvoiced->isNotEmpty())
+        <div class="mb-6 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-amber-300" data-uninvoiced-trips>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-chrome-100 px-4 py-3">
+                <div>
+                    <h2 class="text-sm font-semibold text-chrome-800">{{ __('Trips not invoiced yet') }}</h2>
+                    <p class="text-xs text-chrome-500">{{ __('Owed, but no invoice was ever raised, so they are not on the statement and Receive payment cannot reach them.') }}</p>
+                </div>
+                @if ($canInvoice && $uninvoiced->count() > 1)
+                    <button type="button" wire:click="invoiceTrips" wire:loading.attr="disabled"
+                            wire:confirm="{{ __('Raise an invoice for each of these bookings?') }}"
+                            class="o-btn-primary text-sm" data-invoice-all>{{ __('Raise all invoices') }}</button>
+                @endif
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[560px] divide-y divide-chrome-100 text-sm">
+                    <tbody class="divide-y divide-chrome-50">
+                        @foreach ($uninvoiced as $booking)
+                            @php
+                                $live = $booking->legs->where('status', '!=', 'cancelled');
+                                $first = $live->first();
+                                $blocked = \Modules\Limousine\Support\UninvoicedBookings::hasMoneyWithoutReceipts($booking);
+                            @endphp
+                            <tr wire:key="csu-{{ $booking->id }}" class="hover:bg-chrome-50">
+                                <td class="px-4 py-2">
+                                    <a href="{{ url('/app/limousine/booking/' . $booking->id) }}" wire:navigate class="font-medium text-primary-700 hover:underline">{{ $live->pluck('reference')->filter()->implode(', ') ?: $booking->reference }}</a>
+                                    <div class="text-xs text-chrome-500">{{ $booking->reference }}</div>
+                                </td>
+                                <td class="px-4 py-2 text-chrome-600">{{ $first?->start_at?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
+                                <td class="px-4 py-2 text-end text-chrome-600">{{ \App\Erp\Views\ValueFormat::money($booking->netAmount()) }}</td>
+                                <td class="px-4 py-2 text-end font-semibold text-red-600">{{ \App\Erp\Views\ValueFormat::money($booking->amountOwed()) }}</td>
+                                <td class="px-4 py-2 text-end">
+                                    @if ($canInvoice && ! $blocked)
+                                        <button type="button" wire:click="invoiceTrips({{ $booking->id }})" wire:loading.attr="disabled"
+                                                class="o-btn-ghost text-xs" data-invoice-booking="{{ $booking->id }}">{{ __('Raise invoice') }}</button>
+                                    @elseif ($canInvoice)
+                                        <a href="{{ url('/app/limousine/booking/' . $booking->id) }}" wire:navigate class="text-xs text-chrome-500 hover:underline">{{ __('Part paid without a receipt: invoice it from the booking') }}</a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 

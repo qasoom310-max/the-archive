@@ -1,0 +1,57 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "A customer's Outstanding now includes trips that were never invoiced",
+        "ar": "المبلغ المستحق للعميل يشمل الآن الرحلات التي لم تصدر لها فاتورة"
+    },
+    "points": {
+        "en": [
+            "Outstanding on a customer's page now counts trips that are owed but have no invoice, so it matches the Balance in the bookings list and its export.",
+            "A new list shows those trips, with a button to raise their invoices so they can be collected."
+        ],
+        "ar": [
+            "المبلغ المستحق في صفحة العميل يشمل الآن الرحلات المستحقة التي ليست لها فاتورة، فيطابق الرصيد في قائمة الحجوزات وملف التصدير.",
+            "قائمة جديدة تعرض هذه الرحلات مع زر لإصدار فواتيرها حتى يمكن تحصيلها."
+        ]
+    },
+    "details": {
+        "en": [
+            "A customer's page worked out Outstanding from invoices only. Some old trips brought over from the previous system were unpaid and had never been invoiced, in either system. The bookings list counted them as owed, but the customer page did not, so the two figures were different. For one company the export showed 148 BD more than the page.",
+            "Now those trips are added to Outstanding, and a line under the figure says how much of it is not invoiced yet. They are also listed in a new box, Trips not invoiced yet, with the trip number, date, price and what is still owed.",
+            "A trip without an invoice is not on the statement of account, and Receive payment cannot pay it. Press Raise invoice (or Raise all invoices) to give it an invoice. Any receipt already taken for the trip moves onto the new invoice, so nothing is counted twice.",
+            "Left out on purpose: cancelled trips, trips marked paid, trips already listed on an old-system invoice, and website sales still waiting for approval. A trip that was part paid without a receipt has no button; open the booking to invoice it, so the money already taken is not lost."
+        ],
+        "ar": [
+            "كانت صفحة العميل تحسب المبلغ المستحق من الفواتير فقط. بعض الرحلات القديمة المنقولة من النظام السابق كانت غير مدفوعة ولم تصدر لها فاتورة في أي من النظامين. قائمة الحجوزات كانت تعدّها مستحقة، أما صفحة العميل فلا، فاختلف الرقمان. لإحدى الشركات أظهر ملف التصدير 148 دينار أكثر من الصفحة.",
+            "الآن تُضاف هذه الرحلات إلى المبلغ المستحق، وسطر تحت الرقم يوضح كم منه لم تصدر له فاتورة بعد. وتظهر أيضاً في مربع جديد «رحلات لم تصدر لها فاتورة بعد» مع رقم الرحلة والتاريخ والسعر والمتبقي.",
+            "الرحلة التي ليست لها فاتورة لا تظهر في كشف الحساب، ولا يستطيع «استلام دفعة» تسديدها. اضغط «إصدار فاتورة» (أو «إصدار كل الفواتير») لتصدر لها فاتورة. أي إيصال أُخذ للرحلة ينتقل إلى الفاتورة الجديدة، فلا يُحسب شيء مرتين.",
+            "مستثنى عمداً: الرحلات الملغاة، والرحلات المعلّمة كمدفوعة، والرحلات المذكورة في فاتورة من النظام القديم، ومبيعات الموقع التي تنتظر الموافقة. الرحلة المدفوعة جزئياً بدون إيصال ليس لها زر؛ افتح الحجز لإصدار فاتورتها حتى لا يضيع المبلغ المدفوع."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Customers, and open the customer's page (Summary).",
+            "Look at Outstanding. If some of it is not invoiced yet, a line under it says how much and on how many trips.",
+            "Scroll to Trips not invoiced yet and check each trip. Press the trip number to open the booking if something looks wrong.",
+            "Press Raise invoice on a trip, or Raise all invoices and confirm.",
+            "The trips move to Unsettled invoices. Use Receive payment or the statement of account as for any other invoice."
+        ],
+        "ar": [
+            "افتح الليموزين ثم العملاء، وافتح صفحة العميل (الملخص).",
+            "انظر إلى المبلغ المستحق. إذا كان جزء منه بدون فاتورة، يوضح سطر تحته المبلغ وعدد الرحلات.",
+            "انزل إلى «رحلات لم تصدر لها فاتورة بعد» وراجع كل رحلة. اضغط رقم الرحلة لفتح الحجز إذا بدا شيء غير صحيح.",
+            "اضغط «إصدار فاتورة» على رحلة، أو «إصدار كل الفواتير» ثم أكّد.",
+            "تنتقل الرحلات إلى «الفواتير غير المسددة». استخدم «استلام دفعة» أو كشف الحساب كأي فاتورة أخرى."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "A customer's page: Outstanding now includes the two trips with no invoice, listed with a Raise invoice button.",
+                "ar": "صفحة العميل: المبلغ المستحق يشمل الآن الرحلتين اللتين ليست لهما فاتورة، مع زر «إصدار فاتورة»."
+            }
+        }
+    ]
+}

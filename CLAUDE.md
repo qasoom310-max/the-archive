@@ -4428,10 +4428,14 @@ Meta's Cloud API bodies unchanged. Settings → WhatsApp assistant has a Provide
 `AssistantWebhookController::signed()` checks `X-Karzoun-Signature-256` (or `-Previous`, sent 24 h
 after a secret change) against the Karzoun secret, else Meta's `X-Hub-Signature-256`. Karzoun has no
 GET handshake; saving the URL there posts a signed `{"object":"karzoun","event":"webhook.test"}`
-that must get a 2xx in 10 s, so the secret is saved in the ERP FIRST. Messages with no `from`
+that must get a 2xx within ~5 s, and Karzoun shows the signing secret only AFTER that. So while Karzoun
+is the provider and no secret is saved, `firstKarzounTest()` answers exactly that test event 200
+unchecked (no `entry`, nothing processed) and refuses everything else; once a secret is saved, test
+events are checked too. Settings saves (and switches on) with the API key alone; the badge reads
+"Secret missing" until the secret is entered. Messages with no `from`
 (WhatsApp usernames) are skipped. Karzoun answers 402 when its wallet can't pay (logged as a failed
 send). Only the assistant uses Karzoun; POS receipts, crew notices and other template sends still go
-through the WhatsApp tab's Meta settings. Tests: `WhatsAppAssistantKarzounTest` (8).
+through the WhatsApp tab's Meta settings. Tests: `WhatsAppAssistantKarzounTest` (12).
 
 **In-ERP test chat — try the same bot with no WhatsApp/Meta at all (added
 2026-09-20, same branch).** Meta wasn't set up yet, so the assistant needed a

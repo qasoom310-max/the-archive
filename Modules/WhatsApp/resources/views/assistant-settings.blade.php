@@ -48,9 +48,12 @@
                 @if ($karzounReady)
                     <span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Ready</span>
                     <span class="text-chrome-600">The Karzoun API key and signing secret are saved.</span>
+                @elseif ($hasKarzounKey)
+                    <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700" data-karzoun-step="secret">Secret missing</span>
+                    <span class="text-chrome-600">Save the webhook URL below in Karzoun, then copy its signing secret here and press Save. Until then every message is refused.</span>
                 @else
-                    <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">Missing</span>
-                    <span class="text-chrome-600">Copy both from the number's API tab in Karzoun, then press Save.</span>
+                    <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700" data-karzoun-step="key">Missing</span>
+                    <span class="text-chrome-600">Paste the API key from the number's API tab in Karzoun and press Save. The signing secret comes later.</span>
                 @endif
             </div>
 
@@ -68,7 +71,7 @@
             <div class="grid items-start gap-2 sm:grid-cols-3">
                 <label class="pt-2 text-sm font-medium text-chrome-800">
                     Webhook signing secret
-                    <span class="mt-0.5 block text-xs font-normal text-chrome-400">{{ $hasKarzounSecret ? 'A secret is saved. Leave blank to keep it.' : 'The eye icon next to "Signing secret" in Karzoun.' }}</span>
+                    <span class="mt-0.5 block text-xs font-normal text-chrome-400">{{ $hasKarzounSecret ? 'A secret is saved. Leave blank to keep it.' : 'Shown in Karzoun (eye icon) once the webhook URL is saved there.' }}</span>
                 </label>
                 <div class="sm:col-span-2">
                     <input type="password" wire:model="karzounWebhookSecret" autocomplete="off" class="o-input" placeholder="{{ $hasKarzounSecret ? '••••••••' : '' }}" dir="ltr" data-karzoun-secret>
@@ -94,7 +97,7 @@
             <div>
                 <p class="text-xs text-chrome-500">
                     @if ($provider === 'karzoun')
-                        Webhook URL to paste into Karzoun (the number's API tab, "Endpoint URL"). Save the signing secret here first: Karzoun sends a signed test event when you save the URL there.
+                        Webhook URL to paste into Karzoun (the number's API tab, "Endpoint URL"). Choose Karzoun and press Save here first: until a signing secret is saved, only Karzoun's test event is answered.
                     @else
                         Callback URL to paste into Meta (subscribe to the <code>messages</code> field). The verify token is the one on the WhatsApp tab.
                     @endif

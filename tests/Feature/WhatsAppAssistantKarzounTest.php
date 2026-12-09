@@ -152,6 +152,7 @@ final class WhatsAppAssistantKarzounTest extends TestCase
         AssistantConfiguration::query()->update(['provider' => 'meta', 'karzoun_api_key' => null, 'karzoun_webhook_secret' => null, 'enabled' => false]);
         $this->actingAs($this->owner);
 
+        // Switching on still needs the API key.
         Livewire::test(AssistantSettings::class)
             ->set('provider', 'karzoun')
             ->set('enabled', true)
@@ -185,6 +186,72 @@ final class WhatsAppAssistantKarzounTest extends TestCase
             ->set('provider', 'somebody-else')
             ->call('save')
             ->assertHasErrors('provider');
+    }
+
+    public function test_before_a_secret_is_saved_only_karzouns_test_event_is_answered(): void
+    {
+        AssistantConfiguration::query()->update(['karzoun_webhook_secret' => null]);
+        $test = $this->testEvent();
+
+        // Karzoun signs with a secret the ERP does not have yet.
+        $this->deliver($test, 'sha256=' . hash_hmac('sha256', $test, 'not-known-here'))->assertOk();
+        $this->call('POST', "/integrations/whatsapp/{$this->ws}/webhook", [], [], [], ['CONTENT_TYPE' => 'application/json'], $test)->assertOk();
+
+        // A real message is still refused, signed or not.
+        $message = $this->payload(self::STAFF, 'wamid.k5', 'hello');
+        $this->deliver($message, 'sha256=' . hash_hmac('sha256', $message, 'not-known-here'))->assertForbidden();
+        $this->call('POST', "/integrations/whatsapp/{$this->ws}/webhook", [], [], [], ['CONTENT_TYPE' => 'application/json'], $message)->assertForbidden();
+
+        // A test event carrying messages is not a test event.
+        $mixed = (string) json_encode(['object' => 'karzoun', 'event' => 'webhook.test'] + json_decode($message, true));
+        $this->deliver($mixed)->assertForbidden();
+
+        $this->assertSame(0, $this->brain->calls);
+        $this->assertSame(0, ConversationMessage::query()->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_once_a_secret_is_saved_the_test_event_must_be_signed(): void
+    {
+        $test = $this->testEvent();
+
+        $this->deliver($test, 'sha256=nope')->assertForbidden();
+        $this->deliver($test)->assertOk();
+    }
+
+    public function test_the_unchecked_test_event_is_only_for_karzoun(): void
+    {
+        AssistantConfiguration::query()->update(['provider' => 'meta', 'karzoun_webhook_secret' => null]);
+
+        $this->call('POST', "/integrations/whatsapp/{$this->ws}/webhook", [], [], [], ['CONTENT_TYPE' => 'application/json'], $this->testEvent())
+            ->assertForbidden();
+    }
+
+    public function test_settings_save_with_the_api_key_and_no_secret_yet(): void
+    {
+        AssistantConfiguration::query()->update(['provider' => 'meta', 'karzoun_api_key' => null, 'karzoun_webhook_secret' => null, 'enabled' => false]);
+        $this->actingAs($this->owner);
+
+        Livewire::test(AssistantSettings::class)
+            ->set('provider', 'karzoun')
+            ->set('karzounApiKey', self::KEY)
+            ->set('karzounWebhookSecret', '')
+            ->set('enabled', true)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Secret missing');
+
+        $config = AssistantConfiguration::current();
+        $this->assertTrue($config->usesKarzoun());
+        $this->assertTrue((bool) $config->enabled);
+        $this->assertSame(self::KEY, $config->karzoun_api_key);
+        $this->assertNull($config->karzoun_webhook_secret);
+        $this->assertFalse($config->karzounReady());
+    }
+
+    private function testEvent(): string
+    {
+        return (string) json_encode(['object' => 'karzoun', 'event' => 'webhook.test', 'channel' => 'whatsapp', 'sent_at' => '2026-12-09T10:00:00.000Z']);
     }
 
     private function payload(string $from, string $id, string $text): string

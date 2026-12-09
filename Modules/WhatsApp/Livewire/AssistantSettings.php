@@ -94,8 +94,11 @@ final class AssistantSettings extends Component
             $config->karzoun_webhook_secret = trim($this->karzounWebhookSecret);
         }
 
-        if ($config->enabled && $config->usesKarzoun() && ! $config->karzounReady()) {
-            $this->addError('enabled', 'Add the Karzoun API key and webhook signing secret before switching the assistant on.');
+        // The signing secret may stay empty: Karzoun shows it only after the
+        // webhook URL is saved there. Until it is saved here, every real
+        // message is refused, so the assistant stays silent, not open.
+        if ($config->enabled && $config->usesKarzoun() && trim((string) $config->karzoun_api_key) === '') {
+            $this->addError('enabled', 'Add the Karzoun API key before switching the assistant on.');
 
             return;
         }

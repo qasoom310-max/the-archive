@@ -27,7 +27,9 @@ use function Illuminate\Support\defer;
  *  - Karzoun: signed `X-Karzoun-Signature-256` with the signing secret saved
  *    on the WhatsApp assistant tab. No handshake; when the URL is saved in
  *    Karzoun it posts a signed test event (`object: karzoun`) that only needs
- *    a 2xx back.
+ *    a 2xx back. Karzoun shows the signing secret only AFTER the URL is
+ *    saved, so that first test event cannot be checked: see
+ *    {@see firstKarzounTest()}.
  *
  * The workspace is in the path because those secrets are per database — the
  * request has to be checked against the RIGHT database's secret before
@@ -69,6 +71,10 @@ final class AssistantWebhookController
         $id = (int) $workspace;
 
         $messages = $this->workspaces->runFor($id, function () use ($request, $raw): ?array {
+            if ($this->firstKarzounTest($raw)) {
+                return []; // answered 200, nothing processed
+            }
+
             return $this->signed($request, $raw) ? $this->inbound($raw) : null;
         });
 
@@ -87,6 +93,29 @@ final class AssistantWebhookController
         }
 
         return response()->json(['received' => true]);
+    }
+
+    /**
+     * Karzoun's test event while Karzoun is the chosen provider and no signing
+     * secret is saved yet. It is answered 200 unchecked, because Karzoun
+     * saves the URL (and only then shows the secret) on a 2xx. Nothing in it
+     * is processed, so a forged one gains nothing; once a secret is saved,
+     * test events are checked like everything else.
+     */
+    private function firstKarzounTest(string $raw): bool
+    {
+        $config = AssistantConfiguration::current();
+        $secret = $config->karzoun_webhook_secret;
+        if (! $config->usesKarzoun() || (is_string($secret) && trim($secret) !== '')) {
+            return false;
+        }
+
+        $payload = json_decode($raw, true);
+
+        return is_array($payload)
+            && ($payload['object'] ?? null) === 'karzoun'
+            && ($payload['event'] ?? null) === 'webhook.test'
+            && ! array_key_exists('entry', $payload);
     }
 
     /**

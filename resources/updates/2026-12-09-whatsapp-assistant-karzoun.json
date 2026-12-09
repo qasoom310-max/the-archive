@@ -18,31 +18,33 @@
         "en": [
             "Until now the WhatsApp assistant could only use a number connected straight to Meta. The company now has a WhatsApp number with Karzoun, so the assistant can use that number instead.",
             "Nothing changes in how the assistant works. A staff member sends a message, the assistant answers, asks for a yes before it books anything, and then creates the booking or quotation and sends the paperwork. Only the road the messages travel on is different.",
-            "Two things from Karzoun are saved in the ERP: the number's API key, used to send the replies, and the webhook signing secret, used to check that a message really came from Karzoun. Both are hidden once saved, like the Claude key. A message with a wrong or missing signature is refused.",
+            "Two things from Karzoun are saved in the ERP: the number's API key, used to send the replies, and the webhook signing secret, used to check that a message really came from Karzoun. Karzoun shows the secret only after the webhook address is saved there, so the API key is saved first and the secret after. Until the secret is saved, the ERP answers only Karzoun's test message and refuses everything else. Both are hidden once saved, like the Claude key.",
             "Karzoun only sends a message when its wallet can pay for it. If the wallet is empty, the assistant reads messages but its replies do not go out."
         ],
         "ar": [
             "حتى الآن كان مساعد واتساب يعمل فقط برقم مربوط بميتا مباشرة. أصبح للشركة رقم واتساب عند كرزون، فصار المساعد يستطيع العمل بهذا الرقم.",
             "طريقة عمل المساعد لم تتغير. يرسل الموظف رسالة فيرد المساعد، ويطلب الموافقة قبل أي حجز، ثم ينشئ الحجز أو عرض السعر ويرسل المستندات. الذي تغيّر فقط هو الطريق الذي تمر به الرسائل.",
-            "نحفظ في النظام شيئين من كرزون: مفتاح API للرقم لإرسال الردود، ومفتاح توقيع الويب هوك للتأكد أن الرسالة جاءت فعلاً من كرزون. كلاهما يُخفى بعد الحفظ مثل مفتاح Claude. والرسالة ذات التوقيع الخاطئ أو الناقص تُرفض.",
+            "نحفظ في النظام شيئين من كرزون: مفتاح API للرقم لإرسال الردود، ومفتاح توقيع الويب هوك للتأكد أن الرسالة جاءت فعلاً من كرزون. كرزون لا يُظهر مفتاح التوقيع إلا بعد حفظ رابط الويب هوك عنده، لذلك يُحفظ مفتاح API أولاً ثم مفتاح التوقيع. وإلى أن يُحفظ مفتاح التوقيع لا يرد النظام إلا على رسالة كرزون التجريبية ويرفض كل ما عداها. كلاهما يُخفى بعد الحفظ مثل مفتاح Claude.",
             "كرزون لا يرسل الرسالة إلا إذا كانت المحفظة تكفي لها. إذا كانت المحفظة فارغة يقرأ المساعد الرسائل لكن ردوده لا تصل."
         ]
     },
     "guide": {
         "en": [
-            "In Karzoun, open the number, then the API tab. Copy the API key (press Replace key if you no longer have it) and the webhook signing secret (the eye icon).",
-            "In the ERP, open Settings, then WhatsApp assistant. Under Provider press Karzoun.",
-            "Paste the API key and the signing secret, then press Save.",
+            "In Karzoun, open the number, then the API tab. Copy the API key (press Replace key if you no longer have it).",
+            "In the ERP, open Settings, then WhatsApp assistant. Under Provider press Karzoun, paste the API key and press Save. Leave the signing secret empty for now.",
             "Press Copy next to the webhook URL on the same page.",
-            "Back in Karzoun, paste it into Endpoint URL and press Save. Karzoun checks the address with a test message; it saves only if the ERP answers.",
+            "Back in Karzoun, paste it into Endpoint URL and press Save. Karzoun checks the address with a test message, and the ERP answers it.",
+            "In Karzoun, press the eye icon next to the signing secret and copy it.",
+            "In the ERP, paste it into Webhook signing secret and press Save. The badge turns to Ready.",
             "Make sure the staff numbers are under Authorised staff and Assistant on is switched on, then send the Karzoun number a message from one of those phones."
         ],
         "ar": [
-            "في كرزون افتح الرقم ثم تبويب «API». انسخ مفتاح API (اضغط «Replace key» إذا لم يعد معك) ومفتاح توقيع الويب هوك (أيقونة العين).",
-            "في النظام افتح الإعدادات ثم «WhatsApp assistant». تحت «Provider» اضغط «Karzoun».",
-            "الصق المفتاح في «Karzoun API key» ومفتاح التوقيع في «Webhook signing secret» ثم اضغط «Save».",
+            "في كرزون افتح الرقم ثم تبويب «API». انسخ مفتاح API (اضغط «Replace key» إذا لم يعد معك).",
+            "في النظام افتح الإعدادات ثم «WhatsApp assistant». تحت «Provider» اضغط «Karzoun»، والصق المفتاح في «Karzoun API key» ثم اضغط «Save». اترك مفتاح التوقيع فارغاً الآن.",
             "اضغط «Copy» بجانب رابط الويب هوك في نفس الصفحة.",
-            "ارجع إلى كرزون والصقه في «Endpoint URL» ثم اضغط «Save». كرزون يتحقق من الرابط برسالة تجريبية ولا يحفظه إلا إذا ردّ النظام.",
+            "ارجع إلى كرزون والصقه في «Endpoint URL» ثم اضغط «Save». كرزون يتحقق من الرابط برسالة تجريبية والنظام يرد عليها.",
+            "في كرزون اضغط أيقونة العين بجانب مفتاح التوقيع وانسخه.",
+            "في النظام الصقه في «Webhook signing secret» ثم اضغط «Save». تتحول الشارة إلى «Ready».",
             "تأكد أن أرقام الموظفين موجودة تحت «Authorised staff» وأن «Assistant on» مفعّل، ثم أرسل رسالة إلى رقم كرزون من أحد هذه الهواتف."
         ]
     },

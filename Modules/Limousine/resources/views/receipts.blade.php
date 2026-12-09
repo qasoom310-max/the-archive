@@ -118,11 +118,16 @@
             <span class="ms-1 inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 ring-1 ring-primary-200">
                 {{ __(':count selected', ['count' => count($selected)]) }}
                 <button type="button" wire:click="clearSelection" class="font-semibold hover:underline">{{ __('Clear selection') }}</button>
+                @if ($this->mayDeleteRecords())
+                    <button type="button" wire:click="openDelete" data-delete-selected class="font-semibold text-red-700 hover:underline">{{ __('Delete selected') }}</button>
+                @endif
             </span>
         @else
             <span class="ms-1 text-xs text-chrome-400">{{ __('Tick rows to export only those.') }}</span>
         @endif
     </div>
+
+    @include('limousine::partials.delete-records-modal')
 
     @if ($tab === 'to_confirm')
         {{-- One row per PAYMENT: a bulk settlement shows as its lump, because

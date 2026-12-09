@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Livewire;
 
+use Modules\Limousine\Livewire\Concerns\DeletesRecords;
 use App\Erp\Web\WebsiteOrigin;
 use App\Erp\Money\Currencies;
 use App\Erp\Security\Permission;
@@ -43,6 +44,7 @@ use Modules\Limousine\Services\CustomerDocumentEmails;
 #[Title('Bookings')]
 final class Bookings extends Component
 {
+    use DeletesRecords;
     use GuardsModelAccess;
     use WithPagination;
     use AssignsTripCrew;
@@ -1468,6 +1470,30 @@ final class Bookings extends Component
         $this->resetPage();
     }
 
+    /**
+     * Bookings ticked for deleting (super admin): booking ids, one per booking
+     * whichever of its trips was ticked.
+     *
+     * @var list<int|string>
+     */
+    public array $deleteBookings = [];
+
+    protected function deleteKind(): string
+    {
+        return 'booking';
+    }
+
+    /** @return list<int> */
+    protected function idsToDelete(): array
+    {
+        return array_values(array_unique(array_map('intval', $this->deleteBookings)));
+    }
+
+    public function clearSelection(): void
+    {
+        $this->deleteBookings = [];
+    }
+
     public function render(): View
     {
         // The list is of LEGS, not bookings. Each leg is dispatched separately —
@@ -1546,6 +1572,7 @@ final class Bookings extends Component
         }
 
         return view('limousine::bookings', [
+            'mayDeleteBookings' => $this->mayDeleteRecords(),
             'savedBooking' => $savedBooking,
             'elsewhere' => $elsewhere,
             'savedTrips' => $savedTrips,

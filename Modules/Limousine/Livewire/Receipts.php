@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Livewire;
 
+use Modules\Limousine\Livewire\Concerns\DeletesRecords;
 use App\Erp\Security\Permission;
 use App\Erp\Settings\Setting;
 use App\Livewire\Concerns\GuardsModelAccess;
@@ -30,6 +31,7 @@ use Throwable;
 #[Title('Receipts')]
 final class Receipts extends Component
 {
+    use DeletesRecords;
     use GuardsModelAccess;
     use PicksDocumentCurrency;
     use SelectsListRows;
@@ -380,6 +382,17 @@ final class Receipts extends Component
     {
         $this->resetPage();
         $this->clearSelection();
+    }
+
+    protected function deleteKind(): string
+    {
+        return 'receipt';
+    }
+
+    /** @return list<int> */
+    protected function idsToDelete(): array
+    {
+        return array_values(array_map('intval', $this->selected));
     }
 
     public function render(): View

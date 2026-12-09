@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Livewire;
 
+use Modules\Limousine\Livewire\Concerns\DeletesRecords;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Livewire\Concerns\PicksDocumentCurrency;
@@ -38,6 +39,7 @@ use Modules\Limousine\Support\TripInvoiceLookup;
 #[Title('Invoices')]
 final class Invoices extends Component
 {
+    use DeletesRecords;
     use GuardsModelAccess;
     use PicksDocumentCurrency;
     use WithPagination;
@@ -119,6 +121,17 @@ final class Invoices extends Component
     public function clearSelection(): void
     {
         $this->selected = [];
+    }
+
+    protected function deleteKind(): string
+    {
+        return 'invoice';
+    }
+
+    /** @return list<int> */
+    protected function idsToDelete(): array
+    {
+        return array_values(array_map('intval', $this->selected));
     }
 
     /**

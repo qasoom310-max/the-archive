@@ -532,7 +532,8 @@ final class LimoQueuePhoneColumnsTest extends TestCase
         $html = Livewire::test(Bookings::class)->html();
 
         $this->assertStringContainsString('<th class="px-2 py-2 text-start">Sl No.</th>', $html);
-        $this->assertMatchesRegularExpression('/<td class="px-2 py-2 text-chrome-600" data-sl-no>1<\/td>/', $html);
+        // The super admin's delete tick may sit before the number.
+        $this->assertMatchesRegularExpression('/<td class="px-2 py-2 text-chrome-600" data-sl-no>(?:(?!<\/td>).)*?>?\s*1\s*<\/td>/s', $html);
     }
 
     /**

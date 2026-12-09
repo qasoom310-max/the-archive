@@ -542,6 +542,14 @@
             array_splice($order, (int) array_search('to_date', $order, true) + 1, 0, ['eta']);
         }
     @endphp
+    @include('limousine::partials.delete-records-modal')
+    @if ($mayDeleteBookings && $deleteBookings !== [])
+        <div class="mb-3 flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-2 text-sm ring-1 ring-red-200" data-delete-bar>
+            <span class="font-semibold text-red-800">{{ trans_choice(':count booking ticked|:count bookings ticked', count($deleteBookings), ['count' => count($deleteBookings)]) }}</span>
+            <button type="button" wire:click="openDelete" data-delete-selected class="rounded-lg bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700">{{ __('Delete selected') }}</button>
+            <button type="button" wire:click="clearSelection" class="ms-auto text-xs text-chrome-500 hover:underline">{{ __('Clear selection') }}</button>
+        </div>
+    @endif
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]">
         <table id="limo-queue" class="w-full table-auto divide-y divide-chrome-100 text-xs">
             <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-700">
@@ -642,7 +650,14 @@
                     {{-- `group` so the pinned Actions cell can mirror the row hover
                          (it needs its own background to sit above the scroll). --}}
                     <tr wire:key="leg-{{ $leg->id }}" class="group hover:bg-chrome-50">
-                        <td class="px-2 py-2 text-chrome-600" data-sl-no>{{ $legs->firstItem() + $i }}</td>
+                        <td class="px-2 py-2 text-chrome-600" data-sl-no>
+                            @if ($mayDeleteBookings)
+                                {{-- Ticks the BOOKING: every trip of it shows ticked. --}}
+                                <input type="checkbox" value="{{ $leg->legable_id }}" wire:model.live="deleteBookings" data-delete-tick
+                                       class="me-1 h-3.5 w-3.5 rounded border-chrome-300 align-middle" aria-label="{{ __('Tick to delete') }}">
+                            @endif
+                            {{ $legs->firstItem() + $i }}
+                        </td>
                         {{-- The reference IS the copy button: press it and the whole
                              trip lands on the clipboard, formatted for WhatsApp. That
                              is what the office does with a booking, so it should be

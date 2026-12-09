@@ -123,6 +123,8 @@
     {{-- One document for a month of work, instead of forty downloads. The
          selection survives paging and re-filtering, so a quarter can be
          gathered a month at a time. --}}
+    @include('limousine::partials.delete-records-modal')
+
     @if ($selectedCount > 0)
         <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-400/15 px-4 py-3 text-sm ring-1 ring-primary-600/20">
             <span class="font-semibold text-chrome-800">
@@ -137,6 +139,9 @@
             @elseif ($combinedUrl)
                 {{-- Saved, so it can be followed and paid as one. --}}
                 <button type="button" wire:click="createBulk" wire:loading.attr="disabled" data-make-bulk class="o-btn-primary text-sm">{{ __('Make bulk invoice') }}</button>
+            @endif
+            @if ($this->mayDeleteRecords())
+                <button type="button" wire:click="openDelete" data-delete-selected class="ms-auto rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">{{ __('Delete selected') }}</button>
             @endif
             <button type="button" wire:click="clearSelection" class="ms-auto text-xs text-chrome-500 hover:underline">{{ __('Clear selection') }}</button>
         </div>

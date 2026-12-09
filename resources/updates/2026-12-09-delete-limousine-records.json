@@ -1,0 +1,66 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The owner can delete invoices, receipts, quotations and bookings",
+        "ar": "يمكن للمالك حذف الفواتير والإيصالات وعروض الأسعار والحجوزات"
+    },
+    "points": {
+        "en": [
+            "The owner can tick invoices, receipts, quotations or bookings on their lists and delete them for good.",
+            "Before anything is deleted, a window lists exactly what will go, what goes with it and what to watch out for, and asks for a reason."
+        ],
+        "ar": [
+            "يمكن للمالك تحديد فواتير أو إيصالات أو عروض أسعار أو حجوزات من قوائمها وحذفها نهائياً.",
+            "قبل حذف أي شيء، تعرض نافذة ما سيُحذف بالضبط وما يُحذف معه وما يجب الانتباه إليه، وتطلب سبباً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now a wrong or duplicate invoice, receipt, quotation or booking could not be removed from the system, only cancelled or corrected. The owner can now delete them. Nobody else sees the delete button.",
+            "Things that belong together go together, so nothing is left pointing at a record that no longer exists. Deleting a receipt takes its money off its invoice, and off its booking when it was paid through the booking. Deleting an invoice also deletes its receipts. Deleting a quotation deletes its trips and any invoice raised from it before a trip was made; a booking made from the quotation stays. Deleting a booking deletes all its trips, its invoices, its receipts and the coupons it gave that nobody has used.",
+            "Some things are kept on purpose. A coupon from the booking that was already used stays. Coupon credit the booking used goes back to its coupon. A payment link paid online keeps its record, and an unpaid one is cancelled. Driver bills and expenses stay; they only lose the link to the booking.",
+            "A booking always has an invoice. If you delete the invoice of a booking that stays, the booking gets a new invoice the next time it is saved. To remove a job completely, delete the booking.",
+            "A full backup of the database is taken before every delete, and the delete is written in the activity log with the reason. To undo a delete, restore that backup from the activity log; note that restoring also undoes everything entered after it."
+        ],
+        "ar": [
+            "حتى الآن لم يكن ممكناً إزالة فاتورة أو إيصال أو عرض سعر أو حجز خاطئ أو مكرر من النظام، بل إلغاؤه أو تصحيحه فقط. أصبح المالك قادراً على حذفها. لا يرى زر الحذف أحد غيره.",
+            "ما يرتبط ببعضه يُحذف معاً، فلا يبقى شيء يشير إلى سجل لم يعد موجوداً. حذف الإيصال يخصم مبلغه من فاتورته، ومن حجزه إذا دُفع عبر الحجز. حذف الفاتورة يحذف إيصالاتها أيضاً. حذف عرض السعر يحذف رحلاته وأي فاتورة صدرت منه قبل إنشاء الرحلة؛ أما الحجز المأخوذ من عرض السعر فيبقى. حذف الحجز يحذف كل رحلاته وفواتيره وإيصالاته والقسائم التي أصدرها ولم يستخدمها أحد.",
+            "بعض الأشياء تبقى عمداً. القسيمة الصادرة من الحجز والمستخدمة بالفعل تبقى. رصيد القسائم الذي صرفه الحجز يعود إلى قسيمته. رابط الدفع المدفوع إلكترونياً يبقى سجله، وغير المدفوع يُلغى. فواتير السائقين والمصروفات تبقى، وتفقد ارتباطها بالحجز فقط.",
+            "الحجز له فاتورة دائماً. إذا حذفت فاتورة حجز يبقى، تصدر له فاتورة جديدة عند حفظه التالي. لإزالة العمل كله احذف الحجز.",
+            "تُؤخذ نسخة احتياطية كاملة من قاعدة البيانات قبل كل حذف، ويُسجَّل الحذف في سجل النشاط مع السبب. للتراجع عن الحذف استرجع تلك النسخة من سجل النشاط؛ مع العلم أن الاسترجاع يلغي أيضاً كل ما أُدخل بعدها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices, Receipts, Quotations or Bookings.",
+            "Tick the rows to delete. On Bookings the tick box is next to the row number, and ticking one trip ticks its whole booking.",
+            "Press Delete selected.",
+            "Read the window: what will be deleted, what goes with it, and the yellow notes.",
+            "Write the reason and press Delete. Press Back to change your mind."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الفواتير أو الإيصالات أو عروض الأسعار أو الحجوزات.",
+            "حدّد الصفوف المراد حذفها. في الحجوزات مربع التحديد بجانب رقم الصف، وتحديد رحلة واحدة يحدد حجزها كله.",
+            "اضغط «حذف المحدد».",
+            "اقرأ النافذة: ما سيُحذف، وما يُحذف معه، والملاحظات الصفراء.",
+            "اكتب السبب واضغط حذف. اضغط «رجوع» إذا غيّرت رأيك."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The Invoices list with an invoice ticked: now the owner sees a Delete selected button.",
+                "ar": "قائمة الفواتير مع فاتورة محددة: الآن يرى المالك زر «حذف المحدد»."
+            }
+        },
+        {
+            "after": "dialog.png",
+            "caption": {
+                "en": "Before deleting: what will go, what goes with it, the notes, and the reason.",
+                "ar": "قبل الحذف: ما سيُحذف وما يُحذف معه والملاحظات والسبب."
+            }
+        }
+    ]
+}

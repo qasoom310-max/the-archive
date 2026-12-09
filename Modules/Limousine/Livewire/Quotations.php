@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Livewire;
 
+use Modules\Limousine\Livewire\Concerns\DeletesRecords;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Models\User;
@@ -30,6 +31,7 @@ use App\Erp\Settings\Setting;
 #[Title('Quotations')]
 final class Quotations extends Component
 {
+    use DeletesRecords;
     use GuardsModelAccess;
     use SelectsListRows;
     use WithPagination;
@@ -217,6 +219,17 @@ final class Quotations extends Component
             ->pluck('id')
             ->map(static fn ($id): int => (int) $id)
             ->all();
+    }
+
+    protected function deleteKind(): string
+    {
+        return 'quotation';
+    }
+
+    /** @return list<int> */
+    protected function idsToDelete(): array
+    {
+        return array_values(array_map('intval', $this->selected));
     }
 
     public function render(): View

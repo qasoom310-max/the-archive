@@ -1,0 +1,64 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "An invoice billed to another company no longer moves back to the booking's customer",
+        "ar": "الفاتورة المحرّرة باسم شركة أخرى لم تعد تعود إلى عميل الحجز"
+    },
+    "points": {
+        "en": [
+            "Saving a booking no longer moves its invoice and receipts to the booking's customer. They move only when someone changes the customer on the booking itself.",
+            "A new page, Check invoice customers, lists every booking whose invoice or receipts may be under the wrong customer, with one button to put them all under the right one."
+        ],
+        "ar": [
+            "حفظ الحجز لم يعد ينقل فاتورته وإيصالاته إلى عميل الحجز. تنتقل فقط عندما يغيّر أحدٌ العميل في الحجز نفسه.",
+            "صفحة جديدة، مراجعة عملاء الفواتير، تعرض كل حجز قد تكون فاتورته أو إيصالاته تحت عميل خاطئ، مع زر واحد لنقلها كلها إلى العميل الصحيح."
+        ]
+    },
+    "details": {
+        "en": [
+            "On 8 December a change made every invoice follow the customer of its booking, so that invoices would show up under the right customer. But some bookings are entered under one customer and billed to another, for example a trip booked through a travel agent and billed to the company that used it. For those, the invoice and its receipts were moved to the wrong customer, and every later save of the booking moved them again.",
+            "Now an invoice follows its booking only at the moment someone changes the customer on the booking, and only if the invoice was still under the old customer. An invoice billed to someone else stays where it is. When an invoice is put under another customer, its receipts go with it.",
+            "The new page lists every invoice that the 8 December change moved, with the customer it was moved from, and every booking whose invoice or receipts name a different customer from the booking. For each one, choose the customer the work really belongs to. The booking, its invoice and its receipts then all go under that customer. If everything is right as it is, press Correct as it is and it leaves the list.",
+            "Only the owner or an accountant can move invoices between customers. If an invoice is already in a bulk invoice for another customer, cancel that bulk invoice first."
+        ],
+        "ar": [
+            "في 8 ديسمبر صار كل فاتورة تتبع عميل حجزها، حتى تظهر الفواتير تحت العميل الصحيح. لكن بعض الحجوزات تُسجَّل باسم عميل وتُحرَّر فاتورتها لعميل آخر، مثل رحلة حُجزت عن طريق وكيل سفر وفاتورتها للشركة التي استخدمتها. في هذه الحالات نُقلت الفاتورة وإيصالاتها إلى العميل الخطأ، وكان كل حفظ لاحق للحجز ينقلها مرة أخرى.",
+            "الآن تتبع الفاتورة حجزها فقط في اللحظة التي يغيّر فيها أحدٌ العميل في الحجز، وفقط إذا كانت الفاتورة ما زالت تحت العميل القديم. أما الفاتورة المحرّرة لعميل آخر فتبقى كما هي. وعندما تُنقل فاتورة إلى عميل آخر، تنتقل إيصالاتها معها.",
+            "الصفحة الجديدة تعرض كل فاتورة نقلها تغيير 8 ديسمبر مع العميل الذي نُقلت منه، وكل حجز تحمل فاتورته أو إيصالاته اسم عميل غير عميل الحجز. لكل واحد منها اختر العميل الذي يعود له العمل فعلاً، فيصبح الحجز وفاتورته وإيصالاته كلها تحت هذا العميل. وإذا كان كل شيء صحيحاً كما هو، اضغط «صحيح كما هو» فيخرج من القائمة.",
+            "نقل الفواتير بين العملاء متاح للمالك أو المحاسب فقط. وإذا كانت الفاتورة ضمن فاتورة مجمّعة لعميل آخر، ألغِ تلك الفاتورة المجمّعة أولاً."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices.",
+            "If some bookings need checking, a yellow bar says how many. Press Check them.",
+            "For each booking, read which customer the booking, the invoice and each receipt are under. A yellow label shows where an invoice was moved from on 8 December.",
+            "Press Put all under, followed by the customer the work belongs to, and confirm.",
+            "If a booking is already right, press Correct as it is."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الفواتير.",
+            "إذا كانت هناك حجوزات تحتاج مراجعة، يظهر شريط أصفر بعددها. اضغط «راجعها».",
+            "لكل حجز، اقرأ تحت أي عميل الحجز والفاتورة وكل إيصال. ملصق أصفر يبيّن من أين نُقلت الفاتورة في 8 ديسمبر.",
+            "اضغط «نقل الكل إلى» متبوعاً بالعميل الذي يعود له العمل، ثم أكّد.",
+            "إذا كان الحجز صحيحاً أصلاً، اضغط «صحيح كما هو»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The Invoices list: now a yellow bar says how many bookings may have an invoice under the wrong customer.",
+                "ar": "قائمة الفواتير: الآن يظهر شريط أصفر بعدد الحجوزات التي قد تكون فاتورتها تحت عميل خاطئ."
+            }
+        },
+        {
+            "after": "page.png",
+            "caption": {
+                "en": "The Check invoice customers page: each booking with the customer of the booking, the invoice and the receipts, and a button for each customer.",
+                "ar": "صفحة مراجعة عملاء الفواتير: كل حجز مع عميل الحجز والفاتورة والإيصالات، وزر لكل عميل."
+            }
+        }
+    ]
+}

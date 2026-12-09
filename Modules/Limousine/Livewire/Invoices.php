@@ -412,6 +412,10 @@ final class Invoices extends Component
 
         return view('limousine::invoices', [
             'canManage' => $user instanceof User && $user->canApproveMaintenance(),
+            // Only for whoever can settle them: owner and accountants.
+            'customerCheckCount' => $user instanceof User && $user->canConfirmPayments()
+                ? count(app(\Modules\Limousine\Support\CustomerCheck::class)->cases())
+                : 0,
             // Searched a trip number: say which invoice bills it, and why it
             // may not be in the list (none yet, already in a bulk invoice,
             // outside the dates or tab picked). Worked out before paging.

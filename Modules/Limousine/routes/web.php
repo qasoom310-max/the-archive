@@ -212,6 +212,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/app/limousine/invoice/import', LimoInvoiceImportController::class)->name('limousine.invoice.import');
     Route::get('/app/limousine/invoice', Invoices::class)->name('limousine.invoice.index');
     Route::get('/app/limousine/invoice/new', InvoiceForm::class)->name('limousine.invoice.create');
+    // Bookings whose invoice or receipts may be under the wrong customer.
+    Route::get('/app/limousine/invoice/customer-check', \Modules\Limousine\Livewire\CustomerCheck::class)->name('limousine.invoice.customer_check');
     // Before the {id} form route, so "combined" is never read as an invoice id.
     Route::get('/app/limousine/invoice/combined', LimoCombinedInvoiceController::class)
         ->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.invoice.combined');

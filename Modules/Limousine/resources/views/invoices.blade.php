@@ -11,6 +11,14 @@
         </x-slot:actions>
     </x-page-header>
 
+    @if ($customerCheckCount > 0)
+        <a href="{{ url('/app/limousine/invoice/customer-check') }}" wire:navigate data-customer-check-banner
+           class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">
+            <span>{{ __(':count booking(s) have an invoice or receipts that may be under the wrong customer.', ['count' => $customerCheckCount]) }}</span>
+            <span class="font-semibold">{{ __('Check them') }} →</span>
+        </a>
+    @endif
+
     {{-- Import invoices from a CSV (managers). Direct POST — Hostinger-safe.
          The expected columns are the same shape this screen's own export
          prints. Every row lands as settled history at the figures the old

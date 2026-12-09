@@ -4880,5 +4880,21 @@
     "as issued": "كما صدرت",
     "Currency of the downloads": "عملة الملفات المنزّلة",
     "Today's rate: :rate": "سعر اليوم: :rate",
-    "Today's rate could not be fetched. Try again in a minute.": "تعذّر جلب سعر اليوم. حاول بعد دقيقة."
+    "Today's rate could not be fetched. Try again in a minute.": "تعذّر جلب سعر اليوم. حاول بعد دقيقة.",
+    "Pick one of the customers shown for this booking.": "اختر أحد العملاء الظاهرين لهذا الحجز.",
+    ":invoice is in bulk invoice :bulk, which is for another customer. Cancel that bulk invoice first, then try again.": "الفاتورة :invoice ضمن الفاتورة المجمّعة :bulk، وهي لعميل آخر. ألغِ تلك الفاتورة المجمّعة أولاً ثم حاول مرة أخرى.",
+    "Done. The booking, its invoice and its receipts are now under one customer.": "تم. أصبح الحجز وفاتورته وإيصالاته تحت عميل واحد.",
+    "Marked as checked.": "تم التعليم كمُراجَع.",
+    "Check invoice customers": "مراجعة عملاء الفواتير",
+    "Bookings whose invoice or receipts may be under the wrong customer.": "حجوزات قد تكون فاتورتها أو إيصالاتها تحت عميل خاطئ.",
+    "Back to invoices": "العودة إلى الفواتير",
+    "For each booking, pick the customer the work really belongs to. The booking, its invoice and its receipts then all go under that customer. If everything is right as it is, press \"Correct as it is\".": "لكل حجز، اختر العميل الذي يعود له العمل فعلاً، فيصبح الحجز وفاتورته وإيصالاته كلها تحت هذا العميل. وإذا كان كل شيء صحيحاً كما هو، اضغط «صحيح كما هو».",
+    "Only the owner or an accountant can move invoices between customers.": "نقل الفواتير بين العملاء متاح للمالك أو المحاسب فقط.",
+    "moved on 8 Dec from :customer": "نُقلت في 8 ديسمبر من :customer",
+    "in bulk invoice :ref": "ضمن الفاتورة المجمّعة :ref",
+    "Put this booking, its invoice and its receipts under :customer?": "نقل هذا الحجز وفاتورته وإيصالاته إلى :customer؟",
+    "Put all under :customer": "نقل الكل إلى :customer",
+    "Correct as it is": "صحيح كما هو",
+    "Nothing to check: every booking and its invoice and receipts are under the same customer.": "لا يوجد ما يُراجَع: كل حجز وفاتورته وإيصالاته تحت العميل نفسه.",
+    ":count booking(s) have an invoice or receipts that may be under the wrong customer.": ":count حجز لها فاتورة أو إيصالات قد تكون تحت عميل خاطئ."
 }

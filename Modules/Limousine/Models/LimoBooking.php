@@ -70,6 +70,18 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
 
     protected $table = 'limo_bookings';
 
+    protected static function booted(): void
+    {
+        // Only a real change of the booking's customer moves its billing.
+        static::updated(static function (self $booking): void {
+            if (! $booking->wasChanged('customer_id')) {
+                return;
+            }
+            $old = $booking->getOriginal('customer_id');
+            $booking->moveBillingFrom($old === null ? null : (int) $old);
+        });
+    }
+
     public const STATUS_QUEUE = 'queue';
 
     public const STATUS_CONFIRMED = 'confirmed';
@@ -665,8 +677,12 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
      */
     public function syncInvoice(): LimoInvoice
     {
+        // No customer copying here: this runs on every save, and an invoice
+        // whose customer was put right on the invoice itself (a booking left
+        // under the agent who rang, billed to the company) must stay so. The
+        // invoice follows only a real change of the booking's customer: see
+        // booted().
         $invoice = $this->createInvoice();
-        $this->followCustomer($invoice);
         if ($invoice->followTotal((float) $this->fare)) {
             $this->syncPaymentFromAdvance();
         }
@@ -675,11 +691,51 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
     }
 
     /**
-     * The invoice bills whoever the booking is for. Changing the booking's
-     * customer after the invoice was raised used to leave the invoice (and its
-     * receipts) under the old customer, so the invoice vanished from a search
-     * or a bulk invoice for the new one. An invoice already sent in a bulk
-     * invoice keeps its customer: that bulk invoice is one customer's.
+     * Someone changed the customer on the booking: its invoices (and their
+     * receipts) that were still under the OLD customer go with it, so the
+     * invoice does not vanish from a search or bulk invoice for the new one.
+     * An invoice under anyone else was put there on purpose and is left
+     * alone, as is one already in a bulk invoice (that is one customer's).
+     */
+    public function moveBillingFrom(?int $oldCustomerId): void
+    {
+        $customerId = $this->customer_id;
+        if ($customerId === null || $oldCustomerId === (int) $customerId) {
+            return;
+        }
+
+        $moved = [];
+        $invoices = LimoInvoice::query()
+            ->where('booking_id', $this->id)
+            ->whereNull('bulk_invoice_id')
+            ->where(fn ($q) => $oldCustomerId === null ? $q->whereNull('customer_id') : $q->where('customer_id', $oldCustomerId))
+            ->get();
+        foreach ($invoices as $invoice) {
+            $invoice->customer_id = (int) $customerId;
+            $invoice->save(); // its receipts follow it (LimoInvoice::booted)
+            $moved[] = (string) $invoice->reference;
+        }
+
+        // Money taken on the booking before any invoice existed.
+        LimoReceipt::query()
+            ->where('booking_id', $this->id)
+            ->whereNull('invoice_id')
+            ->where(fn ($q) => $oldCustomerId === null ? $q->whereNull('customer_id') : $q->where('customer_id', $oldCustomerId))
+            ->update(['customer_id' => (int) $customerId]);
+
+        if ($moved !== []) {
+            app(\App\Erp\Activity\ActivityLogger::class)->log(
+                'updated',
+                'Limousine invoices',
+                'Booking ' . $this->reference . ' changed customer; ' . implode(', ', $moved) . ' moved with it',
+            );
+        }
+    }
+
+    /**
+     * Used once, by the 2026-12-08 repair: put an invoice under its booking's
+     * customer whatever it was under. Not for saves: it overrode invoices put
+     * right by hand (trip 26239, Turbo Engineering moved under Fursan).
      */
     public function followCustomer(LimoInvoice $invoice): bool
     {

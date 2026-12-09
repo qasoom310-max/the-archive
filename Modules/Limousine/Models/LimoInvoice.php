@@ -70,6 +70,21 @@ final class LimoInvoice extends Model implements DefinesIrModel
                 \Modules\Limousine\Support\InvoiceServiceDates::sync([(int) $invoice->id]);
             }
         });
+
+        // A receipt is proof of paying THIS invoice: when the invoice is put
+        // under another customer, its receipts still under the old one go too,
+        // or the customer's statement shows a payment for a bill that is not
+        // theirs.
+        static::updated(static function (self $invoice): void {
+            if (! $invoice->wasChanged('customer_id') || $invoice->customer_id === null) {
+                return;
+            }
+            $old = $invoice->getOriginal('customer_id');
+            LimoReceipt::query()
+                ->where('invoice_id', $invoice->id)
+                ->where(fn ($q) => $old === null ? $q->whereNull('customer_id') : $q->where('customer_id', (int) $old))
+                ->update(['customer_id' => (int) $invoice->customer_id]);
+        });
     }
 
     /**

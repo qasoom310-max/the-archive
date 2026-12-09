@@ -341,6 +341,11 @@ final class SettingsPage extends Component
             return false;
         }
 
+        // Which bookings were checked on Limousine → Check invoice customers.
+        if (str_starts_with($key, 'limousine.customer_check.')) {
+            return false;
+        }
+
         // Revenue targets are set on each app's own dashboard, beside the
         // revenue they are measured against, and are super-admin-only there.
         // Rendering them here as plain rows would hand a regular admin both

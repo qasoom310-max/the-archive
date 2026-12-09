@@ -4418,6 +4418,21 @@ ERP user, switch on. In Meta: callback URL shown on that tab, the same verify
 token, subscribe `messages`. **Not built:** voice/image messages (asks for text),
 multi-leg bookings, editing an existing booking by chat, driver assignment.
 
+**The assistant can run through Karzoun instead of Meta (shipped 2026-12-09).** Karzoun
+(`https://waba.karzoun.chat`, docs at docs.karzoun.chat/llms.txt) is a WhatsApp provider that takes
+Meta's Cloud API bodies unchanged. Settings → WhatsApp assistant has a Provider choice
+(`whatsapp_assistant_configuration.provider` meta|karzoun, plus encrypted `karzoun_api_key` and
+`karzoun_webhook_secret`; WhatsApp migration `2026_12_09_300003`). `MetaMessenger` was renamed
+**`WhatsAppMessenger`**: with Karzoun it POSTs `{base}/messages` and `{base}/media` with header
+`Karzoun-API-Key` (one key per number, so no phone number id). The same webhook URL takes both:
+`AssistantWebhookController::signed()` checks `X-Karzoun-Signature-256` (or `-Previous`, sent 24 h
+after a secret change) against the Karzoun secret, else Meta's `X-Hub-Signature-256`. Karzoun has no
+GET handshake; saving the URL there posts a signed `{"object":"karzoun","event":"webhook.test"}`
+that must get a 2xx in 10 s, so the secret is saved in the ERP FIRST. Messages with no `from`
+(WhatsApp usernames) are skipped. Karzoun answers 402 when its wallet can't pay (logged as a failed
+send). Only the assistant uses Karzoun; POS receipts, crew notices and other template sends still go
+through the WhatsApp tab's Meta settings. Tests: `WhatsAppAssistantKarzounTest` (8).
+
 **In-ERP test chat — try the same bot with no WhatsApp/Meta at all (added
 2026-09-20, same branch).** Meta wasn't set up yet, so the assistant needed a
 way to be tried and reviewed before that. `StaffAssistant` never talked to

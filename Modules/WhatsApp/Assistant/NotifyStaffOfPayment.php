@@ -21,7 +21,7 @@ use Modules\WhatsApp\Models\Conversation;
  */
 final class NotifyStaffOfPayment
 {
-    public function __construct(private readonly MetaMessenger $messenger)
+    public function __construct(private readonly WhatsAppMessenger $messenger)
     {
     }
 

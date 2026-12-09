@@ -23,24 +23,82 @@
         </div>
     @endif
 
-    {{-- Connection checklist --}}
-    <div class="mb-5 space-y-3 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5">
+    {{-- Connection: which provider carries the messages --}}
+    <div class="mb-5 space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-chrome-900/5" data-assistant-connection>
         <h2 class="text-sm font-semibold text-chrome-900">Connection</h2>
-        <div class="flex items-center gap-2 text-sm">
-            @if ($metaReady)
-                <span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Ready</span>
-                <span class="text-chrome-600">Meta credentials are set on the WhatsApp tab.</span>
-            @else
-                <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">Missing</span>
-                <span class="text-chrome-600">
-                    Set the Phone number ID, access token, app secret and webhook verify token on the
-                    <a href="{{ url('/app/settings/whatsapp') }}" wire:navigate class="font-medium text-primary-700 hover:underline">WhatsApp tab</a>.
-                </span>
-            @endif
+
+        <div class="grid items-start gap-2 sm:grid-cols-3">
+            <label class="pt-2 text-sm font-medium text-chrome-800">
+                Provider
+                <span class="mt-0.5 block text-xs font-normal text-chrome-400">Who carries the WhatsApp messages.</span>
+            </label>
+            <div class="flex flex-wrap gap-2 sm:col-span-2" data-assistant-provider>
+                @foreach (['meta' => 'Meta (direct)', 'karzoun' => 'Karzoun'] as $value => $label)
+                    <button type="button" wire:click="$set('provider', '{{ $value }}')"
+                        class="rounded-full px-4 py-1.5 text-sm font-medium {{ $provider === $value ? 'bg-primary-400 text-chrome-900' : 'bg-chrome-100 text-chrome-700 hover:bg-chrome-200' }}">
+                        {{ $label }}
+                    </button>
+                @endforeach
+                @error('provider') <p class="w-full text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
         </div>
+
+        @if ($provider === 'karzoun')
+            <div class="flex items-center gap-2 text-sm">
+                @if ($karzounReady)
+                    <span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Ready</span>
+                    <span class="text-chrome-600">The Karzoun API key and signing secret are saved.</span>
+                @else
+                    <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">Missing</span>
+                    <span class="text-chrome-600">Copy both from the number's API tab in Karzoun, then press Save.</span>
+                @endif
+            </div>
+
+            <div class="grid items-start gap-2 sm:grid-cols-3">
+                <label class="pt-2 text-sm font-medium text-chrome-800">
+                    Karzoun API key
+                    <span class="mt-0.5 block text-xs font-normal text-chrome-400">{{ $hasKarzounKey ? 'A key is saved. Leave blank to keep it.' : 'Not set. Shown once in Karzoun when made.' }}</span>
+                </label>
+                <div class="sm:col-span-2">
+                    <input type="password" wire:model="karzounApiKey" autocomplete="off" class="o-input" placeholder="{{ $hasKarzounKey ? '••••••••' : '' }}" dir="ltr" data-karzoun-key>
+                    @error('karzounApiKey') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="grid items-start gap-2 sm:grid-cols-3">
+                <label class="pt-2 text-sm font-medium text-chrome-800">
+                    Webhook signing secret
+                    <span class="mt-0.5 block text-xs font-normal text-chrome-400">{{ $hasKarzounSecret ? 'A secret is saved. Leave blank to keep it.' : 'The eye icon next to "Signing secret" in Karzoun.' }}</span>
+                </label>
+                <div class="sm:col-span-2">
+                    <input type="password" wire:model="karzounWebhookSecret" autocomplete="off" class="o-input" placeholder="{{ $hasKarzounSecret ? '••••••••' : '' }}" dir="ltr" data-karzoun-secret>
+                    @error('karzounWebhookSecret') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+        @else
+            <div class="flex items-center gap-2 text-sm">
+                @if ($metaReady)
+                    <span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Ready</span>
+                    <span class="text-chrome-600">Meta credentials are set on the WhatsApp tab.</span>
+                @else
+                    <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">Missing</span>
+                    <span class="text-chrome-600">
+                        Set the Phone number ID, access token, app secret and webhook verify token on the
+                        <a href="{{ url('/app/settings/whatsapp') }}" wire:navigate class="font-medium text-primary-700 hover:underline">WhatsApp tab</a>.
+                    </span>
+                @endif
+            </div>
+        @endif
+
         @if ($webhookUrl !== null)
             <div>
-                <p class="text-xs text-chrome-500">Callback URL to paste into Meta (subscribe to the <code>messages</code> field). The verify token is the one on the WhatsApp tab.</p>
+                <p class="text-xs text-chrome-500">
+                    @if ($provider === 'karzoun')
+                        Webhook URL to paste into Karzoun (the number's API tab, "Endpoint URL"). Save the signing secret here first: Karzoun sends a signed test event when you save the URL there.
+                    @else
+                        Callback URL to paste into Meta (subscribe to the <code>messages</code> field). The verify token is the one on the WhatsApp tab.
+                    @endif
+                </p>
                 <div x-data="{ copied: false }" class="mt-1 flex items-center gap-2">
                     <code class="min-w-0 flex-1 truncate rounded bg-chrome-100 px-2 py-1.5 text-xs text-chrome-800" dir="ltr">{{ $webhookUrl }}</code>
                     <button type="button" class="rounded-md bg-chrome-100 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-200"

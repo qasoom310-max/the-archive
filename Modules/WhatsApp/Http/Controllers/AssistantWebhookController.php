@@ -9,19 +9,29 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 use Modules\WhatsApp\Assistant\StaffAssistant;
+use Modules\WhatsApp\Models\AssistantConfiguration;
 use Modules\WhatsApp\Models\WhatsAppConfiguration;
 
 use function Illuminate\Support\defer;
 
 /**
- * Meta's webhook for the WhatsApp staff assistant, one URL per database:
+ * The WhatsApp staff assistant's webhook, one URL per database:
  *
  *   GET|POST /integrations/whatsapp/{workspace}/webhook
  *
- * The workspace is in the path because the Meta credentials (verify token, app
- * secret) are per database — the request has to be checked against the RIGHT
- * database's secret before anything is trusted.
+ * Two providers post here in the same (Meta) format:
+ *  - Meta directly: signed `X-Hub-Signature-256` with the WhatsApp tab's app
+ *    secret, after a GET verify-token handshake;
+ *  - Karzoun: signed `X-Karzoun-Signature-256` with the signing secret saved
+ *    on the WhatsApp assistant tab. No handshake; when the URL is saved in
+ *    Karzoun it posts a signed test event (`object: karzoun`) that only needs
+ *    a 2xx back.
+ *
+ * The workspace is in the path because those secrets are per database — the
+ * request has to be checked against the RIGHT database's secret before
+ * anything is trusted.
  *
  * POST always answers 200 quickly, and the reply is worked out AFTER the
  * response has gone (`defer`): Meta retries anything slow, and a chat turn with
@@ -59,14 +69,7 @@ final class AssistantWebhookController
         $id = (int) $workspace;
 
         $messages = $this->workspaces->runFor($id, function () use ($request, $raw): ?array {
-            $secret = (string) WhatsAppConfiguration::current()->app_secret;
-            $header = $request->header('X-Hub-Signature-256');
-
-            if ($secret === '' || ! is_string($header) || ! hash_equals('sha256=' . hash_hmac('sha256', $raw, $secret), $header)) {
-                return null;
-            }
-
-            return $this->inbound($raw);
+            return $this->signed($request, $raw) ? $this->inbound($raw) : null;
         });
 
         if ($messages === null) {
@@ -84,6 +87,33 @@ final class AssistantWebhookController
         }
 
         return response()->json(['received' => true]);
+    }
+
+    /**
+     * Checked against the secret of whichever provider signed it. Karzoun
+     * also sends `-Previous` for 24 hours after its secret is changed, so a
+     * request still matches while the new secret is being entered here.
+     */
+    private function signed(Request $request, string $raw): bool
+    {
+        $karzoun = $request->header('X-Karzoun-Signature-256');
+        if (is_string($karzoun)) {
+            $secret = AssistantConfiguration::current()->karzoun_webhook_secret;
+            $secret = is_string($secret) ? trim($secret) : '';
+            if ($secret === '') {
+                return false;
+            }
+
+            $expected = 'sha256=' . hash_hmac('sha256', $raw, $secret);
+            $previous = $request->header('X-Karzoun-Signature-256-Previous');
+
+            return hash_equals($expected, $karzoun) || (is_string($previous) && hash_equals($expected, $previous));
+        }
+
+        $secret = (string) WhatsAppConfiguration::current()->app_secret;
+        $header = $request->header('X-Hub-Signature-256');
+
+        return $secret !== '' && is_string($header) && hash_equals('sha256=' . hash_hmac('sha256', $raw, $secret), $header);
     }
 
     /**
@@ -127,8 +157,18 @@ final class AssistantWebhookController
                         $text = $message['button']['text'];
                     }
 
+                    $from = is_string($message['from'] ?? null) ? $message['from'] : '';
+                    if ($from === '') {
+                        // A sender with a WhatsApp username can arrive without a
+                        // phone number; staff are matched by number, so there is
+                        // no one to answer.
+                        Log::info('WhatsApp assistant: message without a phone number ignored');
+
+                        continue;
+                    }
+
                     $out[] = [
-                        'from' => is_string($message['from'] ?? null) ? $message['from'] : '',
+                        'from' => $from,
                         'id' => is_string($message['id'] ?? null) ? $message['id'] : '',
                         'type' => $type,
                         'text' => $text,

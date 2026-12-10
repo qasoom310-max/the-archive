@@ -1,0 +1,57 @@
+{
+    "app": "system",
+    "title": {
+        "en": "The AI office's Marketing Manager can add events to the Ad calendar",
+        "ar": "مدير التسويق في مكتب الذكاء الاصطناعي يستطيع إضافة أحداث إلى تقويم الإعلانات"
+    },
+    "points": {
+        "en": [
+            "The Marketing Manager in the AI office can now read the Ad calendar and add selling seasons to it. Each one he adds carries an \"Added by AI office\" mark.",
+            "He can change only the events he added himself. He cannot remove anything, change your own events, add a closure, or change the rules.",
+            "You can edit or remove his events like any other."
+        ],
+        "ar": [
+            "مدير التسويق في مكتب الذكاء الاصطناعي يستطيع الآن قراءة تقويم الإعلانات وإضافة مواسم بيع إليه. كل حدث يضيفه يحمل علامة «أضافه مكتب الذكاء الاصطناعي».",
+            "يستطيع تعديل الأحداث التي أضافها هو فقط. لا يستطيع حذف أي شيء، ولا تعديل أحداثك، ولا إضافة إغلاق، ولا تغيير القواعد.",
+            "يمكنك تعديل أحداثه أو حذفها مثل أي حدث آخر."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, only an admin could put a season on the Ad calendar, and the AI office could not see the calendar at all. So the Marketing Manager planned campaigns without knowing when customers really buy, and a season he found out about had to be typed in by hand.",
+            "Now he reads the calendar: the selling windows ahead, the date ads must be live by, and how the same window sold last year. When he learns of a season worth advertising into, such as a school holiday or a concert weekend, he can add it himself, with a note saying why.",
+            "It is kept narrow on purpose. He can add a season and change the seasons he added. He can never remove an event, change one you made, add a closure (a closure changes how past sales are read), or change the lead days and the countries. Every event he adds or changes is written in the activity log.",
+            "Nothing changes until the owner allows it for the AI office's access. Until then the AI office can only read, as before."
+        ],
+        "ar": [
+            "سابقاً كان المدير فقط يستطيع وضع موسم في تقويم الإعلانات، ولم يكن مكتب الذكاء الاصطناعي يرى التقويم أصلاً. فكان مدير التسويق يخطط للحملات دون أن يعرف متى يشتري العملاء فعلاً، وأي موسم يكتشفه كان يجب إدخاله يدوياً.",
+            "الآن يقرأ التقويم: فترات البيع القادمة، والتاريخ الذي يجب أن تبدأ فيه الإعلانات، وكيف كانت مبيعات الفترة نفسها في السنة الماضية. وعندما يعرف بموسم يستحق الإعلان له، مثل عطلة مدرسية أو عطلة نهاية أسبوع فيها حفل، يستطيع إضافته بنفسه مع ملاحظة تشرح السبب.",
+            "الصلاحية ضيقة عن قصد. يستطيع إضافة موسم وتعديل المواسم التي أضافها. لا يستطيع أبداً حذف حدث، ولا تعديل حدث أنشأته أنت، ولا إضافة إغلاق (الإغلاق يغيّر طريقة قراءة المبيعات السابقة)، ولا تغيير أيام التحضير والدول. كل حدث يضيفه أو يعدّله يُسجَّل في سجل النشاط.",
+            "لا يتغير شيء حتى يسمح المالك بذلك لوصول مكتب الذكاء الاصطناعي. وحتى ذلك الحين يبقى المكتب للقراءة فقط كما كان."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the dashboard, then Ad calendar.",
+            "Scroll down to Your events.",
+            "An event with the blue \"Added by AI office\" mark was added by the Marketing Manager. Events without the mark are yours.",
+            "Press Edit to change it, or Remove to delete it, as for any other event."
+        ],
+        "ar": [
+            "افتح لوحة التحكم ثم تقويم الإعلانات.",
+            "انزل إلى «أحداثك».",
+            "الحدث الذي يحمل العلامة الزرقاء «أضافه مكتب الذكاء الاصطناعي» أضافه مدير التسويق. الأحداث بدون العلامة هي أحداثك.",
+            "اضغط «تعديل» لتغييره أو «إزالة» لحذفه، مثل أي حدث آخر."
+        ]
+    },
+    "images": [
+        {
+            "before": "events-before.png",
+            "after": "events-after.png",
+            "caption": {
+                "en": "Your events on the Ad calendar: the season the Marketing Manager added carries the mark.",
+                "ar": "«أحداثك» في تقويم الإعلانات: الموسم الذي أضافه مدير التسويق يحمل العلامة."
+            }
+        }
+    ]
+}

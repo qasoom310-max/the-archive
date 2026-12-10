@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\App\AuthController;
 use App\Http\Controllers\Api\App\DeviceController;
+use App\Http\Controllers\Api\Office\OfficeAdCalendarController;
 use App\Http\Controllers\Api\Office\OfficeFareSeoController;
 use App\Http\Controllers\Api\Office\OfficeLimousineController;
 use App\Http\Controllers\Api\Office\OfficeMoneyController;
@@ -70,6 +71,7 @@ Route::prefix('office/v1')->middleware(['throttle:120,1', OfficeApi::class])->gr
     Route::get('/money/out', [OfficeMoneyController::class, 'out']);
     Route::get('/pos/sales', [OfficePosController::class, 'sales']);
     Route::get('/rental/fare-seo-requests', [OfficeFareSeoController::class, 'requests']);
+    Route::get('/ads-calendar', [OfficeAdCalendarController::class, 'show']);
 });
 
 /*
@@ -79,4 +81,16 @@ Route::prefix('office/v1')->middleware(['throttle:120,1', OfficeApi::class])->gr
 */
 Route::prefix('office/v1')->middleware(['throttle:30,1', OfficeApi::class . ':' . OfficeApi::WRITE_FARE_SEO])->group(function (): void {
     Route::post('/rental/fare-cars/{id}/seo-draft', [OfficeFareSeoController::class, 'draft'])->whereNumber('id');
+});
+
+/*
+| The second write (owner, 2026-12-10): the Marketing Manager may ADD selling
+| windows to the ad calendar and EDIT the ones the office added. Only a key
+| switched on for it (`office:key ad-calendar`). POST and PATCH only: there is
+| no delete route on purpose, the owner's own events cannot be changed, and
+| closures and the calendar's rules stay with the owner.
+*/
+Route::prefix('office/v1')->middleware(['throttle:30,1', OfficeApi::class . ':' . OfficeApi::WRITE_AD_CALENDAR])->group(function (): void {
+    Route::post('/ads-calendar/events', [OfficeAdCalendarController::class, 'store']);
+    Route::patch('/ads-calendar/events/{id}', [OfficeAdCalendarController::class, 'update'])->whereNumber('id');
 });

@@ -4519,6 +4519,18 @@ database from whatever revenue sources it runs.
 | UI | `App\Livewire\Pages\AdCalendar` + `resources/views/livewire/pages/ad-calendar.blade.php` — KPI row, plan cards, heatmap (`dir="ltr"`, Fri–Sat underlined, hatched = no data), unnamed weeks, rules form, owner events CRUD modal. Route `/calendar` in core `routes/web.php` |
 | Tests | `tests/Feature/HijriCalendarTest.php` (11) · `tests/Feature/AdCalendarTest.php` (14 — incl. Eid-compared-with-last-Eid-by-Hijri-date, launch-by/overdue, closure = no data + excluded from baseline, unnamed peak) |
 
+**The AI office's Marketing Manager reads the ad calendar and adds his own events (2026-12-10, the owner's call).** `App\Http\Controllers\Api\Office\OfficeAdCalendarController`.
+- `GET /api/office/v1/ads-calendar` (read-only group, `query_only` like every read): `today`, `markets`, `leadDays`, `sources`, `plan()`, `unnamed()`, a LIGHT heatmap (totals and months as key/label/total, no day cells) and `events` (id, name, start, end, kind, recurs, notes, `by_office`).
+- The second office write, routed through `OfficeApi:ad_calendar` (POST and PATCH only, a key with `office_tokens.may_write_ad_calendar`, core migration `2026_12_10_100002`, false for every key):
+  - `POST ads-calendar/events` adds a selling window; it is saved with `calendar_events.by_office = true` (core migration `2026_12_10_100001`; the column is NOT fillable and is never read from the request).
+  - `PATCH ads-calendar/events/{id}` edits one ONLY if `by_office` is true (owner event: 403, unknown id: 404; an office event the owner turned into a closure on the page: 403 too). What is not sent stays; the whole event is validated again.
+  - Never possible from the office: delete (no route; the middleware also refuses the method), an owner event, any `kind` but `custom` (422: a closure rewrites the sales baseline, so it is the owner's), the rules (lead days, markets). Also capped: 100 office events per database, a window of at most 366 days, dates written `YYYY-MM-DD`.
+  - Each write logs `created` / `updated` on the event in the activity log, naming the key.
+- `OfficeApi::WRITES` is the one list of write modes (methods + the message for a key without the right); `holdsRight()` maps each to its own `OfficeToken` method, so one right never opens another. An unknown mode in the routes file answers 500, never a guess.
+- Switch the right on: `php artisan office:key ad-calendar "<key name or id>"`, `--off` to remove it; `office:key list` shows an "Ad calendar" column. A new key (the office's connect workflow makes one) starts without it.
+- `/calendar` shows an "Added by AI office" badge on those events; the admin edits and removes them as any other (a page edit keeps the mark).
+- Tests: `OfficeAdCalendarTest` (16). What's new: `2026-12-10-ad-calendar-ai-office`.
+
 **Not built yet (v2):** overlaying actual Google/Meta ad spend by date (the ads
 accounts are connected via MCP, not the app) so campaigns can be judged against the
 sales they moved; per-country Eid lengths (the shared Islamic window covers the

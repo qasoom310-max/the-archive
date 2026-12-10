@@ -4929,5 +4929,7 @@
     "Owed, but no invoice was ever raised, so they are not on the statement and Receive payment cannot reach them.": "عليها مبالغ مستحقة لكن لم تصدر لها فاتورة، لذلك لا تظهر في كشف الحساب ولا يصل إليها «استلام دفعة».",
     "Raise an invoice for each of these bookings?": "إصدار فاتورة لكل حجز من هذه الحجوزات؟",
     "Raise all invoices": "إصدار كل الفواتير",
-    "Part paid without a receipt: invoice it from the booking": "مدفوع جزئياً بدون إيصال: أصدر فاتورته من صفحة الحجز"
+    "Part paid without a receipt: invoice it from the booking": "مدفوع جزئياً بدون إيصال: أصدر فاتورته من صفحة الحجز",
+    "Added by AI office": "أضافه مكتب الذكاء الاصطناعي",
+    "Added by the Marketing Manager in the AI office. You can edit or remove it like any other event.": "أضافه مدير التسويق في مكتب الذكاء الاصطناعي. يمكنك تعديله أو حذفه مثل أي حدث آخر."
 }

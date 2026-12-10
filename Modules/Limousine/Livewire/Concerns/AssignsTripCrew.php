@@ -255,17 +255,23 @@ trait AssignsTripCrew
 
         $this->closeAssign();
         $this->crewNotice(($result['started'] ? __('Trip started.')
-                : (($result['released'] ?? false) ? __('Driver taken off. The trip is back in the queue until a driver is named.') : __('Assignment saved.')))
+                : (($result['released'] ?? false) ? __('Car and driver taken off. The trip is back in the queue until they are named.') : __('Assignment saved.')))
             . ($permit !== null ? ' ' . $permit['message'] : ''));
         $this->crewChanged();
     }
 
     /**
-     * "Take the driver off" in the dialog: the same save with no driver. An
-     * active trip the driver has not started goes back to the queue.
+     * "Take the car and driver off" in the dialog: the same save with no car
+     * and no driver. An active trip the driver has not started goes back to
+     * the queue.
      */
     public function releaseAssignedDriver(): void
     {
+        $this->assignCar = '';
+        $this->assignCarSource = 'own';
+        $this->assignOutsideCompany = '';
+        $this->assignOutsideCar = '';
+        $this->assignOutsideCost = '';
         $this->assignDriver = '';
         $this->assignDriverPay = '';
         $this->startAfterAssign = false;

@@ -17,12 +17,13 @@ use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoTripRun;
 use Modules\Limousine\Services\TripCrew;
+use Modules\Rental\Models\Vehicle;
 use Tests\TestCase;
 
 /**
  * A trip goes active the moment it gets a driver. When its time moves or the
- * plan changes, the office takes the driver off and the trip waits in the
- * queue with no driver until one is named nearer the time.
+ * plan changes, the office takes the car and driver off and the trip waits in
+ * the queue with neither until they are named nearer the time.
  */
 final class LimoTakeDriverOffTest extends TestCase
 {
@@ -40,6 +41,7 @@ final class LimoTakeDriverOffTest extends TestCase
         $this->grantEveryone('limousine.booking');
 
         $driver = LimoDriver::query()->create(['name' => 'Sam']);
+        $car = Vehicle::query()->create(['name' => 'GMC Yukon', 'plate_no' => '45213', 'active' => true]);
         $this->booking = LimoBooking::query()->create([
             'customer_id' => LimoCustomer::query()->create(['name' => 'Demo Co'])->id,
             'fare' => 30, 'pax_name' => 'Mr Demo', 'status' => LimoBooking::STATUS_ACTIVE,
@@ -49,7 +51,7 @@ final class LimoTakeDriverOffTest extends TestCase
             'sequence' => 0, 'service_type' => 'transfer', 'status' => LimoLeg::STATUS_ACTIVE,
             'from_location' => 'Airport', 'to_location' => 'Stadium', 'start_at' => '2026-12-12 18:00:00', 'days' => 1,
             'rate' => 30, 'rate_basis' => 'trip', 'net_amount' => 30, 'estimated_hours' => 1, 'vehicle_details' => 'Sedan',
-            'driver_id' => $driver->id, 'driver' => 'Sam', 'vehicle' => 'GMC Yukon',
+            'driver_id' => $driver->id, 'driver' => 'Sam', 'car_id' => $car->id, 'vehicle' => 'GMC Yukon',
         ]);
         $this->leg->forceFill(['crew_notified_at' => now(), 'crew_notified_for' => ':' . $driver->id])->save();
 
@@ -72,6 +74,8 @@ final class LimoTakeDriverOffTest extends TestCase
         $this->assertSame(LimoLeg::STATUS_QUEUE, $leg?->status);
         $this->assertNull($leg?->driver_id);
         $this->assertNull($leg?->driver);
+        $this->assertNull($leg?->car_id);
+        $this->assertNull($leg?->vehicle);
         $this->assertNull($leg?->crew_notified_for);
         $this->assertSame(LimoBooking::STATUS_QUEUE, $this->booking->fresh()?->status);
         $this->assertDatabaseHas('activity_logs', ['subject' => 'Trip ' . $leg?->reference]);
@@ -107,6 +111,23 @@ final class LimoTakeDriverOffTest extends TestCase
         $this->assertSame(LimoLeg::STATUS_QUEUE, $leg?->status);
         $this->assertNull($leg?->driver_id);
         $this->assertNull($leg?->driver_payment);
+        $this->assertNull($leg?->car_id);
+    }
+
+    public function test_another_companys_car_is_taken_off_too(): void
+    {
+        $this->leg->forceFill(['car_id' => null, 'vehicle' => 'Lexus, white, 99887', 'outside_company' => 'Gulf Cars', 'outside_cost' => 20])->save();
+
+        Livewire::test(Bookings::class)
+            ->call('openAssign', $this->leg->id)
+            ->call('releaseAssignedDriver')
+            ->assertHasNoErrors();
+
+        $leg = $this->leg->fresh();
+        $this->assertSame(LimoLeg::STATUS_QUEUE, $leg?->status);
+        $this->assertFalse((bool) $leg?->hasCar());
+        $this->assertNull($leg?->outside_company);
+        $this->assertNull($leg?->outside_cost);
     }
 
     public function test_a_trip_the_driver_has_started_stays_active(): void

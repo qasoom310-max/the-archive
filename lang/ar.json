@@ -4982,12 +4982,12 @@
     "Find: receipt, invoice, trip, client ref, customer, note or amount…": "بحث: سند، فاتورة، رحلة، مرجع العميل، عميل، ملاحظة أو مبلغ…",
     "Rental dates": "تواريخ التأجير",
     "Find: receipt, invoice, rental, car plate, customer, note or amount…": "بحث: سند، فاتورة، تأجير، رقم لوحة، عميل، ملاحظة أو مبلغ…",
-    "Driver taken off. The trip is back in the queue until a driver is named.": "أُزيل السائق. عادت الرحلة إلى الانتظار حتى يُحدَّد سائق.",
-    "Driver taken off.": "أُزيل السائق.",
-    "Take the driver off this trip? It goes back to the queue with no driver until one is named.": "إزالة السائق من هذه الرحلة؟ تعود إلى الانتظار بدون سائق حتى يُحدَّد سائق.",
-    "Take the driver off": "إزالة السائق",
-    "Take the driver off for now": "إزالة السائق مؤقتاً",
-    "The trip goes back to the queue with no driver, and you name one nearer the time.": "تعود الرحلة إلى الانتظار بدون سائق، وتحدد سائقاً قرب موعدها.",
+    "Car and driver taken off. The trip is back in the queue until they are named.": "أُزيلت السيارة والسائق. عادت الرحلة إلى الانتظار حتى يُحدَّدا.",
+    "Car and driver taken off.": "أُزيلت السيارة والسائق.",
+    "Take the car and driver off this trip? It goes back to the queue with no car or driver until they are named.": "إزالة السيارة والسائق من هذه الرحلة؟ تعود إلى الانتظار بدون سيارة أو سائق حتى يُحدَّدا.",
+    "Take the car and driver off": "إزالة السيارة والسائق",
+    "Take the car and driver off for now": "إزالة السيارة والسائق مؤقتاً",
+    "The trip goes back to the queue with no car or driver, and you name them nearer the time.": "تعود الرحلة إلى الانتظار بدون سيارة أو سائق، وتحددهما قرب موعدها.",
     "Tell the driver he is no longer on this trip.": "أبلغ السائق أنه لم يعد على هذه الرحلة.",
-    "Only the date and time change, unless you take the driver off below. The car and price stay as they are.": "يتغير التاريخ والوقت فقط، إلا إذا أزلت السائق أدناه. تبقى السيارة والسعر كما هما."
+    "Only the date and time change, unless you take the car and driver off below. The price stays as it is.": "يتغير التاريخ والوقت فقط، إلا إذا أزلت السيارة والسائق أدناه. يبقى السعر كما هو."
 }

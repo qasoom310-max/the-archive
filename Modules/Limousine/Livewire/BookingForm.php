@@ -161,7 +161,7 @@ final class BookingForm extends Component
 
     public string $retimeStartAt = '';
 
-    /** Also take the driver off, so the trip waits in the queue with no driver. */
+    /** Also take the car and driver off, so the trip waits in the queue with neither. */
     public bool $retimeReleaseDriver = false;
 
     public string $payment_status = LimoBooking::PAYMENT_UNPAID;
@@ -1207,8 +1207,8 @@ final class BookingForm extends Component
         $result = app(\Modules\Limousine\Services\TripCrew::class)->releaseDriver($leg->refresh());
         session()->flash('toast', match (true) {
             $result['errors'] !== [] => (string) reset($result['errors']),
-            $result['released'] ?? false => __('Driver taken off. The trip is back in the queue until a driver is named.'),
-            default => __('Driver taken off.'),
+            $result['released'] ?? false => __('Car and driver taken off. The trip is back in the queue until they are named.'),
+            default => __('Car and driver taken off.'),
         });
         $this->redirect(url('/app/limousine/booking/' . $this->id), navigate: true);
     }

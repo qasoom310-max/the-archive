@@ -22,8 +22,8 @@ use Modules\Rental\Models\Vehicle;
  * refused, saying which is missing.
  *
  * Taking the driver off an active trip he has not started puts it back in the
- * queue with no driver, so it waits there until a driver is named nearer the
- * time (the time was moved, or the plan changed).
+ * queue, so it waits there until a crew is named nearer the time (the time was
+ * moved, or the plan changed). releaseDriver() takes the car off with him.
  */
 final class TripCrew
 {
@@ -179,7 +179,7 @@ final class TripCrew
             $this->activity->log(
                 'updated',
                 'Trip ' . (string) $leg->reference,
-                'Driver taken off; the trip is back in the queue.',
+                ($leg->hasCar() ? 'Driver' : 'Car and driver') . ' taken off; the trip is back in the queue.',
             );
         }
 
@@ -205,14 +205,15 @@ final class TripCrew
     }
 
     /**
-     * Take the driver off a trip, keeping its car. On an active trip the
-     * driver has not started, it goes back to the queue (see assign()).
+     * Take the car and the driver off a trip (our car or another company's).
+     * On an active trip the driver has not started, it goes back to the queue
+     * (see assign()).
      *
      * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost', string>, started: bool, released?: bool}
      */
     public function releaseDriver(LimoLeg $leg): array
     {
-        return $this->assign($leg, $leg->car_id, null, '', false, null);
+        return $this->assign($leg, null, null, '', false, false);
     }
 
     /** Whether the driver has pressed Start trip on his link for this trip. */

@@ -1,32 +1,32 @@
 {
     "app": "limousine",
     "title": {
-        "en": "Take the driver off a trip and put it back in the queue",
-        "ar": "إزالة السائق من الرحلة وإعادتها إلى الانتظار"
+        "en": "Take the car and driver off a trip and put it back in the queue",
+        "ar": "إزالة السيارة والسائق من الرحلة وإعادتها إلى الانتظار"
     },
     "points": {
         "en": [
-            "When you change the time of a trip that already has a driver, you can now take the driver off at the same time.",
-            "The trip goes back to the queue with no driver, and you name a driver nearer the time.",
-            "The \"Assign car & driver\" window has a new \"Take the driver off\" button that does the same."
+            "When you change the time of a trip that already has a car and driver, you can now take them off at the same time.",
+            "The trip goes back to the queue with no car or driver, and you name them nearer the time.",
+            "The \"Assign car & driver\" window has a new \"Take the car and driver off\" button that does the same."
         ],
         "ar": [
-            "عند تغيير وقت رحلة لها سائق، يمكنك الآن إزالة السائق في نفس الوقت.",
-            "تعود الرحلة إلى الانتظار بدون سائق، وتحدد سائقاً قرب موعدها.",
-            "نافذة «تعيين سيارة وسائق» فيها زر جديد «إزالة السائق» يفعل نفس الشيء."
+            "عند تغيير وقت رحلة لها سيارة وسائق، يمكنك الآن إزالتهما في نفس الوقت.",
+            "تعود الرحلة إلى الانتظار بدون سيارة أو سائق، وتحددهما قرب موعدها.",
+            "نافذة «تعيين سيارة وسائق» فيها زر جديد «إزالة السيارة والسائق» يفعل نفس الشيء."
         ]
     },
     "details": {
         "en": [
             "Before, a trip became active and locked as soon as it was given a driver. If the time then changed, for example the customer moved the trip to another day, there was no way to remove the driver. Clearing the driver left the trip active with nobody on it.",
-            "Now the \"Change date & time\" window has a box \"Take the driver off for now\". When you tick it and save, the driver is taken off and the trip goes back to the queue with no driver. The car stays on the trip.",
-            "Back in the queue, the trip is no longer locked and shows again under \"Needs car & driver\", so the usual reminders come when its time is near. The driver's trip link stops working, and the customer gets the driver's details again once a new driver is named.",
+            "Now the \"Change date & time\" window has a box \"Take the car and driver off for now\". When you tick it and save, the car and the driver are taken off and the trip goes back to the queue. This includes a car from another company.",
+            "Back in the queue, the trip is no longer locked and shows again under \"Needs car & driver\", so the usual reminders come when its time is near. The driver's trip link stops working, and the customer gets the car and driver details again once new ones are named.",
             "This works only while the driver has not pressed Start trip on his link. A trip already on the road stays active. Tell the driver yourself that he is no longer on the trip; the system does not message him."
         ],
         "ar": [
             "في السابق كانت الرحلة تصبح نشطة ومقفلة بمجرد تحديد سائق لها. وإذا تغيّر الوقت بعد ذلك، مثلاً نقل العميل الرحلة إلى يوم آخر، لم تكن هناك طريقة لإزالة السائق. ومسح السائق كان يترك الرحلة نشطة بلا أحد عليها.",
-            "الآن في نافذة «تغيير التاريخ والوقت» خانة «إزالة السائق مؤقتاً». عند تحديدها والحفظ يُزال السائق وتعود الرحلة إلى الانتظار بدون سائق. وتبقى السيارة على الرحلة.",
-            "بعد عودتها إلى الانتظار لا تكون الرحلة مقفلة، وتظهر مرة أخرى في «بحاجة إلى سيارة وسائق»، فتصل التذكيرات المعتادة عند اقتراب موعدها. ويتوقف رابط الرحلة الخاص بالسائق، ويستلم العميل بيانات السائق مرة أخرى عند تحديد سائق جديد.",
+            "الآن في نافذة «تغيير التاريخ والوقت» خانة «إزالة السيارة والسائق مؤقتاً». عند تحديدها والحفظ تُزال السيارة والسائق وتعود الرحلة إلى الانتظار. ويشمل ذلك سيارة شركة أخرى.",
+            "بعد عودتها إلى الانتظار لا تكون الرحلة مقفلة، وتظهر مرة أخرى في «بحاجة إلى سيارة وسائق»، فتصل التذكيرات المعتادة عند اقتراب موعدها. ويتوقف رابط الرحلة الخاص بالسائق، ويستلم العميل بيانات السيارة والسائق مرة أخرى عند تحديدهما من جديد.",
             "هذا يعمل فقط ما دام السائق لم يضغط «بدء الرحلة» في رابطه. أما الرحلة التي بدأت فتبقى نشطة. أبلغ السائق بنفسك أنه لم يعد على الرحلة؛ النظام لا يرسل له رسالة."
         ]
     },
@@ -34,16 +34,16 @@
         "en": [
             "Open the booking and find the trip marked \"Active: locked\".",
             "Press \"Change date & time\" and set the new date and time.",
-            "Tick \"Take the driver off for now\" and press \"Save new time\".",
-            "The page reloads with the trip back in the queue and no driver. Tell the driver he is no longer on this trip.",
-            "Nearer the time, give the trip a driver from the bookings list as usual. From the list you can also press \"Take the driver off\" inside the \"Assign car & driver\" window."
+            "Tick \"Take the car and driver off for now\" and press \"Save new time\".",
+            "The page reloads with the trip back in the queue, with no car and no driver. Tell the driver he is no longer on this trip.",
+            "Nearer the time, give the trip a car and driver from the bookings list as usual. From the list you can also press \"Take the car and driver off\" inside the \"Assign car & driver\" window."
         ],
         "ar": [
             "افتح الحجز وابحث عن الرحلة المعلّمة «نشطة: مقفلة».",
             "اضغط «تغيير التاريخ والوقت» وحدد التاريخ والوقت الجديدين.",
-            "حدد خانة «إزالة السائق مؤقتاً» واضغط «حفظ الوقت الجديد».",
-            "تُعاد الصفحة والرحلة في الانتظار بدون سائق. أبلغ السائق أنه لم يعد على هذه الرحلة.",
-            "قرب الموعد، حدد سائقاً للرحلة من قائمة الحجوزات كالمعتاد. ومن القائمة يمكنك أيضاً الضغط على «إزالة السائق» داخل نافذة «تعيين سيارة وسائق»."
+            "حدد خانة «إزالة السيارة والسائق مؤقتاً» واضغط «حفظ الوقت الجديد».",
+            "تُعاد الصفحة والرحلة في الانتظار بدون سيارة ولا سائق. أبلغ السائق أنه لم يعد على هذه الرحلة.",
+            "قرب الموعد، حدد سيارة وسائقاً للرحلة من قائمة الحجوزات كالمعتاد. ومن القائمة يمكنك أيضاً الضغط على «إزالة السيارة والسائق» داخل نافذة «تعيين سيارة وسائق»."
         ]
     },
     "images": [
@@ -51,8 +51,8 @@
             "before": "before.png",
             "after": "after.png",
             "caption": {
-                "en": "The \"Change date & time\" window: before it could only move the time, now it can also take the driver off.",
-                "ar": "نافذة «تغيير التاريخ والوقت»: كانت تغيّر الوقت فقط، والآن يمكنها أيضاً إزالة السائق."
+                "en": "The \"Change date & time\" window: before it could only move the time, now it can also take the car and driver off.",
+                "ar": "نافذة «تغيير التاريخ والوقت»: كانت تغيّر الوقت فقط، والآن يمكنها أيضاً إزالة السيارة والسائق."
             }
         }
     ]

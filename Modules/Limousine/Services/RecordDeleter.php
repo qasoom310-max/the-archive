@@ -402,6 +402,12 @@ final class RecordDeleter
         if ($this->hasTable('limo_trip_runs')) {
             DB::table('limo_trip_runs')->whereIn('leg_id', $noLegs)->delete();
         }
+        // What was added after its trips belongs to the booking (the activity
+        // log keeps the story); left behind it would sit on customer
+        // service's task list pointing at a page that is gone.
+        if ($this->hasTable('limo_trip_additions')) {
+            DB::table('limo_trip_additions')->whereIn('booking_id', $ids)->delete();
+        }
 
         foreach (LimoLeg::query()->whereIn('id', $noLegs)->get() as $leg) {
             $leg->delete();

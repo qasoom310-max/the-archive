@@ -405,4 +405,19 @@ final class LimoTripAdditionsTest extends TestCase
             ->call('save')
             ->assertHasErrors('legStart');
     }
+
+    public function test_deleting_the_booking_takes_its_additions_off_the_task_list(): void
+    {
+        $leg = $this->endedTrip();
+        $this->actingAs($this->staff('Qassim', owner: true));
+        Livewire::test(TripAdditionsPanel::class, ['booking' => $leg->legable_id])
+            ->call('openAdd', $leg->id)
+            ->set('kind', 'other')->set('description', 'Parking')->set('amount', '3')
+            ->call('save')->assertHasNoErrors();
+
+        app(\Modules\Limousine\Services\RecordDeleter::class)->delete('booking', [$leg->legable_id], 'Entered twice');
+
+        $this->assertSame(0, LimoTripAddition::query()->count());
+        $this->assertSame([], app(DutyCatalog::class)->items('limo.trip_additions_seen', now()));
+    }
 }

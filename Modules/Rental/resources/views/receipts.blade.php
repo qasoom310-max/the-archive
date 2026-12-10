@@ -35,14 +35,46 @@
         </div>
     @endif
 
-    <div class="mb-4">
-        <input type="text" wire:model.live.debounce.300ms="search" placeholder="{{ __('Find receipt (reference or customer)…') }}"
-            class="o-input w-full max-w-md text-sm">
+    {{-- What to look for, then when and by whom. `.o-input` is w-full, so
+         each control carries its own width. --}}
+    <div class="mb-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-3">
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="{{ __('Find: receipt, invoice, rental, car plate, customer, note or amount…') }}"
+                class="o-input min-w-0 flex-1 text-sm sm:max-w-md">
+            <select wire:model.live="method" class="o-input w-full text-sm sm:w-48">
+                <option value="">{{ __('All methods') }}</option>
+                <option value="cash">{{ __('Cash') }}</option>
+                <option value="card">{{ __('Card') }}</option>
+                <option value="benefit">{{ __('Benefit') }}</option>
+                <option value="transfer">{{ __('Transfer') }}</option>
+            </select>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="w-full sm:w-56">
+                <label class="mb-1 block text-xs font-medium text-chrome-700">{{ __('Receipt date from') }}</label>
+                <x-date-field wire:model.live="from" class="o-input text-sm" />
+            </div>
+            <div class="w-full sm:w-56">
+                <label class="mb-1 block text-xs font-medium text-chrome-700">{{ __('Receipt date to') }}</label>
+                <x-date-field wire:model.live="to" class="o-input text-sm" />
+            </div>
+            <select wire:model.live="preparedBy" class="o-input w-full text-sm sm:w-48">
+                <option value="">{{ __('Everyone') }}</option>
+                @foreach ($preparedByOptions as $name)
+                    <option value="{{ $name }}">{{ $name }}</option>
+                @endforeach
+            </select>
+            @if ($from !== '' || $to !== '' || $preparedBy !== '' || $method !== '' || $search !== '')
+                <button wire:click="$set('from', ''); $set('to', ''); $set('preparedBy', ''); $set('method', ''); $set('search', '')"
+                        class="pb-2 text-sm text-chrome-500 hover:underline">{{ __('Clear') }}</button>
+            @endif
+        </div>
     </div>
 
     @php
         $exportQuery = http_build_query([
             'q' => $search,
+            'method' => $method, 'from' => $from, 'to' => $to, 'prepared_by' => $preparedBy,
             'title' => __('Receipts'),
             // Ticked rows narrow every download to just those.
             'ids' => $this->selectedIdsParam(),
@@ -69,7 +101,7 @@
     </div>
 
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]">
-        <table class="w-full min-w-[720px] divide-y divide-chrome-100 text-sm" id="rental-receipts-table">
+        <table class="w-full min-w-[1040px] divide-y divide-chrome-100 text-sm" id="rental-receipts-table">
             <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-500">
                 <tr>
                     <th class="w-10 px-4 py-2" data-copy-skip>
@@ -80,9 +112,11 @@
                     <th class="px-4 py-2 text-start">{{ __('Reference') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Customer') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Invoice') }}</th>
-                    <th class="px-4 py-2 text-start">{{ __('Date') }}</th>
+                    <th class="px-4 py-2 text-start">{{ __('Rental') }}</th>
+                    <th class="px-4 py-2 text-start">{{ __('Date paid') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Method') }}</th>
                     <th class="px-4 py-2 text-end">{{ __('Amount') }}</th>
+                    <th class="px-4 py-2 text-start">{{ __('Created by') }}</th>
                     <th class="px-4 py-2 text-start" data-copy-skip>{{ __('Actions') }}</th>
                 </tr>
             </thead>
@@ -97,12 +131,47 @@
                                    class="rounded border-chrome-300 text-primary-600 focus:ring-primary-500"
                                    aria-label="{{ $receipt->reference }}">
                         </td>
-                        <td class="px-4 py-2 font-medium text-chrome-800">{{ $receipt->reference }}</td>
+                        @php
+                            $order = $receipt->invoice?->order;
+                            $car = $order?->vehicle;
+                        @endphp
+                        <td class="px-4 py-2">
+                            <div class="font-medium text-chrome-800">{{ $receipt->reference }}</div>
+                            @if (trim((string) $receipt->notes) !== '')
+                                <div class="max-w-[14rem] truncate text-xs text-chrome-400" title="{{ $receipt->notes }}">{{ \Illuminate\Support\Str::of($receipt->notes)->replace("\n", ' · ') }}</div>
+                            @endif
+                        </td>
                         <td class="px-4 py-2 text-chrome-700">{{ $receipt->customer?->name ?? '—' }}</td>
-                        <td class="px-4 py-2 text-chrome-600">{{ $receipt->invoice?->reference ?? '—' }}</td>
-                        <td class="px-4 py-2 text-chrome-600">{{ $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
+                        <td class="px-4 py-2 text-chrome-600">
+                            @if ($receipt->invoice)
+                                <a href="{{ url('/app/rental/invoice/' . $receipt->invoice->id) }}" onclick="event.stopPropagation()" class="hover:underline">{{ $receipt->invoice->reference ?: '#' . $receipt->invoice->id }}</a>
+                                @if ($receipt->invoice->issue_date)
+                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ __('issued :date', ['date' => $receipt->invoice->issue_date->isoFormat('DD-MMM-YYYY')]) }}</div>
+                                @endif
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td class="px-4 py-2 text-chrome-600">
+                            @if ($order)
+                                <a href="{{ url('/app/rental/order/' . $order->id) }}" onclick="event.stopPropagation()" class="hover:underline">{{ $order->reference ?: '#' . $order->id }}</a>
+                                @if ($car)
+                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ trim(($car->plate_no ?? '') . ' ' . ($car->name ?? '')) }}</div>
+                                @endif
+                                @if ($order->start_date)
+                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ $order->start_date->isoFormat('DD-MMM') }}{{ $order->end_date ? ' → ' . $order->end_date->isoFormat('DD-MMM-YYYY') : '' }}</div>
+                                @endif
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-2 text-chrome-600">{{ $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
                         <td class="px-4 py-2 text-chrome-600">{{ __(ucfirst($receipt->method)) }}</td>
                         <td class="px-4 py-2 text-end font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($receipt->amount) }}</td>
+                        <td class="px-4 py-2 text-chrome-600">
+                            <div>{{ ($receipt->prepared_by ?? '') !== '' ? $receipt->prepared_by : '—' }}</div>
+                            <div class="whitespace-nowrap text-xs text-chrome-400">{{ $receipt->created_at?->isoFormat('DD-MMM-YYYY HH:mm') }}</div>
+                        </td>
                         <td class="px-4 py-2" data-copy-skip onclick="event.stopPropagation()">
                             {{-- The copy the customer is given — the actual document,
                                  not just this row's own summary of it. --}}
@@ -114,7 +183,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No receipts found.') }}</td></tr>
+                    <tr><td colspan="10" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No receipts found.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

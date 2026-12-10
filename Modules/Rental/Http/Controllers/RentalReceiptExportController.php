@@ -26,33 +26,46 @@ final class RentalReceiptExportController
     {
         $this->authorizeExport('rental.receipt');
 
-        return $this->renderer->csv($this->rows->headings(), $this->rows->all($this->search($request), $this->ids($request)), $this->exportFilename('rental-receipts'));
+        return $this->renderer->csv($this->rows->headings(), $this->rowsFor($request), $this->exportFilename('rental-receipts'));
     }
 
     public function excel(Request $request): StreamedResponse
     {
         $this->authorizeExport('rental.receipt');
 
-        return $this->renderer->excel($this->rows->headings(), $this->rows->all($this->search($request), $this->ids($request)), $this->exportFilename('rental-receipts'));
+        return $this->renderer->excel($this->rows->headings(), $this->rowsFor($request), $this->exportFilename('rental-receipts'));
     }
 
     public function pdf(Request $request): Response
     {
         $this->authorizeExport('rental.receipt');
 
-        return $this->renderer->pdf($this->rows->headings(), $this->rows->all($this->search($request), $this->ids($request)), __('Receipts'), $this->exportFilename('rental-receipts'));
+        return $this->renderer->pdf($this->rows->headings(compact: true), $this->rowsFor($request), __('Receipts'), $this->exportFilename('rental-receipts'));
     }
 
     public function print(Request $request): View
     {
         $this->authorizeExport('rental.receipt');
 
-        return $this->renderer->print($this->rows->headings(), $this->rows->all($this->search($request), $this->ids($request)), __('Receipts'));
+        return $this->renderer->print($this->rows->headings(compact: true), $this->rowsFor($request), __('Receipts'));
     }
 
-    private function search(Request $request): string
+    /**
+     * The same rows the screen shows: search, method, paid-date range and
+     * who entered it all ride along, narrowed to the ticked rows if any.
+     *
+     * @return list<array<string, string>>
+     */
+    private function rowsFor(Request $request): array
     {
-        return (string) $request->query('q', '');
+        return $this->rows->all(
+            (string) $request->query('q', ''),
+            $this->ids($request),
+            (string) $request->query('method', ''),
+            (string) $request->query('from', ''),
+            (string) $request->query('to', ''),
+            (string) $request->query('prepared_by', ''),
+        );
     }
 
     /**

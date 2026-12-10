@@ -35,6 +35,21 @@ final class Receipts extends Component
     #[Url]
     public string $search = '';
 
+    /** cash · card · benefit · transfer, or empty for every method. */
+    #[Url(except: '')]
+    public string $method = '';
+
+    /** The receipt's OWN date: when the money changed hands. */
+    #[Url(except: '')]
+    public string $from = '';
+
+    #[Url(except: '')]
+    public string $to = '';
+
+    /** A name from {@see RentalReceiptRows::preparers()}, or empty for everyone. */
+    #[Url(except: '')]
+    public string $preparedBy = '';
+
     protected function accessModelKey(): string
     {
         return 'rental.receipt';
@@ -45,11 +60,22 @@ final class Receipts extends Component
         $this->guardAccess(Permission::Read);
     }
 
-    public function updatedSearch(): void
+    /**
+     * Any filter change: back to page 1, and a tick made against one filter
+     * is not a tick against the next.
+     */
+    public function updated(string $name): void
     {
-        $this->resetPage();
-        // A tick made against one search is not a tick against the next.
-        $this->clearSelection();
+        if (in_array($name, ['search', 'method', 'from', 'to', 'preparedBy'], true)) {
+            $this->resetPage();
+            $this->clearSelection();
+        }
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<RentalReceipt> */
+    private function rowsQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return app(RentalReceiptRows::class)->query($this->search, $this->method, $this->from, $this->to, $this->preparedBy);
     }
 
     /**
@@ -61,7 +87,7 @@ final class Receipts extends Component
      */
     protected function currentPageIds(): array
     {
-        return app(RentalReceiptRows::class)->query($this->search)
+        return $this->rowsQuery()
             ->forPage($this->getPage(), 20)
             ->pluck('id')
             ->map(static fn ($id): int => (int) $id)
@@ -72,7 +98,7 @@ final class Receipts extends Component
     {
         // The same builder the export reads, so the screen and the download
         // can never disagree about which rows are in scope.
-        $query = app(RentalReceiptRows::class)->query($this->search);
+        $query = $this->rowsQuery();
 
         $total = (float) RentalReceipt::query()->sum(RentalReceipt::countedSql());
         $user = Auth::user();
@@ -81,6 +107,7 @@ final class Receipts extends Component
             'receipts' => $query->paginate(20),
             'collectedTotal' => $total,
             'canManage' => $user instanceof User && $user->canApproveMaintenance(),
+            'preparedByOptions' => app(RentalReceiptRows::class)->preparers(),
         ]);
     }
 }

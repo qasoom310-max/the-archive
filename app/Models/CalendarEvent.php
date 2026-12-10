@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Schema;
  * @property string $kind
  * @property bool $recurs
  * @property string|null $notes
+ * @property bool $by_office added by the AI office; never fillable, only the office API sets it
  */
 final class CalendarEvent extends Model
 {
@@ -39,7 +40,13 @@ final class CalendarEvent extends Model
      */
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'recurs' => 'boolean'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'recurs' => 'boolean', 'by_office' => 'boolean'];
+    }
+
+    /** Added by the AI office. Column-guarded: a database not yet migrated says no. */
+    public function isByOffice(): bool
+    {
+        return $this->getAttribute('by_office') === true;
     }
 
     public function isClosed(): bool

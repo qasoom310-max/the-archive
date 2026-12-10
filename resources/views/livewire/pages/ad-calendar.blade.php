@@ -276,6 +276,9 @@
                         <div class="min-w-0">
                             <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase {{ $event->isClosed() ? 'bg-chrome-200 text-chrome-600' : 'bg-violet-100 text-violet-700' }}">{{ $event->isClosed() ? __('Closed') : __('Season') }}</span>
                             <span class="ms-1 font-medium text-chrome-800">{{ $event->name }}</span>
+                            @if ($event->isByOffice())
+                                <span class="ms-1 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700" title="{{ __('Added by the Marketing Manager in the AI office. You can edit or remove it like any other event.') }}">{{ __('Added by AI office') }}</span>
+                            @endif
                             <span class="ms-1 text-xs text-chrome-500">
                                 {{ $event->start_date->isoFormat('DD MMM YYYY') }} – {{ $event->end_date->isoFormat('DD MMM YYYY') }}
                                 @if ($event->recurs) · {{ __('every year') }} @endif

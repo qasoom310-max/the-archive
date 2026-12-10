@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $token_hash
  * @property list<int> $workspace_ids
  * @property bool $may_write_fare_seo
+ * @property bool $may_write_ad_calendar
  * @property Carbon|null $last_used_at
  * @property Carbon|null $revoked_at
  * @property Carbon|null $created_at
@@ -36,6 +37,17 @@ final class OfficeToken extends Model
         return ! $this->isRevoked() && ($this->getAttribute('may_write_fare_seo') ?? false) === true;
     }
 
+    /**
+     * The second write a key may be switched on for (`office:key ad-calendar`):
+     * add selling windows to the ad calendar and edit the ones the office
+     * added. Never the owner's events, never a closure, never a delete.
+     * Column-guarded, so an ERP not yet migrated says no.
+     */
+    public function mayWriteAdCalendar(): bool
+    {
+        return ! $this->isRevoked() && ($this->getAttribute('may_write_ad_calendar') ?? false) === true;
+    }
+
     /** @var list<string> */
     protected $hidden = ['token_hash'];
 
@@ -52,6 +64,7 @@ final class OfficeToken extends Model
         return [
             'workspace_ids' => 'array',
             'may_write_fare_seo' => 'boolean',
+            'may_write_ad_calendar' => 'boolean',
             'last_used_at' => 'datetime',
             'revoked_at' => 'datetime',
         ];

@@ -194,9 +194,24 @@ final class TabularRenderer
     {
         $out = [];
         foreach (array_keys($headings) as $key) {
-            $out[] = $row[$key] ?? '';
+            $out[] = self::inertCsvCell($row[$key] ?? '');
         }
 
         return $out;
+    }
+
+    /**
+     * A typed note such as "=HYPERLINK(…)" would run as a formula when the
+     * CSV is opened in Excel. A leading quote keeps it as text. "+" and "-"
+     * are only treated as a formula when the cell carries a call or a pipe,
+     * so negative amounts like "-5.00 BD" are left exactly as they were.
+     */
+    private static function inertCsvCell(string $value): string
+    {
+        $first = substr($value, 0, 1);
+        $risky = in_array($first, ['=', '@', "\t", "\r"], true)
+            || (in_array($first, ['+', '-'], true) && preg_match('/[(|!]/', $value) === 1);
+
+        return $risky ? "'" . $value : $value;
     }
 }

@@ -60,14 +60,14 @@ final class LimoReceiptExportController
             return $this->receiptDocuments($ids);
         }
 
-        return $this->renderer->pdf($this->rows->headings(), $this->rowsFor($request), __('Receipts'), $this->exportFilename('limousine-receipts'));
+        return $this->renderer->pdf($this->rows->headings(compact: true), $this->rowsFor($request), __('Receipts'), $this->exportFilename('limousine-receipts'));
     }
 
     public function print(Request $request): View
     {
         $this->authorizeExport('limousine.receipt');
 
-        return $this->renderer->print($this->rows->headings(), $this->rowsFor($request), __('Receipts'));
+        return $this->renderer->print($this->rows->headings(compact: true), $this->rowsFor($request), __('Receipts'));
     }
 
     /**

@@ -158,10 +158,20 @@ final class LimoReceiptRows
     }
 
     /**
+     * $compact is for PDF and Print: sixteen columns on one A4 page squeeze
+     * every cell into a few letters, so the paper copy drops the second-line
+     * dates and the confirmation details. CSV and Excel keep every column.
+     *
      * @return array<string, string>
      */
-    public function headings(): array
+    public function headings(bool $compact = false): array
     {
+        if ($compact) {
+            return array_diff_key($this->headings(), array_flip([
+                'invoice_date', 'trip_date', 'confirmed_by', 'statement_date', 'created_at',
+            ]));
+        }
+
         return [
             'reference' => __('Reference'), 'customer' => __('Customer'), 'invoice' => __('Invoice'),
             'invoice_date' => __('Invoice date'), 'trip' => __('Trip'), 'trip_date' => __('Trip date'),

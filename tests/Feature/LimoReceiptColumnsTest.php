@@ -149,4 +149,34 @@ final class LimoReceiptColumnsTest extends TestCase
         $this->assertTrue($back->isConfirmed());
         $this->assertSame('Prej', $back->prepared_by);
     }
+
+    public function test_a_note_that_looks_like_a_formula_stays_text_in_the_csv(): void
+    {
+        $this->receipt('Gulf Air', 100, ['notes' => '=HYPERLINK("http://x","y")']);
+        $this->receipt('Batelco', 60, ['notes' => '-5.00 BD refund']);
+
+        $response = app(LimoReceiptExportController::class)->csv(Request::create('/x', 'GET'));
+        ob_start();
+        $response->sendContent();
+        $csv = (string) ob_get_clean();
+
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringContainsString(',"-5.00 BD refund",', $csv);
+    }
+
+    public function test_pdf_and_print_keep_to_the_compact_columns(): void
+    {
+        $rows = app(\Modules\Limousine\Services\LimoReceiptRows::class);
+
+        $this->assertCount(16, $rows->headings());
+        $this->assertSame(
+            ['reference', 'customer', 'invoice', 'trip', 'client_ref', 'date', 'method', 'amount', 'notes', 'confirmed', 'prepared_by'],
+            array_keys($rows->headings(compact: true)),
+        );
+
+        $this->receipt('Gulf Air', 100);
+        $page = app(LimoReceiptExportController::class)->print(Request::create('/x', 'GET'))->render();
+        $this->assertStringContainsString(__('Trip'), $page);
+        $this->assertStringNotContainsString(__('Created at'), $page);
+    }
 }

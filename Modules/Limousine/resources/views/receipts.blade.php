@@ -270,7 +270,11 @@
                         </td>
                         <td class="px-4 py-2 text-chrome-700">{{ $receipt->customer?->name ?? '—' }}</td>
                         <td class="px-4 py-2 text-chrome-600">
-                            <div>{{ $receipt->invoice?->reference ?? '—' }}</div>
+                            @if ($receipt->invoice)
+                                <a href="{{ url('/app/limousine/invoice/' . $receipt->invoice->id) }}" wire:navigate class="hover:underline">{{ $receipt->invoice->reference ?: '#' . $receipt->invoice->id }}</a>
+                            @else
+                                <div>—</div>
+                            @endif
                             @if ($receipt->invoice?->issue_date)
                                 <div class="whitespace-nowrap text-xs text-chrome-400">{{ __('issued :date', ['date' => $receipt->invoice->issue_date->isoFormat('DD-MMM-YYYY')]) }}</div>
                             @endif

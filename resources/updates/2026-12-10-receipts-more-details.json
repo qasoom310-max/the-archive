@@ -7,14 +7,14 @@
             "You can see who entered each payment and the exact time they entered it, on every tab.",
             "Confirmed receipts show who confirmed them and the bank statement date, without hovering.",
             "The search box also finds invoice numbers, trip numbers, client references, notes and amounts.",
-            "CSV, Excel, PDF and Print include all the new columns."
+            "CSV and Excel include all the new columns; PDF and Print keep the main ones so the page stays readable."
         ],
         "ar": [
             "كل سند يعرض الآن تاريخ الفاتورة، والرحلة وتاريخها، ومرجع العميل، وأي ملاحظة.",
             "يمكنك رؤية من أدخل كل دفعة ووقت إدخالها بالضبط، في كل التبويبات.",
             "السندات المؤكدة تعرض من أكّدها وتاريخ كشف البنك، بدون تمرير الماوس.",
             "مربع البحث يجد أيضاً أرقام الفواتير والرحلات ومراجع العملاء والملاحظات والمبالغ.",
-            "ملفات CSV وExcel وPDF والطباعة تشمل كل الأعمدة الجديدة."
+            "ملفات CSV وExcel تشمل كل الأعمدة الجديدة؛ وPDF والطباعة تبقي الأعمدة الرئيسية حتى تبقى الصفحة مقروءة."
         ]
     },
     "details": {
@@ -36,15 +36,15 @@
             "Open Limousine, then Receipts.",
             "On the To confirm tab, read under each receipt number: the invoice, the date it was issued, the trip, who entered the payment and when, and any note.",
             "To find one payment, type in the search box the amount from the bank statement, a transfer reference, an invoice number, a trip number or the client's reference.",
-            "Press the All or Confirmed tab to see the full table. Press a trip number to open that trip.",
-            "Press CSV, Excel, PDF or Print to download the list with all the columns."
+            "Press the All or Confirmed tab to see the full table. Press a trip or invoice number to open it.",
+            "Press CSV or Excel to download the list with every column, or PDF or Print for a shorter paper copy."
         ],
         "ar": [
             "افتح الليموزين ثم سندات القبض.",
             "في تبويب \"بانتظار التأكيد\" اقرأ تحت كل رقم سند: الفاتورة وتاريخ إصدارها، والرحلة، ومن أدخل الدفعة ومتى، وأي ملاحظة.",
             "للعثور على دفعة، اكتب في مربع البحث المبلغ من كشف البنك أو مرجع التحويل أو رقم الفاتورة أو رقم الرحلة أو مرجع العميل.",
-            "اضغط تبويب \"الكل\" أو \"المؤكدة\" لرؤية الجدول الكامل. اضغط رقم الرحلة لفتحها.",
-            "اضغط CSV أو Excel أو PDF أو طباعة لتنزيل القائمة بكل الأعمدة."
+            "اضغط تبويب \"الكل\" أو \"المؤكدة\" لرؤية الجدول الكامل. اضغط رقم الرحلة أو الفاتورة لفتحها.",
+            "اضغط CSV أو Excel لتنزيل القائمة بكل الأعمدة، أو PDF أو طباعة لنسخة ورقية مختصرة."
         ]
     },
     "images": [

@@ -165,7 +165,7 @@ final class LimoLeg extends Model
     protected static function booted(): void
     {
         // When a trip becomes completed, note when: it stays open to changes
-        // for a day after that (TripLock). A trip created already completed
+        // for two days after that (TripLock). A trip created already completed
         // (an import) gets no time and is locked at once. Leaving completed
         // clears it.
         static::saving(static function (self $leg): void {

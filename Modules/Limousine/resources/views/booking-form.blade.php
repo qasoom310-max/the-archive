@@ -117,7 +117,7 @@
         </div>
     @endif
 
-    {{-- A completed trip stays open for a day after it ended (the owner's rule, 2026-12-01). --}}
+    {{-- A completed trip stays open for two days after it ended (the owner's rule, 2026-12-10). --}}
     @foreach ($lock['closing'] ?? [] as $closing)
         <div class="mb-4 flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-trip-closing>
             <span class="text-lg">⏳</span>

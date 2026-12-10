@@ -643,7 +643,7 @@
                         // printed and signed for, but nothing about it changes any
                         // more. Leaving Edit and Assign live on a done trip invites
                         // a change that contradicts what was actually driven. A
-                        // completed trip stays open for a day after it ended.
+                        // completed trip stays open for two days after it ended.
                         $locked = \Modules\Limousine\Support\TripLock::of($leg) === 'full';
                         $mayEdit = $canAssign && ! $locked;
                     @endphp

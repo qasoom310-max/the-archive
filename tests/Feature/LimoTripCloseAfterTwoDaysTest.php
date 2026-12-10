@@ -17,10 +17,11 @@ use Modules\Limousine\Support\TripLock;
 use Tests\TestCase;
 
 /**
- * A completed trip closes a day after it was completed (the owner's rule,
- * 2026-12-01): completed at 8 am today, closed at 8 am tomorrow.
+ * A completed trip closes two days after it was completed (the owner's rule,
+ * 2026-12-10; one day before that): completed at 8 am on the 1st, closed
+ * at 8 am on the 3rd.
  */
-final class LimoTripCloseAfterDayTest extends TestCase
+final class LimoTripCloseAfterTwoDaysTest extends TestCase
 {
     use DatabaseMigrations;
 
@@ -54,7 +55,7 @@ final class LimoTripCloseAfterDayTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_a_trip_completed_from_the_booking_page_stays_open_for_a_day(): void
+    public function test_a_trip_completed_from_the_booking_page_stays_open_for_two_days(): void
     {
         $this->actingAs(User::factory()->create(['name' => 'Staff']));
 
@@ -68,17 +69,22 @@ final class LimoTripCloseAfterDayTest extends TestCase
         Livewire::test(BookingForm::class, ['id' => $this->booking->id])
             ->assertDontSeeHtml('data-booking-locked')
             ->assertSeeHtml('data-trip-closing')
-            ->assertSee('02-Dec-26 08:00')
+            ->assertSee('03-Dec-26 08:00')
             ->set('legs.0.to_location', 'Causeway')
             ->call('save')
             ->assertHasNoErrors();
         $this->assertSame('Causeway', $this->leg->fresh()?->to_location);
 
-        // A minute before 8 am tomorrow: still open. At 8 am: closed.
-        Carbon::setTestNow(Carbon::parse('2026-12-02 07:59:00'));
+        // A day later (the old rule's closing time) it is still open, and a
+        // minute before 8 am two days later too. At 8 am: closed.
+        Carbon::setTestNow(Carbon::parse('2026-12-02 08:00:00'));
+        $this->assertNull(TripLock::of($this->leg->fresh() ?? $this->leg));
+        $this->assertFalse(TripLock::bookingHasLock($this->booking));
+
+        Carbon::setTestNow(Carbon::parse('2026-12-03 07:59:00'));
         $this->assertNull(TripLock::of($this->leg->fresh() ?? $this->leg));
 
-        Carbon::setTestNow(Carbon::parse('2026-12-02 08:00:00'));
+        Carbon::setTestNow(Carbon::parse('2026-12-03 08:00:00'));
         $this->assertSame('full', TripLock::of($this->leg->fresh() ?? $this->leg));
         $this->assertTrue(TripLock::bookingHasLock($this->booking));
 

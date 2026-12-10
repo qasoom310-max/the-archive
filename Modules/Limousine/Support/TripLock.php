@@ -16,9 +16,10 @@ use Modules\Limousine\Models\LimoLeg;
  *   Active     the job's terms are fixed: customer, times, places, price,
  *              extras, car type, trips added or removed. Comments, a car or
  *              driver swap (breakdown) and payments stay open.
- *   Completed  read-only: no edits, no cancel, no re-assigning, from a day
- *              after it was completed (GRACE_HOURS, the owner's rule of
- *              2026-12-01: completed at 8 am today, closed at 8 am tomorrow).
+ *   Completed  read-only: no edits, no cancel, no re-assigning, from two days
+ *              after it was completed (GRACE_HOURS: one day from 2026-12-01,
+ *              two days from 2026-12-10: completed at 8 am Monday, closed at
+ *              8 am Wednesday).
  *              Until then it can be changed like a trip in the queue.
  *   Cancelled  read-only; restoring it is a correction.
  *
@@ -33,7 +34,7 @@ final class TripLock
     public const PARTIAL = [LimoLeg::STATUS_ACTIVE];
 
     /** How long a completed trip stays open to changes. */
-    public const GRACE_HOURS = 24;
+    public const GRACE_HOURS = 48;
 
     /** The owner and the Accountant: the people who may correct a locked trip. */
     public static function mayCorrect(?Authenticatable $user): bool
@@ -63,7 +64,7 @@ final class TripLock
             : null;
     }
 
-    /** A completed trip still inside its day of grace. */
+    /** A completed trip still inside its grace period. */
     public static function inGrace(LimoLeg $leg): bool
     {
         $closes = self::closesAt($leg);

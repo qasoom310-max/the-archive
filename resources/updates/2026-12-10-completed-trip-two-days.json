@@ -1,0 +1,55 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "A completed trip can now be changed for two days",
+        "ar": "الرحلة المكتملة يمكن تعديلها الآن لمدة يومين"
+    },
+    "points": {
+        "en": [
+            "A trip marked completed now stays open for 48 hours instead of 24, then it closes.",
+            "Completed at 8 am on Monday means it closes at 8 am on Wednesday.",
+            "The green note on the booking page shows the new closing time."
+        ],
+        "ar": [
+            "الرحلة التي تُعلَّم كمكتملة تبقى مفتوحة الآن 48 ساعة بدلاً من 24، ثم تُغلق.",
+            "إذا اكتملت الساعة 8 صباحاً يوم الاثنين فإنها تُغلق الساعة 8 صباحاً يوم الأربعاء.",
+            "الملاحظة الخضراء في صفحة الحجز تذكر وقت الإغلاق الجديد."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a completed trip could be changed for one day after it was completed. A mistake noticed on the second day, such as a wrong drop-off place, price or extra, could only be fixed by the owner or the accountant.",
+            "Now a completed trip stays open for two days from the moment it was completed. During those two days anyone who may edit bookings can change it like a trip still in the queue. When the two days are over it closes and is locked as before.",
+            "Trips completed in the last day are given the extra day too. Trips that had already closed stay closed. A trip on the road (active) is locked the same way as before."
+        ],
+        "ar": [
+            "في السابق كان يمكن تعديل الرحلة المكتملة لمدة يوم واحد بعد اكتمالها. وأي خطأ يُكتشف في اليوم الثاني، مثل مكان التوصيل أو السعر أو إضافة، لم يكن يصححه إلا المالك أو المحاسب.",
+            "الآن تبقى الرحلة المكتملة مفتوحة يومين من لحظة اكتمالها. وخلال هذين اليومين يستطيع كل من له حق تعديل الحجوزات تعديلها كأي رحلة في قائمة الانتظار. وعند انتهاء اليومين تُغلق وتُقفل كما كانت.",
+            "الرحلات التي اكتملت خلال اليوم الأخير تحصل على اليوم الإضافي أيضاً. والرحلات التي أُغلقت قبل ذلك تبقى مغلقة. أما الرحلة الجارية (النشطة) فتبقى مقفلة كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the booking of a trip that was completed less than two days ago.",
+            "Read the green note at the top: it says until when the trip can be changed.",
+            "Make the change and press \"Save booking\".",
+            "After that time the trip is locked. To change it then, ask the owner or the accountant."
+        ],
+        "ar": [
+            "افتح حجز رحلة اكتملت قبل أقل من يومين.",
+            "اقرأ الملاحظة الخضراء في الأعلى: تذكر حتى متى يمكن تعديل الرحلة.",
+            "عدّل ما تحتاجه واضغط «حفظ الحجز».",
+            "بعد ذلك الوقت تُقفل الرحلة. ولتعديلها بعدها اطلب من المالك أو المحاسب."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The same trip, completed at 8 am: before it closed the next morning, now it closes two mornings later.",
+                "ar": "نفس الرحلة، اكتملت الساعة 8 صباحاً: كانت تُغلق صباح اليوم التالي، والآن تُغلق بعد يومين."
+            }
+        }
+    ]
+}

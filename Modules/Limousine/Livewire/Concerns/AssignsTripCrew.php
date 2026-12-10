@@ -108,7 +108,7 @@ trait AssignsTripCrew
      *
      * Both are history — one was driven, the other called off — and editing
      * either would make the record disagree with what actually happened. A
-     * completed trip closes a day after it was completed (TripLock).
+     * completed trip closes two days after it was completed (TripLock).
      */
     private function isLocked(LimoLeg $leg): bool
     {

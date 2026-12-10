@@ -127,7 +127,7 @@ final class RentalReceiptRows
             'car' => $car,
             'rental_dates' => $this->rentalDates($order?->start_date, $order?->end_date),
             'date' => $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '',
-            'method' => __(ucfirst((string) $receipt->method)),
+            'method' => ValueFormat::paymentMethod($receipt->method),
             'amount' => ValueFormat::money($receipt->amount),
             'notes' => trim((string) ($receipt->notes ?? '')),
             'prepared_by' => (string) ($receipt->prepared_by ?? ''),

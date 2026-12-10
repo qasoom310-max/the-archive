@@ -107,7 +107,7 @@ final class LimoStatement
                 'payment' => round((float) $receipt->amount, 3),
                 // The number the customer quotes back at us when they query it.
                 'receipt' => (string) ($receipt->reference ?? ''),
-                'method' => __(ucfirst((string) $receipt->method)),
+                'method' => \App\Erp\Views\ValueFormat::paymentMethod($receipt->method),
             ];
         }
 

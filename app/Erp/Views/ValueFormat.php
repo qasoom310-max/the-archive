@@ -95,6 +95,26 @@ final class ValueFormat
     }
 
     /**
+     * A payment method's name, as people read it. One place, because "Transfer"
+     * alone is also a kind of limousine trip (an airport transfer), and in
+     * Arabic the two need different words: a payment is a BANK transfer.
+     */
+    public static function paymentMethod(?string $method): string
+    {
+        $key = strtolower(trim((string) $method));
+
+        return match ($key) {
+            '' => '',
+            'cash' => (string) __('Cash'),
+            'card', 'credit_card' => (string) __('Card'),
+            'benefit' => (string) __('Benefit'),
+            'transfer', 'bank_transfer' => (string) __('Bank transfer'),
+            'online' => (string) __('Online (Tap)'),
+            default => (string) __(ucfirst(str_replace('_', ' ', $key))),
+        };
+    }
+
+    /**
      * A column's value as the plain text it reads on screen — the single
      * formatter behind both the list-view table and every export of it
      * (CSV/Excel/PDF/Print), so a downloaded sheet can never disagree with

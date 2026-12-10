@@ -69,7 +69,7 @@
                 <option value="cash">{{ __('Cash') }}</option>
                 <option value="card">{{ __('Card') }}</option>
                 <option value="benefit">{{ __('Benefit') }}</option>
-                <option value="transfer">{{ __('Transfer') }}</option>
+                <option value="transfer">{{ __('Bank transfer') }}</option>
                 <option value="online">{{ __('Online (Tap)') }}</option>
             </select>
         </div>
@@ -189,7 +189,7 @@
                             <span class="text-chrome-700">{{ $first->customer?->name ?? '—' }}</span>
                             <span class="text-chrome-500" title="{{ __('Date paid') }}">{{ $first->date?->isoFormat('DD-MMM-YYYY') }}</span>
 
-                            <span class="rounded bg-chrome-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-chrome-600">{{ __(ucfirst($first->method)) }}</span>
+                            <span class="rounded bg-chrome-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-chrome-600">{{ \App\Erp\Views\ValueFormat::paymentMethod($first->method) }}</span>
                             {{-- Amount and actions travel together: when the row runs out
                                  of room they drop to the next line as one group, never
                                  the Confirm button alone. --}}
@@ -291,7 +291,7 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 text-chrome-600">{{ $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
-                        <td class="px-4 py-2 text-chrome-600">{{ __(ucfirst($receipt->method)) }}</td>
+                        <td class="px-4 py-2 text-chrome-600">{{ \App\Erp\Views\ValueFormat::paymentMethod($receipt->method) }}</td>
                         <td class="px-4 py-2 text-end font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($receipt->amount) }}</td>
                         <td class="px-4 py-2">
                             @if ($receipt->isConfirmed())

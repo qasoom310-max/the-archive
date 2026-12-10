@@ -216,7 +216,7 @@
                                          is what somebody clicks when they want the customer's copy. --}}
                                     <a href="{{ url('/app/limousine/receipt/' . $r->id . '/download') }}" class="font-medium text-primary-700 hover:underline">{{ $r->reference }}</a>
                                     <span class="text-chrome-500">{{ $r->date?->isoFormat('DD-MMM-YYYY') }}</span>
-                                    <span class="text-chrome-500">{{ __(ucfirst($r->method)) }}</span>
+                                    <span class="text-chrome-500">{{ \App\Erp\Views\ValueFormat::paymentMethod($r->method) }}</span>
                                     <span class="font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($r->amount) }}</span>
                                 </li>
                             @endforeach
@@ -286,7 +286,7 @@
                             <option value="cash">{{ __('Cash') }}</option>
                             <option value="card">{{ __('Card') }}</option>
                             <option value="benefit">{{ __('Benefit') }}</option>
-                            <option value="transfer">{{ __('Transfer') }}</option>
+                            <option value="transfer">{{ __('Bank transfer') }}</option>
                             <option value="online">{{ __('Online (Tap)') }}</option>
                         </select>
                     </div>

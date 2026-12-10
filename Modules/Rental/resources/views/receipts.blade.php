@@ -46,7 +46,7 @@
                 <option value="cash">{{ __('Cash') }}</option>
                 <option value="card">{{ __('Card') }}</option>
                 <option value="benefit">{{ __('Benefit') }}</option>
-                <option value="transfer">{{ __('Transfer') }}</option>
+                <option value="transfer">{{ __('Bank transfer') }}</option>
             </select>
         </div>
         <div class="flex flex-wrap items-end gap-3">

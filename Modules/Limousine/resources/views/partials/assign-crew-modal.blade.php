@@ -85,6 +85,17 @@
                         :empty="__('No drivers available')"
                         :search-placeholder="__('Search driver…')" />
                     @error('assignDriver') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    {{-- The time moved or the plan changed: take the driver
+                         off. A trip he has not started goes back to the queue
+                         and waits there with no driver. --}}
+                    @if ($assigningLeg->driver_id !== null && ! $startAfterAssign)
+                        <button type="button" wire:click="releaseAssignedDriver" wire:loading.attr="disabled"
+                                wire:confirm="{{ __('Take the driver off this trip? It goes back to the queue with no driver until one is named.') }}"
+                                class="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                                data-release-driver>
+                            {{ __('Take the driver off') }}
+                        </button>
+                    @endif
                     {{-- Same people drive for both apps, so the list is shared. --}}
                     <p class="mt-1 text-xs text-chrome-500">
                         <a href="{{ url('/app/limousine/driver') }}" class="text-primary-700 hover:underline">{{ __('Manage drivers') }}</a>

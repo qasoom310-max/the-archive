@@ -8,6 +8,7 @@ use App\Erp\Activity\ActivityLogger;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoTripRun;
 use Modules\Rental\Models\Vehicle;
 
 /**
@@ -19,6 +20,10 @@ use Modules\Rental\Models\Vehicle;
  * un-assigns. Naming a driver IS dispatching: a queued or confirmed trip with a
  * car and a driver goes Active — and one being dispatched without both is
  * refused, saying which is missing.
+ *
+ * Taking the driver off an active trip he has not started puts it back in the
+ * queue with no driver, so it waits there until a driver is named nearer the
+ * time (the time was moved, or the plan changed).
  */
 final class TripCrew
 {
@@ -37,7 +42,7 @@ final class TripCrew
      *                           (our driver drives it); false = one of ours (clears any other company's car);
      *                           null = the caller has no such choice (the staff app): a trip already in
      *                           another company's car keeps it unless a fleet car is picked
-     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost', string>, started: bool}
+     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost', string>, started: bool, released?: bool}
      */
     public function assign(LimoLeg $leg, ?int $carId, ?int $driverId, ?string $pay = '', bool $startRequested = false, array|false|null $outside = null): array
     {
@@ -48,6 +53,7 @@ final class TripCrew
         }
 
         $crewBefore = $leg->crewKey();
+        $driverBefore = $leg->driver_id;
 
         if (is_array($outside)) {
             // Another company's car: no fleet car, the company and the car as
@@ -126,6 +132,19 @@ final class TripCrew
         $leg->driver_id = $driver?->id;
         $leg->driver = $driver?->displayName();
 
+        // The driver taken off an active trip he has not started: the trip
+        // goes back to the queue, so it is no longer locked and is listed as
+        // needing a driver again. The 12-hour "your driver" notice belongs to
+        // the driver who was on it, so it goes again for the next one.
+        $released = $driverBefore !== null && $driver === null
+            && $leg->status === LimoLeg::STATUS_ACTIVE
+            && ! self::started($leg);
+        if ($released) {
+            $leg->status = LimoLeg::STATUS_QUEUE;
+            $leg->crew_notified_at = null;
+            $leg->crew_notified_for = null;
+        }
+
         // Only from queue/confirmed: editing the driver on a leg that already
         // ran must not drag a completed or cancelled trip back to Active.
         $dispatchable = in_array($leg->status, [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED], true);
@@ -156,7 +175,15 @@ final class TripCrew
 
         $leg->save();
 
-        if ($started && $leg->legable instanceof LimoBooking) {
+        if ($released) {
+            $this->activity->log(
+                'updated',
+                'Trip ' . (string) $leg->reference,
+                'Driver taken off; the trip is back in the queue.',
+            );
+        }
+
+        if (($started || $released) && $leg->legable instanceof LimoBooking) {
             // The booking summarises its legs, so it follows them up.
             $leg->legable->syncStatusFromLegs();
         }
@@ -174,7 +201,24 @@ final class TripCrew
             $this->emails->driverAssigned((int) $leg->id);
         }
 
-        return ['errors' => [], 'started' => $started];
+        return ['errors' => [], 'started' => $started, 'released' => $released];
+    }
+
+    /**
+     * Take the driver off a trip, keeping its car. On an active trip the
+     * driver has not started, it goes back to the queue (see assign()).
+     *
+     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost', string>, started: bool, released?: bool}
+     */
+    public function releaseDriver(LimoLeg $leg): array
+    {
+        return $this->assign($leg, $leg->car_id, null, '', false, null);
+    }
+
+    /** Whether the driver has pressed Start trip on his link for this trip. */
+    public static function started(LimoLeg $leg): bool
+    {
+        return LimoTripRun::query()->where('leg_id', $leg->id)->whereNotNull('started_at')->exists();
     }
 
     /**

@@ -254,9 +254,22 @@ trait AssignsTripCrew
             : null;
 
         $this->closeAssign();
-        $this->crewNotice(($result['started'] ? __('Trip started.') : __('Assignment saved.'))
+        $this->crewNotice(($result['started'] ? __('Trip started.')
+                : (($result['released'] ?? false) ? __('Driver taken off. The trip is back in the queue until a driver is named.') : __('Assignment saved.')))
             . ($permit !== null ? ' ' . $permit['message'] : ''));
         $this->crewChanged();
+    }
+
+    /**
+     * "Take the driver off" in the dialog: the same save with no driver. An
+     * active trip the driver has not started goes back to the queue.
+     */
+    public function releaseAssignedDriver(): void
+    {
+        $this->assignDriver = '';
+        $this->assignDriverPay = '';
+        $this->startAfterAssign = false;
+        $this->saveAssign();
     }
 
     /**

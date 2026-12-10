@@ -4981,5 +4981,13 @@
     "By :name": "بواسطة :name",
     "Find: receipt, invoice, trip, client ref, customer, note or amount…": "بحث: سند، فاتورة، رحلة، مرجع العميل، عميل، ملاحظة أو مبلغ…",
     "Rental dates": "تواريخ التأجير",
-    "Find: receipt, invoice, rental, car plate, customer, note or amount…": "بحث: سند، فاتورة، تأجير، رقم لوحة، عميل، ملاحظة أو مبلغ…"
+    "Find: receipt, invoice, rental, car plate, customer, note or amount…": "بحث: سند، فاتورة، تأجير، رقم لوحة، عميل، ملاحظة أو مبلغ…",
+    "Driver taken off. The trip is back in the queue until a driver is named.": "أُزيل السائق. عادت الرحلة إلى الانتظار حتى يُحدَّد سائق.",
+    "Driver taken off.": "أُزيل السائق.",
+    "Take the driver off this trip? It goes back to the queue with no driver until one is named.": "إزالة السائق من هذه الرحلة؟ تعود إلى الانتظار بدون سائق حتى يُحدَّد سائق.",
+    "Take the driver off": "إزالة السائق",
+    "Take the driver off for now": "إزالة السائق مؤقتاً",
+    "The trip goes back to the queue with no driver, and you name one nearer the time.": "تعود الرحلة إلى الانتظار بدون سائق، وتحدد سائقاً قرب موعدها.",
+    "Tell the driver he is no longer on this trip.": "أبلغ السائق أنه لم يعد على هذه الرحلة.",
+    "Only the date and time change, unless you take the driver off below. The car and price stay as they are.": "يتغير التاريخ والوقت فقط، إلا إذا أزلت السائق أدناه. تبقى السيارة والسعر كما هما."
 }

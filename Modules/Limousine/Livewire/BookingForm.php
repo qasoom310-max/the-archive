@@ -161,6 +161,9 @@ final class BookingForm extends Component
 
     public string $retimeStartAt = '';
 
+    /** Also take the driver off, so the trip waits in the queue with no driver. */
+    public bool $retimeReleaseDriver = false;
+
     public string $payment_status = LimoBooking::PAYMENT_UNPAID;
 
     /** Inline "New customer" modal (shared transport customer). */
@@ -1131,6 +1134,7 @@ final class BookingForm extends Component
     {
         $this->retimeLegId = null;
         $this->retimeStartAt = '';
+        $this->retimeReleaseDriver = false;
         $this->resetErrorBag('retimeStartAt');
     }
 
@@ -1152,8 +1156,12 @@ final class BookingForm extends Component
 
         $was = $leg->start_at;
         $new = Carbon::parse($this->retimeStartAt);
+        $release = $this->retimeReleaseDriver && $leg->driver_id !== null;
         if ($was !== null && $was->format('Y-m-d H:i') === $new->format('Y-m-d H:i')) {
             $this->closeRetime();
+            if ($release) {
+                $this->releaseRetimedDriver($leg);
+            }
 
             return;
         }
@@ -1181,7 +1189,28 @@ final class BookingForm extends Component
         );
 
         $this->closeRetime();
+        if ($release) {
+            $this->releaseRetimedDriver($leg);
+
+            return;
+        }
         $this->dispatch('record-saved');
+    }
+
+    /**
+     * Take the driver off a retimed trip: it goes back to the queue with no
+     * driver, so it is no longer locked. The page is reloaded so the trip card
+     * opens for editing again.
+     */
+    private function releaseRetimedDriver(LimoLeg $leg): void
+    {
+        $result = app(\Modules\Limousine\Services\TripCrew::class)->releaseDriver($leg->refresh());
+        session()->flash('toast', match (true) {
+            $result['errors'] !== [] => (string) reset($result['errors']),
+            $result['released'] ?? false => __('Driver taken off. The trip is back in the queue until a driver is named.'),
+            default => __('Driver taken off.'),
+        });
+        $this->redirect(url('/app/limousine/booking/' . $this->id), navigate: true);
     }
 
     /**

@@ -51,7 +51,7 @@ final class LimoReceiptPdf
             'trips' => $this->trips($receipt),
             'amount' => $amount,
             'balance' => $balance,
-            'method' => __(ucfirst((string) $receipt->method)),
+            'method' => \App\Erp\Views\ValueFormat::paymentMethod($receipt->method),
             'notes' => (string) ($receipt->notes ?? ''),
             // The account that raised it, by the name it signs in under.
             // Blank on rows written before the column existed — those print

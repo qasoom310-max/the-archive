@@ -44,7 +44,7 @@ final class RentalReceiptPdf
             'customerCpr' => (string) ($receipt->customer->cpr ?? ''),
             'customerPhone' => (string) ($receipt->customer->phone ?? ''),
             'customerVat' => trim((string) ($receipt->customer->vat_number ?? '')),
-            'method' => __(ucfirst((string) $receipt->method)),
+            'method' => \App\Erp\Views\ValueFormat::paymentMethod($receipt->method),
             'description' => $this->description($order),
             'period' => $this->period($order),
             'amount' => $amount,

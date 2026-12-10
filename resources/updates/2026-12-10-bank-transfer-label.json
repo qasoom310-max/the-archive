@@ -1,0 +1,49 @@
+{
+    "app": "system",
+    "title": { "en": "Bank transfer payments now say \"Bank transfer\"", "ar": "الدفع بالتحويل البنكي أصبح يظهر \"تحويل بنكي\"" },
+    "points": {
+        "en": [
+            "On the Arabic screen, a payment made by bank transfer now shows \"تحويل بنكي\" instead of \"توصيلة\" (a ride).",
+            "The same word is used on receipts, invoices, statements, driver payments, the payment filters and the CSV, Excel, PDF and Print copies, in Limousine and Rental.",
+            "The trip type \"Transfer\" (taking a passenger from one place to another) keeps its old name."
+        ],
+        "ar": [
+            "في الشاشة العربية، الدفعة المدفوعة بتحويل بنكي تظهر الآن \"تحويل بنكي\" بدلاً من \"توصيلة\".",
+            "نفس الكلمة تُستخدم في السندات والفواتير وكشوف الحساب ومدفوعات السائقين وفلاتر طريقة الدفع ونسخ CSV وExcel وPDF والطباعة، في الليموزين وتأجير السيارات.",
+            "نوع الرحلة \"توصيلة\" (نقل راكب من مكان إلى آخر) يبقى باسمه كما هو."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the payment method \"Transfer\" and the trip type \"Transfer\" used the same English word, so the Arabic screen translated both as \"توصيلة\", which means a ride. A receipt paid by bank transfer looked as if it was paid by a trip, which confused the accountant.",
+            "Now the payment method is always called \"Bank transfer\" (\"تحويل بنكي\"), everywhere a payment method is shown or chosen. Trip types are not touched, so a transfer trip is still called \"توصيلة\".",
+            "Nothing in the saved payments changed: only the name shown on screen and in the printed and downloaded copies. Importing a file that says \"Bank transfer\" still works as before."
+        ],
+        "ar": [
+            "سابقاً كانت طريقة الدفع \"Transfer\" ونوع الرحلة \"Transfer\" يستخدمان نفس الكلمة بالإنجليزية، فكانت الشاشة العربية تترجم الاثنين إلى \"توصيلة\". فكان السند المدفوع بتحويل بنكي يبدو كأنه مدفوع برحلة، وهذا كان يربك المحاسب.",
+            "الآن طريقة الدفع اسمها دائماً \"تحويل بنكي\" في كل مكان تظهر فيه طريقة الدفع أو تُختار. أنواع الرحلات لم تتغير، فرحلة التوصيل ما زال اسمها \"توصيلة\".",
+            "لم يتغير شيء في الدفعات المحفوظة: فقط الاسم الظاهر على الشاشة وفي النسخ المطبوعة والمنزّلة. واستيراد ملف مكتوب فيه \"Bank transfer\" يعمل كما كان."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine or Rent A Car, then Receipts.",
+            "Look at the Method column: payments made by bank transfer now read \"Bank transfer\".",
+            "To see only those payments, open the payment method list above the table and choose \"Bank transfer\".",
+            "When you add a receipt or a payment on an invoice, choose \"Bank transfer\" from the method list for money that came by bank."
+        ],
+        "ar": [
+            "افتح الليموزين أو تأجير السيارات، ثم سندات القبض.",
+            "انظر إلى عمود طريقة الدفع: الدفعات المدفوعة بتحويل بنكي تظهر الآن \"تحويل بنكي\".",
+            "لرؤية هذه الدفعات فقط، افتح قائمة طريقة الدفع فوق الجدول واختر \"تحويل بنكي\".",
+            "عند إضافة سند قبض أو دفعة على فاتورة، اختر \"تحويل بنكي\" من قائمة طريقة الدفع للمال الذي وصل عن طريق البنك."
+        ]
+    },
+    "images": [
+        {
+            "before": "receipts-before.png",
+            "after": "receipts-after.png",
+            "caption": { "en": "Limousine receipts, Arabic screen, filtered to bank transfers.", "ar": "سندات قبض الليموزين، الشاشة العربية، مع فلتر التحويل البنكي." }
+        }
+    ]
+}

@@ -146,7 +146,7 @@ final class LimoReceiptRows
             'trip_date' => $receipt->booking?->pickup_at?->isoFormat('DD-MMM-YYYY') ?? '',
             'client_ref' => (string) ($receipt->booking->company_reference ?? ''),
             'date' => $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '',
-            'method' => __(ucfirst((string) $receipt->method)),
+            'method' => ValueFormat::paymentMethod($receipt->method),
             'amount' => ValueFormat::money($receipt->amount),
             'notes' => trim((string) ($receipt->notes ?? '')),
             'confirmed' => $receipt->isConfirmed() ? __('Confirmed') : __('Unconfirmed'),

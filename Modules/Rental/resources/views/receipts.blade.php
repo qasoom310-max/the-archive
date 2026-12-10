@@ -166,7 +166,7 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 text-chrome-600">{{ $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
-                        <td class="px-4 py-2 text-chrome-600">{{ __(ucfirst($receipt->method)) }}</td>
+                        <td class="px-4 py-2 text-chrome-600">{{ \App\Erp\Views\ValueFormat::paymentMethod($receipt->method) }}</td>
                         <td class="px-4 py-2 text-end font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($receipt->amount) }}</td>
                         <td class="px-4 py-2 text-chrome-600">
                             <div>{{ ($receipt->prepared_by ?? '') !== '' ? $receipt->prepared_by : '—' }}</div>

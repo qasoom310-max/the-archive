@@ -8,11 +8,13 @@ use App\Erp\Contracts\DefinesIrModel;
 use App\Erp\Registry\FieldDefinition;
 use App\Erp\Registry\ModelDefinition;
 use App\Erp\Registry\ViewDefinition;
+use App\Models\User;
 use App\Models\Concerns\HasReference;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -83,8 +85,8 @@ final class RentalReceipt extends Model implements DefinesIrModel
                 return;
             }
 
-            $user = \Illuminate\Support\Facades\Auth::user();
-            if ($user instanceof \App\Models\User) {
+            $user = Auth::user();
+            if ($user instanceof User) {
                 $receipt->prepared_by = $user->name;
             }
         });

@@ -13,50 +13,73 @@ use Illuminate\Support\Facades\Schema;
  * removed account still reads as it did.
  *
  * Older receipts never recorded it. Where a receipt moved money onto its
- * order, the order's payment log wrote "Receipt <reference>" with the name
- * of whoever was signed in: that name is copied over. Every other older
+ * order as it was saved, the order's payment log wrote "Receipt <reference>"
+ * with the name of whoever was signed in, within moments of the receipt:
+ * that name is copied over. Every other older
  * receipt stays blank rather than guessed.
  */
 return new class () extends Migration {
     public function up(): void
     {
-        if (! Schema::hasTable('rental_receipts') || Schema::hasColumn('rental_receipts', 'prepared_by')) {
+        if (! Schema::hasTable('rental_receipts')) {
             return;
         }
 
-        Schema::table('rental_receipts', function (Blueprint $table): void {
-            $table->string('prepared_by')->nullable()->after('notes');
-            $table->index('prepared_by');
-        });
+        // The column on its own, so a backfill that fails part-way is simply
+        // run again next time (it only ever fills blanks).
+        if (! Schema::hasColumn('rental_receipts', 'prepared_by')) {
+            Schema::table('rental_receipts', function (Blueprint $table): void {
+                $table->string('prepared_by')->nullable()->after('notes');
+                $table->index('prepared_by');
+            });
+        }
 
         if (! Schema::hasTable('rental_order_payments')) {
             return;
         }
 
-        $names = DB::table('rental_order_payments')
+        $logged = DB::table('rental_order_payments')
             ->where('kind', 'receipt')
             ->where('amount', '>', 0)
             ->whereNotNull('taken_by')
             ->where('taken_by', '!=', '')
             ->where('notes', 'like', 'Receipt %')
             ->orderBy('id')
-            ->get(['notes', 'taken_by']);
+            ->get(['notes', 'taken_by', 'created_at']);
 
-        // The first entry per receipt is the one made when it was written;
-        // later ones are edits.
+        /** @var array<string, list<array{name: string, at: int}>> $byReference */
         $byReference = [];
-        foreach ($names as $row) {
+        foreach ($logged as $row) {
             $reference = trim(substr((string) $row->notes, strlen('Receipt ')));
-            if ($reference !== '' && ! isset($byReference[$reference])) {
-                $byReference[$reference] = (string) $row->taken_by;
+            $at = strtotime((string) $row->created_at);
+            if ($reference !== '' && $at !== false) {
+                $byReference[$reference][] = ['name' => (string) $row->taken_by, 'at' => $at];
             }
         }
+        if ($byReference === []) {
+            return;
+        }
 
-        foreach ($byReference as $reference => $name) {
-            DB::table('rental_receipts')
-                ->where('reference', $reference)
-                ->whereNull('prepared_by')
-                ->update(['prepared_by' => $name]);
+        $receipts = DB::table('rental_receipts')
+            ->whereNull('prepared_by')
+            ->whereIn('reference', array_map('strval', array_keys($byReference)))
+            ->get(['id', 'reference', 'created_at']);
+
+        foreach ($receipts as $receipt) {
+            $made = strtotime((string) $receipt->created_at);
+            if ($made === false) {
+                continue;
+            }
+
+            // Only an entry written as the receipt was saved names who made it.
+            // A receipt that moved no money when it was written logged nothing
+            // then; a later entry is whoever EDITED it, so it stays blank.
+            foreach ($byReference[(string) $receipt->reference] as $entry) {
+                if (abs($entry['at'] - $made) <= 120) {
+                    DB::table('rental_receipts')->where('id', $receipt->id)->update(['prepared_by' => $entry['name']]);
+                    break;
+                }
+            }
         }
     }
 

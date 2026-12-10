@@ -163,7 +163,7 @@ final class RentalReceiptRows
             return '';
         }
 
-        return $start->isoFormat('DD-MMM-YYYY') . ($end !== null ? ' → ' . $end->isoFormat('DD-MMM-YYYY') : '');
+        return $start->isoFormat('DD-MMM-YYYY') . ($end !== null ? ' – ' . $end->isoFormat('DD-MMM-YYYY') : '');
     }
 
     private function hasPreparedBy(): bool

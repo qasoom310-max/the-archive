@@ -159,7 +159,7 @@
                                     <div class="whitespace-nowrap text-xs text-chrome-400">{{ trim(($car->plate_no ?? '') . ' ' . ($car->name ?? '')) }}</div>
                                 @endif
                                 @if ($order->start_date)
-                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ $order->start_date->isoFormat('DD-MMM') }}{{ $order->end_date ? ' → ' . $order->end_date->isoFormat('DD-MMM-YYYY') : '' }}</div>
+                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ $order->start_date->isoFormat('DD-MMM') }}{{ $order->end_date ? ' – ' . $order->end_date->isoFormat('DD-MMM-YYYY') : '' }}</div>
                                 @endif
                             @else
                                 —

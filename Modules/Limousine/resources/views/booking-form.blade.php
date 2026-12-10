@@ -96,6 +96,11 @@
         @livewire(\Modules\Limousine\Livewire\TripCrewPanel::class, ['booking' => $id], key('trip-crew-' . $id))
     @endif
 
+    {{-- What the customer took after a trip ended (operations add it, customer service sees it). --}}
+    @if ($isEditing)
+        @livewire(\Modules\Limousine\Livewire\TripAdditionsPanel::class, ['booking' => $id], key('trip-additions-' . $id))
+    @endif
+
     @php
         $lockedIds = [...($lock['locked'] ?? []), ...($lock['partial'] ?? [])];
         $hasLock = $lockedIds !== [];

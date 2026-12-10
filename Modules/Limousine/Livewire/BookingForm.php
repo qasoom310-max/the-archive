@@ -402,6 +402,16 @@ final class BookingForm extends Component
         $lockChanges = [];
         if ($this->id !== null) {
             $stored = LimoBooking::query()->with('legs')->find($this->id);
+            // Something was added to a trip after it ended while this page sat
+            // open: saving this copy would take it off the bill again.
+            foreach ($stored->legs ?? [] as $storedLeg) {
+                $seen = $this->legExtrasAtLoad[(string) $storedLeg->id] ?? null;
+                if ($seen !== null && $seen !== self::extrasFingerprint($storedLeg)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'correctionReason' => __('Trip :ref was changed on another page after you opened this one. Reload the page, then make your change again.', ['ref' => (string) $storedLeg->reference]),
+                    ]);
+                }
+            }
             $lockChanges = $stored !== null ? $this->lockedChanges($stored) : [];
             if ($lockChanges !== []) {
                 if (! TripLock::mayCorrect(Auth::user())) {

@@ -46,6 +46,17 @@ trait HandlesTripLegs
     public array $legCarsAtLoad = [];
 
     /**
+     * Each saved trip's extras as they stood when the page opened (trip id =>
+     * fingerprint). Something added after the trip from the booking page's
+     * own box reloads the page; one added from another tab means this page's
+     * copy is out of date, and saving it would take the line off the bill.
+     *
+     * @var array<string, string>
+     */
+    #[Locked]
+    public array $legExtrasAtLoad = [];
+
+    /**
      * The extras on each trip, keyed like `$legs` (leg index => rows). A row
      * is `extra` (a price-list id, or `other`), `qty`, and the `name` and
      * `price` it is sold at: filled from the price list when one is picked,
@@ -554,7 +565,10 @@ trait HandlesTripLegs
     }
 
     /**
-     * @return list<array{extra: string, qty: string, name: string, price: string}>
+     * `addition` ties a line to what was added after the trip
+     * ({@see \Modules\Limousine\Models\LimoTripAddition}), so a save keeps the tie.
+     *
+     * @return list<array{extra: string, qty: string, name: string, price: string, addition: string}>
      */
     protected function legExtrasRow(LimoLeg $l): array
     {
@@ -563,7 +577,14 @@ trait HandlesTripLegs
             'qty' => (string) max(1, (int) ($e['qty'] ?? 1)),
             'name' => (string) ($e['name'] ?? ''),
             'price' => (string) ($e['price'] ?? '0'),
+            'addition' => isset($e['addition_id']) ? (string) $e['addition_id'] : '',
         ], array_values(array_filter((array) ($l->extras ?? []), 'is_array')));
+    }
+
+    /** A trip's stored extras, reduced to something two moments can be compared by. */
+    protected static function extrasFingerprint(LimoLeg $l): string
+    {
+        return md5((string) json_encode(array_values(array_filter((array) ($l->extras ?? []), 'is_array'))));
     }
 
     protected function loadLegs(LimoBooking|LimoQuotation $parent): void
@@ -576,6 +597,10 @@ trait HandlesTripLegs
         foreach ($parent->legs->values() as $k => $l) {
             $this->legExtras[$k] = $this->legExtrasRow($l);
         }
+
+        $this->legExtrasAtLoad = $parent->legs->mapWithKeys(static fn (LimoLeg $l): array => [
+            (string) $l->id => self::extrasFingerprint($l),
+        ])->all();
 
         $this->legCarsAtLoad = $parent->legs->mapWithKeys(static fn (LimoLeg $l): array => [
             (string) $l->id => $l->car_id !== null ? (string) $l->car_id : '',
@@ -908,6 +933,7 @@ trait HandlesTripLegs
 
             if ($row instanceof LimoLeg) {
                 $row->fill($attributes)->save();
+                $this->legExtrasAtLoad[(string) $row->id] = self::extrasFingerprint($row);
                 $keptIds[] = $row->id;
                 $this->legCarsAtLoad[(string) $row->id] = (string) ($leg['car_id'] ?? '');
 
@@ -987,7 +1013,7 @@ trait HandlesTripLegs
      * The extras of one trip as they are saved: price-list id (null for
      * "other"), name, price and count. Rows with nothing picked are dropped.
      *
-     * @return list<array{extra_id: int|null, name: string, price: float, qty: int}>
+     * @return list<array{extra_id: int|null, name: string, price: float, qty: int, addition_id?: int}>
      */
     private function legExtrasForSave(int $i): array
     {
@@ -1002,12 +1028,16 @@ trait HandlesTripLegs
             $name = trim((string) ($row['name'] ?? ''));
             $price = (string) ($row['price'] ?? '');
 
-            $rows[] = [
+            $line = [
                 'extra_id' => $extra?->id,
                 'name' => $name !== '' ? mb_substr($name, 0, 100) : ($extra?->billName() ?? ''),
                 'price' => round($price !== '' ? (float) $price : (float) ($extra->price ?? 0), 3),
                 'qty' => max(1, min(99, (int) ($row['qty'] ?? 1))),
             ];
+            if (ctype_digit((string) ($row['addition'] ?? ''))) {
+                $line['addition_id'] = (int) $row['addition'];
+            }
+            $rows[] = $line;
         }
 
         return $rows;

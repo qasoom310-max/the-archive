@@ -49,6 +49,7 @@ final class DutyCatalog
         'rental.returns_due' => ['name' => 'Take back cars that are due', 'fits' => 'Rent a car', 'item' => 'Take the car back or extend the rental: :ref', 'model' => 'rental.order', 'table' => 'rental_orders'],
         'rental.web_bookings' => ['name' => 'Turn website bookings into orders', 'fits' => 'Rent a car, Customer service', 'item' => 'Website booking waiting: :ref', 'model' => 'rental.web_booking', 'table' => 'rental_web_bookings'],
         'limo.web_approvals' => ['name' => "Approve Abdullah's website sales", 'fits' => 'Customer service', 'item' => "Approve or refuse Abdullah's website sale: :ref", 'model' => 'limousine.booking', 'table' => 'limo_bookings'],
+        'limo.trip_additions_seen' => ['name' => 'See what operations added after a trip', 'fits' => 'Customer service', 'item' => 'See what was added after the trip: :ref', 'model' => 'limousine.booking', 'table' => 'limo_trip_additions'],
         'limo.quote_followup' => ['name' => 'Follow up sent quotations (limousine)', 'fits' => 'Customer service', 'item' => 'Follow up the quotation: :ref', 'model' => 'limousine.quotation', 'table' => 'limo_quotations'],
         'rental.quote_followup' => ['name' => 'Follow up sent quotations (rent a car)', 'fits' => 'Rent a car', 'item' => 'Follow up the quotation: :ref', 'model' => 'rental.quotation', 'table' => 'rental_quotations'],
         'limo.trip_close' => ['name' => 'Close trips the drivers left open', 'fits' => 'Operations', 'item' => 'Close the trip the driver left open: :ref', 'model' => 'limousine.booking', 'table' => 'limo_legs'],
@@ -114,6 +115,12 @@ final class DutyCatalog
                     ->orderBy('id')->limit(self::LIMIT)->get(['id', 'reference'])
                     ->map(static fn (object $r): array => [(int) $r->id, (string) ($r->reference ?? $r->id), '/app/limousine/booking/' . $r->id])
                 : collect(),
+
+            'limo.trip_additions_seen' => $this->since(DB::table('limo_trip_additions')->whereNull('limo_trip_additions.seen_at'), 'limo_trip_additions.created_at', $since)
+                ->leftJoin('limo_legs', 'limo_legs.id', '=', 'limo_trip_additions.leg_id')
+                ->orderBy('limo_trip_additions.id')->limit(self::LIMIT)
+                ->get(['limo_trip_additions.id', 'limo_trip_additions.booking_id', 'limo_legs.reference'])
+                ->map(static fn (object $r): array => [(int) $r->id, (string) ($r->reference ?? $r->id), '/app/limousine/booking/' . $r->booking_id]),
 
             'limo.quote_followup' => $this->hasColumn('limo_quotations', 'sent_at')
                 ? $this->since(DB::table('limo_quotations')->where('status', 'sent'), 'created_at', $since)

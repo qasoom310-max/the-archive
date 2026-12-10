@@ -62,7 +62,7 @@
          own width or it would take a whole line. --}}
     <div class="mb-4 space-y-3">
         <div class="flex flex-wrap items-center gap-3">
-            <input type="text" wire:model.live.debounce.300ms="search" placeholder="{{ __('Find receipt (reference or customer)…') }}"
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="{{ __('Find: receipt, invoice, trip, client ref, customer, note or amount…') }}"
                 class="o-input min-w-0 flex-1 text-sm sm:max-w-md">
             <select wire:model.live="method" class="o-input w-full text-sm sm:w-48">
                 <option value="">{{ __('All methods') }}</option>
@@ -168,13 +168,33 @@
                                         {{ $group->pluck('invoice.reference')->filter()->implode(', ') }}
                                     @else
                                         {{ $first->invoice?->reference }}
+                                        @if ($first->invoice?->issue_date)
+                                            · {{ __('issued :date', ['date' => $first->invoice->issue_date->isoFormat('DD-MMM-YYYY')]) }}
+                                        @endif
+                                        @if ($first->booking?->reference)
+                                            · {{ __('Trip') }} {{ $first->booking->reference }}
+                                        @endif
                                     @endif
                                 </div>
+                                {{-- Who typed it in, and when — not the same as
+                                     the day the money changed hands. --}}
+                                <div class="text-xs text-chrome-400" data-entered-by>
+                                    {{ __('By :name', ['name' => $first->prepared_by ?: '—']) }}
+                                    · {{ $first->created_at?->isoFormat('DD-MMM-YYYY HH:mm') }}
+                                </div>
+                                @if (! $isBatch && trim((string) $first->notes) !== '')
+                                    <div class="max-w-xs truncate text-xs text-chrome-400" title="{{ $first->notes }}">{{ \Illuminate\Support\Str::of($first->notes)->replace("\n", ' · ') }}</div>
+                                @endif
                             </div>
                             <span class="text-chrome-700">{{ $first->customer?->name ?? '—' }}</span>
-                            <span class="text-chrome-500">{{ $first->date?->isoFormat('DD-MMM-YYYY') }}</span>
+                            <span class="text-chrome-500" title="{{ __('Date paid') }}">{{ $first->date?->isoFormat('DD-MMM-YYYY') }}</span>
+
                             <span class="rounded bg-chrome-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-chrome-600">{{ __(ucfirst($first->method)) }}</span>
-                            <span class="ms-auto font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($sum) }}</span>
+                            {{-- Amount and actions travel together: when the row runs out
+                                 of room they drop to the next line as one group, never
+                                 the Confirm button alone. --}}
+                            <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+                            <span class="me-2 font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($sum) }}</span>
                             {{-- The receipt itself; a bulk payment downloads all of
                                  its receipts as one PDF, one page each. --}}
                             <a href="{{ $isBatch
@@ -200,6 +220,7 @@
                             @else
                                 <span class="text-xs text-chrome-400">{{ __('Awaiting the accountant') }}</span>
                             @endif
+                            </div>
                         </li>
                     @endforeach
                 </ul>
@@ -207,7 +228,7 @@
         </div>
     @else
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]">
-        <table class="w-full min-w-[720px] divide-y divide-chrome-100 text-sm" id="limo-receipts-table">
+        <table class="w-full min-w-[1040px] divide-y divide-chrome-100 text-sm" id="limo-receipts-table">
             <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-500">
                 <tr>
                     <th class="w-10 px-4 py-2" data-copy-skip>
@@ -218,7 +239,8 @@
                     <th class="px-4 py-2 text-start">{{ __('Reference') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Customer') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Invoice') }}</th>
-                    <th class="px-4 py-2 text-start">{{ __('Date') }}</th>
+                    <th class="px-4 py-2 text-start">{{ __('Trip') }}</th>
+                    <th class="px-4 py-2 text-start">{{ __('Date paid') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Method') }}</th>
                     <th class="px-4 py-2 text-end">{{ __('Amount') }}</th>
                     <th class="px-4 py-2 text-start">{{ __('Confirmed') }}</th>
@@ -240,10 +262,35 @@
                                    class="rounded border-chrome-300 text-primary-600 focus:ring-primary-500"
                                    aria-label="{{ $receipt->reference }}">
                         </td>
-                        <td class="px-4 py-2 font-medium text-chrome-800">{{ $receipt->reference }}</td>
+                        <td class="px-4 py-2">
+                            <div class="font-medium text-chrome-800">{{ $receipt->reference }}</div>
+                            @if (trim((string) $receipt->notes) !== '')
+                                <div class="max-w-[14rem] truncate text-xs text-chrome-400" title="{{ $receipt->notes }}">{{ \Illuminate\Support\Str::of($receipt->notes)->replace("\n", ' · ') }}</div>
+                            @endif
+                        </td>
                         <td class="px-4 py-2 text-chrome-700">{{ $receipt->customer?->name ?? '—' }}</td>
-                        <td class="px-4 py-2 text-chrome-600">{{ $receipt->invoice?->reference ?? '—' }}</td>
-                        <td class="px-4 py-2 text-chrome-600">{{ $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
+                        <td class="px-4 py-2 text-chrome-600">
+                            @if ($receipt->invoice)
+                                <a href="{{ url('/app/limousine/invoice/' . $receipt->invoice->id) }}" wire:navigate class="hover:underline">{{ $receipt->invoice->reference ?: '#' . $receipt->invoice->id }}</a>
+                            @else
+                                <div>—</div>
+                            @endif
+                            @if ($receipt->invoice?->issue_date)
+                                <div class="whitespace-nowrap text-xs text-chrome-400">{{ __('issued :date', ['date' => $receipt->invoice->issue_date->isoFormat('DD-MMM-YYYY')]) }}</div>
+                            @endif
+                        </td>
+                        <td class="px-4 py-2 text-chrome-600">
+                            @if ($receipt->booking)
+                                <a href="{{ url('/app/limousine/booking/' . $receipt->booking->id) }}" wire:navigate class="hover:underline">{{ $receipt->booking->reference ?: '#' . $receipt->booking->id }}</a>
+                                <div class="whitespace-nowrap text-xs text-chrome-400">{{ $receipt->booking->pickup_at?->isoFormat('DD-MMM-YYYY') }}</div>
+                                @if (($receipt->booking->company_reference ?? '') !== '')
+                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ __('Client ref') }} {{ $receipt->booking->company_reference }}</div>
+                                @endif
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-2 text-chrome-600">{{ $receipt->date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
                         <td class="px-4 py-2 text-chrome-600">{{ __(ucfirst($receipt->method)) }}</td>
                         <td class="px-4 py-2 text-end font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($receipt->amount) }}</td>
                         <td class="px-4 py-2">
@@ -259,11 +306,18 @@
                                             wire:confirm="{{ __('Take back this confirmation?') }}"
                                             class="ms-1 text-[11px] text-chrome-400 hover:underline">{{ __('Undo') }}</button>
                                 @endif
+                                <div class="mt-0.5 whitespace-nowrap text-xs text-chrome-400" data-confirmed-detail>{{ $receipt->confirmed_by ?: '—' }} · {{ $receipt->confirmed_at?->isoFormat('DD-MMM-YYYY') }}</div>
+                                @if ($receipt->statement_date)
+                                    <div class="whitespace-nowrap text-xs text-chrome-400">{{ __('Statement') }} {{ $receipt->statement_date->isoFormat('DD-MMM-YYYY') }}</div>
+                                @endif
                             @else
                                 <span class="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-amber-700">{{ __('Unconfirmed') }}</span>
                             @endif
                         </td>
-                        <td class="px-4 py-2 text-chrome-600">{{ $receipt->prepared_by ?? '—' }}</td>
+                        <td class="px-4 py-2 text-chrome-600">
+                            <div>{{ $receipt->prepared_by ?: '—' }}</div>
+                            <div class="whitespace-nowrap text-xs text-chrome-400">{{ $receipt->created_at?->isoFormat('DD-MMM-YYYY HH:mm') }}</div>
+                        </td>
                         {{-- The customer's copy. stopPropagation so fetching it
                              doesn't also open the row's edit form. --}}
                         <td class="whitespace-nowrap px-4 py-2 text-end" data-copy-skip onclick="event.stopPropagation()">
@@ -290,7 +344,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="10" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No receipts found.') }}</td></tr>
+                    <tr><td colspan="11" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No receipts found.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

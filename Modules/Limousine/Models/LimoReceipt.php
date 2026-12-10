@@ -34,6 +34,8 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $prepared_by
  * @property Carbon|null $statement_date
  * @property string|null $batch_id
+ * @property Carbon|null $created_at
+ * @property-read LimoBooking|null $booking
  * @property-read LimoInvoice|null $invoice
  * @property-read LimoCustomer|null $customer
  */

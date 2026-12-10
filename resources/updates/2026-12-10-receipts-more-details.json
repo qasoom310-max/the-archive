@@ -1,0 +1,62 @@
+{
+    "app": "limousine",
+    "title": { "en": "Receipts: more details to find each payment", "ar": "السندات: تفاصيل أكثر للعثور على كل دفعة" },
+    "points": {
+        "en": [
+            "Each receipt now shows the invoice date, the trip and its date, the client's own reference, and any note.",
+            "You can see who entered each payment and the exact time they entered it, on every tab.",
+            "Confirmed receipts show who confirmed them and the bank statement date, without hovering.",
+            "The search box also finds invoice numbers, trip numbers, client references, notes and amounts.",
+            "CSV and Excel include all the new columns; PDF and Print keep the main ones so the page stays readable."
+        ],
+        "ar": [
+            "كل سند يعرض الآن تاريخ الفاتورة، والرحلة وتاريخها، ومرجع العميل، وأي ملاحظة.",
+            "يمكنك رؤية من أدخل كل دفعة ووقت إدخالها بالضبط، في كل التبويبات.",
+            "السندات المؤكدة تعرض من أكّدها وتاريخ كشف البنك، بدون تمرير الماوس.",
+            "مربع البحث يجد أيضاً أرقام الفواتير والرحلات ومراجع العملاء والملاحظات والمبالغ.",
+            "ملفات CSV وExcel تشمل كل الأعمدة الجديدة؛ وPDF والطباعة تبقي الأعمدة الرئيسية حتى تبقى الصفحة مقروءة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the Receipts list showed only the receipt number, customer, invoice number, date, method and amount. On the To confirm tab, where the accountant works, it did not even say who entered the payment. To match a payment with the bank statement, the accountant had to open the trip or the invoice one by one.",
+            "Now each row carries what is needed to find the money: the invoice and the day it was issued, the trip number (it opens the trip) with the trip date and the client's own reference (for example their purchase order number), the note written with the payment (for example a transfer reference), who entered it and when, and for confirmed payments who confirmed it and the statement date.",
+            "The date column is now called Date paid, so it is not confused with the time the payment was entered.",
+            "The search box now also searches invoice numbers, trip numbers, client references, notes and the amount itself. Typing the amount you see on the bank statement finds the matching receipt."
+        ],
+        "ar": [
+            "سابقاً كانت قائمة سندات القبض تعرض فقط رقم السند والعميل ورقم الفاتورة والتاريخ وطريقة الدفع والمبلغ. وفي تبويب \"بانتظار التأكيد\" حيث يعمل المحاسب، لم تكن تذكر حتى من أدخل الدفعة. ولمطابقة دفعة مع كشف البنك كان على المحاسب فتح الرحلة أو الفاتورة واحدة تلو الأخرى.",
+            "الآن كل صف يحمل ما يلزم للعثور على المال: الفاتورة ويوم إصدارها، ورقم الرحلة (يفتح الرحلة) مع تاريخها ومرجع العميل (مثل رقم أمر الشراء)، والملاحظة المكتوبة مع الدفعة (مثل مرجع التحويل)، ومن أدخلها ومتى، وللدفعات المؤكدة من أكّدها وتاريخ الكشف.",
+            "عمود التاريخ أصبح اسمه \"تاريخ الدفع\" حتى لا يختلط بوقت إدخال الدفعة.",
+            "مربع البحث يبحث الآن أيضاً في أرقام الفواتير والرحلات ومراجع العملاء والملاحظات والمبلغ نفسه. اكتب المبلغ الذي تراه في كشف البنك فيظهر السند المطابق."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Receipts.",
+            "On the To confirm tab, read under each receipt number: the invoice, the date it was issued, the trip, who entered the payment and when, and any note.",
+            "To find one payment, type in the search box the amount from the bank statement, a transfer reference, an invoice number, a trip number or the client's reference.",
+            "Press the All or Confirmed tab to see the full table. Press a trip or invoice number to open it.",
+            "Press CSV or Excel to download the list with every column, or PDF or Print for a shorter paper copy."
+        ],
+        "ar": [
+            "افتح الليموزين ثم سندات القبض.",
+            "في تبويب \"بانتظار التأكيد\" اقرأ تحت كل رقم سند: الفاتورة وتاريخ إصدارها، والرحلة، ومن أدخل الدفعة ومتى، وأي ملاحظة.",
+            "للعثور على دفعة، اكتب في مربع البحث المبلغ من كشف البنك أو مرجع التحويل أو رقم الفاتورة أو رقم الرحلة أو مرجع العميل.",
+            "اضغط تبويب \"الكل\" أو \"المؤكدة\" لرؤية الجدول الكامل. اضغط رقم الرحلة أو الفاتورة لفتحها.",
+            "اضغط CSV أو Excel لتنزيل القائمة بكل الأعمدة، أو PDF أو طباعة لنسخة ورقية مختصرة."
+        ]
+    },
+    "images": [
+        {
+            "before": "queue-before.png",
+            "after": "queue-after.png",
+            "caption": { "en": "The To confirm tab.", "ar": "تبويب \"بانتظار التأكيد\"." }
+        },
+        {
+            "before": "all-before.png",
+            "after": "all-after.png",
+            "caption": { "en": "The All tab.", "ar": "تبويب \"الكل\"." }
+        }
+    ]
+}

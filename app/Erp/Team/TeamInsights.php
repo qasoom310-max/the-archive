@@ -53,6 +53,7 @@ final class TeamInsights
                     ? $this->byId(DB::table('rental_orders')->where('fines_checked_at', '>=', $from), 'fines_checked_by_user_id') : null,
                 'rental.returns_due' => $this->logged(\Modules\Rental\Models\RentalOrder::class, ['returned'], $from),
                 'limo.web_approvals' => $this->logged(\Modules\Limousine\Models\LimoBooking::class, ['updated'], $from, ["Abdullah's sale approved", "Abdullah's sale declined%"]),
+                'limo.trip_additions_seen' => $this->byId(DB::table('limo_trip_additions')->where('seen_at', '>=', $from), 'seen_by_id'),
                 'limo.quote_followup' => $this->logged(\Modules\Limousine\Models\LimoQuotation::class, ['emailed', 'updated'], $from),
                 'rental.quote_followup' => $this->logged(\Modules\Rental\Models\RentalQuotation::class, ['emailed', 'updated'], $from),
                 'limo.crew_assign' => $this->logged(\Modules\Limousine\Models\LimoBooking::class, ['updated'], $from),

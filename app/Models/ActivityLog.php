@@ -79,6 +79,8 @@ final class ActivityLog extends Model
         'car_paper_deleted' => 'Deleted a car paper',
         'travel_permit_stamped' => 'Printed a stamped travel authorization',
         'production_reopened' => 'Reopened production',
+        'trip_addition' => 'Added after the trip',
+        'trip_addition_seen' => 'Seen by customer service',
     ];
 
     /**
@@ -96,6 +98,8 @@ final class ActivityLog extends Model
         'created' => 'bg-sky-100 text-sky-700',
         'updated' => 'bg-amber-100 text-amber-700',
         'deleted' => 'bg-red-100 text-red-700',
+        'trip_addition' => 'bg-amber-100 text-amber-700',
+        'trip_addition_seen' => 'bg-emerald-100 text-emerald-700',
         // A reveal stands out on purpose: it is the row somebody scans
         // the log for after a credential turns up where it should not.
         'vault_revealed' => 'bg-red-100 text-red-700',

@@ -1,0 +1,65 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Add a new leg, extra time or an extra after a trip has ended",
+        "ar": "إضافة مشوار جديد أو وقت إضافي أو إضافة بعد انتهاء الرحلة"
+    },
+    "points": {
+        "en": [
+            "Operations can now add what the customer took after the trip ended: a new leg, extra time, an extra from the list, or something else. It goes on the bill at once.",
+            "Customer service sees each one on the booking page and in their task list, and presses Seen. This is for their knowledge only: the charge does not wait for it.",
+            "The team can add up to 30 days after the trip. After that, only the owner."
+        ],
+        "ar": [
+            "يمكن للعمليات الآن إضافة ما أخذه العميل بعد انتهاء الرحلة: مشوار جديد، أو وقت إضافي، أو إضافة من القائمة، أو شيء آخر. يُضاف إلى الفاتورة فوراً.",
+            "تطّلع خدمة العملاء على كل إضافة في صفحة الحجز وفي قائمة مهامها، وتضغط «تم الاطلاع». هذا للعلم فقط: المبلغ لا ينتظر ذلك.",
+            "يمكن للفريق الإضافة حتى 30 يوماً بعد الرحلة. بعد ذلك المالك فقط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before: a completed trip locks one day after it ends. If the customer had asked for one more drop, or kept the driver waiting longer, nobody except the owner or the accountant could put it on the bill, so the money was lost or chased by hand.",
+            "Now: a completed trip has an Add button in the new \"Added after the trip\" box on its booking page. Extra time, an extra and anything else go on that trip's bill as a new line. A new leg becomes its own trip with its own number on the same booking, already completed, with its car and driver, so the driver's pay and the car reports count it.",
+            "If the driver should be paid more for it, there is a box for that. Leave it empty and the driver's pay stays as it was.",
+            "Everything added shows who added it and when. Customer service presses Seen to say they know about it. The person who added it cannot press Seen for them.",
+            "No email goes to the customer by itself. Customer service presses \"Send updated invoice\" once they have spoken to the customer."
+        ],
+        "ar": [
+            "سابقاً: تُقفل الرحلة المكتملة بعد يوم من انتهائها. إذا طلب العميل توصيلة إضافية أو أبقى السائق ينتظر أكثر، لم يكن أحد غير المالك أو المحاسب يستطيع إضافتها إلى الفاتورة، فيضيع المبلغ أو يُتابع يدوياً.",
+            "الآن: الرحلة المكتملة لها زر إضافة في المربع الجديد «أُضيف بعد الرحلة» في صفحة الحجز. الوقت الإضافي والإضافات وأي شيء آخر يُضاف كسطر جديد في فاتورة تلك الرحلة. المشوار الجديد يصبح رحلة مستقلة برقمها الخاص في نفس الحجز، مكتملة، مع سيارتها وسائقها، فتُحسب في أجرة السائق وتقارير السيارة.",
+            "إذا كان السائق يستحق مبلغاً إضافياً عنها فهناك خانة لذلك. اتركها فارغة وتبقى أجرة السائق كما هي.",
+            "كل إضافة تُظهر من أضافها ومتى. تضغط خدمة العملاء «تم الاطلاع» لتؤكد علمها. من أضافها لا يستطيع الضغط نيابة عنهم.",
+            "لا يُرسل أي بريد للعميل تلقائياً. تضغط خدمة العملاء «إرسال الفاتورة المحدّثة» بعد التحدث مع العميل."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, and open the booking.",
+            "Under \"Car & driver\", find the box \"Added after the trip\".",
+            "Press \"+ Add to trip\" with the trip's number.",
+            "Pick what it was: New leg, Extra time, An extra, or Something else.",
+            "Fill in the details and the amount. Fill \"Extra for the driver\" only if the driver gets more.",
+            "Write a short note for customer service, then press \"Add to the bill\".",
+            "Customer service: open the booking from your task list, read it, and press Seen. Press \"Send updated invoice\" when the customer should get the new invoice."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الحجوزات، وافتح الحجز.",
+            "تحت «السيارة والسائق» ستجد مربع «أُضيف بعد الرحلة».",
+            "اضغط «+ إضافة على الرحلة» مع رقم الرحلة.",
+            "اختر النوع: مشوار جديد، أو وقت إضافي، أو إضافة من القائمة، أو شيء آخر.",
+            "املأ التفاصيل والمبلغ. املأ «إضافي للسائق» فقط إذا كان السائق يستحق أكثر.",
+            "اكتب ملاحظة قصيرة لخدمة العملاء، ثم اضغط «إضافة إلى الفاتورة».",
+            "خدمة العملاء: افتح الحجز من قائمة مهامك، اقرأ الإضافة، واضغط «تم الاطلاع». اضغط «إرسال الفاتورة المحدّثة» عندما يجب أن يستلم العميل الفاتورة الجديدة."
+        ]
+    },
+    "images": [
+        {
+            "after": "panel.png",
+            "caption": { "en": "The new box on the booking page, with one addition waiting for customer service.", "ar": "المربع الجديد في صفحة الحجز، مع إضافة بانتظار خدمة العملاء." }
+        },
+        {
+            "after": "dialog.png",
+            "caption": { "en": "Adding something after the trip.", "ar": "إضافة شيء بعد الرحلة." }
+        }
+    ]
+}

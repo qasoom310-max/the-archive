@@ -1,0 +1,62 @@
+{
+    "app": "rental",
+    "title": { "en": "Rental receipts: more details and filters to find each payment", "ar": "سندات التأجير: تفاصيل وفلاتر أكثر للعثور على كل دفعة" },
+    "points": {
+        "en": [
+            "Each receipt now shows the invoice date, the rental with its car and dates, and any note.",
+            "Each receipt now records who entered it, and the list shows their name and the exact time.",
+            "New filters: payment method, paid date from and to, and who entered it.",
+            "The search box also finds invoice numbers, rental numbers, car plates, notes and amounts.",
+            "CSV and Excel include all the new columns; PDF and Print keep the main ones so the page stays readable."
+        ],
+        "ar": [
+            "كل سند يعرض الآن تاريخ الفاتورة، والتأجير مع سيارته وتواريخه، وأي ملاحظة.",
+            "كل سند يسجّل الآن من أدخله، والقائمة تعرض اسمه ووقت الإدخال بالضبط.",
+            "فلاتر جديدة: طريقة الدفع، وتاريخ الدفع من وإلى، ومن أدخل السند.",
+            "مربع البحث يجد أيضاً أرقام الفواتير والتأجير ولوحات السيارات والملاحظات والمبالغ.",
+            "ملفات CSV وExcel تشمل كل الأعمدة الجديدة؛ وPDF والطباعة تبقي الأعمدة الرئيسية حتى تبقى الصفحة مقروءة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the rental Receipts list showed only the receipt number, customer, invoice number, date, method and amount, and the only way to narrow it was a search by receipt number or customer. It did not record who entered a payment at all. To match a payment with the bank statement, Accounts had to open each rental or invoice.",
+            "Now each row carries the invoice and the day it was issued, the rental number with the car's plate and the rental dates, the note written with the payment (for example a transfer reference), who entered it and when. The invoice and rental numbers open them directly.",
+            "From now on every new receipt saves the name of the person who entered it. For older receipts the name is filled in where the rental's payment history recorded it; where it did not, the column shows a dash.",
+            "The date column is now called Date paid, so it is not confused with the time the payment was entered. You can filter by method, by paid date and by who entered it, and the search box also finds invoice and rental numbers, car plates, notes and the amount itself."
+        ],
+        "ar": [
+            "سابقاً كانت قائمة سندات القبض في التأجير تعرض فقط رقم السند والعميل ورقم الفاتورة والتاريخ وطريقة الدفع والمبلغ، ولم يكن هناك إلا البحث برقم السند أو اسم العميل. ولم تكن تسجّل أبداً من أدخل الدفعة. ولمطابقة دفعة مع كشف البنك كان على قسم الحسابات فتح كل تأجير أو فاتورة.",
+            "الآن كل صف يحمل الفاتورة ويوم إصدارها، ورقم التأجير مع لوحة السيارة وتواريخ التأجير، والملاحظة المكتوبة مع الدفعة (مثل مرجع التحويل)، ومن أدخلها ومتى. رقم الفاتورة ورقم التأجير يفتحانهما مباشرة.",
+            "من الآن كل سند جديد يحفظ اسم من أدخله. وللسندات القديمة يُملأ الاسم حيث سجّله سجل دفعات التأجير؛ وحيث لم يُسجَّل يظهر خط.",
+            "عمود التاريخ أصبح اسمه \"تاريخ الدفع\" حتى لا يختلط بوقت إدخال الدفعة. ويمكنك الفلترة بطريقة الدفع وتاريخ الدفع ومن أدخل السند، ومربع البحث يجد أيضاً أرقام الفواتير والتأجير ولوحات السيارات والملاحظات والمبلغ نفسه."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Receipts.",
+            "To find one payment, type in the search box the amount from the bank statement, a transfer reference, an invoice or rental number, or the car's plate.",
+            "To narrow the list, choose a method, set Receipt date from and Receipt date to, or pick a name under Everyone. Press Clear to show everything again.",
+            "Press an invoice or rental number to open it.",
+            "Press CSV or Excel to download the list with every column, or PDF or Print for a shorter paper copy."
+        ],
+        "ar": [
+            "افتح تأجير السيارات ثم سندات القبض.",
+            "للعثور على دفعة، اكتب في مربع البحث المبلغ من كشف البنك أو مرجع التحويل أو رقم الفاتورة أو التأجير أو لوحة السيارة.",
+            "لتضييق القائمة، اختر طريقة الدفع، أو حدّد \"تاريخ الإيصال من\" و\"تاريخ الإيصال إلى\"، أو اختر اسماً من قائمة \"الجميع\". اضغط \"مسح\" لعرض كل شيء من جديد.",
+            "اضغط رقم الفاتورة أو التأجير لفتحه.",
+            "اضغط CSV أو Excel لتنزيل القائمة بكل الأعمدة، أو PDF أو طباعة لنسخة ورقية مختصرة."
+        ]
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "page-after.png",
+            "caption": { "en": "The rental Receipts page.", "ar": "صفحة سندات القبض في التأجير." }
+        },
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": { "en": "The receipts table.", "ar": "جدول السندات." }
+        }
+    ]
+}

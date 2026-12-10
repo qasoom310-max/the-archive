@@ -8,11 +8,13 @@ use App\Erp\Contracts\DefinesIrModel;
 use App\Erp\Registry\FieldDefinition;
 use App\Erp\Registry\ModelDefinition;
 use App\Erp\Registry\ViewDefinition;
+use App\Models\User;
 use App\Models\Concerns\HasReference;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -32,6 +34,7 @@ use Illuminate\Support\Facades\Schema;
  * @property-read RentalInvoice|null $invoice
  * @property-read RentalCustomer|null $customer
  * @property Carbon|null $created_at
+ * @property string|null $prepared_by
  */
 final class RentalReceipt extends Model implements DefinesIrModel
 {
@@ -42,6 +45,7 @@ final class RentalReceipt extends Model implements DefinesIrModel
     /** @var list<string> */
     protected $fillable = [
         'reference', 'invoice_id', 'customer_id', 'date', 'amount', 'method', 'notes',
+        'prepared_by',
     ];
 
     /** @var array<string, mixed> */
@@ -71,6 +75,22 @@ final class RentalReceipt extends Model implements DefinesIrModel
 
     protected static function booted(): void
     {
+        // Who entered it, stamped here rather than in each place a receipt
+        // is made, so no path can forget. The account's NAME, as people know
+        // it. An import run with nobody signed in leaves it blank.
+        self::creating(function (RentalReceipt $receipt): void {
+            // The column arrives by migration a moment after the code on a
+            // deploy; a receipt written in between must still save.
+            if ((string) ($receipt->prepared_by ?? '') !== '' || ! Schema::hasColumn('rental_receipts', 'prepared_by')) {
+                return;
+            }
+
+            $user = Auth::user();
+            if ($user instanceof User) {
+                $receipt->prepared_by = $user->name;
+            }
+        });
+
         self::created(function (RentalReceipt $receipt): void {
             $receipt->invoice?->recomputePaid();
         });

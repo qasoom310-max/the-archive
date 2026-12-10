@@ -4979,5 +4979,7 @@
     "Date paid": "تاريخ الدفع",
     "issued :date": "صدرت :date",
     "By :name": "بواسطة :name",
-    "Find: receipt, invoice, trip, client ref, customer, note or amount…": "بحث: سند، فاتورة، رحلة، مرجع العميل، عميل، ملاحظة أو مبلغ…"
+    "Find: receipt, invoice, trip, client ref, customer, note or amount…": "بحث: سند، فاتورة، رحلة، مرجع العميل، عميل، ملاحظة أو مبلغ…",
+    "Rental dates": "تواريخ التأجير",
+    "Find: receipt, invoice, rental, car plate, customer, note or amount…": "بحث: سند، فاتورة، تأجير، رقم لوحة، عميل، ملاحظة أو مبلغ…"
 }

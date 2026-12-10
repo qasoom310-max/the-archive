@@ -4970,5 +4970,14 @@
     "Seen by customer service": "اطّلعت عليه خدمة العملاء",
     "No longer on the bill: it was removed or its trip was cancelled.": "لم تعد في الفاتورة: حُذفت أو أُلغيت رحلتها.",
     "Check the driver pay.": "راجع أجرة السائق.",
-    "Trip :ref was changed on another page after you opened this one. Reload the page, then make your change again.": "تم تعديل الرحلة :ref من صفحة أخرى بعد أن فتحت هذه الصفحة. أعد تحميل الصفحة ثم أعد تعديلك."
+    "Trip :ref was changed on another page after you opened this one. Reload the page, then make your change again.": "تم تعديل الرحلة :ref من صفحة أخرى بعد أن فتحت هذه الصفحة. أعد تحميل الصفحة ثم أعد تعديلك.",
+    "Invoice date": "تاريخ الفاتورة",
+    "Trip date": "تاريخ الرحلة",
+    "Client ref": "مرجع العميل",
+    "Confirmed by": "أكّده",
+    "Created at": "وقت الإنشاء",
+    "Date paid": "تاريخ الدفع",
+    "issued :date": "صدرت :date",
+    "By :name": "بواسطة :name",
+    "Find: receipt, invoice, trip, client ref, customer, note or amount…": "بحث: سند، فاتورة، رحلة، مرجع العميل، عميل، ملاحظة أو مبلغ…"
 }

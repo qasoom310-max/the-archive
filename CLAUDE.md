@@ -6735,3 +6735,25 @@ Only reviewers may comment, so a comment is live at once (no second approval —
   approvals component (Bookings + Limousine home) for reviewers.
 - The owner page lost its questions/chats sections (moved to the review page) and gained the
   reviewer picker. Tests: `AbdullahWebChatTest` (16). What's new: `2026-12-02-abdullah-reviewers`.
+
+**Abdullah on the website — daily counts for the office's scorecard (shipped 2026-12-12, owner approved).**
+The chats are still wiped after 3 days unless saved (unchanged); the numbers are kept for ever.
+- `abdullah_web_days` (Limousine migration `2026_12_12_950094`, per database; model
+  `AbdullahWebDay`): `date` (unique, plain `Y-m-d`, the chat's `created_at` day in the company
+  timezone), `chats`, `customer_messages`, `handovers`, `handover_reasons` (JSON reason → chats),
+  `booking_requests` (chats with a booking), `bookings_confirmed` (those bookings with
+  `abdullah_state = approved`, i.e. the team pressed Approve), `bookings_paid` (approved, fare > 0
+  and `LimoBooking::paymentState()` = paid), `discounts_given` (first-trip or extra discount),
+  `booking_ids` (internal, never sent out), `partial`. NO names, phones, emails, text or tokens.
+- `Modules\Limousine\AbdullahWeb\WebDayStats::run()` — hourly at :17 (`abdullah-web-days`,
+  `EachDatabase`, guarded by both tables): recounts yesterday and the day before (idempotent
+  upsert; their chats are all still there), fills any older day with chats but no row as
+  `partial = true` (the first run's backfill; days with no chat left stay missing = unknown, never
+  zero), and refreshes confirmed/paid for older days (≤ 92 days) from their stored `booking_ids`.
+  Hand-over reasons: lower case, the customer's name, e-mails and runs of 5+ digits removed,
+  60 chars, at most 30 per day (rest → "other").
+- `GET /api/office/v1/abdullah/web-stats?from=&to=` (`OfficeAbdullahController`, the normal
+  read-only group: any office key that lists the workspace, no extra right): default the last 30
+  days to today, max 92, 422 on bad dates; `data` = stored days only (today never), `today` =
+  live count, `as_of`. 404 where the tables are missing.
+- Tests: `AbdullahWebDaysTest` (11). No What's new: nothing staff can see.

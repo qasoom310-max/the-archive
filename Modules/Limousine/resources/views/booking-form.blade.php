@@ -24,12 +24,15 @@
                 @endif
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                @if ($status === 'queue')
+                {{-- One trip at a time: Start and Complete act on the earliest trip
+                     still open and name it, so ending the first trip of a booking
+                     never closes the ones still to run. --}}
+                @if (($nextStep['action'] ?? null) === 'confirm')
                     <button wire:click="confirm" class="o-btn-primary text-sm">{{ __('Confirm') }}</button>
-                @elseif ($status === 'confirmed')
-                    <button wire:click="start" class="o-btn-primary text-sm">{{ __('Start trip') }}</button>
-                @elseif ($status === 'active')
-                    <button wire:click="complete" class="o-btn-primary text-sm">{{ __('Complete trip') }}</button>
+                @elseif (($nextStep['action'] ?? null) === 'start')
+                    <button wire:click="start" class="o-btn-primary text-sm" data-next-step="start">{{ __('Start trip :trip', ['trip' => $nextStep['trip']]) }}</button>
+                @elseif (($nextStep['action'] ?? null) === 'complete')
+                    <button wire:click="complete" class="o-btn-primary text-sm" data-next-step="complete">{{ __('Complete trip :trip', ['trip' => $nextStep['trip']]) }}</button>
                 @endif
                 @if ($status !== 'cancelled')
                     <button wire:click="createInvoice" class="o-btn-ghost text-sm">{{ __('Create invoice') }}</button>

@@ -1,0 +1,53 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Completing a trip on a booking no longer closes the trips after it",
+        "ar": "إكمال رحلة في الحجز لم يعد يغلق الرحلات التي بعدها"
+    },
+    "points": {
+        "en": [
+            "The button at the top of a booking now completes one trip only: the trip that is running.",
+            "The button shows the trip number, for example \"Complete trip 26529\", so you can see which trip it will close.",
+            "\"Start trip\" works the same way: it starts the next trip only."
+        ],
+        "ar": [
+            "الزر في أعلى صفحة الحجز يكمل الآن رحلة واحدة فقط: الرحلة الجارية.",
+            "يظهر على الزر رقم الرحلة، مثل «إكمال الرحلة 26529»، لتعرف أي رحلة سيغلقها.",
+            "زر «بدء الرحلة» يعمل بالطريقة نفسها: يبدأ الرحلة التالية فقط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a booking with several trips (for example an airport pick-up today and the return on Thursday) had one \"Complete trip\" button at the top. Pressing it after the first trip finished marked every open trip of the booking as completed, including the trips that had not happened yet. Those trips then dropped out of the queue and were locked. This happened on the booking of trip 26529.",
+            "Now the button completes only the earliest trip that is running, by pick-up time. The other trips stay as they were. After that the button shows the next trip's number, so each trip is closed on its own day. \"Start trip\" also starts only the next trip, and it asks for a car on that trip only.",
+            "The trips of the booking of 26529 that were closed before their pick-up time, and that no driver had started, were opened again: back to Active when they have a car and a driver, otherwise back to the queue. The driver's own trip link and the buttons in the \"Car & driver\" box already worked one trip at a time and did not change."
+        ],
+        "ar": [
+            "في السابق، كان للحجز الذي فيه أكثر من رحلة (مثل استقبال من المطار اليوم والعودة يوم الخميس) زر واحد «إكمال الرحلة» في الأعلى. الضغط عليه بعد انتهاء الرحلة الأولى كان يجعل كل رحلات الحجز المفتوحة مكتملة، حتى الرحلات التي لم تحدث بعد. فكانت تلك الرحلات تخرج من قائمة الانتظار وتُقفل. هذا ما حدث في حجز الرحلة 26529.",
+            "الآن يكمل الزر أقرب رحلة جارية فقط حسب وقت الاستلام. وتبقى الرحلات الأخرى كما هي. بعد ذلك يظهر على الزر رقم الرحلة التالية، فتُغلق كل رحلة في يومها. وزر «بدء الرحلة» يبدأ الرحلة التالية فقط، ويطلب سيارة لتلك الرحلة فقط.",
+            "رحلات حجز 26529 التي أُغلقت قبل وقت الاستلام ولم يبدأها أي سائق فُتحت من جديد: عادت «نشطة» إذا كان لها سيارة وسائق، وإلا عادت إلى قائمة الانتظار. رابط الرحلة الخاص بالسائق وأزرار صندوق «السيارة والسائق» كانت تعمل رحلة رحلة من قبل ولم تتغير."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the booking from the bookings list.",
+            "When the first trip has finished, press \"Complete trip\" at the top. Check that the number on the button is the trip that finished.",
+            "Only that trip is marked completed. The button now shows the next trip's number; press it when that trip has finished, on its own day."
+        ],
+        "ar": [
+            "افتح الحجز من قائمة الحجوزات.",
+            "عند انتهاء الرحلة الأولى اضغط «إكمال الرحلة» في الأعلى. تأكد أن الرقم على الزر هو الرحلة التي انتهت.",
+            "تُسجَّل تلك الرحلة فقط كمكتملة. يظهر على الزر الآن رقم الرحلة التالية؛ اضغطه عند انتهاء تلك الرحلة في يومها."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The top of a booking with three trips: before, \"Complete trip\" closed all three; now it names the one trip it closes.",
+                "ar": "أعلى صفحة حجز فيه ثلاث رحلات: في السابق كان «إكمال الرحلة» يغلق الثلاث، والآن يذكر رقم الرحلة الوحيدة التي يغلقها."
+            }
+        }
+    ]
+}

@@ -775,9 +775,14 @@ final class BookingForm extends Component
     }
 
     /**
-     * Dispatch the trip. This is the point a car has to exist: bookings are
+     * Start the NEXT trip of the booking, not every trip at once. A booking of
+     * several trips runs them one after the other (today's airport run,
+     * Thursday's return), so pressing Start for the first one must leave the
+     * later ones waiting. This is the point a car has to exist: bookings are
      * taken before anyone knows which vehicle will run them, so `car_id` is
-     * optional at save time and only becomes mandatory here.
+     * optional at save time and only becomes mandatory here — for the trip
+     * that starts, read from the database (a car put on from the list since
+     * this page was opened counts).
      */
     public function start(): void
     {
@@ -788,35 +793,84 @@ final class BookingForm extends Component
             return;
         }
 
-        // Starting needs a car on every trip that starts. Read from the
-        // database, and only for the trips that will actually start: a
-        // cancelled or finished one holds nothing up (it used to block the
-        // button, with nothing on screen to say why), and a car put on from
-        // the list since this page was opened counts.
-        $starting = [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED];
-        $carless = $booking->legs()->whereIn('status', $starting)->whereNull('car_id')
-            ->where(static fn ($q) => $q->whereNull('outside_company')->orWhere('outside_company', ''))
-            ->orderBy('sequence')
-            ->get(['id', 'reference']);
+        $leg = self::nextLeg($booking, [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED]);
+        if ($leg === null) {
+            return;
+        }
 
-        if ($carless->isNotEmpty()) {
-            foreach ($this->legs as $i => $leg) {
-                if ($carless->contains('id', (int) ($leg['id'] ?? 0))) {
+        if (! $leg->hasCar()) {
+            foreach ($this->legs as $i => $row) {
+                if ((int) ($row['id'] ?? 0) === (int) $leg->id) {
                     $this->addError("legs.$i.car_id", __('Assign a car before starting the trip.'));
                 }
             }
-            $this->addError('start', __('Trip :trip has no car yet — pick it below, save, then start.', ['trip' => (string) $carless->first()->reference]));
+            $this->addError('start', __('Trip :trip has no car yet — pick it below, save, then start.', ['trip' => (string) $leg->reference]));
 
             return;
         }
 
-        $this->transition(LimoBooking::STATUS_ACTIVE, $starting);
+        $this->moveLeg($leg, LimoLeg::STATUS_ACTIVE);
     }
 
+    /**
+     * Complete the trip that is running — the earliest active one — and only
+     * that one. It used to complete every open trip of the booking, so ending
+     * the first trip of a booking closed the ones still to run as well.
+     */
     public function complete(): void
     {
         $this->guardAccess(Permission::Write);
-        $this->transition(LimoBooking::STATUS_COMPLETED, LimoLeg::OPEN_STATUSES);
+
+        $booking = $this->id !== null ? LimoBooking::query()->find($this->id) : null;
+        if ($booking === null) {
+            return;
+        }
+
+        $leg = self::nextLeg($booking, [LimoLeg::STATUS_ACTIVE]);
+        if ($leg === null) {
+            return;
+        }
+
+        $this->moveLeg($leg, LimoLeg::STATUS_COMPLETED);
+    }
+
+    /**
+     * The booking's earliest trip in one of these statuses: by pick-up time,
+     * then by its place on the booking. A trip with no time goes last.
+     *
+     * @param  list<string>  $statuses
+     */
+    public static function nextLeg(LimoBooking $booking, array $statuses): ?LimoLeg
+    {
+        return $booking->legs()->whereIn('status', $statuses)->get()
+            ->sortBy([
+                static fn (LimoLeg $a, LimoLeg $b): int => [$a->start_at === null, $a->start_at?->getTimestamp() ?? 0]
+                    <=> [$b->start_at === null, $b->start_at?->getTimestamp() ?? 0],
+                ['sequence', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->first();
+    }
+
+    /** Move one trip on (the model's hooks stamp `completed_at`), then the booking follows its trips. */
+    private function moveLeg(LimoLeg $leg, string $status): void
+    {
+        $this->withBooking(function (LimoBooking $b) use ($leg, $status): void {
+            $leg->status = $status;
+            $leg->save();
+            $b->syncStatusFromLegs();
+        });
+
+        // The trip cards below show statuses from the form's own copy.
+        foreach ($this->legs as $i => $row) {
+            if ((int) ($row['id'] ?? 0) === (int) $leg->id && array_key_exists('status', $row)) {
+                $this->legs[$i]['status'] = $status;
+            }
+        }
+
+        session()->flash('toast', $status === LimoLeg::STATUS_COMPLETED
+            ? __('Trip :trip completed. The other trips of this booking are left as they were.', ['trip' => (string) $leg->reference])
+            : __('Trip :trip started.', ['trip' => (string) $leg->reference]));
     }
 
     /**
@@ -1324,6 +1378,31 @@ final class BookingForm extends Component
         return $state;
     }
 
+    /**
+     * What the button at the top does next, for the earliest trip still open:
+     * complete it if it is running, start it if it is confirmed, otherwise
+     * confirm the booking. Null when nothing is left to move.
+     *
+     * @return array{action: string, trip: string}|null
+     */
+    private function nextStep(): ?array
+    {
+        $booking = $this->id !== null ? LimoBooking::query()->find($this->id) : null;
+        $leg = $booking !== null ? self::nextLeg($booking, LimoLeg::OPEN_STATUSES) : null;
+        if ($leg === null) {
+            return null;
+        }
+
+        return [
+            'action' => match ($leg->status) {
+                LimoLeg::STATUS_ACTIVE => 'complete',
+                LimoLeg::STATUS_CONFIRMED => 'start',
+                default => 'confirm',
+            },
+            'trip' => (string) $leg->reference,
+        ];
+    }
+
     public function render(): View
     {
         if ($this->crewLocked) {
@@ -1343,6 +1422,7 @@ final class BookingForm extends Component
                 && $this->mayAccess(Permission::Write)
                 && $this->cancelledLegIds() !== [],
             'fromWebsite' => $this->id !== null && WebsiteOrigin::limoBookings([$this->id]) !== [],
+            'nextStep' => $this->nextStep(),
             // Active customers, plus whoever is already on this booking even
             // if since deactivated — otherwise editing an old booking whose
             // customer was later archived renders the Customer field blank.

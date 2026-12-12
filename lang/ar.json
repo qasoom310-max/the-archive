@@ -4989,5 +4989,9 @@
     "Take the car and driver off for now": "إزالة السيارة والسائق مؤقتاً",
     "The trip goes back to the queue with no car or driver, and you name them nearer the time.": "تعود الرحلة إلى الانتظار بدون سيارة أو سائق، وتحددهما قرب موعدها.",
     "Tell the driver he is no longer on this trip.": "أبلغ السائق أنه لم يعد على هذه الرحلة.",
-    "Only the date and time change, unless you take the car and driver off below. The price stays as it is.": "يتغير التاريخ والوقت فقط، إلا إذا أزلت السيارة والسائق أدناه. يبقى السعر كما هو."
+    "Only the date and time change, unless you take the car and driver off below. The price stays as it is.": "يتغير التاريخ والوقت فقط، إلا إذا أزلت السيارة والسائق أدناه. يبقى السعر كما هو.",
+    "Start trip :trip": "بدء الرحلة :trip",
+    "Complete trip :trip": "إكمال الرحلة :trip",
+    "Trip :trip started.": "بدأت الرحلة :trip.",
+    "Trip :trip completed. The other trips of this booking are left as they were.": "اكتملت الرحلة :trip. بقيت الرحلات الأخرى في هذا الحجز كما هي."
 }

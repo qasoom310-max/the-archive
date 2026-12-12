@@ -216,6 +216,23 @@ Schedule::call(function (): void {
     });
 })->everyMinute()->name('abdullah-web-follow-up')->withoutOverlapping(10);
 
+// Abdullah on the website, counted per day and kept for ever (owner,
+// 2026-12-12): every hour, yesterday and the day before are counted again from
+// the chats (still there: the wipe above needs more than 3 days), any older day
+// with chats but no count yet is filled in (the first run), and older days'
+// confirmed / paid follow their bookings — see WebDayStats. Only numbers: the
+// chat wipe itself is unchanged.
+Schedule::call(function (): void {
+    \App\Erp\Tenancy\EachDatabase::run(static function (): void {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_chats')
+            || ! \Illuminate\Support\Facades\Schema::hasTable('abdullah_web_days')) {
+            return;
+        }
+
+        app(\Modules\Limousine\AbdullahWeb\WebDayStats::class)->run();
+    });
+})->hourlyAt(17)->name('abdullah-web-days')->withoutOverlapping(10);
+
 // The app-store reviewers' made-up business (staff-app:review-demo): its trips
 // dated from now again and put back as they started, so a reviewer always finds
 // trips waiting for a car and driver. A no-op until the demo has been created.

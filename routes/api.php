@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\App\AuthController;
 use App\Http\Controllers\Api\App\DeviceController;
+use App\Http\Controllers\Api\Office\OfficeAbdullahController;
 use App\Http\Controllers\Api\Office\OfficeAdCalendarController;
 use App\Http\Controllers\Api\Office\OfficeFareSeoController;
 use App\Http\Controllers\Api\Office\OfficeLimousineController;
@@ -72,6 +73,7 @@ Route::prefix('office/v1')->middleware(['throttle:120,1', OfficeApi::class])->gr
     Route::get('/pos/sales', [OfficePosController::class, 'sales']);
     Route::get('/rental/fare-seo-requests', [OfficeFareSeoController::class, 'requests']);
     Route::get('/ads-calendar', [OfficeAdCalendarController::class, 'show']);
+    Route::get('/abdullah/web-stats', [OfficeAbdullahController::class, 'webStats']);
 });
 
 /*

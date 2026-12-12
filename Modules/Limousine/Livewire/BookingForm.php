@@ -895,7 +895,7 @@ final class BookingForm extends Component
         }
 
         $emails = app(CustomerDocumentEmails::class);
-        $address = $emails->addressOf($booking->customer);
+        $address = $emails->addressOf($booking->customer, $booking);
         $refusal = app(CustomerMailer::class)->refusal($address);
         if ($refusal !== null) {
             $this->addError('restore', $refusal);

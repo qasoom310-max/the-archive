@@ -1,0 +1,43 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Driver details now reach customers whose email is only on the booking",
+        "ar": "بيانات السائق تصل الآن إلى العملاء الذين بريدهم مكتوب في الحجز فقط"
+    },
+    "points": {
+        "en": [
+            "If the customer has no email on their customer page, the system now uses the Email typed on the booking.",
+            "This covers the driver and car details, \"driver on the way\", the invoice, receipts, balance reminders and cancellations.",
+            "A customer who already has an email on their page still gets everything there, as before."
+        ],
+        "ar": [
+            "إذا لم يكن للعميل بريد في صفحة العميل، يستخدم النظام الآن البريد المكتوب في الحجز.",
+            "يشمل ذلك بيانات السائق والسيارة، ورسالة «السائق في الطريق»، والفاتورة، والإيصالات، وتذكير المبلغ المتبقي، والإلغاء.",
+            "العميل الذي له بريد في صفحته يستلم كل شيء عليه كما كان."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, every email to a limousine customer was sent to the email on the customer's page only. The \"Email\" box on the booking page was saved on the booking but never used for sending. So when a customer had no email on their page and the email was typed only on the booking, the customer got nothing: no driver and car details, no invoice and no receipt. Nothing on screen showed that the email had not gone.",
+            "Now, when the customer's page has no email, the system sends to the Email on the booking. The order is: for driver details and \"driver on the way\", the service email, then the general email, then the booking's email. For the invoice, receipts, balance reminders and cancellations, the general email, then the service email, then the booking's email.",
+            "Emails that were not sent in the past are not sent now. For a trip still to come, take the car and driver off and put them back on, and the customer gets the details. Better still, add the email on the customer's page, so it is there for every booking."
+        ],
+        "ar": [
+            "في السابق كانت كل رسائل البريد لعميل الليموزين تُرسل إلى البريد الموجود في صفحة العميل فقط. وخانة «البريد الإلكتروني» في صفحة الحجز كانت تُحفظ في الحجز لكنها لا تُستخدم للإرسال. فإذا لم يكن للعميل بريد في صفحته وكُتب البريد في الحجز فقط، لم يكن العميل يستلم شيئاً: لا بيانات السائق والسيارة، ولا الفاتورة، ولا الإيصال. ولم يكن على الشاشة ما يدل على أن البريد لم يُرسل.",
+            "الآن، إذا لم يكن في صفحة العميل بريد، يرسل النظام إلى البريد المكتوب في الحجز. والترتيب: لبيانات السائق و«السائق في الطريق»، بريد الخدمة ثم البريد العام ثم بريد الحجز. وللفاتورة والإيصالات وتذكير المبلغ المتبقي والإلغاء، البريد العام ثم بريد الخدمة ثم بريد الحجز.",
+            "الرسائل التي لم تُرسل سابقاً لا تُرسل الآن. لرحلة لم يحن موعدها بعد، أزل السيارة والسائق ثم أعدهما، فيستلم العميل البيانات. والأفضل أن تضيف البريد في صفحة العميل، ليكون موجوداً لكل حجز."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the booking and check the \"Email\" box near \"Requested by\". Type the customer's email there if it is empty, and press Save.",
+            "Give the trip its car and driver as usual from the bookings list. The customer gets the driver and car details by email.",
+            "To keep the email for every future booking, open the customer's page and type it in the Email box there too."
+        ],
+        "ar": [
+            "افتح الحجز وتحقق من خانة «البريد الإلكتروني» قرب «طلب بواسطة». اكتب بريد العميل إذا كانت فارغة واضغط حفظ.",
+            "حدد السيارة والسائق للرحلة من قائمة الحجوزات كالمعتاد. يستلم العميل بيانات السائق والسيارة بالبريد.",
+            "لحفظ البريد لكل الحجوزات القادمة، افتح صفحة العميل واكتبه في خانة البريد هناك أيضاً."
+        ]
+    }
+}

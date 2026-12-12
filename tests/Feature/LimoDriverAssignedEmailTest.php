@@ -127,6 +127,42 @@ final class LimoDriverAssignedEmailTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_the_email_typed_on_the_booking_is_used_when_the_customer_has_none(): void
+    {
+        LimoCustomer::query()->update(['email' => null, 'service_email' => null]);
+        LimoBooking::query()->update(['email' => 'guest@private.test']);
+
+        $this->assign($this->car->id, $this->driver->id);
+
+        Mail::assertSent(CustomerDocumentMail::class, 1);
+        Mail::assertSent(CustomerDocumentMail::class, static fn (CustomerDocumentMail $mail): bool => $mail->hasTo('guest@private.test'));
+    }
+
+    public function test_the_customers_own_email_still_wins_over_the_bookings(): void
+    {
+        LimoBooking::query()->update(['email' => 'someone-else@private.test']);
+
+        $this->assign($this->car->id, $this->driver->id);
+
+        Mail::assertSent(CustomerDocumentMail::class, static fn (CustomerDocumentMail $mail): bool => $mail->hasTo('ops@gulf.test')
+            && ! $mail->hasTo('someone-else@private.test'));
+    }
+
+    public function test_the_invoice_also_falls_back_to_the_bookings_email(): void
+    {
+        LimoCustomer::query()->update(['email' => null, 'service_email' => null]);
+        $booking = LimoBooking::query()->firstOrFail();
+        $booking->forceFill(['email' => 'guest@private.test'])->save();
+        $invoice = \Modules\Limousine\Models\LimoInvoice::query()->create([
+            'customer_id' => $booking->customer_id, 'booking_id' => $booking->id,
+            'issue_date' => now()->toDateString(), 'subtotal' => 50, 'total' => 50,
+        ]);
+
+        app(\Modules\Limousine\Services\CustomerDocumentEmails::class)->invoiceIssued((int) $invoice->id);
+
+        Mail::assertSent(CustomerDocumentMail::class, static fn (CustomerDocumentMail $mail): bool => $mail->hasTo('guest@private.test'));
+    }
+
     public function test_a_customer_with_no_email_is_skipped_quietly(): void
     {
         LimoCustomer::query()->update(['email' => null, 'service_email' => null]);

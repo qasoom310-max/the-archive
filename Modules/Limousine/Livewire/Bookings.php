@@ -1073,7 +1073,7 @@ final class Bookings extends Component
         }
 
         $emails = app(CustomerDocumentEmails::class);
-        $address = $emails->addressOf($booking->customer);
+        $address = $emails->addressOf($booking->customer, $booking);
         $refusal = app(\App\Erp\Mail\CustomerMailer::class)->refusal($address);
         if ($refusal !== null) {
             session()->flash('booking_status', $refusal);

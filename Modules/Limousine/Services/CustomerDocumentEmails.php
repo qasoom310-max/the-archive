@@ -117,8 +117,9 @@ final class CustomerDocumentEmails
             }
 
             $customer = $receipt->customer ?? $invoice?->customer;
+            $booking = $receipt->booking ?? $invoice?->booking;
 
-            $this->mailer->send($to !== null && trim($to) !== '' ? $to : $this->addressOf($customer), CustomerDocument::fromTemplate(
+            $this->mailer->send($to !== null && trim($to) !== '' ? $to : $this->addressOf($customer, $booking), CustomerDocument::fromTemplate(
                 type: 'receipt',
                 customerName: (string) ($customer->name ?? ''),
                 vars: [
@@ -179,7 +180,7 @@ final class CustomerDocumentEmails
                 $facts[] = [__('Plate no.'), $car['plate']];
             }
 
-            $this->mailer->send($customer?->serviceEmail(), CustomerDocument::fromTemplate(
+            $this->mailer->send($this->serviceAddressOf($customer, $booking), CustomerDocument::fromTemplate(
                 type: 'driver_assigned',
                 customerName: (string) ($customer->name ?? ''),
                 vars: [
@@ -235,7 +236,7 @@ final class CustomerDocumentEmails
                 $facts[] = [__('Plate no.'), $car['plate']];
             }
 
-            $this->mailer->send($customer?->serviceEmail(), CustomerDocument::fromTemplate(
+            $this->mailer->send($this->serviceAddressOf($customer, $booking), CustomerDocument::fromTemplate(
                 type: 'driver_on_the_way',
                 customerName: (string) ($customer->name ?? ''),
                 vars: [
@@ -291,7 +292,7 @@ final class CustomerDocumentEmails
             $facts[] = [__('Paid'), $paid];
             $facts[] = [__('Balance due'), $balance];
 
-            $address = $to !== null && trim($to) !== '' ? $to : $this->addressOf($customer);
+            $address = $to !== null && trim($to) !== '' ? $to : $this->addressOf($customer, $booking);
 
             $this->mailer->send($address, CustomerDocument::fromTemplate(
                 type: 'balance_reminder',
@@ -410,7 +411,7 @@ final class CustomerDocumentEmails
             $first = $coupons->first();
             $refund = (float) $legs->where('refund_outcome', LimoLeg::REFUND_REFUNDED)->sum('refund_amount');
 
-            $address = $this->addressOf($customer);
+            $address = $this->addressOf($customer, $booking);
             $sent = $this->mailer->send($address, CustomerDocument::fromTemplate(
                 type: 'trip_cancelled',
                 customerName: (string) ($customer->name ?? ''),
@@ -466,7 +467,7 @@ final class CustomerDocumentEmails
         $facts[] = [__('Paid'), Currencies::format((float) $invoice->amount_paid)];
         $facts[] = [__('Balance due'), Currencies::format(max(0.0, $invoice->balance()))];
 
-        $this->mailer->send($this->addressOf($invoice->customer), CustomerDocument::fromTemplate(
+        $this->mailer->send($this->addressOf($invoice->customer, $invoice->booking), CustomerDocument::fromTemplate(
             type: 'invoice',
             customerName: (string) ($invoice->customer->name ?? ''),
             vars: [
@@ -501,15 +502,34 @@ final class CustomerDocumentEmails
             ->get();
     }
 
-    /** Billing goes to the customer's general email, else their service email. */
-    public function addressOf(?LimoCustomer $customer): ?string
+    /**
+     * Billing goes to the customer's general email, else their service email,
+     * else the Email typed on the booking itself (a customer with no email on
+     * file whose address was only typed on the booking page).
+     */
+    public function addressOf(?LimoCustomer $customer, ?LimoBooking $booking = null): ?string
     {
-        if ($customer === null) {
-            return null;
+        $email = trim((string) ($customer->email ?? ''));
+        if ($email !== '') {
+            return $email;
         }
 
-        $email = trim((string) $customer->email);
+        return $customer?->serviceEmail() ?? self::bookingEmail($booking);
+    }
 
-        return $email !== '' ? $email : $customer->serviceEmail();
+    /**
+     * Trip news (driver details, driver on the way) goes to the customer's
+     * service email, else their general one, else the booking's own Email.
+     */
+    public function serviceAddressOf(?LimoCustomer $customer, ?LimoBooking $booking = null): ?string
+    {
+        return $customer?->serviceEmail() ?? self::bookingEmail($booking);
+    }
+
+    private static function bookingEmail(?LimoBooking $booking): ?string
+    {
+        $email = trim((string) ($booking->email ?? ''));
+
+        return $email !== '' ? $email : null;
     }
 }

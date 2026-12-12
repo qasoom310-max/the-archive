@@ -242,7 +242,7 @@ final class TripAdditionsPanel extends Component
             return;
         }
 
-        if ($emails->addressOf($booking->customer) === null) {
+        if ($emails->addressOf($booking->customer, $booking) === null) {
             $this->notice = (string) __('That customer has no email address on file — add one first.');
 
             return;

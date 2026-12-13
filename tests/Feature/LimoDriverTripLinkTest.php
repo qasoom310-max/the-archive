@@ -139,13 +139,20 @@ final class LimoDriverTripLinkTest extends TestCase
     public function test_the_reference_copies_the_link_message_right_after_a_driver_is_assigned(): void
     {
         // A trip without a driver copies the full message; once a driver is
-        // assigned (a Livewire refresh, no page reload) the reference must copy
-        // the link message. The text is read from data-copy on the press, so a
-        // refreshed row hands over the new one, not the message from page load.
+        // assigned (a Livewire refresh, no page reload) the same press copies
+        // the link message. The message is never written into the row: the
+        // press asks the server (LimoTripCopyTextTest), because a row can be
+        // older than the trip's driver.
         $this->leg->forceFill(['driver_id' => null, 'driver' => null, 'status' => LimoLeg::STATUS_QUEUE])->save();
         $list = Livewire::withQueryParams(['tab' => 'all'])->test(Bookings::class);
-        $this->assertStringContainsString('data-copy="*Ref. # '.$this->leg->reference.'*'."\n", $list->html());
-        $this->assertStringNotContainsString('🚗 Trip:', $list->html());
+        $ask = \Modules\Limousine\Support\TripCopy::url($this->leg);
+        $this->assertStringContainsString('data-copy-url="'.e($ask).'"', $list->html());
+        $this->assertStringNotContainsString('data-copy="', $list->html());
+
+        $before = $this->getJson($ask)->assertOk()->json();
+        $this->assertSame('full', $before['kind']);
+        $this->assertStringStartsWith('*Ref. # '.$this->leg->reference.'*'."\n", $before['text']);
+        $this->assertStringNotContainsString('🚗 Trip:', $before['text']);
 
         $list->call('openAssign', $this->leg->id)
             ->set('assignCar', (string) $this->car->id)
@@ -153,8 +160,11 @@ final class LimoDriverTripLinkTest extends TestCase
             ->call('saveAssign')
             ->assertHasNoErrors();
 
-        $this->assertStringContainsString('🚗 Trip: '.DriverTripLink::short($this->leg->refresh()), $list->html());
-        $this->assertStringContainsString('$store.limoTrip.copy($el.dataset.copy)', $list->html());
+        $after = $this->getJson($ask)->assertOk()->json();
+        $this->assertSame('driver', $after['kind']);
+        $this->assertStringContainsString('🚗 Trip: '.DriverTripLink::short($this->leg->refresh()), $after['text']);
+        $this->assertStringContainsString('$store.limoTrip.press($el, $data, $wire)', $list->html());
+        $this->assertStringNotContainsString('🚗 Trip:', $list->html());
     }
 
     public function test_the_address_and_phone_stay_hidden_until_the_driver_starts(): void

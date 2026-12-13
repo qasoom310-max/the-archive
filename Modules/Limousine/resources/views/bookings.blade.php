@@ -10,7 +10,10 @@
     $pageTitle = $dayHeader['title'] ?? $monthHeader['title'] ?? __('Bookings');
 @endphp
 
-<div class="mx-auto w-full p-4 sm:p-6">
+{{-- data-redraw-on-return: drawn again when someone comes back to it (Back,
+     or the app reopened after a while) — see resources/js/redraw-on-return.js.
+     A list put back from memory showed trips as they were, not as they are. --}}
+<div class="mx-auto w-full p-4 sm:p-6" data-redraw-on-return>
     <x-page-header :title="$pageTitle" :subtitle="__('Trip bookings.')" icon="calendar" accent="indigo">
         @if ($dayHeader)
             {{-- How many trips run on the day (cancelled ones left out). --}}
@@ -667,26 +670,20 @@
                              just-saved banner — only the reference's own click
                              reverted, per the office's request.) --}}
                         <td class="px-2 py-2 font-medium text-chrome-900">
-                            @if (($whatsapp[$leg->id] ?? '') === '' && \Modules\Limousine\Support\TripDetailsLock::hides($leg))
+                            @if (\Modules\Limousine\Support\TripDetailsLock::hides($leg))
                                 {{-- Nothing to copy until a car and a driver are on it. --}}
                                 <span class="font-medium text-chrome-700" data-copy-locked
                                       title="{{ __('Assign a car and a driver to copy this trip') }}">🔒 {{ $row['reference'] ?: '—' }}</span>
                             @else
-                                {{-- The text rides in data-copy and is read on the press: a
-                                     Livewire refresh (a driver just assigned) updates the
-                                     attribute, but never the click handler Alpine bound on
-                                     first load — which kept copying the old message. --}}
-                                <button type="button" x-data="{ done: false }"
-                                        data-copy="{{ $whatsapp[$leg->id] ?? '' }}"
-                                        x-on:click="
-                                            $store.limoTrip.copy($el.dataset.copy);
-                                            done = true; setTimeout(() => done = false, 1500)
-                                        "
-                                        title="{{ __('Copy trip details for WhatsApp') }}"
-                                        class="text-start font-medium text-primary-700 hover:underline">
-                                    <span x-show="! done">{{ $row['reference'] ?: '—' }}</span>
-                                    <span x-show="done" x-cloak class="text-emerald-600">✓ {{ __('Copied') }}</span>
-                                </button>
+                                {{-- The press asks the server for the message as it stands
+                                     now (see the partial): this row may be older than the
+                                     trip's driver. --}}
+                                @include('limousine::partials.trip-copy-button', [
+                                    'leg' => $leg,
+                                    'label' => $row['reference'] ?: '—',
+                                    'class' => 'text-start font-medium text-primary-700 hover:underline',
+                                    'reloads' => true,
+                                ])
                             @endif
                             <span class="block text-[11px] font-normal text-chrome-600">{{ $row['booking_reference'] }}</span>
                             {{-- Phone only: who took the booking and when, under the number
@@ -846,6 +843,20 @@
                         <td class="px-2 py-2">
                             @if ($row['driver'] !== '')
                                 <span class="text-chrome-900">{{ $row['driver'] }}</span>
+                                @if ($leg->driverNotLinked())
+                                    {{-- A name typed in or imported, not a driver from the
+                                         register: there is nobody to send links to, so the
+                                         trip number copies the full message. Said here, with
+                                         the way out, instead of looking assigned. --}}
+                                    <span class="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700" data-driver-not-linked
+                                          title="{{ __('A typed name only. Assign the driver so he gets his trip link and bills link.') }}">{{ __('Not linked') }}</span>
+                                    @if ($mayEdit)
+                                        <button type="button" wire:click="openAssign({{ $leg->id }})"
+                                                class="mt-1 rounded-lg border border-chrome-200 px-2.5 py-1 text-xs font-medium text-chrome-700 transition hover:bg-chrome-50">
+                                            {{ __('Assign driver') }}
+                                        </button>
+                                    @endif
+                                @endif
                             @elseif ($mayEdit)
                                 <button type="button" wire:click="openAssign({{ $leg->id }})"
                                         class="rounded-lg border border-chrome-200 px-2.5 py-1 text-xs font-medium text-chrome-700 transition hover:bg-chrome-50">
@@ -1766,18 +1777,12 @@
                                     @foreach ($previewing->legs as $pl)
                                         <tr class="text-chrome-700">
                                             <td class="px-3 py-2 font-medium">
-                                                <button type="button"
-                                                        x-data="{ done: false }"
-                                                        data-copy="{{ $previewWhatsapp[$pl->id] ?? '' }}"
-                                                        x-on:click="
-                                                            $store.limoTrip.copy($el.dataset.copy);
-                                                            done = true; setTimeout(() => done = false, 1500)
-                                                        "
-                                                        title="{{ __('Copy trip details for WhatsApp') }}"
-                                                        class="hover:underline">
-                                                    <span x-show="! done">{{ $pl->reference }}</span>
-                                                    <span x-show="done" x-cloak class="text-emerald-600">✓ {{ __('Copied') }}</span>
-                                                </button>
+                                                @include('limousine::partials.trip-copy-button', [
+                                                    'leg' => $pl,
+                                                    'label' => $pl->reference,
+                                                    'class' => 'hover:underline',
+                                                    'reloads' => true,
+                                                ])
                                             </td>
                                             <td class="px-3 py-2 text-chrome-600">
                                                 @if ($pl->service_type === 'chauffeur')

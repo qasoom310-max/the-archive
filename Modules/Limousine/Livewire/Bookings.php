@@ -1540,12 +1540,18 @@ final class Bookings extends Component
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
-        // Computed once so the preview panel and its per-leg WhatsApp copy
-        // button read the same booking — its legs are not necessarily on the
-        // current page/tab, so they can't reuse $legs/$whatsapp above.
+        // The booking behind the preview panel. Its legs are not necessarily on
+        // the current page/tab, so they cannot reuse $legs above.
+        //
+        // NO trip message is built for the page, here or for the list: a trip
+        // number asks for its message when it is pressed (TripCopy). A message
+        // drawn with the page went on being copied long after the trip had
+        // changed, which is how drivers kept getting the old one without links.
         $previewing = $this->previewingId !== null
             ? LimoBooking::query()->with(['customer:id,name,type,phone,email', 'legs' => fn ($q) => $q->orderBy('sequence')])->find($this->previewingId)
             : null;
+        // Each previewed trip already has its booking in hand (no re-query per trip).
+        $previewing?->legs->each(static fn (LimoLeg $l) => $l->setRelation('legable', $previewing));
         // Opened before the user was locked, or before a crew was taken off.
         if ($previewing !== null && TripDetailsLock::hidesBooking($previewing)) {
             $previewing = null;
@@ -1587,11 +1593,6 @@ final class Bookings extends Component
                 fn (LimoLeg $l): array => [$l->id => $rows->row($l)]
             )->all(),
             'headings' => $rows->headings(),
-            // The trip as a WhatsApp message, built server-side so the text is
-            // the same wherever it is copied from. Keyed by leg id.
-            'whatsapp' => collect($legs->items())->mapWithKeys(
-                fn (LimoLeg $l): array => [$l->id => $rows->whatsappText($l)]
-            )->all(),
             // Sort rides along with the filters: an export is of what the user
             // is looking at, in the order they put it in.
             'exportQuery' => http_build_query([
@@ -1645,19 +1646,6 @@ final class Bookings extends Component
             // Every leg, in order, so the preview shows the whole job at a
             // glance rather than just the row that opened it.
             'previewing' => $previewing,
-            // The trip as a WhatsApp message for each of the previewed
-            // booking's legs — the copy button the reference used to be
-            // moved here, per trip, once the reference itself started
-            // opening the preview instead.
-            'previewWhatsapp' => $previewing !== null
-                ? collect($previewing->legs)->mapWithKeys(function (LimoLeg $l) use ($rows, $previewing): array {
-                    // Already have the parent in hand — skip the lazy re-query
-                    // whatsappText()'s bookingOf() would otherwise do per leg.
-                    $l->setRelation('legable', $previewing);
-
-                    return [$l->id => $rows->whatsappText($l)];
-                })->all()
-                : [],
             // The dispatched crew for the clicked trip — shown read-only in the
             // dialog, since car and driver are assigned per leg from the queue.
             'editingLeg' => $this->editingLegId !== null

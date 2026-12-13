@@ -1,0 +1,79 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The trip number always copies the driver's link message, and tells you which message it copied",
+        "ar": "رقم الرحلة ينسخ دائماً رسالة رابط السائق، ويخبرك أي رسالة نسخ"
+    },
+    "points": {
+        "en": [
+            "Pressing a trip number now asks the system for the message at that moment, so a trip with a driver always copies the short message with his trip link and bills link.",
+            "It no longer matters how long the page was open, whether you came back with the Back button, or whether someone else assigned the driver from another phone.",
+            "The button now tells you what it copied: \"Driver link copied\", or \"Full details copied — no driver linked\".",
+            "A driver who is only a typed name (from an import, for example) now shows \"Not linked\" with an Assign driver button, because such a trip cannot get the driver's links.",
+            "The Bookings list and the Car & driver box now refresh by themselves when you come back to them.",
+            "If the message could not be copied (no internet, for example), the button says \"Not copied — press again\" instead of copying an old message."
+        ],
+        "ar": [
+            "الضغط على رقم الرحلة يسأل النظام الآن عن الرسالة في تلك اللحظة، فالرحلة التي لها سائق تنسخ دائماً الرسالة القصيرة مع رابط الرحلة ورابط الفواتير.",
+            "لم يعد يهم كم بقيت الصفحة مفتوحة، ولا إن رجعت بزر «رجوع»، ولا إن عيّن شخص آخر السائق من هاتف آخر.",
+            "الزر يخبرك الآن ماذا نسخ: «تم نسخ رابط السائق»، أو «تم نسخ التفاصيل الكاملة — لا يوجد سائق مرتبط».",
+            "السائق الذي هو اسم مكتوب فقط (من استيراد مثلاً) يظهر الآن بعلامة «غير مرتبط» مع زر «تعيين سائق»، لأن مثل هذه الرحلة لا تحصل على روابط السائق.",
+            "قائمة الحجوزات وصندوق «السيارة والسائق» يتحدّثان الآن تلقائياً عند رجوعك إليهما.",
+            "إذا تعذّر نسخ الرسالة (لا يوجد إنترنت مثلاً) يكتب الزر «لم يُنسخ — اضغط مرة أخرى» بدل نسخ رسالة قديمة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the message behind a trip number was prepared when the page was drawn, and pressing the number copied that prepared message. A phone that stays signed in keeps pages for a long time: the Bookings list could be hours old, the Back button brought the list back exactly as it was before, and a driver assigned by someone else from another phone or from the staff app did not reach a list that was already open. In all these cases the list still thought the trip had no driver, so the number copied the old long message with no trip link and no bills link.",
+            "Now no message is kept in the page at all. Every press on a trip number asks the system for the trip as it is at that moment and copies that. A trip that has a driver gives the short message with his trip link and his bills link, wherever you press it: the Bookings list, the booking preview, or the Car & driver box on a booking. If another driver was put on the trip, you get the new driver's message, not the old one.",
+            "The button also tells you which message it copied. \"Driver link copied\" (green) means the short message with the driver's two links. \"Full details copied — no driver linked\" (yellow) means the long message with the full trip details, because no driver from the Drivers list is on the trip. If you expected the driver's links and you see the yellow line, the trip has no linked driver yet.",
+            "There was a second reason for the long message. A trip can show a driver's name that was only typed in, or came in with an imported file, without being linked to that driver in the Drivers list. The trip looked like it had a driver, but the system had nobody to make links for. Such a name now shows a \"Not linked\" mark in the Bookings list and in the Car & driver box, with an Assign driver button beside it. Choose the driver once and the trip number copies his link message. The second pair of pictures shows this.",
+            "The Bookings list and the Car & driver box also refresh by themselves when you return to them: after the Back button, and after the app was out of sight for a minute or more (WhatsApp, the lock screen). The first pair of pictures shows the list after assigning a car and driver on the booking page and pressing Back: before, the trip still said Assign car and Assign driver; now it shows the car and the driver.",
+            "If the phone cannot reach the system, nothing is copied and the button says \"Not copied — press again\". This is on purpose: copying an old message was the mistake. Nothing else changes: a trip with no driver yet still copies the full message used to offer the trip to drivers, and a locked trip still shows the lock until a car and driver are on it. You do not need to sign out or change anything on your phone. If a page was already open when this update arrived, the first press may reload the page; press the number again after that."
+        ],
+        "ar": [
+            "في السابق كانت الرسالة التي خلف رقم الرحلة تُجهَّز عند رسم الصفحة، والضغط على الرقم ينسخ تلك الرسالة الجاهزة. الهاتف الذي يبقى مسجّل الدخول يحتفظ بالصفحات وقتاً طويلاً: قد تكون قائمة الحجوزات مفتوحة منذ ساعات، وزر «رجوع» يعيد القائمة كما كانت تماماً، والسائق الذي يعيّنه شخص آخر من هاتف آخر أو من تطبيق الموظفين لا يصل إلى قائمة مفتوحة من قبل. في كل هذه الحالات كانت القائمة ما زالت تظن أن الرحلة بلا سائق، فينسخ الرقم الرسالة الطويلة القديمة بدون رابط الرحلة ورابط الفواتير.",
+            "الآن لا تُحفظ أي رسالة في الصفحة إطلاقاً. كل ضغطة على رقم الرحلة تسأل النظام عن الرحلة كما هي في تلك اللحظة وتنسخ ذلك. الرحلة التي لها سائق تعطي الرسالة القصيرة مع رابط رحلته ورابط فواتيره، أينما ضغطت: في قائمة الحجوزات، أو في معاينة الحجز، أو في صندوق «السيارة والسائق» داخل الحجز. وإذا وُضع سائق آخر على الرحلة تحصل على رسالة السائق الجديد لا القديم.",
+            "الزر يخبرك أيضاً أي رسالة نسخ. «تم نسخ رابط السائق» (بالأخضر) تعني الرسالة القصيرة مع رابطَي السائق. «تم نسخ التفاصيل الكاملة — لا يوجد سائق مرتبط» (بالأصفر) تعني الرسالة الطويلة بتفاصيل الرحلة الكاملة، لأنه لا يوجد على الرحلة سائق من قائمة السائقين. إذا كنت تتوقع روابط السائق ورأيت السطر الأصفر، فالرحلة ليس لها سائق مرتبط بعد.",
+            "كان هناك سبب ثانٍ للرسالة الطويلة. قد تُظهر الرحلة اسم سائق كُتب كتابةً فقط، أو جاء مع ملف مستورد، دون أن يكون مرتبطاً بذلك السائق في قائمة السائقين. كانت الرحلة تبدو وكأن لها سائقاً، لكن النظام لم يكن لديه من يصنع له الروابط. مثل هذا الاسم يظهر الآن بعلامة «غير مرتبط» في قائمة الحجوزات وفي صندوق «السيارة والسائق»، وبجانبه زر «تعيين سائق». اختر السائق مرة واحدة فينسخ رقم الرحلة رسالة رابطه. الزوج الثاني من الصور يُظهر ذلك.",
+            "قائمة الحجوزات وصندوق «السيارة والسائق» يتحدّثان أيضاً تلقائياً عند رجوعك إليهما: بعد زر «رجوع»، وبعد غياب التطبيق عن الشاشة دقيقة أو أكثر (واتساب، شاشة القفل). الزوج الأول من الصور يُظهر القائمة بعد تعيين سيارة وسائق في صفحة الحجز ثم الضغط على «رجوع»: في السابق كانت الرحلة ما زالت تقول «تعيين سيارة» و«تعيين سائق»؛ والآن تُظهر السيارة والسائق.",
+            "إذا لم يستطع الهاتف الوصول إلى النظام فلا يُنسخ شيء ويكتب الزر «لم يُنسخ — اضغط مرة أخرى». هذا مقصود: نسخ رسالة قديمة كان هو الخطأ. لا شيء آخر يتغير: الرحلة التي ليس لها سائق بعد ما زالت تنسخ الرسالة الكاملة التي تُعرض بها الرحلة على السائقين، والرحلة المقفلة ما زالت تُظهر القفل حتى تُعيَّن لها سيارة وسائق. لا تحتاج إلى تسجيل الخروج ولا إلى تغيير أي شيء في هاتفك. إذا كانت صفحة مفتوحة من قبل وصول هذا التحديث فقد تعيد الضغطة الأولى تحميل الصفحة؛ اضغط الرقم مرة أخرى بعد ذلك."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings.",
+            "Press the trip number (Ref. #) of a trip that has a driver.",
+            "Wait a moment for the green line \"Driver link copied\". The system is asked for the latest message.",
+            "Paste it in WhatsApp to the driver: it is the short message with the Trip link and the Bills link.",
+            "If you see the yellow line \"Full details copied — no driver linked\", look at the Driver column of that trip. If it shows \"Not linked\", press Assign driver beside it, choose the driver, save, and press the trip number again.",
+            "If you see \"Not copied — press again\", check the internet on your phone and press the number again."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الحجوزات.",
+            "اضغط رقم الرحلة (رقم المرجع) لرحلة لها سائق.",
+            "انتظر لحظة حتى ترى السطر الأخضر «تم نسخ رابط السائق». النظام يُسأل عن آخر رسالة.",
+            "الصقها في واتساب للسائق: هي الرسالة القصيرة مع رابط الرحلة ورابط الفواتير.",
+            "إذا رأيت السطر الأصفر «تم نسخ التفاصيل الكاملة — لا يوجد سائق مرتبط» فانظر إلى عمود السائق لتلك الرحلة. إذا كان يُظهر «غير مرتبط» فاضغط «تعيين سائق» بجانبه، واختر السائق، واحفظ، ثم اضغط رقم الرحلة مرة أخرى.",
+            "إذا رأيت «لم يُنسخ — اضغط مرة أخرى» فتأكد من الإنترنت في هاتفك واضغط الرقم مرة أخرى."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-after-back-before.png",
+            "after": "list-after-back-after.png",
+            "caption": {
+                "en": "The Bookings list after assigning a car and driver on the booking page and pressing Back. Before: the trip still said Assign car and Assign driver. After: it shows the car and the driver.",
+                "ar": "قائمة الحجوزات بعد تعيين سيارة وسائق في صفحة الحجز ثم الضغط على «رجوع». قبل: كانت الرحلة ما زالت تقول «تعيين سيارة» و«تعيين سائق». بعد: تُظهر السيارة والسائق."
+            }
+        },
+        {
+            "before": "name-only-driver-before.png",
+            "after": "name-only-driver-after.png",
+            "caption": {
+                "en": "A trip whose driver is only a typed name, after pressing its trip number. Before: it said Copied and looked like any other trip. After: it says the full details were copied because no driver is linked, and the name shows Not linked with an Assign driver button.",
+                "ar": "رحلة سائقها اسم مكتوب فقط، بعد الضغط على رقمها. قبل: كانت تقول «تم النسخ» وتبدو كأي رحلة أخرى. بعد: تقول إن التفاصيل الكاملة نُسخت لأنه لا يوجد سائق مرتبط، ويظهر الاسم بعلامة «غير مرتبط» مع زر «تعيين سائق»."
+            }
+        }
+    ]
+}

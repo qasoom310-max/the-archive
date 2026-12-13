@@ -111,7 +111,7 @@ final class LimoBookingPreviewTest extends TestCase
         $html = Livewire::test(Bookings::class)->html();
 
         $this->assertStringNotContainsString("wire:click=\"openPreview({$booking->id})\"", $html);
-        $this->assertStringContainsString('store.limoTrip.copy', $html);
+        $this->assertStringContainsString('store.limoTrip.press', $html);
         $this->assertStringContainsString('Copy trip details for WhatsApp', $html);
         $this->assertStringContainsString($leg->reference, $html);
     }

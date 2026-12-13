@@ -6757,3 +6757,38 @@ The chats are still wiped after 3 days unless saved (unchanged); the numbers are
   days to today, max 92, 422 on bad dates; `data` = stored days only (today never), `today` =
   live count, `as_of`. 404 where the tables are missing.
 - Tests: `AbdullahWebDaysTest` (11). No What's new: nothing staff can see.
+
+**The trip-number button asks the server at the press (2026-12-13).** Staff on phones kept
+copying the old full trip message (no trip link, no bills link) for a trip that had a driver.
+Cause: the message was drawn into the page (`data-copy`) and nothing was asked at the press,
+while a page can be older than the trip. Three ways, all reproduced: `wire:navigate`
+Back/Forward restores the previous page from Livewire's memory with no server request; a list
+left open never hears that someone else assigned (another phone, the staff app); and phones are
+exempt from the 1-hour idle sign-out, so a page lives for days. The two earlier fixes could not
+help: the 2026-12-03 one moved the text from the click handler to `data-copy` on the belief that
+Alpine does not re-bind a changed `x-on:click` (Alpine 3.15 does, so nothing changed), and
+`release-check.js` only reloads after a deploy.
+- `Modules\Limousine\Support\TripCopy` (`url()`, `version()`, `workspace()`) and
+  `TripCopyTextController` at `GET /app/limousine/trip/{leg}/copy-text?ws=N`
+  (`limousine.trip.copy_text`, `limousine.booking` Read, `no-store`, a booking's trip only) answer
+  `{text, version}`; `text` is `LimoQueueRows::whatsappText()` as the trip stands now. `ws` is the
+  business database the page was drawn in: another one → 409 and the page reloads.
+- ONE button, `limousine::partials.trip-copy-button`, for the Bookings row, the preview and the
+  Car & driver box. `$store.limoTrip.press($el, $data, $wire)` fetches and copies through
+  `$store.clip.copyWhenReady()` (a `ClipboardItem` holding the promised text, started inside the
+  tap so iOS allows it; then `writeText`; then the old `execCommand`). **There is no fallback to
+  the page's text**: on failure the button says "Not copied — press again". An answer the browser
+  refused to write is kept 30 seconds so the next press copies it at once. A different `version`
+  → `$wire.$refresh()`; 401/409/419 → the page reloads. `data-copy` remains only for a browser
+  still running the old script during a deploy (the click expression falls back to
+  `limoTrip.copy`).
+- `resources/js/redraw-on-return.js`: a screen whose root has `data-redraw-on-return` (Bookings,
+  `TripCrewPanel`) refreshes itself after a Back/Forward restore from memory
+  (`livewire:navigate` with `history` and `cached`), a browser page-cache restore (`pageshow`),
+  and a return to the app after 60 seconds or more out of sight.
+- `searchableSelect.sync()` no longer throws when its `<select>` has gone (seen after Back).
+- **Rule: text that depends on something another person can change is never copied from the
+  page; ask at the press. A new trip-number button uses the partial.**
+- Not changed: a trip with no driver still copies the full message, a held-back trip still shows
+  the lock, the saved-booking banner still copies the customer summary.
+Tests: `LimoTripCopyTextTest` (8). What's new: `2026-12-13-trip-number-copies-current-message`.

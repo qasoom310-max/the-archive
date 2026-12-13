@@ -180,7 +180,11 @@ final class TripCrewPanel extends Component
                 // The driver's own record first; an old trip only has a typed name.
                 'driver' => $driver !== null ? (string) $driver->name : $row['driver'],
                 'phone' => $driver !== null ? trim((string) $driver->phone) : '',
-                'whatsapp' => $rows->whatsappText($leg),
+                // Whether the trip number copies anything for this person. The
+                // message itself is asked for at the press (TripCopy), never
+                // drawn with the page: a page outlives the trip's driver.
+                'copies' => ! TripDetailsLock::hides($leg),
+                'notLinked' => $leg->driverNotLinked(),
                 'running' => in_array((int) $leg->id, $running, true),
                 'mayAssign' => $canWrite && ! $closed,
                 'next' => $canWrite ? [

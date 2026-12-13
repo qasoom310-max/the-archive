@@ -730,6 +730,38 @@ final class LimoQueueRows
         return $leg->service_type === LimoLeg::TYPE_CHAUFFEUR ? (string) __('Chauffeur') : (string) __('Transfer');
     }
 
+    /** whatsappText() gives nothing: the trip is held back from this person. */
+    public const COPY_NONE = '';
+
+    /** whatsappText() gives the short message with the driver's own links. */
+    public const COPY_DRIVER = 'driver';
+
+    /** whatsappText() gives the full trip details: no driver is linked to the trip. */
+    public const COPY_FULL = 'full';
+
+    /** Whether the driver's trip page exists here (asked once per request). */
+    private ?bool $driverLinks = null;
+
+    /**
+     * Which message {@see whatsappText()} gives for this trip, without building
+     * it: the SAME decision, so the two can never disagree. A driver's NAME on
+     * the trip is not enough — only a driver from the register (driver_id) has
+     * links to send, which is why a name typed in or imported gets the full
+     * message ({@see \Modules\Limousine\Models\LimoLeg::driverIsNameOnly()}).
+     */
+    public function copyKind(LimoLeg $leg): string
+    {
+        if (TripDetailsLock::hides($leg)) {
+            return self::COPY_NONE;
+        }
+
+        $this->driverLinks ??= \Modules\Limousine\Services\DriverTrip::ready();
+
+        return $this->driverLinks && \Modules\Limousine\Support\DriverTripLink::short($leg) !== null
+            ? self::COPY_DRIVER
+            : self::COPY_FULL;
+    }
+
     /**
      * The trip as a WhatsApp message — what the office actually sends a driver
      * or a customer.
@@ -741,9 +773,11 @@ final class LimoQueueRows
      */
     public function whatsappText(LimoLeg $leg): string
     {
+        $kind = $this->copyKind($leg);
+
         // Nothing to copy for a trip held back from this user: it is exactly
         // the message that went to drivers before anyone was assigned.
-        if (TripDetailsLock::hides($leg)) {
+        if ($kind === self::COPY_NONE) {
             return '';
         }
 
@@ -751,7 +785,7 @@ final class LimoQueueRows
         // (the owner's wording, 2026-11-24): everything else is on the page,
         // where he also records his KM, fuel and location. A trip without a
         // driver yet keeps the full message, which is how one is offered round.
-        $tripLink = \Modules\Limousine\Services\DriverTrip::ready() ? \Modules\Limousine\Support\DriverTripLink::short($leg) : null;
+        $tripLink = $kind === self::COPY_DRIVER ? \Modules\Limousine\Support\DriverTripLink::short($leg) : null;
         if ($tripLink !== null) {
             $bills = \Illuminate\Support\Facades\Schema::hasTable('limo_driver_bills') ? \Modules\Limousine\Support\DriverBillLink::short($leg) : null;
 

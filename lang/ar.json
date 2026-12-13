@@ -4997,5 +4997,10 @@
     "Included in the price": "ضمن السعر",
     "Causeway Plus": "جسر بلس",
     "Child seat": "كرسي أطفال",
-    "Luggage helper": "مساعد للشنط"
+    "Luggage helper": "مساعد للشنط",
+    "Not copied — press again": "لم يُنسخ — اضغط مرة أخرى",
+    "Driver link copied": "تم نسخ رابط السائق",
+    "Full details copied — no driver linked": "تم نسخ التفاصيل الكاملة — لا يوجد سائق مرتبط",
+    "Not linked": "غير مرتبط",
+    "A typed name only. Assign the driver so he gets his trip link and bills link.": "اسم مكتوب فقط. عيّن السائق ليحصل على رابط الرحلة ورابط الفواتير."
 }

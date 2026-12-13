@@ -370,6 +370,26 @@ final class LimoLeg extends Model
     }
 
     /**
+     * A driver's NAME is on the trip but no driver from the register: it was
+     * typed in, or brought over by an import. The trip reads as having a
+     * driver, yet there is nobody to send a trip link or a bills link to, so
+     * its trip number copies the full message (see LimoQueueRows::copyKind()).
+     */
+    public function driverIsNameOnly(): bool
+    {
+        return $this->driver_id === null && trim((string) $this->driver) !== '';
+    }
+
+    /**
+     * A trip still to be done whose driver is a name only: the one the screens
+     * mark "not linked", so somebody picks the driver from the register.
+     */
+    public function driverNotLinked(): bool
+    {
+        return $this->driverIsNameOnly() && in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    /**
      * The car as the customer is told it: model (colour) and plate. Another
      * company's car is what was typed for it, with no plate on file. Null when
      * the trip has no car, or its fleet car was deleted.

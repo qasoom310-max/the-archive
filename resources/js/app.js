@@ -19,6 +19,8 @@ const reloadOnExpiry = () => window.Livewire.hook('request', ({ fail }) => {
 if (window.Livewire) { reloadOnExpiry(); } else { document.addEventListener('livewire:init', reloadOnExpiry, { once: true }); }
 import './app-install';
 import './release-check';
+import './redraw-on-return';
+import { clip, limoTrip } from './trip-copy';
 
 /**
  * Bring the first field that failed validation into view and focus it.
@@ -767,34 +769,9 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-    window.Alpine.store('clip', {
-        copy(text) {
-            if (!text) return;
-
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).catch(() => {});
-                return;
-            }
-
-            const area = document.createElement('textarea');
-            area.value = text;
-            area.style.position = 'fixed';
-            area.style.opacity = '0';
-            document.body.appendChild(area);
-            area.select();
-            try { document.execCommand('copy'); } catch (e) { /* ignore */ }
-            document.body.removeChild(area);
-        },
-    });
-
-    // Kept as its own name because the trip rows read better for it, but the
-    // copying itself lives in one place — the plain-HTTP fallback above is the
-    // kind of thing that rots when it exists twice.
-    window.Alpine.store('limoTrip', {
-        copy(text) {
-            window.Alpine.store('clip').copy(text);
-        },
-    });
+    // Copying, and the trip number that copies a trip's message: ./trip-copy.js.
+    window.Alpine.store('clip', clip);
+    window.Alpine.store('limoTrip', limoTrip);
 
     /**
      * A per-row 3-dot actions menu, `fixed` at viewport coords so it escapes
@@ -961,6 +938,9 @@ document.addEventListener('alpine:init', () => {
         /** Re-read the native control: its options, and which one is on. */
         sync() {
             const native = this.$refs.native;
+            // The picker has left the page (its dialog closed) while Livewire
+            // still reports the field it watched: nothing to read any more.
+            if (! native) return;
 
             this.options = Array.from(native.options)
                 // The leading blank is the placeholder, offered as "clear"

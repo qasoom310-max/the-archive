@@ -181,6 +181,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/booking/export/print', [LimoQueueExportController::class, 'print'])->name('limousine.queue.print');
 
     Route::post('/app/limousine/booking/import', LimoBookingImportController::class)->name('limousine.booking.import');
+    // A trip's WhatsApp message as it stands now, asked by the trip-number
+    // button on every press (a page can be older than the trip's driver).
+    Route::get('/app/limousine/trip/{leg}/copy-text', \Modules\Limousine\Http\Controllers\TripCopyTextController::class)
+        ->whereNumber('leg')->name('limousine.trip.copy_text');
     Route::get('/app/limousine/booking', Bookings::class)->name('limousine.booking.index');
     Route::get('/app/limousine/booking/new', BookingForm::class)->name('limousine.booking.create');
     Route::get('/app/limousine/booking/{id}', BookingForm::class)->whereNumber('id')->name('limousine.booking.edit');

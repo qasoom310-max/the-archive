@@ -1,8 +1,10 @@
 {{-- Car & driver box (TripCrewPanel): each trip with its car, driver and the
      actions the Bookings list keeps in its 3-dot menu, so a trip opened from
      a task can be dispatched and closed right here. Phone first: big buttons
-     that wrap, the driver's number a tap away. --}}
-<div class="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-5" data-trip-crew-panel>
+     that wrap, the driver's number a tap away.
+     data-redraw-on-return: drawn again when someone comes back to it (Back, or
+     the app reopened after a while) — see resources/js/redraw-on-return.js. --}}
+<div class="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-5" data-trip-crew-panel data-redraw-on-return>
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-semibold text-chrome-800">{{ __('Car & driver') }}</h2>
         <a href="{{ $listUrl }}" wire:navigate class="text-xs font-medium text-primary-700 hover:underline" data-more-in-list>{{ __('More actions in the Bookings list') }}</a>
@@ -37,14 +39,12 @@
             @endphp
             <div wire:key="crew-{{ $leg->id }}" class="rounded-xl border border-chrome-200 p-3" data-crew-trip="{{ $leg->id }}">
                 <div class="flex flex-wrap items-center gap-2">
-                    @if ($trip['whatsapp'] !== '')
-                        <button type="button" x-data="{ done: false }" data-copy="{{ $trip['whatsapp'] }}"
-                                x-on:click="$store.limoTrip.copy($el.dataset.copy); done = true; setTimeout(() => done = false, 1500)"
-                                title="{{ __('Copy trip details for WhatsApp') }}"
-                                class="text-sm font-semibold text-primary-700 hover:underline">
-                            <span x-show="! done">{{ $row['reference'] ?: '—' }}</span>
-                            <span x-show="done" x-cloak class="text-emerald-600">✓ {{ __('Copied') }}</span>
-                        </button>
+                    @if ($trip['copies'])
+                        @include('limousine::partials.trip-copy-button', [
+                            'leg' => $leg,
+                            'label' => $row['reference'] ?: '—',
+                            'class' => 'text-sm font-semibold text-primary-700 hover:underline',
+                        ])
                     @else
                         <span class="text-sm font-semibold text-chrome-900">{{ $row['reference'] ?: '—' }}</span>
                     @endif
@@ -81,6 +81,11 @@
                         <p class="text-[11px] font-semibold uppercase tracking-wide text-chrome-500">{{ __('Driver') }}</p>
                         @if ($hasDriver)
                             <p class="text-sm font-medium text-chrome-900">{{ $trip['driver'] }}</p>
+                            @if ($trip['notLinked'])
+                                {{-- A typed or imported name, not a driver from the register. --}}
+                                <p class="mt-1 w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700" data-driver-not-linked>{{ __('Not linked') }}</p>
+                                <p class="mt-1 text-[11px] text-chrome-600">{{ __('A typed name only. Assign the driver so he gets his trip link and bills link.') }}</p>
+                            @endif
                             @if ($trip['phone'] !== '')
                                 @php $digits = preg_replace('/\D+/', '', $trip['phone']); @endphp
                                 <div class="mt-1 flex flex-wrap items-center gap-2">

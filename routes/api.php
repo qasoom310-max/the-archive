@@ -44,6 +44,9 @@ Route::prefix('app')->middleware(AppLocale::class)->group(function (): void {
             Route::get('/trips', [TripController::class, 'index']);
             Route::get('/trips/{leg}', [TripController::class, 'show'])->whereNumber('leg');
             Route::get('/trips/{leg}/crew-options', [TripController::class, 'crewOptions'])->whereNumber('leg');
+            // The message to copy, asked for at the moment of the tap (never the
+            // copy_text of a trip the app opened earlier).
+            Route::get('/trips/{leg}/copy-text', [TripController::class, 'copyText'])->whereNumber('leg');
             Route::post('/trips/{leg}/assign', [TripController::class, 'assign'])->whereNumber('leg');
         });
     });

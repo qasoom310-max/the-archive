@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
@@ -25,6 +26,7 @@ use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Services\AppCrewReminders;
 use Modules\Limousine\Services\AppReviewDemo;
+use Modules\Limousine\Services\TripCrew;
 use Modules\Rental\Models\Vehicle;
 use Tests\TestCase;
 
@@ -117,6 +119,17 @@ final class StaffAppApiTest extends TestCase
         $driver->forceFill(['name' => 'Rashid', 'active' => true])->save();
 
         return $driver;
+    }
+
+    /**
+     * The driver's trip page and bills page are the module's own web routes,
+     * which load at boot, before a test installs the module. Without them no
+     * driver link can be made and every trip copies the full message.
+     */
+    private function withDriverLinks(): void
+    {
+        Route::middleware('web')->group(base_path('Modules/Limousine/routes/web.php'));
+        Route::getRoutes()->refreshNameLookups();
     }
 
     // ── The stores' public pages ─────────────────────────────────────
@@ -344,6 +357,162 @@ final class StaffAppApiTest extends TestCase
             ->assertJsonValidationErrors('car_id');
 
         $this->assertSame(LimoLeg::STATUS_CONFIRMED, $leg->fresh()?->status);
+    }
+
+    // ── What the phone does not send stays as it is ──────────────────
+
+    public function test_sending_the_car_alone_keeps_the_driver_on_the_trip(): void
+    {
+        $this->withDriverLinks();
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+        $first = $this->car();
+        $driver = $this->driver();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $first->id, 'driver_id' => $driver->id])->assertOk();
+
+        // Another car, and nothing said about the driver.
+        $second = $this->car();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $second->id])
+            ->assertOk()
+            ->assertJsonPath('data.car_id', $second->id)
+            ->assertJsonPath('data.driver_id', $driver->id)
+            ->assertJsonPath('data.copy_kind', 'driver');
+
+        $leg->refresh();
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertSame($second->id, $leg->car_id);
+    }
+
+    public function test_sending_the_driver_alone_keeps_the_car_on_the_trip(): void
+    {
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+        $car = $this->car();
+        $first = $this->driver();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'driver_id' => $first->id])->assertOk();
+
+        $second = $this->driver();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['driver_id' => $second->id])
+            ->assertOk()
+            ->assertJsonPath('data.car_id', $car->id)
+            ->assertJsonPath('data.driver_id', $second->id);
+
+        $leg->refresh();
+        $this->assertSame($car->id, $leg->car_id);
+        $this->assertSame($second->id, $leg->driver_id);
+    }
+
+    public function test_a_blank_car_or_driver_is_not_a_request_to_take_one_off(): void
+    {
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+        $car = $this->car();
+        $driver = $this->driver();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'driver_id' => $driver->id])->assertOk();
+
+        // What a form holding nothing sends.
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => null, 'driver_id' => null])->assertOk();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', [])->assertOk();
+
+        $leg->refresh();
+        $this->assertSame($car->id, $leg->car_id);
+        $this->assertSame($driver->id, $leg->driver_id);
+    }
+
+    public function test_only_saying_so_takes_the_driver_or_the_car_off(): void
+    {
+        $this->withDriverLinks();
+        $this->signIn($this->staff());
+        $leg = $this->trip('2026-11-03 18:00:00');
+        $car = $this->car();
+        $driver = $this->driver();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'driver_id' => $driver->id])->assertOk();
+
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['remove_driver' => true])
+            ->assertOk()
+            ->assertJsonPath('data.driver_id', null)
+            ->assertJsonPath('data.copy_kind', 'full');
+        $this->assertNull($leg->refresh()->driver_id);
+
+        // Back on, then the car comes off: saying so wins over a car sent with it.
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'driver_id' => $driver->id])->assertOk();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'remove_car' => true])->assertOk();
+        $this->assertNull($leg->refresh()->car_id);
+    }
+
+    // ── The message, asked for when Copy is tapped ───────────────────
+
+    public function test_the_phone_asks_for_the_message_at_the_tap_and_gets_the_drivers_links(): void
+    {
+        $this->withDriverLinks();
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+
+        // Opened before anybody was on it: the full details.
+        $opened = $this->getJson('/api/app/trips/' . $leg->id)->assertOk();
+        $opened->assertJsonPath('data.copy_kind', 'full')
+            ->assertJsonPath('data.copy_text_url', '/api/app/trips/' . $leg->id . '/copy-text');
+        $this->assertStringContainsString('Pick up: ' . self::ADDRESS, (string) $opened->json('data.copy_text'));
+        $before = $this->getJson('/api/app/trips/' . $leg->id . '/copy-text')->assertOk();
+        $before->assertJsonPath('data.kind', 'full');
+
+        // Somebody else names the driver; the phone still holds what it opened.
+        $this->assertSame([], app(TripCrew::class)->assign($leg, $this->car()->id, $this->driver()->id)['errors']);
+
+        $now = $this->getJson('/api/app/trips/' . $leg->id . '/copy-text')->assertOk();
+        $now->assertJsonPath('data.kind', 'driver');
+        $this->assertStringContainsString('🚗 Trip: ', (string) $now->json('data.text'));
+        $this->assertStringContainsString('🧾 Bills: ', (string) $now->json('data.text'));
+        $this->assertStringNotContainsString(self::ADDRESS, (string) $now->json('data.text'));
+        $this->assertNotSame($before->json('data.version'), $now->json('data.version'));
+        $this->assertSame(['text', 'kind', 'version'], array_keys($now->json('data')));
+    }
+
+    public function test_the_message_is_held_back_and_refused_as_the_trips_are(): void
+    {
+        $leg = $this->trip();
+
+        // Signed out.
+        $this->getJson('/api/app/trips/' . $leg->id . '/copy-text')->assertStatus(401);
+
+        // Sees trips only once crewed: nothing to copy.
+        $this->signIn($this->staff(locked: true));
+        $this->getJson('/api/app/trips/' . $leg->id . '/copy-text')
+            ->assertOk()
+            ->assertJsonPath('data.text', '')
+            ->assertJsonPath('data.kind', '');
+
+        // A trip that is not there.
+        $this->getJson('/api/app/trips/999999/copy-text')->assertNotFound();
+
+        // No access to bookings.
+        $this->signIn($this->staff(['is_admin' => false, 'email' => 'cashier@example.com']));
+        $this->getJson('/api/app/trips/' . $leg->id . '/copy-text')->assertForbidden();
+    }
+
+    public function test_no_answer_about_a_trip_may_be_kept_by_the_phone(): void
+    {
+        $this->withDriverLinks();
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+
+        foreach ([
+            '/api/app/trips?scope=needs_crew',
+            '/api/app/trips/' . $leg->id,
+            '/api/app/trips/' . $leg->id . '/copy-text',
+            '/api/app/trips/' . $leg->id . '/crew-options',
+        ] as $url) {
+            $this->assertStringContainsString('no-store', (string) $this->getJson($url)->assertOk()->headers->get('Cache-Control'), $url);
+        }
+
+        $assigned = $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $this->car()->id, 'driver_id' => $this->driver()->id])->assertOk();
+        $this->assertStringContainsString('no-store', (string) $assigned->headers->get('Cache-Control'));
+
+        // Every trip in a list says which message it would copy, and where to ask.
+        $this->getJson('/api/app/trips?scope=today')
+            ->assertOk()
+            ->assertJsonPath('data.0.copy_kind', 'driver')
+            ->assertJsonPath('data.0.copy_text_url', '/api/app/trips/' . $leg->id . '/copy-text');
     }
 
     public function test_someone_without_limousine_access_is_refused(): void

@@ -75,6 +75,12 @@ Route::get('/driver-trip/{leg}/{driver}', [\Modules\Limousine\Http\Controllers\D
     ->whereNumber(['leg', 'driver'])->name('limousine.driver_trip.show');
 Route::post('/driver-trip/{leg}/{driver}', [\Modules\Limousine\Http\Controllers\DriverTripController::class, 'act'])
     ->whereNumber(['leg', 'driver'])->middleware('throttle:30,1')->name('limousine.driver_trip.act');
+// The driver's papers, from his trip page: the welcome paper for the trip and
+// his authorization letter (a POST: taking it is recorded, once per period).
+Route::get('/driver-trip/{leg}/{driver}/welcome', [\Modules\Limousine\Http\Controllers\DriverPapersController::class, 'welcome'])
+    ->whereNumber(['leg', 'driver'])->middleware('throttle:30,1')->name('limousine.driver_trip.welcome');
+Route::post('/driver-trip/{leg}/{driver}/authorization', [\Modules\Limousine\Http\Controllers\DriverPapersController::class, 'authorization'])
+    ->whereNumber(['leg', 'driver'])->middleware('throttle:30,1')->name('limousine.driver_trip.authorization');
 Route::get('/driver-bills/{leg}/{driver}', [\Modules\Limousine\Http\Controllers\DriverBillController::class, 'show'])
     ->whereNumber(['leg', 'driver'])->name('limousine.driver_bills.show');
 Route::post('/driver-bills/{leg}/{driver}', [\Modules\Limousine\Http\Controllers\DriverBillController::class, 'upload'])
@@ -118,6 +124,11 @@ Route::middleware('auth')->group(function (): void {
     // signing link by email instead.
     Route::get('/app/limousine/service-order/{leg}', ServiceOrderController::class)
         ->whereNumber('leg')->name('limousine.service_order.pdf');
+
+    // Welcome paper for the office: the trip's name and flight, or typed ones.
+    Route::get('/app/limousine/welcome-paper/pdf', [\Modules\Limousine\Http\Controllers\DriverPapersController::class, 'staffWelcome'])->name('limousine.welcome_paper.pdf');
+    Route::get('/app/limousine/welcome-paper/{leg?}', \Modules\Limousine\Livewire\WelcomePaper::class)
+        ->whereNumber('leg')->name('limousine.welcome_paper');
 
     // Masters.
     // Limousine earnings — drivers, routes and demand (owner only).

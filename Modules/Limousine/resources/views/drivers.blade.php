@@ -34,6 +34,88 @@
         </div>
     @endif
 
+    {{-- Who holds a Wanaan authorization letter and until when. A driver takes
+         his letter once from his trip link; the ones running out are on top. --}}
+    @if ($papersReady)
+        <section class="mb-4 rounded-2xl border border-chrome-200 bg-white p-4" data-authorizations>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-chrome-800">{{ __('Driver authorizations') }}</h3>
+                    <p class="text-xs text-chrome-500">{{ __('A driver downloads his letter once from his trip link. To give him another, issue a new one here.') }}</p>
+                </div>
+                @if ($canManage)
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="text-xs font-medium text-chrome-600">{{ __('Valid for (days)') }}
+                            <span class="mt-1 flex gap-2">
+                                <input type="number" min="1" max="366" wire:model="days" class="o-input w-20 text-sm">
+                                <button type="button" wire:click="saveDays" class="o-btn-ghost text-sm">{{ __('Save') }}</button>
+                            </span>
+                        </label>
+                        <label class="text-xs font-medium text-chrome-600">{{ __('Issue to a driver') }}
+                            <span class="mt-1 flex gap-2">
+                                <select wire:model="issueTo" class="o-input text-sm">
+                                    <option value="">{{ __('Choose a driver') }}</option>
+                                    @foreach ($allDrivers as $option)
+                                        <option value="{{ $option->id }}">{{ $option->name }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="button" x-on:click="$wire.issueTo && $wire.issue($wire.issueTo)" class="o-btn-primary text-sm">{{ __('Issue') }}</button>
+                            </span>
+                        </label>
+                    </div>
+                @endif
+            </div>
+            @error('days')<p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>@enderror
+            @if ($notice !== '')
+                <p class="mt-2 text-xs font-medium text-emerald-600" data-authorization-notice>{{ $notice }}</p>
+            @endif
+
+            @if ($board === [])
+                <p class="mt-3 text-sm text-chrome-500">{{ __('No driver has an authorization yet.') }}</p>
+            @else
+                <div class="mt-3 overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-chrome-200 text-start text-xs uppercase tracking-wide text-chrome-500">
+                                <th class="py-2 pe-3 text-start font-semibold">{{ __('Driver') }}</th>
+                                <th class="py-2 pe-3 text-start font-semibold">{{ __('Status') }}</th>
+                                <th class="py-2 pe-3 text-start font-semibold">{{ __('Downloaded') }}</th>
+                                <th class="py-2 pe-3 text-start font-semibold">{{ __('Valid until') }}</th>
+                                <th class="py-2 text-end font-semibold"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($board as $row)
+                                @php
+                                    $authorization = $row['authorization'];
+                                    [$label, $tone] = match ($row['state']) {
+                                        'expired' => [__('Expired'), 'bg-red-100 text-red-800'],
+                                        'ending' => [trans_choice('{1} Ends in 1 day|[2,*] Ends in :count days', $authorization->daysLeft()), 'bg-amber-100 text-amber-900'],
+                                        'waiting' => [__('Issued, not downloaded yet'), 'bg-sky-100 text-sky-900'],
+                                        default => [__('Valid'), 'bg-emerald-100 text-emerald-800'],
+                                    };
+                                @endphp
+                                <tr class="border-b border-chrome-100 last:border-0" data-authorization-row="{{ $row['driver']->id }}" data-state="{{ $row['state'] }}">
+                                    <td class="py-2 pe-3 font-medium text-chrome-900">{{ $row['driver']->name }}</td>
+                                    <td class="py-2 pe-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $tone }}">{{ $label }}</span></td>
+                                    <td class="py-2 pe-3 tabular-nums text-chrome-600">{{ $authorization->downloaded_at?->isoFormat('DD-MMM-YY HH:mm') ?? '—' }}</td>
+                                    <td class="py-2 pe-3 tabular-nums text-chrome-600">{{ $authorization->valid_until->isoFormat('DD-MMM-YY') }}</td>
+                                    <td class="py-2 text-end">
+                                        @if ($canManage)
+                                            <button type="button" wire:click="issue({{ $row['driver']->id }})"
+                                                    wire:confirm="{{ __('Issue a new authorization for :name? He will be able to download it once.', ['name' => $row['driver']->name]) }}"
+                                                    class="o-btn-ghost text-xs">{{ __('Issue again') }}</button>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+    @endif
+
     <livewire:views.list-view
         :model="\Modules\Limousine\Models\LimoDriver::class"
         model-key="limousine.driver"

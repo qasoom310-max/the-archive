@@ -204,6 +204,45 @@
 
     @endif
 
+    {{-- His papers: the welcome paper for this trip and his authorization.
+         Gone once the trip is finished. --}}
+    @if (($papers ?? null) !== null && ! $ended)
+        @php($authorization = $papers['authorization'])
+        <section class="rounded-3xl bg-white p-5 shadow-sm" data-trip-papers>
+            <h2 class="text-sm font-bold uppercase tracking-wide text-chrome-500">Your papers · أوراقك</h2>
+            <div class="mt-3 space-y-3">
+                @if ($papers['welcomeUrl'])
+                    <a href="{{ $papers['welcomeUrl'] }}" target="_blank" rel="noopener" data-welcome-paper
+                       class="tap flex items-center gap-3 rounded-2xl bg-chrome-900 p-4 text-white">
+                        <span class="text-2xl">🪧</span>
+                        <span class="min-w-0 flex-1"><span class="block font-bold">Welcome paper</span><span class="block text-sm text-white/70">ورقة الاستقبال</span></span>
+                        <span class="text-xs font-bold text-primary-400">PDF</span>
+                    </a>
+                @endif
+                @if ($authorization !== null && $authorization->downloaded_at !== null)
+                    <div class="flex items-center gap-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200" data-authorization-taken>
+                        <span class="text-2xl">✅</span>
+                        <div class="min-w-0">
+                            <p class="font-bold text-emerald-900">{{ $bi('Authorization valid until ' . $authorization->valid_until->isoFormat('D MMM YYYY'), 'التخويل صالح حتى ' . $authorization->valid_until->isoFormat('D MMM YYYY')) }}</p>
+                            <p class="mt-1 text-sm text-emerald-800">{{ $bi('Downloaded ' . $authorization->downloaded_at->isoFormat('D MMM') . '. Lost it? Ask the office for a new one.', 'تم التحميل. إذا فقدته اطلب من المكتب تخويلاً جديداً.') }}</p>
+                        </div>
+                    </div>
+                @else
+                    <form method="POST" action="{{ $papers['authorizationUrl'] }}" target="_blank" data-authorization-get
+                          onsubmit="setTimeout(function () { location.reload(); }, 1500);">
+                        @csrf
+                        <button type="submit" class="tap flex w-full items-center gap-3 rounded-2xl bg-primary-400 p-4 text-start text-chrome-900">
+                            <span class="text-2xl">📄</span>
+                            <span class="min-w-0 flex-1"><span class="block font-bold">Get my authorization</span><span class="block text-sm text-chrome-700">حمّل التخويل</span></span>
+                            <span class="text-xs font-bold">PDF</span>
+                        </button>
+                        <p class="mt-2 text-xs font-semibold text-chrome-500">{{ $bi('One download only. Save it on your phone.', 'تحميل مرة واحدة فقط. احفظه في هاتفك.') }}</p>
+                    </form>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{-- The trip itself, after the action. --}}
     <section class="rounded-3xl bg-white p-5 shadow-sm" data-trip-details>
         <h2 class="text-sm font-bold uppercase tracking-wide text-chrome-500">Trip details · تفاصيل الرحلة</h2>

@@ -1062,6 +1062,15 @@
                                         {{ __('Service order (PDF)') }}
                                     </a>
 
+                                    {{-- Welcome paper: the passenger's name and flight, to hold up at arrivals. --}}
+                                    <a href="{{ url('/app/limousine/welcome-paper/' . $leg->id) }}" wire:navigate
+                                       @click="open = false" class="{{ $item }}" data-welcome-paper>
+                                        <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.25h16.5v10.5H3.75V5.25Zm8.25 10.5v4.5m-3 0h6"/>
+                                        </svg>
+                                        {{ __('Welcome paper') }}
+                                    </a>
+
                                     {{-- The booking's invoice and its receipts (newest first),
                                          each opening its own page. --}}
                                     @php $docs = $paperwork[$leg->legable_id] ?? ['invoice' => null, 'receipts' => []]; @endphp

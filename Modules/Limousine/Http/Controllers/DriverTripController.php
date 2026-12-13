@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoTripRun;
+use Modules\Limousine\Services\DriverPapers;
 use Modules\Limousine\Services\DriverTrip;
 use Modules\Limousine\Services\LimoQueueRows;
 use Modules\Limousine\Support\DriverTripLink;
@@ -53,6 +54,7 @@ final class DriverTripController
                 'blocking' => $blocking,
                 'blockingUrl' => $blocking?->leg !== null ? DriverTripLink::short($blocking->leg) : null,
                 'postUrl' => $request->fullUrl(),
+                'papers' => $this->papers($trip, $driver, $request),
             ])->render());
         });
     }
@@ -119,6 +121,27 @@ final class DriverTripController
 
             return response()->json(['message' => 'Refresh the page. / حدّث الصفحة.'], 422);
         });
+    }
+
+    /**
+     * The driver's papers for the page: the welcome paper when the trip has a
+     * passenger name, and where his authorization stands.
+     *
+     * @return array{welcomeUrl: string|null, authorizationUrl: string, authorization: \Modules\Limousine\Models\LimoDriverAuthorization|null}|null
+     */
+    private function papers(LimoLeg $trip, int $driver, Request $request): ?array
+    {
+        if (! DriverPapers::ready()) {
+            return null;
+        }
+        $papers = app(DriverPapers::class);
+        $links = DriverPapersController::links($trip, $request);
+
+        return [
+            'welcomeUrl' => $papers->welcomeFor($trip)['pax'] !== '' ? $links['welcome'] : null,
+            'authorizationUrl' => $links['authorization'],
+            'authorization' => $papers->current($driver),
+        ];
     }
 
     /** A dashboard photo, for the office (signed in, Read on bookings). */

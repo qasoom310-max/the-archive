@@ -6758,37 +6758,73 @@ The chats are still wiped after 3 days unless saved (unchanged); the numbers are
   live count, `as_of`. 404 where the tables are missing.
 - Tests: `AbdullahWebDaysTest` (11). No What's new: nothing staff can see.
 
-**The trip-number button asks the server at the press (2026-12-13).** Staff on phones kept
-copying the old full trip message (no trip link, no bills link) for a trip that had a driver.
-Cause: the message was drawn into the page (`data-copy`) and nothing was asked at the press,
-while a page can be older than the trip. Three ways, all reproduced: `wire:navigate`
-Back/Forward restores the previous page from Livewire's memory with no server request; a list
-left open never hears that someone else assigned (another phone, the staff app); and phones are
-exempt from the 1-hour idle sign-out, so a page lives for days. The two earlier fixes could not
-help: the 2026-12-03 one moved the text from the click handler to `data-copy` on the belief that
-Alpine does not re-bind a changed `x-on:click` (Alpine 3.15 does, so nothing changed), and
-`release-check.js` only reloads after a deploy.
-- `Modules\Limousine\Support\TripCopy` (`url()`, `version()`, `workspace()`) and
+**The trip number asks the server at the press; no trip message is kept in a page (2026-12-13).**
+Operations staff on phones kept copying the old full trip message (no trip link, no bills link)
+for a trip that had a driver. Cause: the message was written into the page (`data-copy`) when it
+was drawn, and the press copied what the page held, while a page can be far older than the trip.
+Three ways, all reproduced in a phone-size browser: `wire:navigate` Back/Forward puts the
+previous screen on from Livewire's memory with no server request; a list left open never hears
+that someone else assigned the driver (another phone, the staff app); and a phone is exempt from
+the 1-hour idle sign-out, so a page lives for days. The two earlier fixes could not help: the
+2026-12-03 one (PR #84) moved the text from the click handler into `data-copy` on the belief that
+Alpine does not re-bind a changed `x-on:click` (Alpine 3.15 does, so nothing changed), and the
+2026-12-04 one (PR #90, `release-check.js`) only reloads a page after a deploy.
+- **The message is built only when a trip number is pressed.**
+  `Modules\Limousine\Support\TripCopy` (`url()`, `version()`, `workspace()`, `answer()`) and
   `TripCopyTextController` at `GET /app/limousine/trip/{leg}/copy-text?ws=N`
   (`limousine.trip.copy_text`, `limousine.booking` Read, `no-store`, a booking's trip only) answer
-  `{text, version}`; `text` is `LimoQueueRows::whatsappText()` as the trip stands now. `ws` is the
-  business database the page was drawn in: another one → 409 and the page reloads.
-- ONE button, `limousine::partials.trip-copy-button`, for the Bookings row, the preview and the
-  Car & driver box. `$store.limoTrip.press($el, $data, $wire)` fetches and copies through
-  `$store.clip.copyWhenReady()` (a `ClipboardItem` holding the promised text, started inside the
-  tap so iOS allows it; then `writeText`; then the old `execCommand`). **There is no fallback to
-  the page's text**: on failure the button says "Not copied — press again". An answer the browser
-  refused to write is kept 30 seconds so the next press copies it at once. A different `version`
-  → `$wire.$refresh()`; 401/409/419 → the page reloads. `data-copy` remains only for a browser
-  still running the old script during a deploy (the click expression falls back to
-  `limoTrip.copy`).
+  `{text, kind, version}`. `text` is `LimoQueueRows::whatsappText()` as the trip stands now;
+  `kind` is `LimoQueueRows::copyKind()`: `driver` (the short message with his trip link and bills
+  link), `full` (the full details: no driver from the register is on the trip) or `''` (held back
+  by `TripDetailsLock`). `ws` is the business database the page was drawn in: another one → 409
+  and the page reloads.
+- **ONE button**, `limousine::partials.trip-copy-button` (`$leg`, `$label`, `$class`), for the
+  Bookings row, the booking preview and the Car & driver box. It carries only `data-copy-url` and
+  `data-copy-version`. The press is `limoTrip.press()` in `resources/js/trip-copy.js` (no Alpine
+  inside, so it can be run outside a browser; `app.js` registers it and `clip` as Alpine stores):
+  it fetches, and copies through `clip.copyWhenReady()` (a `ClipboardItem` holding the promised
+  text, started inside the tap so an iPhone allows it; then `writeText`; then the old
+  `execCommand`). The button then says which message went out: "Driver link copied" or "Full
+  details copied — no driver linked". **There is nothing in the page to fall back on**: with no
+  connection, or a clipboard that refuses, it says "Not copied — press again". An answer the
+  browser refused to write is kept 30 seconds so the next press copies it at once. A different
+  `version`, an empty answer, 403 or 404 → `$wire.$refresh()`; 401/409/419 → the page reloads.
 - `resources/js/redraw-on-return.js`: a screen whose root has `data-redraw-on-return` (Bookings,
   `TripCrewPanel`) refreshes itself after a Back/Forward restore from memory
   (`livewire:navigate` with `history` and `cached`), a browser page-cache restore (`pageshow`),
   and a return to the app after 60 seconds or more out of sight.
+- **A driver who is only a typed name.** A trip can carry a driver NAME with no `driver_id`
+  (typed in, or imported). It reads as crewed and still gets the full message, because there is
+  nobody to make links for. `LimoLeg::driverIsNameOnly()` / `driverNotLinked()` (the latter only
+  for a trip still to be done): the Bookings driver cell and the Car & driver box mark it "Not
+  linked" (`data-driver-not-linked`) with Assign driver beside it, and serving the full message
+  for such a trip writes one warning to the log, `TripCopy::NAME_ONLY_NOTE`, with the trip's id
+  and the database number only. Seeing that line in `laravel.log` means "someone was sent the
+  full message for a trip that looks crewed".
+- **Guard: `NoPreDrawnTripMessageTest`** reads the code and fails when the old shape comes back:
+  `whatsappText()` called outside `LimoQueueRows`, `TripCopy` and `AppTrips`; `TripCopy::answer()`
+  called outside the press controller; any view that builds the message or a driver's link, or
+  carries a `data-copy="…"` attribute (exempt a view in `MAY_CARRY_COPY_TEXT` with its reason);
+  any script that reads `dataset.copy`. `LimoTripCopyTextTest` renders the list, the preview and
+  the box and checks neither message is in the HTML.
+- **Rule: text a person copies or sends that can change after the page is drawn (a trip's
+  message, a driver's links) is never written into the page. The press asks the server for it and
+  the button says what it copied. A list people come back to redraws itself
+  (`data-redraw-on-return`). A new trip-number button uses the partial.** Text that cannot go out
+  of date (what is plainly on screen, a payment link's own address) may stay in the page.
+- For the hours after this deploy only: a screen still running the previous script has no
+  `press()`. The button's click expression then reloads the page (list and preview, `$reloads`)
+  or only says "Not copied" (the Car & driver box: a reload there could lose what is typed in the
+  booking form). That branch of the expression can be removed later.
 - `searchableSelect.sync()` no longer throws when its `<select>` has gone (seen after Back).
-- **Rule: text that depends on something another person can change is never copied from the
-  page; ask at the press. A new trip-number button uses the partial.**
 - Not changed: a trip with no driver still copies the full message, a held-back trip still shows
-  the lock, the saved-booking banner still copies the customer summary.
-Tests: `LimoTripCopyTextTest` (8). What's new: `2026-12-13-trip-number-copies-current-message`.
+  the lock, the saved-booking banner still copies the customer summary shown on it, the trip
+  record still shows the driver's trip link to open.
+- Not in this change: the staff app's own copy of the message (`copy_text` in
+  `/api/app/trips/{leg}`, read when the trip is opened) and the importers, which still write a
+  driver's name without linking him.
+Tests: `LimoTripCopyTextTest` (12), `NoPreDrawnTripMessageTest` (4),
+`LimoDriverTripLinkTest`. Checked by hand in a phone-size browser on demo data: Back in both
+looks, two phones, no connection, a browser that refuses the first write, the preview, the Car &
+driver box, a page running the previous script. Not checked on a real iPhone or Android phone.
+What's new: `2026-12-13-trip-number-copies-current-message`.

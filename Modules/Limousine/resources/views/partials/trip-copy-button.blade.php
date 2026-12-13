@@ -13,15 +13,16 @@
      tests/Feature/NoPreDrawnTripMessageTest.php keeps the message out of pages.
 
      A screen still running the script from before this button (the hours after
-     that one deploy) has no press(): the list loads itself again to get it
-     ($reloads), the Car & driver box only says it did not copy, because a
-     reload there could lose what is typed in the booking form.
+     the deploy of 2026-12-13) has no press(): the list loads itself again to
+     get it ($reloads), the Car & driver box only says it did not copy, because
+     a reload there could lose what is typed in the booking form. That branch
+     can go once no such screen is left open.
 
      $leg (LimoLeg), $label, $class, $reloads (optional). --}}
 <button type="button" x-data="{ done: false, failed: false, busy: false, kind: '' }"
         data-copy-url="{{ \Modules\Limousine\Support\TripCopy::url($leg) }}"
         data-copy-version="{{ \Modules\Limousine\Support\TripCopy::version($leg) }}"
-        x-on:click="$store.limoTrip.press ? $store.limoTrip.press($el, $data, $wire) : {{ ($reloads ?? false) ? 'window.location.reload()' : '(failed = true)' }}"
+        x-on:click="($store.limoTrip && $store.limoTrip.press) ? $store.limoTrip.press($el, $data, $wire) : {{ ($reloads ?? false) ? 'window.location.reload()' : '(failed = true)' }}"
         x-bind:aria-busy="busy"
         title="{{ __('Copy trip details for WhatsApp') }}"
         class="{{ $class }}">

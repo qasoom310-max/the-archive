@@ -18,11 +18,11 @@ use Modules\Limousine\Support\TripCopy;
  * One trip's WhatsApp message, as it stands right now — what the trip-number
  * button copies ({@see TripCopy}).
  *
- * Built by the same {@see LimoQueueRows::whatsappText()} the page uses, under
- * the same permission as the Bookings list, so it is the list's own message
- * minus the page's age: a trip with its driver gives the short message with
- * his two links however old the page asking is. Held back from a user who
- * sees trips only once crewed (the text is empty, exactly as on the list).
+ * Built by {@see LimoQueueRows::whatsappText()} at the moment of the press,
+ * under the same permission as the Bookings list. No page holds the message,
+ * so the age of the page asking does not matter: a trip with its driver gives
+ * the short message with his two links. Held back from a user who sees trips
+ * only once crewed (the text is empty, and the list offers no button).
  */
 final class TripCopyTextController
 {

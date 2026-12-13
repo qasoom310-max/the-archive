@@ -1,0 +1,53 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The bookings list shows a trip's extras, such as Causeway Plus",
+        "ar": "قائمة الحجوزات تُظهر إضافات الرحلة، مثل جسر بلس"
+    },
+    "points": {
+        "en": [
+            "A trip with extras now shows each extra under its price on the bookings list.",
+            "Causeway Plus has its own bridge icon, so it is easy to spot. Other extras show with a plus icon.",
+            "Point at an extra to see that it is already included in the price, and how much it adds."
+        ],
+        "ar": [
+            "الرحلة التي معها إضافات تُظهر الآن كل إضافة تحت سعرها في قائمة الحجوزات.",
+            "لجسر بلس علامة جسر خاصة به حتى يسهل رؤيته. وباقي الإضافات تظهر بعلامة زائد.",
+            "ضع المؤشر على الإضافة لترى أنها داخلة في السعر وكم تضيف."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, extras added to a trip (Causeway Plus, a child seat, a luggage helper) were counted in the trip's price, but the bookings list showed only the total. A trip that cost more because it had Causeway Plus looked the same as any other trip, and the only way to know was to open the booking.",
+            "Now the list shows each extra under the trip's price. Causeway Plus has a bridge icon in purple; every other extra has a plus icon in blue. When the count is more than one, it shows the count too, for example \"Child seat × 2\". The price itself does not change: the extras were already in it.",
+            "Nothing changes in the exports, the invoice or the copied trip text."
+        ],
+        "ar": [
+            "في السابق، كانت الإضافات على الرحلة (جسر بلس، كرسي أطفال، مساعد للشنط) داخلة في سعر الرحلة، لكن قائمة الحجوزات كانت تُظهر المجموع فقط. فالرحلة التي سعرها أعلى بسبب جسر بلس كانت تبدو مثل أي رحلة أخرى، ولا تعرف ذلك إلا بفتح الحجز.",
+            "الآن تُظهر القائمة كل إضافة تحت سعر الرحلة. لجسر بلس علامة جسر باللون البنفسجي، ولكل إضافة أخرى علامة زائد باللون الأزرق. وإذا كان العدد أكثر من واحد يظهر العدد أيضاً، مثل «كرسي أطفال × 2». السعر نفسه لم يتغير: الإضافات كانت داخلة فيه من قبل.",
+            "لا تغيير في ملفات التصدير ولا في الفاتورة ولا في نص الرحلة المنسوخ."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings.",
+            "Look under the price of each trip. A bridge icon with \"Causeway Plus\" means the trip has Causeway Plus.",
+            "Point at the extra to see how much it adds to the price."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الحجوزات.",
+            "انظر تحت سعر كل رحلة. علامة الجسر مع «جسر بلس» تعني أن الرحلة معها جسر بلس.",
+            "ضع المؤشر على الإضافة لترى كم تضيف إلى السعر."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: a trip with Causeway Plus showed only its price. After: Causeway Plus shows under the price with a bridge icon.",
+                "ar": "قبل: الرحلة التي معها جسر بلس كانت تُظهر سعرها فقط. بعد: يظهر جسر بلس تحت السعر بعلامة جسر."
+            }
+        }
+    ]
+}

@@ -4993,5 +4993,9 @@
     "Start trip :trip": "بدء الرحلة :trip",
     "Complete trip :trip": "إكمال الرحلة :trip",
     "Trip :trip started.": "بدأت الرحلة :trip.",
-    "Trip :trip completed. The other trips of this booking are left as they were.": "اكتملت الرحلة :trip. بقيت الرحلات الأخرى في هذا الحجز كما هي."
+    "Trip :trip completed. The other trips of this booking are left as they were.": "اكتملت الرحلة :trip. بقيت الرحلات الأخرى في هذا الحجز كما هي.",
+    "Included in the price": "ضمن السعر",
+    "Causeway Plus": "جسر بلس",
+    "Child seat": "كرسي أطفال",
+    "Luggage helper": "مساعد للشنط"
 }

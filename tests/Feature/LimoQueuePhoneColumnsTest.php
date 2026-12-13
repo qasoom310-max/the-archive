@@ -584,4 +584,34 @@ final class LimoQueuePhoneColumnsTest extends TestCase
         $this->assertStringContainsString('href="tel:+97339991111"', $html);
         $this->assertStringNotContainsString('tel:17000000', $html);
     }
+    /**
+     * Extras are inside the trip price, so the list says which: Causeway Plus
+     * (the owner noticed a dearer trip with no reason on the list) and others.
+     */
+    public function test_a_trip_with_extras_shows_them_under_the_price(): void
+    {
+        $this->trip();
+        LimoLeg::query()->where('reference', '15478')->update([
+            "extras" => json_encode([
+                ["extra_id" => null, "name" => "Causeway Plus", "price" => 30, "qty" => 1],
+                ["extra_id" => null, "name" => "Child seat", "price" => 5, "qty" => 2],
+            ]),
+            "extras_total" => 40, "net_amount" => 54,
+        ]);
+
+        $row = app(LimoQueueRows::class)->row(LimoLeg::query()->where('reference', '15478')->firstOrFail());
+        $this->assertSame(["Causeway Plus", "Child seat"], array_column($row["extras"], "name"));
+
+        $html = Livewire::test(Bookings::class)->html();
+        $this->assertSame(2, substr_count($html, "data-trip-extra"));
+        $this->assertStringContainsString("Causeway Plus", $html);
+        $this->assertStringContainsString("Child seat × 2", $html);
+    }
+
+    public function test_a_trip_without_extras_shows_no_extra_badge(): void
+    {
+        $this->trip();
+
+        $this->assertStringNotContainsString("data-trip-extra", Livewire::test(Bookings::class)->html());
+    }
 }

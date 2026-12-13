@@ -35,7 +35,7 @@ use Modules\Limousine\Support\TripDetailsLock;
  * @phpstan-type QueueRow array{
  *     leg_id: int, booking_id: int, reference: string, booking_reference: string,
  *     from_date: string, to_date: string, eta: string, type: string, customer: string, customer_id: int, passenger: string, contact_phone: string,
- *     amount: float, received: float, balance: float, booking_balance: float, pickup: string, dropoff: string,
+ *     amount: float, extras: list<array{name: string, qty: int, amount: float}>, received: float, balance: float, booking_balance: float, pickup: string, dropoff: string,
  *     vehicle: string, vehicle_type: string, driver: string, added_by: string, comments: string, booked_time: string,
  *     status: string, payment: string
  * }
@@ -640,6 +640,13 @@ final class LimoQueueRows
             // (LimoBooking::tripShares): two trips booked together no longer
             // each show the whole booking's balance.
             'amount' => round((float) $leg->net_amount, 3),
+            // The extras already inside that price (Causeway Plus, a child
+            // seat…), so the list shows why a trip costs more. Not a printed
+            // column: exports read by heading.
+            'extras' => array_values(array_map(
+                static fn (array $line): array => ['name' => $line['name'], 'qty' => $line['qty'], 'amount' => $line['amount']],
+                array_filter($leg->extraLines(), static fn (array $line): bool => $line['name'] !== ''),
+            )),
             'received' => $booking?->tripShares()[(int) $leg->id]['received'] ?? 0.0,
             'balance' => $booking?->tripShares()[(int) $leg->id]['owed'] ?? 0.0,
             // The whole booking's balance, for the screen's tooltip. Not a

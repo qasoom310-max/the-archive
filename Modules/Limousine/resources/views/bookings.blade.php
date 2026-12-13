@@ -740,6 +740,22 @@
                              read the same way round. --}}
                         <td class="px-2 py-2 text-end font-medium text-chrome-900"
                             title="{{ __('Price of this trip') }}">{{ $money($row['amount']) }}
+                            {{-- Extras sold with the trip are already inside the price;
+                                 a badge per extra says why the trip costs more. Causeway
+                                 Plus gets a bridge, everything else a plus. --}}
+                            @foreach ($row['extras'] ?? [] as $extra)
+                                @php $isCauseway = str_contains(strtolower($extra['name']), 'causeway'); $extraLabel = __($extra['name']); $extraLabel = is_string($extraLabel) ? $extraLabel : $extra['name']; @endphp
+                                <span class="mt-0.5 flex items-center justify-end gap-1 whitespace-nowrap text-[11px] font-semibold {{ $isCauseway ? 'text-violet-700' : 'text-sky-700' }}"
+                                      data-trip-extra
+                                      title="{{ __('Included in the price') }}: {{ $extraLabel }} × {{ $extra['qty'] }} = {{ $money($extra['amount']) }}">
+                                    @if ($isCauseway)
+                                        <svg width="14" height="14" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h20M4 17v-6M20 17v-6M2 11c3-4 7-4 10 0 3-4 7-4 10 0M8 11v6M16 11v6"/></svg>
+                                    @else
+                                        <svg width="14" height="14" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11.25a.75.75 0 0 0-1.5 0v2.5h-2.5a.75.75 0 0 0 0 1.5h2.5v2.5a.75.75 0 0 0 1.5 0v-2.5h2.5a.75.75 0 0 0 0-1.5h-2.5v-2.5Z" clip-rule="evenodd"/></svg>
+                                    @endif
+                                    <span>{{ $extraLabel }}@if ($extra['qty'] > 1) × {{ $extra['qty'] }}@endif</span>
+                                </span>
+                            @endforeach
                             {{-- Below lg the Balance column is hidden, so what is still
                                  owed reads under the price (the owner's call). It is this
                                  trip's part, as in that column. --}}

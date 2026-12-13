@@ -33,16 +33,34 @@ const triedFor = (id) => { try { return window.sessionStorage.getItem(TRIED) ===
 const markTried = () => { try { window.sessionStorage.setItem(TRIED, live + '|' + loaded); } catch (e) { /* private mode */ } };
 
 /**
- * Something typed here that a reload would throw away: a field whose value is
- * not what the page was drawn with. Fields Livewire already sends as they
- * change (wire:model.live: the bookings search, filters) are not counted,
- * the server has them. A field being typed in right now always counts.
+ * The fields a person has changed on this screen. Typing fires `input`, a
+ * picker fires `change`; a value Livewire or Alpine puts in while drawing the
+ * screen fires neither.
+ *
+ * Without this, every field Livewire filled in counted as "typed" (its value
+ * is not the one in the page's HTML), so an existing booking's page, with its
+ * passenger and places already filled, was never reloaded at all.
+ */
+const touched = new WeakSet();
+for (const type of ['input', 'change']) {
+    document.addEventListener(type, (event) => {
+        if (event.target instanceof Element) touched.add(event.target);
+    }, true);
+}
+
+/**
+ * Something typed here that a reload would throw away: a field the person
+ * changed, whose value is not what the page was drawn with. Fields Livewire
+ * already sends as they change (wire:model.live: the bookings search, filters)
+ * are not counted, the server has them. A field being typed in right now
+ * always counts.
  */
 const unsaved = () => {
     const active = document.activeElement;
     if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return true;
 
     return [...document.querySelectorAll('input, textarea, select')].some((el) => {
+        if (! touched.has(el)) return false;
         if (el.disabled || el.readOnly || el.type === 'hidden' || el.type === 'search') return false;
         if ([...el.attributes].some((a) => a.name.startsWith('wire:model.live'))) return false;
         if (el.type === 'file') return el.files && el.files.length > 0;

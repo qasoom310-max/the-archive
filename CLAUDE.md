@@ -6820,11 +6820,52 @@ Alpine does not re-bind a changed `x-on:click` (Alpine 3.15 does, so nothing cha
 - Not changed: a trip with no driver still copies the full message, a held-back trip still shows
   the lock, the saved-booking banner still copies the customer summary shown on it, the trip
   record still shows the driver's trip link to open.
-- Not in this change: the staff app's own copy of the message (`copy_text` in
-  `/api/app/trips/{leg}`, read when the trip is opened) and the importers, which still write a
-  driver's name without linking him.
+- The staff app, the importer and the count of typed-name drivers: see the next note.
 Tests: `LimoTripCopyTextTest` (12), `NoPreDrawnTripMessageTest` (4),
 `LimoDriverTripLinkTest`. Checked by hand in a phone-size browser on demo data: Back in both
 looks, two phones, no connection, a browser that refuses the first write, the preview, the Car &
 driver box, a page running the previous script. Not checked on a real iPhone or Android phone.
 What's new: `2026-12-13-trip-number-copies-current-message`.
+
+**Typed-name drivers: the importer links them, the staff app stops losing them, and a count
+(2026-12-13, the second part of the note above).**
+- **Importer.** `BookingImporter::driverFor()` (both paths: an old-system row and this ERP's own
+  export row) gives an imported trip the driver FROM THE REGISTER only when it is beyond doubt:
+  the trip is still to be done (`LimoLeg::OPEN_STATUSES`) and exactly ONE driver who may be sent
+  out (`active`, `canBeDispatched()`) carries exactly that name, alone or as the queue prints it
+  ("name · phone"), letter case and spacing aside. Otherwise the name stays a name and the list
+  marks it "Not linked". Never a near match, never a finished or cancelled trip. It sets
+  `driver_id` / `driver` directly and **does not go through `TripCrew::assign()`**: that would
+  dispatch the trip and e-mail the customer, which is a person's act. `LegacyBookingImporter`
+  (the old system's history) is untouched.
+- **Staff app API** (`Modules\Limousine\Http\Controllers\App\TripController`):
+  - `POST /api/app/trips/{leg}/assign`: what is NOT sent stays. A missing or `null` `car_id` /
+    `driver_id` keeps the trip's current one; only `remove_car: true` / `remove_driver: true`
+    takes one off (and wins over an id sent with it). Before, a request with the car alone took
+    the driver off without a word. The web dialog is unchanged (it always sends both).
+  - `GET /api/app/trips/{leg}/copy-text` → `{"data": {"text", "kind", "version"}}`, the same
+    `TripCopy::answer()` as the ERP's press, under the app's own token, database and permission.
+    The app must call it when Copy is tapped instead of copying the `copy_text` it was sent when
+    the trip was opened.
+  - Every trip in `/api/app/trips` and `/api/app/trips/{leg}` carries `copy_kind` and
+    `copy_text_url`; `copy_text` stays in the detail answer for the app as it is today. Every
+    answer about a trip is `Cache-Control: no-store`.
+  - **The app's own code is not in this repository** (Expo, on the owner's Windows PC). Until it
+    is changed to ask at the tap, a trip opened in the app before its driver was named still
+    copies the old message there.
+- **`limo:unlinked-drivers {--workspace=}`** (read-only, `Modules\Limousine\Console\UnlinkedDrivers`)
+  counts a booking's trips with a driver name and no `driver_id`, split into still to be done
+  (open status, pick-up from now on; listed: trip number, pick-up, the name as typed) and past or
+  closed (a number only). No customer data, writes nothing. Run on live from the manual workflow
+  `.github/workflows/unlinked-drivers.yml` (blank workspace = every database).
+- **`release-check.js` counts only fields the person touched** (an `input` / `change` event
+  marks a field). Before, every field Livewire had filled in counted as unsaved typing, so an
+  existing booking's page was never reloaded after a deploy.
+- **Page-script tests.** `tests/js/*.test.mjs` run `resources/js/trip-copy.js` and
+  `redraw-on-return.js` in Node against a stand-in browser (a clipboard that refuses, a server
+  that cannot be reached, Back from memory). `PageScriptTest` runs them inside the PHP suite
+  (skipped where Node is missing, a failure in CI). A script that should be tested this way must
+  not need Alpine or a real DOM at import.
+Tests: `StaffAppApiTest` (+7), `LimoBookingImportTest` (+3), `LimoUnlinkedDriversTest` (3),
+`PageScriptTest` (18 Node tests), `NoPreDrawnTripMessageTest`. What's new:
+`2026-12-13-imported-trips-link-their-driver`.

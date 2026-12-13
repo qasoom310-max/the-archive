@@ -2,8 +2,9 @@
  * Copying to the clipboard, and the trip number that copies a trip's message.
  *
  * Kept apart from app.js so it can be run, and tested, outside a browser: it
- * needs no Alpine. app.js hands both objects to Alpine as its `clip` and
- * `limoTrip` stores.
+ * needs no Alpine. tests/js/trip-copy.test.mjs presses the button against a
+ * stand-in browser (a clipboard that refuses, a server that cannot be reached).
+ * app.js hands both objects to Alpine as its `clip` and `limoTrip` stores.
  */
 
 export const clip = {

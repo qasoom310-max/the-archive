@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Support;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
+use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoReceipt;
@@ -35,6 +37,9 @@ use Throwable;
 final class BookingImporter
 {
     private ?bool $hasPreviousReference = null;
+
+    /** @var Collection<int, LimoDriver>|null the drivers a trip may be given to */
+    private ?Collection $driversToSend = null;
 
     /** Asked once per import, not once per row. */
     private function hasPreviousReference(): bool
@@ -196,7 +201,7 @@ final class BookingImporter
                 'start_at' => $pickupAt,
                 'days' => 1,
                 'vehicle' => isset($cols['vehicle']) ? $this->orNull((string) ($row[$cols['vehicle']] ?? '')) : null,
-                'driver' => isset($cols['driver']) ? $this->orNull((string) ($row[$cols['driver']] ?? '')) : null,
+                ...$this->driverFor(isset($cols['driver']) ? (string) ($row[$cols['driver']] ?? '') : null, $status),
                 'rate' => $fare,
                 'rate_basis' => LimoLeg::BASIS_TRIP,
                 'net_amount' => $fare,
@@ -270,7 +275,7 @@ final class BookingImporter
             'start_at' => $pickupAt,
             'days' => 1,
             'vehicle' => $cell('vehicle'),
-            'driver' => $cell('driver'),
+            ...$this->driverFor($cell('driver'), $status),
             'rate' => $fare,
             'rate_basis' => LimoLeg::BASIS_TRIP,
             'net_amount' => $fare,
@@ -282,6 +287,65 @@ final class BookingImporter
             $leg->id = $legId;
         }
         $booking->legs()->save($leg);
+    }
+
+    /**
+     * The driver a row names, as the trip keeps him.
+     *
+     * A row can only TYPE a name, and a typed name has no trip link and no
+     * bills link to send: the trip number of such a trip copies the full
+     * message. So the trip is given the driver FROM THE REGISTER when, and only
+     * when, it is beyond doubt: the trip is still to be done, and exactly ONE
+     * driver who may be sent out (active, licence in date) carries exactly that
+     * name, alone or as the queue prints it ("name · phone"), letter case and
+     * spacing aside. Otherwise the name stays a name; the Bookings list marks
+     * it "Not linked" and a person picks the driver.
+     *
+     * Never a near match, and never a trip that is over: a trip in the wrong
+     * driver's hands carries the customer's details with it, and a finished
+     * trip is a record. Nothing else happens here: no dispatch, no e-mail to
+     * the customer (those belong to TripCrew::assign(), a person's act).
+     *
+     * @return array{driver: string|null, driver_id: int|null}
+     */
+    private function driverFor(?string $typed, string $status): array
+    {
+        $typed = trim((string) $typed);
+        if ($typed === '') {
+            return ['driver' => null, 'driver_id' => null];
+        }
+
+        if (! in_array($status, LimoLeg::OPEN_STATUSES, true)) {
+            return ['driver' => $typed, 'driver_id' => null];
+        }
+
+        $wanted = $this->plainName($typed);
+        $matches = $this->driversToSend()->filter(
+            fn (LimoDriver $driver): bool => in_array($wanted, [$this->plainName((string) $driver->name), $this->plainName($driver->displayName())], true)
+        );
+        $driver = $matches->count() === 1 ? $matches->first() : null;
+
+        return $driver instanceof LimoDriver
+            ? ['driver' => $driver->displayName(), 'driver_id' => (int) $driver->id]
+            : ['driver' => $typed, 'driver_id' => null];
+    }
+
+    /**
+     * The drivers a trip may be given to, read once per import.
+     *
+     * @return Collection<int, LimoDriver>
+     */
+    private function driversToSend(): Collection
+    {
+        return $this->driversToSend ??= Schema::hasTable('rental_drivers')
+            ? LimoDriver::query()->where('active', true)->get()->filter(static fn (LimoDriver $driver): bool => $driver->canBeDispatched())->values()
+            : new Collection;
+    }
+
+    /** A name with letter case and spacing taken out of the comparison. */
+    private function plainName(string $name): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name)));
     }
 
     /** The Type column prints the booking type's label (or its value). */

@@ -1,0 +1,51 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Imported trips are linked to their driver when the name is certain",
+        "ar": "الرحلات المستوردة تُربط بسائقها عندما يكون الاسم مؤكداً"
+    },
+    "points": {
+        "en": [
+            "When you import bookings from a file, a trip still to be done is now linked to the driver in the Drivers list, if exactly one active driver has exactly the name written in the file.",
+            "If the name is not certain (two drivers with the same name, a driver who is not active, a licence that has run out, a name spelled differently), the trip keeps the name and shows \"Not linked\", so a person chooses the driver.",
+            "In the staff app, changing only the car of a trip no longer takes the driver off it.",
+            "After an update of the system, an open booking page now refreshes itself when you come back to it, as long as you had typed nothing on it."
+        ],
+        "ar": [
+            "عند استيراد الحجوزات من ملف، الرحلة التي لم تُنفَّذ بعد تُربط الآن بالسائق في قائمة السائقين إذا كان سائق نشط واحد فقط يحمل الاسم المكتوب في الملف تماماً.",
+            "إذا لم يكن الاسم مؤكداً (سائقان بالاسم نفسه، سائق غير نشط، رخصة منتهية، اسم مكتوب بشكل مختلف) تحتفظ الرحلة بالاسم وتُظهر «غير مرتبط» ليختار شخص السائق.",
+            "في تطبيق الموظفين، تغيير سيارة الرحلة فقط لم يعد يُزيل السائق عنها.",
+            "بعد تحديث النظام، صفحة الحجز المفتوحة تتحدّث الآن تلقائياً عند رجوعك إليها، ما دمت لم تكتب فيها شيئاً."
+        ]
+    },
+    "details": {
+        "en": [
+            "A file of bookings names each driver in words. Before, an imported trip kept only those words: it showed the driver's name but was not linked to the driver in the Drivers list. The system then had nobody to make a trip link and a bills link for, so pressing the trip number copied the long message with the full trip details instead of the short message with the driver's two links.",
+            "Now the import links the driver by itself, but only when there can be no mistake: the trip is still to be done (not completed and not cancelled), and exactly one driver who can be sent out (active, licence not run out) has exactly that name. Capital letters and extra spaces do not matter; a different spelling does. The name can be alone, or with the phone the way an export from this system writes it. Linking does nothing else: the trip is not started and no message is sent to the customer.",
+            "In every other case the name stays as it was written and the trip shows \"Not linked\" in the Bookings list, with an Assign driver button. This is on purpose. A trip linked to the wrong driver would send that driver the customer's details, so the system does not guess. Trips that are already completed or cancelled are never linked: they are a record of what happened. The import of the old system's history is not changed.",
+            "Two smaller fixes come with this. In the staff app, saving a trip with only a new car used to take the driver off without saying so, and the trip then copied the long message; now what you do not change stays as it is. And after an update of the system, a booking page that was left open did not refresh itself, because the fields already filled in looked like unsaved typing; now only what you really typed counts, so the page refreshes when you come back to it and nothing you typed is lost. There are no pictures for this update: no screen looks different."
+        ],
+        "ar": [
+            "ملف الحجوزات يذكر كل سائق بالكلمات. في السابق كانت الرحلة المستوردة تحتفظ بتلك الكلمات فقط: تُظهر اسم السائق لكنها غير مرتبطة بالسائق في قائمة السائقين. فلم يكن لدى النظام من يصنع له رابط الرحلة ورابط الفواتير، وكان الضغط على رقم الرحلة ينسخ الرسالة الطويلة بتفاصيل الرحلة الكاملة بدل الرسالة القصيرة مع رابطَي السائق.",
+            "الآن يربط الاستيراد السائق تلقائياً، لكن فقط عندما لا يمكن الخطأ: الرحلة لم تُنفَّذ بعد (ليست مكتملة ولا ملغاة)، وسائق واحد فقط يمكن إرساله (نشط ورخصته غير منتهية) يحمل ذلك الاسم تماماً. الأحرف الكبيرة والمسافات الزائدة لا تهم؛ أما الكتابة المختلفة فتهم. يمكن أن يكون الاسم وحده، أو مع رقم الهاتف كما يكتبه تصدير هذا النظام. الربط لا يفعل شيئاً آخر: الرحلة لا تبدأ ولا تُرسل أي رسالة للعميل.",
+            "في كل حالة أخرى يبقى الاسم كما كُتب وتُظهر الرحلة «غير مرتبط» في قائمة الحجوزات مع زر «تعيين سائق». هذا مقصود. الرحلة المرتبطة بسائق خاطئ سترسل لذلك السائق بيانات العميل، ولذلك لا يخمّن النظام. الرحلات المكتملة أو الملغاة لا تُربط أبداً: هي سجل لما حدث. استيراد سجلات النظام القديم لم يتغير.",
+            "يأتي مع هذا إصلاحان صغيران. في تطبيق الموظفين، كان حفظ الرحلة بسيارة جديدة فقط يُزيل السائق دون أن يقول ذلك، فتنسخ الرحلة بعدها الرسالة الطويلة؛ الآن ما لا تغيّره يبقى كما هو. وبعد تحديث النظام، كانت صفحة الحجز المتروكة مفتوحة لا تتحدّث تلقائياً لأن الحقول المملوءة مسبقاً كانت تبدو كتابةً غير محفوظة؛ الآن يُحسب فقط ما كتبته فعلاً، فتتحدّث الصفحة عند رجوعك إليها ولا يضيع شيء مما كتبته. لا توجد صور لهذا التحديث: لا شاشة تغيّر شكلها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings.",
+            "Press Import and choose your file, as before. Write each driver's name in the Driver column exactly as it is in the Drivers list.",
+            "After the import, look at the Driver column of the new trips.",
+            "A trip that shows \"Not linked\" was not linked. Press Assign driver beside the name, choose the driver, and save.",
+            "Press the trip number. \"Driver link copied\" means the driver's short message with his two links was copied."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الحجوزات.",
+            "اضغط «استيراد» واختر ملفك كما في السابق. اكتب اسم كل سائق في عمود السائق تماماً كما هو في قائمة السائقين.",
+            "بعد الاستيراد انظر إلى عمود السائق في الرحلات الجديدة.",
+            "الرحلة التي تُظهر «غير مرتبط» لم تُربط. اضغط «تعيين سائق» بجانب الاسم، واختر السائق، واحفظ.",
+            "اضغط رقم الرحلة. «تم نسخ رابط السائق» تعني أن رسالة السائق القصيرة مع رابطَيه قد نُسخت."
+        ]
+    }
+}

@@ -38,8 +38,9 @@ final class NoPreDrawnTripMessageTest extends TestCase
         'Modules/Limousine/Support/TripCopy.php',       // the ERP's answer to a press
     ];
 
-    /** The only code that hands the answer out: the press. */
+    /** The only code that hands the answer out: the staff app's press and the ERP's. */
     private const MAY_ANSWER = [
+        'Modules/Limousine/Http/Controllers/App/TripController.php',
         'Modules/Limousine/Http/Controllers/TripCopyTextController.php',
     ];
 

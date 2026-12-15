@@ -30,6 +30,7 @@ use Modules\Limousine\Services\PettyCash as PettyCashService;
 #[Title('Petty Cash')]
 final class PettyCash extends Component
 {
+    use Concerns\SettlesDriverCash;
     use GuardsModelAccess;
     use WithPagination;
 
@@ -276,60 +277,6 @@ final class PettyCash extends Component
             + ['label' => $from->translatedFormat('F Y'), 'allTime' => false];
     }
 
-    /**
-     * Add ALL of a driver's waiting bills to his open cash in one press,
-     * oldest first, filling each amount in turn (the owner, 2026-12-15).
-     */
-    public function addDriverBills(int $driverId, PettyCashService $petty): void
-    {
-        $this->guardAccess(Permission::Write);
-
-        session()->flash('toast', __('Bills added to his petty cash: :count', ['count' => $petty->addDriverBills($driverId)]));
-    }
-
-    /** The driver whose cash is being settled all at once; the dialog is open when set. */
-    #[\Livewire\Attributes\Locked]
-    public ?int $settlingDriver = null;
-
-    public function openSettleAll(int $driverId): void
-    {
-        $this->guardAccess(Permission::Write);
-        abort_unless(PettyCashService::mayConfirm(Auth::user()), 403);
-        $this->settlingDriver = $driverId;
-    }
-
-    public function closeSettleAll(): void
-    {
-        $this->settlingDriver = null;
-    }
-
-    /** Settle every confirmed cash the driver holds, as one net figure. */
-    public function saveSettleAll(PettyCashService $petty): void
-    {
-        $this->guardAccess(Permission::Write);
-        abort_unless(PettyCashService::mayConfirm(Auth::user()), 403);
-
-        $driverId = $this->settlingDriver;
-        $this->settlingDriver = null;
-        if ($driverId === null) {
-            return;
-        }
-
-        $name = (string) (LimoDriver::query()->whereKey($driverId)->value('name') ?? '');
-        $result = $petty->settleDriver($driverId, (string) (Auth::user()->name ?? ''));
-        if ($result === null) {
-            return;
-        }
-
-        if ($result['shortfall'] > 0.0005) {
-            session()->flash('toast', __(':amount short. Not deducted from :driver’s salary.', ['amount' => \App\Erp\Views\ValueFormat::money($result['shortfall']), 'driver' => $name]));
-        } elseif ($result['excess'] > 0.0005) {
-            session()->flash('toast', __('Pay :driver back :amount from the float.', ['amount' => \App\Erp\Views\ValueFormat::money($result['excess']), 'driver' => $name]));
-        } else {
-            session()->flash('toast', __('Cleared — receipts match the amount exactly.'));
-        }
-    }
-
     public function render(PettyCashService $petty): View
     {
         $query = LimoPettyAdvance::query()->with('driver:id,name')->withSum('lines', 'amount')->orderByDesc('id');
@@ -380,10 +327,7 @@ final class PettyCash extends Component
             'canManage' => PettyCashService::mayManage(Auth::user()),
             'canEditCash' => $this->mayAccess(Permission::Write),
             'canSettle' => $this->mayAccess(Permission::Write) && PettyCashService::mayConfirm(Auth::user()),
-            'settleAll' => $this->settlingDriver !== null ? $petty->driverSettlement($this->settlingDriver) + [
-                'name' => (string) (LimoDriver::query()->whereKey($this->settlingDriver)->value('name') ?? '—'),
-                'waiting' => $petty->unlinkedExpensesForDriver($this->settlingDriver)->count(),
-            ] : null,
+            'settleAll' => $this->settleAllPlan($petty),
             'report' => $this->tab === 'report' ? $this->report() : null,
             'statement' => $this->tab === 'float' ? $this->floatStatement($petty) : null,
             // Drivers who were ever given petty cash.

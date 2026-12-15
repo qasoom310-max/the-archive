@@ -707,6 +707,67 @@ final class LimoPettyCashTest extends TestCase
         $this->assertNull($petty->settleDriver((int) $sam->id, 'Amal'));
     }
 
+    public function test_a_drivers_account_page_says_what_he_owes_and_offers_the_next_step(): void
+    {
+        $this->asAccountant();
+        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
+        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+        \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->subDay()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
+        $first = $petty->issue($sam, 30, now()->subDay()->toDateString(), null, 'Abbas');
+        $second = $petty->issue($sam, 40, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $petty->confirm($first, 'Amal');
+        $petty->confirm($second, 'Amal');
+
+        // The desk links his name to his page, and one advance warns about the others.
+        Livewire::test(PettyCash::class)->assertSeeHtml('data-driver-account-link');
+        Livewire::test(PettyAdvancePage::class, ['id' => $first->id])->call('openSettle')->assertSeeHtml('data-settle-others');
+
+        // Step 1: a bill is waiting, so the one button is "Add his bills".
+        $page = Livewire::test(\Modules\Limousine\Livewire\PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSee('He owes us')->assertSee('70.00')
+            ->assertSeeHtml('data-add-driver-bills')->assertDontSeeHtml('data-settle-all')
+            ->call('addDriverBills', $sam->id);
+        // Step 2: now it is "Settle all", and he owes 70 - 12 = 58.
+        $page->assertDontSeeHtml('data-add-driver-bills')->assertSeeHtml('data-settle-all')->assertSee('58.00')
+            ->call('openSettleAll', $sam->id)->assertSeeHtml('data-settle-all-dialog')
+            ->call('saveSettleAll')
+            ->assertSee('He holds no open petty cash');
+
+        // Settled: 58 short, written off; the page still says what was never covered.
+        $account = $petty->driverAccount((int) $sam->id);
+        $this->assertSame(['given' => 70.0, 'bills' => 12.0, 'paid_back' => 0.0, 'written_off' => 58.0, 'owes' => 58.0, 'overpaid' => 0.0], $account);
+    }
+
+    public function test_the_account_shows_what_settling_one_by_one_overpaid(): void
+    {
+        $this->asAccountant();
+        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
+        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+        $over = $petty->issue($sam, 30, now()->toDateString(), null, 'Abbas');
+        $short = $petty->issue($sam, 40, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($over);
+        $this->assertNotNull($short);
+        $over->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'a', 'amount' => 36]);
+        $short->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'b', 'amount' => 30]);
+        foreach ([$over, $short] as $advance) {
+            $petty->confirm($advance, 'Amal');
+            $petty->settle($advance->refresh(), 'Amal');
+        }
+
+        // One by one: 6 paid back AND 10 written off. Together he was 4 short, so the 6 should not have been paid.
+        $account = $petty->driverAccount((int) $sam->id);
+        $this->assertSame(6.0, $account['paid_back']);
+        $this->assertSame(10.0, $account['written_off']);
+        $this->assertSame(10.0, $account['owes']);
+        $this->assertSame(6.0, $account['overpaid']);
+        Livewire::test(\Modules\Limousine\Livewire\PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSee('He owes us')->assertSeeHtml('data-account-overpaid');
+    }
+
     public function test_a_driver_with_no_cash_out_is_not_touched_and_settling_never_doubles(): void
     {
         $this->asAccountant();

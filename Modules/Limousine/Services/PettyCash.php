@@ -339,6 +339,39 @@ final class PettyCash
     }
 
     /**
+     * One driver's whole account in a few figures, all time: every cash
+     * given, every bill, and what was paid back to him. `owes` is the one
+     * number the owner asks for: cash he received (given + paid back) less the
+     * bills he brought. Above zero he owes us; below zero we owe him.
+     *
+     * It deliberately ignores how each advance happened to be settled: 5 over
+     * on one and 5 short on another reads as even here, and `overpaid` says
+     * how much was paid back to him that his own shortfalls should have
+     * covered (the cost of settling one by one).
+     *
+     * @return array{given: float, bills: float, paid_back: float, written_off: float, owes: float, overpaid: float}
+     */
+    public function driverAccount(int $driverId): array
+    {
+        $advances = LimoPettyAdvance::query()->where('driver_id', $driverId)->get();
+        $ids = $advances->pluck('id')->all();
+        $given = round((float) $advances->sum('amount'), 3);
+        $bills = round((float) LimoPettyLine::query()->whereIn('advance_id', $ids === [] ? [0] : $ids)->sum('amount'), 3);
+        $cleared = $advances->where('status', LimoPettyAdvance::STATUS_CLEARED);
+        $paidBack = round((float) $cleared->sum('excess'), 3);
+        $writtenOff = round((float) $cleared->sum('shortfall'), 3);
+
+        return [
+            'given' => $given,
+            'bills' => $bills,
+            'paid_back' => $paidBack,
+            'written_off' => $writtenOff,
+            'owes' => round($given + $paidBack - $bills, 3),
+            'overpaid' => round(min($paidBack, $writtenOff), 3),
+        ];
+    }
+
+    /**
      * What settling ALL of a driver's confirmed cash at once would do: the
      * total given against the total of his receipts, as ONE figure. Netted on
      * purpose: settled one by one, 5 over on one advance and 5 short on

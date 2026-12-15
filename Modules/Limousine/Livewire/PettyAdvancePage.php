@@ -282,6 +282,8 @@ final class PettyAdvancePage extends Component
             'advance' => $advance,
             'linesTotal' => $linesTotal,
             'difference' => $difference,
+            // His other open cash: settling one alone is how 5 over and 5 short end up paid AND written off.
+            'otherOpen' => $advance->driver_id !== null ? LimoPettyAdvance::query()->where('driver_id', $advance->driver_id)->whereKeyNot($advance->id)->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)->count() : 0,
             'categories' => LimoPettyCategory::query()->orderBy('id')->pluck('name')->all(),
             'canAddCategory' => PettyCashService::mayManage(Auth::user()),
             'cars' => Vehicle::query()->orderBy('name')->get(['id', 'name', 'plate_no']),

@@ -234,6 +234,12 @@
                         {{ __('Receipts match the amount exactly — nothing to adjust.') }}
                     @endif
                 </p>
+                @if ($otherOpen > 0)
+                    <p class="mt-3 rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-600" data-settle-others>
+                        {{ trans_choice('{1} He has :count other open petty cash. Settling this one alone counts its short or over amount by itself.|[2,*] He has :count other open petty cash. Settling this one alone counts its short or over amount by itself.', $otherOpen, ['count' => $otherOpen]) }}
+                        <a href="{{ url('/app/limousine/petty_cash/driver/' . $advance->driver_id) }}" wire:navigate class="underline">{{ __('Settle all of them together instead') }}</a>
+                    </p>
+                @endif
                 <p class="mt-2 text-xs text-chrome-500">{{ __('Settling locks the advance and writes every receipt into the expense ledger.') }}</p>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeSettle" class="o-btn-ghost text-sm">{{ __('Close') }}</button>

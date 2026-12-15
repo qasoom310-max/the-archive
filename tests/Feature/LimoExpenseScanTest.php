@@ -425,11 +425,11 @@ final class LimoExpenseScanTest extends TestCase
         // The run keeps the answer for the next bill.
         $page->call('review', $this->parkedBill())->assertSet('advance', (string) $advance->id);
 
-        // Settling does not write the scanned receipt a second time.
+        // Closing his petty cash does not write the scanned bill a second time,
+        // and what he still holds is carried forward.
         $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->confirm($advance, 'Accountant');
-        $result = $petty->settle($advance->fresh() ?? $advance, 'Accountant');
-        $this->assertSame(39.0, $result['shortfall'] ?? null);
+        $closing = $petty->close($driver->id, 'Accountant');
+        $this->assertSame(39.0, $closing?->carried);
         $this->assertSame(1, LimoExpense::query()->count());
     }
 
@@ -457,7 +457,7 @@ final class LimoExpenseScanTest extends TestCase
         $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->count());
     }
 
-    public function test_a_settled_advance_is_not_offered_and_corrections_follow_the_receipt(): void
+    public function test_corrections_follow_the_bill_until_a_closing_and_the_account_runs_on(): void
     {
         [$driver, $advance] = $this->driverWithCash();
 
@@ -469,15 +469,22 @@ final class LimoExpenseScanTest extends TestCase
         $expense->forceFill(['net_amount' => 20, 'vat_rate' => 0])->save();
         $this->assertSame(20.0, $advance->lines()->firstOrFail()->amount);
 
-        // Settled: no longer offered.
+        // Closed: the bill is locked, a later correction no longer moves it.
         $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->confirm($advance, 'Accountant');
-        $petty->settle($advance->fresh() ?? $advance, 'Accountant');
+        $petty->close($driver->id, 'Accountant');
+        $expense->forceFill(['net_amount' => 30, 'vat_rate' => 0])->save();
+        $this->assertSame(20.0, $advance->lines()->firstOrFail()->amount);
 
+        // His account runs on after a closing: the question is still asked,
+        // and "No" is remembered so the bill never lands on his cash later.
         Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)
             ->call('review', $this->parkedBill())
-            ->assertDontSeeHtml('data-scan-advance')
+            ->assertSeeHtml('data-scan-advance')
+            ->set('advance', ExpenseScan::NO_ADVANCE)
             ->call('saveAndNext')->assertHasNoErrors();
+        $second = LimoExpense::query()->orderByDesc('id')->firstOrFail();
+        $this->assertNotNull($second->getAttribute('petty_excluded_at'));
+        $this->assertSame(1, $advance->lines()->count());
     }
 
     /** Scanned in the office: the person scanning holds the original, and it is recorded for the audit. */

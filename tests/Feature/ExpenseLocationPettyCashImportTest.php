@@ -165,9 +165,14 @@ final class ExpenseLocationPettyCashImportTest extends TestCase
         $this->assertEqualsWithDelta(10.0, $advance->shortfall, 0.001);
         $this->assertEqualsWithDelta(0.0, $advance->excess, 0.001);
         $this->assertNotNull($advance->settled_at);
-        // No line-level detail in the CSV, so no lines and no expense-ledger
-        // rows are synthesised the way a live settle() would create.
-        $this->assertSame(0, $advance->lines()->count());
+        // No bill detail in the CSV: one locked bill for the receipts total,
+        // so the driver's running account adds up (he holds the 10), and no
+        // expense-ledger rows are written.
+        $line = $advance->lines()->firstOrFail();
+        $this->assertSame(1, $advance->lines()->count());
+        $this->assertEqualsWithDelta(40.0, $line->amount, 0.001);
+        $this->assertNotNull($line->locked_at);
+        $this->assertEqualsWithDelta(10.0, app(\Modules\Limousine\Services\PettyCash::class)->driverAccount((int) $advance->driver_id)['holds'], 0.001);
         $this->assertSame(0, LimoExpense::query()->count());
     }
 

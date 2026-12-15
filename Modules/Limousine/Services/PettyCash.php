@@ -387,6 +387,76 @@ final class PettyCash
     }
 
     /**
+     * A driver's bills in Expenses that are on no petty cash yet, oldest
+     * first: what "Add his bills" would take. From a month before his oldest
+     * open cash, like the single-advance list.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, LimoExpense>
+     */
+    public function unlinkedExpensesForDriver(int $driverId): \Illuminate\Database\Eloquent\Collection
+    {
+        $oldest = $this->openAdvancesFor($driverId)->first();
+        if ($oldest === null) {
+            return new \Illuminate\Database\Eloquent\Collection();
+        }
+
+        return LimoExpense::query()
+            ->where('driver_id', $driverId)
+            ->whereNotIn('id', LimoPettyLine::query()->whereNotNull('expense_id')->select('expense_id'))
+            ->when($oldest->date !== null, fn ($q) => $q->whereDate('date', '>=', $oldest->date->copy()->subMonth()->toDateString()))
+            ->orderBy('date')
+            ->orderBy('id')
+            ->limit(300)
+            ->get();
+    }
+
+    /**
+     * Put ALL of a driver's waiting bills on his open cash in one press, oldest
+     * bill first. Each bill goes on his oldest cash that its receipts have not
+     * covered yet; once every amount is covered, the rest go on the newest.
+     * No new expenses are written. Returns how many bills were added.
+     */
+    public function addDriverBills(int $driverId): int
+    {
+        return DB::transaction(function () use ($driverId): int {
+            $advances = $this->openAdvancesFor($driverId);
+            if ($advances->isEmpty()) {
+                return 0;
+            }
+
+            $covered = [];
+            foreach ($advances as $advance) {
+                $covered[$advance->id] = $advance->linesTotal();
+            }
+
+            $added = 0;
+            foreach ($this->unlinkedExpensesForDriver($driverId) as $expense) {
+                $target = $advances->first(static fn (LimoPettyAdvance $a): bool => $covered[$a->id] < (float) $a->amount - 0.0005)
+                    ?? $advances->last();
+                if ($target instanceof LimoPettyAdvance && $this->addExpenseAsReceipt($target, $expense) !== null) {
+                    $covered[$target->id] += (float) $expense->amount;
+                    $added++;
+                }
+            }
+
+            return $added;
+        });
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, LimoPettyAdvance>
+     */
+    private function openAdvancesFor(int $driverId): \Illuminate\Database\Eloquent\Collection
+    {
+        return LimoPettyAdvance::query()
+            ->where('driver_id', $driverId)
+            ->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)
+            ->orderBy('date')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * One driver's cash, for the audit: every movement in a period with the
      * balance after each, and the opening balance from everything before.
      *

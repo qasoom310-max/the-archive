@@ -5036,5 +5036,10 @@
     "saved as :ref": "حُفظت كـ :ref",
     "Remove this receipt from this petty cash?": "إزالة هذا الإيصال من هذه العهدة؟",
     "Delete this bill? It comes off this petty cash AND is deleted from Expenses. This cannot be undone.": "حذف هذه الفاتورة؟ ستُزال من هذه العهدة وتُحذف من المصروفات أيضاً. لا يمكن التراجع.",
-    "Delete bill": "حذف الفاتورة"
+    "Delete bill": "حذف الفاتورة",
+    "Bills added to his petty cash: :count": "الفواتير المضافة إلى عهدته: :count",
+    "{1} :count bill in Expenses is not on his cash yet (:total)|[2,*] :count bills in Expenses are not on his cash yet (:total)": "{1} فاتورة واحدة في المصروفات ليست على عهدته بعد (:total)|[2,*] :count فواتير في المصروفات ليست على عهدته بعد (:total)",
+    "Add all :count bills (:total) to his petty cash, oldest first?": "إضافة كل الفواتير (:count) بمبلغ :total إلى عهدته، الأقدم أولاً؟",
+    "Add his bills": "أضف فواتيره",
+    "All his bills are on his cash.": "كل فواتيره على عهدته."
 }

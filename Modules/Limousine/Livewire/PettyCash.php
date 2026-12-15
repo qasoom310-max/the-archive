@@ -276,6 +276,17 @@ final class PettyCash extends Component
             + ['label' => $from->translatedFormat('F Y'), 'allTime' => false];
     }
 
+    /**
+     * Add ALL of a driver's waiting bills to his open cash in one press,
+     * oldest first, filling each amount in turn (the owner, 2026-12-15).
+     */
+    public function addDriverBills(int $driverId, PettyCashService $petty): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        session()->flash('toast', __('Bills added to his petty cash: :count', ['count' => $petty->addDriverBills($driverId)]));
+    }
+
     public function render(PettyCashService $petty): View
     {
         $query = LimoPettyAdvance::query()->with('driver:id,name')->withSum('lines', 'amount')->orderByDesc('id');
@@ -294,7 +305,8 @@ final class PettyCash extends Component
         if ($this->tab === 'open') {
             $groups = $query->get()
                 ->groupBy(static fn (LimoPettyAdvance $a): int => (int) ($a->driver_id ?? 0))
-                ->map(static function ($advances): array {
+                ->map(static function ($advances) use ($petty): array {
+                    $waiting = $petty->unlinkedExpensesForDriver((int) ($advances->first()->driver_id ?? 0));
                     $receipts = static fn (LimoPettyAdvance $a): float => $a->isCleared() ? (float) $a->receipts_total : (float) ($a->lines_sum_amount ?? 0);
 
                     return [
@@ -303,6 +315,9 @@ final class PettyCash extends Component
                         'advances' => $advances->sortByDesc(static fn (LimoPettyAdvance $a): string => ($a->date?->toDateString() ?? '') . sprintf('%010d', $a->id))->values(),
                         'given' => round((float) $advances->sum('amount'), 3),
                         'receipts' => round((float) $advances->sum($receipts), 3),
+                        // His bills in Expenses not on any cash yet: what "Add his bills" takes.
+                        'waiting' => $waiting->count(),
+                        'waitingTotal' => round((float) $waiting->sum('amount'), 3),
                     ];
                 })
                 ->sortBy(static fn (array $g): string => mb_strtolower($g['name']))
@@ -318,6 +333,7 @@ final class PettyCash extends Component
             'openCount' => LimoPettyAdvance::query()->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)->count(),
             'drivers' => LimoDriver::query()->where('active', true)->orderBy('name')->get(['id', 'name']),
             'canManage' => PettyCashService::mayManage(Auth::user()),
+            'canEditCash' => $this->mayAccess(Permission::Write),
             'report' => $this->tab === 'report' ? $this->report() : null,
             'statement' => $this->tab === 'float' ? $this->floatStatement($petty) : null,
             // Drivers who were ever given petty cash.

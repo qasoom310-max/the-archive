@@ -613,6 +613,41 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame(50.0, $petty->outstanding());
     }
 
+    public function test_one_press_puts_all_a_drivers_waiting_bills_on_his_cash_filling_each_amount(): void
+    {
+        $this->asAccountant();
+        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
+        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+
+        // Bills saved BEFORE he was given any cash: they wait in Expenses.
+        foreach ([20, 15, 10, 30] as $i => $amount) {
+            \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->subDays(5 - $i)->toDateString(), 'category' => 'fuel', 'amount' => $amount, 'payee' => 'Station', 'driver_id' => $sam->id]);
+        }
+        \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 99, 'payee' => 'Other', 'driver_id' => $this->driver('Else')->id]);
+        $first = $petty->issue($sam, 30, now()->subDays(2)->toDateString(), null, 'Abbas');
+        $second = $petty->issue($sam, 40, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->count());
+
+        Livewire::test(PettyCash::class)
+            ->assertSeeHtml('data-add-driver-bills')
+            ->assertSee('4 bills in Expenses are not on his cash yet')
+            ->call('addDriverBills', $sam->id)
+            ->assertDontSeeHtml('data-add-driver-bills');
+
+        // Oldest first: 20 + 15 cover the first 30; 10 + 30 go on the second.
+        $this->assertSame(35.0, $first->refresh()->linesTotal());
+        $this->assertSame(40.0, $second->refresh()->linesTotal());
+        $this->assertSame(4, \Modules\Limousine\Models\LimoPettyLine::query()->count());
+        $this->assertSame(-5.0, $petty->outstanding());
+
+        // A second press adds nothing, and no expense was written.
+        $this->assertSame(0, $petty->addDriverBills((int) $sam->id));
+        $this->assertSame(5, \Modules\Limousine\Models\LimoExpense::query()->count());
+    }
+
     public function test_a_driver_with_no_cash_out_is_not_touched_and_settling_never_doubles(): void
     {
         $this->asAccountant();

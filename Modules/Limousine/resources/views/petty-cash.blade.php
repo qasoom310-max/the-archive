@@ -406,6 +406,23 @@
                                     @endif
                                 </td>
                             </tr>
+                            {{-- His bills waiting in Expenses: one press puts them all on his cash. --}}
+                            <tr x-show="open" x-cloak class="bg-chrome-50/60" data-driver-bills-row="{{ $group['key'] }}">
+                                <td colspan="6" class="py-2 pe-4 ps-10">
+                                    @if ($group['waiting'] > 0)
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <span class="text-xs text-chrome-600">{{ trans_choice('{1} :count bill in Expenses is not on his cash yet (:total)|[2,*] :count bills in Expenses are not on his cash yet (:total)', $group['waiting'], ['count' => $group['waiting'], 'total' => \App\Erp\Views\ValueFormat::money($group['waitingTotal'])]) }}</span>
+                                            @if ($canEditCash)
+                                                <button type="button" wire:click="addDriverBills({{ $group['key'] }})" wire:loading.attr="disabled"
+                                                        wire:confirm="{{ __('Add all :count bills (:total) to his petty cash, oldest first?', ['count' => $group['waiting'], 'total' => \App\Erp\Views\ValueFormat::money($group['waitingTotal'])]) }}"
+                                                        class="o-btn-primary text-xs" data-add-driver-bills>{{ __('Add his bills') }}</button>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-chrome-400">{{ __('All his bills are on his cash.') }}</span>
+                                    @endif
+                                </td>
+                            </tr>
                             @foreach ($group['advances'] as $advance)
                                 @php
                                     $sb = ['issued' => 'bg-amber-100 text-amber-700', 'confirmed' => 'bg-sky-100 text-sky-700', 'cleared' => 'bg-emerald-100 text-emerald-700'][$advance->status] ?? 'bg-chrome-200 text-chrome-700';

@@ -648,6 +648,65 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame(5, \Modules\Limousine\Models\LimoExpense::query()->count());
     }
 
+    public function test_settle_all_closes_a_drivers_cash_as_one_net_figure(): void
+    {
+        $this->asAccountant();
+        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
+        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+        $first = $petty->issue($sam, 30, now()->subDays(2)->toDateString(), null, 'Abbas');
+        $second = $petty->issue($sam, 40, now()->subDay()->toDateString(), null, 'Abbas');
+        $third = $petty->issue($sam, 25, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $this->assertNotNull($third);
+        $petty->confirm($first, 'Amal');
+        $petty->confirm($second, 'Amal');
+        // 35 of receipts on the first (5 over), 35 on the second (5 short): even together.
+        $first->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'a', 'amount' => 35]);
+        $second->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'b', 'amount' => 35]);
+        $float = $petty->floatBalance();
+
+        // A manager who cannot confirm payments cannot settle.
+        $this->asManager();
+        Livewire::test(PettyCash::class)->assertDontSeeHtml('data-settle-all')->call('openSettleAll', $sam->id)->assertForbidden();
+
+        $this->asAccountant();
+        Livewire::test(PettyCash::class)
+            ->assertSeeHtml('data-settle-all')
+            ->call('openSettleAll', $sam->id)
+            ->assertSeeHtml('data-settle-all-dialog')
+            ->assertSee('Receipts match the amount exactly')
+            ->assertSee('1 petty cash is not confirmed as handed over yet')
+            ->call('saveSettleAll')
+            ->assertDontSeeHtml('data-settle-all-dialog');
+
+        // Both cleared, nothing paid back and nothing short; the unconfirmed one stays open.
+        $this->assertTrue($first->refresh()->isCleared());
+        $this->assertTrue($second->refresh()->isCleared());
+        $this->assertFalse($third->refresh()->isCleared());
+        $this->assertSame(0.0, (float) $first->excess + (float) $second->excess);
+        $this->assertSame(0.0, (float) $first->shortfall + (float) $second->shortfall);
+        $this->assertSame($float, $petty->floatBalance());
+        $this->assertStringContainsString('Settled together', (string) $first->notes);
+        // Every receipt is in the ledger, once.
+        $this->assertSame(2, \Modules\Limousine\Models\LimoExpense::query()->count());
+
+        // A net overspend is paid back once, on the newest.
+        $petty->confirm($third, 'Amal');
+        $fourth = $petty->issue($sam, 10, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($fourth);
+        $petty->confirm($fourth, 'Amal');
+        $third->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'c', 'amount' => 20]);
+        $fourth->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'd', 'amount' => 22]);
+        $result = $petty->settleDriver((int) $sam->id, 'Amal');
+        $this->assertSame(['count' => 2, 'shortfall' => 0.0, 'excess' => 7.0], $result);
+        $this->assertSame(0.0, (float) $third->refresh()->excess);
+        $this->assertSame(7.0, (float) $fourth->refresh()->excess);
+        $this->assertSame($float - 10 - 7, $petty->floatBalance());
+        $this->assertNull($petty->settleDriver((int) $sam->id, 'Amal'));
+    }
+
     public function test_a_driver_with_no_cash_out_is_not_touched_and_settling_never_doubles(): void
     {
         $this->asAccountant();

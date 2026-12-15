@@ -273,16 +273,19 @@ final class PettyCash
      *
      * @return array{receipts_total: float, shortfall: float, excess: float}|null
      */
-    public function settle(LimoPettyAdvance $advance, string $byName): ?array
+    public function settle(LimoPettyAdvance $advance, string $byName, ?float $shortfallAs = null, ?float $excessAs = null): ?array
     {
         if ($advance->status !== LimoPettyAdvance::STATUS_CONFIRMED) {
             return null;
         }
 
-        return DB::transaction(function () use ($advance, $byName): array {
+        return DB::transaction(function () use ($advance, $byName, $shortfallAs, $excessAs): array {
             $total = $advance->linesTotal();
-            $shortfall = round(max(0.0, (float) $advance->amount - $total), 3);
-            $excess = round(max(0.0, $total - (float) $advance->amount), 3);
+            // Settled alone, an advance is short or over by its own receipts.
+            // Settled with the driver's others ({@see settleDriver()}), the
+            // figures are given: his cash is netted across all of them.
+            $shortfall = $shortfallAs ?? round(max(0.0, (float) $advance->amount - $total), 3);
+            $excess = $excessAs ?? round(max(0.0, $total - (float) $advance->amount), 3);
 
             $advance->receipts_total = $total;
             $advance->shortfall = $shortfall;
@@ -332,6 +335,63 @@ final class PettyCash
             }
 
             return ['receipts_total' => $total, 'shortfall' => $shortfall, 'excess' => $excess];
+        });
+    }
+
+    /**
+     * What settling ALL of a driver's confirmed cash at once would do: the
+     * total given against the total of his receipts, as ONE figure. Netted on
+     * purpose: settled one by one, 5 over on one advance and 5 short on
+     * another would pay him 5 from the float AND write 5 off, when together
+     * he is exactly even.
+     *
+     * @return array{advances: \Illuminate\Database\Eloquent\Collection<int, LimoPettyAdvance>, unconfirmed: int, given: float, receipts: float, shortfall: float, excess: float}
+     */
+    public function driverSettlement(int $driverId): array
+    {
+        $open = $this->openAdvancesFor($driverId);
+        $ready = $open->where('status', LimoPettyAdvance::STATUS_CONFIRMED)->values();
+        $given = round((float) $ready->sum('amount'), 3);
+        $receipts = round((float) $ready->sum(static fn (LimoPettyAdvance $a): float => $a->linesTotal()), 3);
+
+        return [
+            'advances' => $ready,
+            'unconfirmed' => $open->count() - $ready->count(),
+            'given' => $given,
+            'receipts' => $receipts,
+            'shortfall' => round(max(0.0, $given - $receipts), 3),
+            'excess' => round(max(0.0, $receipts - $given), 3),
+        ];
+    }
+
+    /**
+     * Settle all of a driver's confirmed cash in one press. Every advance is
+     * cleared and its receipts written to the ledger as usual; the short or
+     * over amount is the NET of all of them and is recorded once, on the
+     * newest. Cash not yet confirmed as handed over is left open.
+     *
+     * @return array{count: int, shortfall: float, excess: float}|null null when nothing could be settled
+     */
+    public function settleDriver(int $driverId, string $byName): ?array
+    {
+        return DB::transaction(function () use ($driverId, $byName): ?array {
+            $plan = $this->driverSettlement($driverId);
+            $advances = $plan['advances'];
+            if ($advances->isEmpty()) {
+                return null;
+            }
+
+            $references = $advances->pluck('reference')->filter()->implode(', ');
+            $last = $advances->last();
+            foreach ($advances as $advance) {
+                $isLast = $advance->is($last);
+                if ($advances->count() > 1) {
+                    $advance->notes = trim((string) ($advance->notes ?? '') . "\n" . 'Settled together: ' . $references . '. The short or over amount is the net of all of them, recorded on ' . (string) $last->reference . '.');
+                }
+                $this->settle($advance, $byName, $isLast ? $plan['shortfall'] : 0.0, $isLast ? $plan['excess'] : 0.0);
+            }
+
+            return ['count' => $advances->count(), 'shortfall' => $plan['shortfall'], 'excess' => $plan['excess']];
         });
     }
 

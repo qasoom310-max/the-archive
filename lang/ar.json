@@ -5041,5 +5041,11 @@
     "{1} :count bill in Expenses is not on his cash yet (:total)|[2,*] :count bills in Expenses are not on his cash yet (:total)": "{1} فاتورة واحدة في المصروفات ليست على عهدته بعد (:total)|[2,*] :count فواتير في المصروفات ليست على عهدته بعد (:total)",
     "Add all :count bills (:total) to his petty cash, oldest first?": "إضافة كل الفواتير (:count) بمبلغ :total إلى عهدته، الأقدم أولاً؟",
     "Add his bills": "أضف فواتيره",
-    "All his bills are on his cash.": "كل فواتيره على عهدته."
+    "All his bills are on his cash.": "كل فواتيره على عهدته.",
+    "Settle all": "تسوية الكل",
+    "Settle all of :driver’s petty cash": "تسوية كل عهد :driver",
+    "{1} :count bill of his is still waiting in Expenses and is NOT counted here. Close this and press \"Add his bills\" first.|[2,*] :count bills of his are still waiting in Expenses and are NOT counted here. Close this and press \"Add his bills\" first.": "{1} فاتورة واحدة له ما زالت في المصروفات وغير محسوبة هنا. أغلق هذه النافذة واضغط «أضف فواتيره» أولاً.|[2,*] :count فواتير له ما زالت في المصروفات وغير محسوبة هنا. أغلق هذه النافذة واضغط «أضف فواتيره» أولاً.",
+    "{1} :count petty cash is not confirmed as handed over yet. It stays open.|[2,*] :count petty cash are not confirmed as handed over yet. They stay open.": "{1} عهدة واحدة لم يُؤكَّد تسليمها بعد. تبقى مفتوحة.|[2,*] :count عهد لم يُؤكَّد تسليمها بعد. تبقى مفتوحة.",
+    "Settling locks them and writes every receipt into the expense ledger. The short or over amount is one figure for all of them together.": "التسوية تقفلها وتكتب كل إيصال في سجل المصروفات. مبلغ النقص أو الزيادة رقم واحد لها كلها معاً.",
+    "{1} Settle :count petty cash|[2,*] Settle all :count": "{1} تسوية عهدة واحدة|[2,*] تسوية الكل (:count)"
 }

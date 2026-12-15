@@ -182,12 +182,13 @@ final class LimoExpense extends Model implements DefinesIrModel
             }
         });
 
-        // A bill saved for a driver comes off the cash he holds, by itself —
-        // also when a driver is chosen later on an older bill.
+        // A bill saved for a driver comes off the cash he holds, by itself,
+        // once the office holds its original paper — also when a driver is
+        // chosen later on an older bill, or the paper arrives later.
         self::saved(static function (LimoExpense $expense): void {
             if (! $expense->countOnPettyCash || $expense->driver_id === null
-                || ! ($expense->wasRecentlyCreated || $expense->wasChanged('driver_id'))
-                || ! Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+                || ! ($expense->wasRecentlyCreated || $expense->wasChanged('driver_id') || $expense->wasChanged('original_received_at'))
+                || ! Schema::hasColumn('limo_petty_lines', 'locked_at')) {
                 return;
             }
 
@@ -204,12 +205,12 @@ final class LimoExpense extends Model implements DefinesIrModel
         });
 
         // A scanned receipt counted against a driver's petty cash: if its
-        // amount is corrected, the advance follows, until it is settled.
+        // amount is corrected, his account follows, until a closing locks it.
         self::saved(static function (LimoExpense $expense): void {
-            if ($expense->wasChanged('amount') && Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+            if ($expense->wasChanged('amount') && Schema::hasColumn('limo_petty_lines', 'locked_at')) {
                 LimoPettyLine::query()
                     ->where('expense_id', $expense->id)
-                    ->whereHas('advance', static fn ($q) => $q->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED))
+                    ->whereNull('locked_at')
                     ->update(['amount' => $expense->amount]);
             }
         });

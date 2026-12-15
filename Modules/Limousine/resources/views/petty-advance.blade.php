@@ -1,35 +1,19 @@
 <div class="mx-auto max-w-5xl p-4 sm:p-6">
     <x-form-breadcrumb :parent="__('Petty Cash')" :parent-url="url('/app/limousine/petty_cash')" :current="$advance->reference ?? __('Advance')" />
 
-    @php
-        $sb = ['issued' => 'bg-amber-100 text-amber-700', 'confirmed' => 'bg-sky-100 text-sky-700', 'cleared' => 'bg-emerald-100 text-emerald-700'][$advance->status] ?? 'bg-chrome-200 text-chrome-700';
-    @endphp
-
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06]">
         <div class="flex flex-wrap items-center gap-3">
             <span class="text-sm font-semibold text-chrome-800">{{ $advance->reference }}</span>
-            <span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide {{ $sb }}">{{ __(ucfirst($advance->status)) }}</span>
+            <span class="rounded border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide {{ $advance->isCleared() ? 'border-emerald-400 text-emerald-600' : 'border-amber-400 text-amber-600' }}">{{ $advance->isCleared() ? __('Closed') : __('Open') }}</span>
             <span class="text-sm text-chrome-600">{{ $advance->driver?->name ?? '—' }}</span>
             <span class="text-sm text-chrome-400">{{ $advance->date?->isoFormat('DD-MMM-YYYY') }}</span>
             @if ($advance->issued_by)
-                <span class="text-xs text-chrome-400">{{ __('Issued by :name', ['name' => $advance->issued_by]) }}</span>
-            @endif
-            @if ($advance->confirmed_at)
-                <span class="text-xs text-chrome-400">{{ __('Confirmed by :name', ['name' => $advance->confirmed_by]) }}</span>
+                <span class="text-xs text-chrome-400">{{ __('Given by :name', ['name' => $advance->issued_by]) }}</span>
             @endif
         </div>
-        <div class="flex items-center gap-2">
-            @if ($advance->status === 'issued' && $canConfirm)
-                {{-- The accountant vouches the hand-over happened before any
-                     receipts are worth entering against it. --}}
-                <button type="button" wire:click="confirm" class="o-btn-primary text-sm">{{ __('Confirm hand-over') }}</button>
-            @elseif ($advance->status === 'issued')
-                <span class="text-xs text-chrome-400">{{ __('Awaiting the accountant') }}</span>
-            @endif
-            @if ($advance->status === 'confirmed' && $canConfirm)
-                <button type="button" wire:click="openSettle" class="o-btn-primary text-sm">{{ __('Settle') }}</button>
-            @endif
-        </div>
+        @if ($advance->driver_id)
+            <a href="{{ url('/app/limousine/petty_cash/driver/' . $advance->driver_id) }}" wire:navigate class="o-btn-primary text-sm" data-open-driver-page>{{ __('Open :driver’s page', ['driver' => $advance->driver?->name ?? '—']) }}</a>
+        @endif
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -70,7 +54,7 @@
                                     </td>
                                     <td class="py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($line->amount) }}</td>
                                     <td class="py-2 text-end">
-                                        @if ($canRemove)
+                                        @if ($canRemove && ! $line->locked_at)
                                             <button type="button" wire:click="removeLine({{ $line->id }})" wire:confirm="{{ $line->expense_id ? __('Take this receipt off this petty cash? The expense itself stays in Expenses.') : __('Remove this receipt from this petty cash?') }}" class="text-xs text-red-500 hover:underline" data-remove-line>{{ __('Remove') }}</button>
                                             @if ($line->expense_id)
                                                 <button type="button" wire:click="removeLine({{ $line->id }}, true)" wire:confirm="{{ __('Delete this bill? It comes off this petty cash AND is deleted from Expenses. This cannot be undone.') }}" class="ms-2 text-xs font-semibold text-red-600 hover:underline" data-delete-bill>{{ __('Delete bill') }}</button>
@@ -184,64 +168,27 @@
         </div>
 
         <div class="space-y-4">
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]">
-                <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('Settlement') }}</h2>
+            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]" data-advance-summary>
+                <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('This cash') }}</h2>
                 <dl class="space-y-2 text-sm">
                     <div class="flex justify-between"><dt class="text-chrome-500">{{ __('Given') }}</dt><dd class="font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($advance->amount) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-chrome-500">{{ __('Receipts') }}</dt><dd class="font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($linesTotal) }}</dd></div>
-                    <div class="flex justify-between border-t border-chrome-100 pt-2">
-                        <dt class="font-semibold text-chrome-700">{{ $difference > 0 ? __('Short') : ($difference < 0 ? __('Over') : __('Exact')) }}</dt>
-                        <dd class="font-bold {{ $difference > 0 ? 'text-red-600' : ($difference < 0 ? 'text-emerald-700' : 'text-chrome-800') }}">
-                            {{ \App\Erp\Views\ValueFormat::money(abs($difference)) }}
-                        </dd>
-                    </div>
+                    <div class="flex justify-between"><dt class="text-chrome-500">{{ __('Bills filed here') }}</dt><dd class="font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($linesTotal) }}</dd></div>
                 </dl>
+                <p class="mt-4 text-xs text-chrome-500">{{ __('What he holds or is owed is one figure across all his cash. It is on his page, and that is where his petty cash is closed.') }}</p>
 
                 @if ($advance->isCleared())
-                    <div class="mt-4 rounded-xl bg-chrome-50 p-3 text-xs text-chrome-600">
+                    <div class="mt-3 rounded-xl border border-chrome-200 p-3 text-xs text-chrome-600">
+                        {{ __('Closed by :name', ['name' => $advance->settled_by]) }} · {{ $advance->settled_at?->isoFormat('DD-MMM-YYYY') }}
                         @if ($advance->shortfall > 0)
-                            {{ __(':amount short. Not deducted from :driver’s salary.', ['amount' => \App\Erp\Views\ValueFormat::money($advance->shortfall), 'driver' => $advance->driver?->name ?? '—']) }}
+                            <div class="mt-1">{{ __('Settled alone at the time: :amount was recorded as short. It is counted inside his one figure.', ['amount' => \App\Erp\Views\ValueFormat::money($advance->shortfall)]) }}</div>
                         @elseif ($advance->excess > 0)
-                            {{ __(':amount paid back to :driver from the float.', ['amount' => \App\Erp\Views\ValueFormat::money($advance->excess), 'driver' => $advance->driver?->name ?? '—']) }}
-                        @else
-                            {{ __('Receipts matched the amount exactly.') }}
+                            <div class="mt-1">{{ __('Settled alone at the time: :amount was recorded as over. It is counted inside his one figure.', ['amount' => \App\Erp\Views\ValueFormat::money($advance->excess)]) }}</div>
                         @endif
-                        <div class="mt-1 text-chrome-400">{{ __('Settled by :name', ['name' => $advance->settled_by]) }} · {{ $advance->settled_at?->isoFormat('DD-MMM-YYYY') }}</div>
                     </div>
-                @elseif ($difference > 0)
-                    <p class="mt-4 text-xs text-chrome-500">{{ __('If settled now, :amount is recorded as short. It is not deducted from the driver’s salary.', ['amount' => \App\Erp\Views\ValueFormat::money($difference)]) }}</p>
-                @elseif ($difference < 0)
-                    <p class="mt-4 text-xs text-chrome-500">{{ __('If settled now, :amount is paid back to the driver from the float.', ['amount' => \App\Erp\Views\ValueFormat::money(abs($difference))]) }}</p>
                 @endif
             </div>
         </div>
     </div>
-
-    {{-- Settle: the decision is spelled out BEFORE it is made. --}}
-    @if ($settling)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeSettle()">
-            <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeSettle()">
-                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Settle :reference', ['reference' => $advance->reference]) }}</h2>
-                <p class="mt-3 text-sm text-chrome-700">
-                    {{ __('Given :given · receipts :receipts.', ['given' => \App\Erp\Views\ValueFormat::money($advance->amount), 'receipts' => \App\Erp\Views\ValueFormat::money($linesTotal)]) }}
-                </p>
-                <p class="mt-2 text-sm font-medium {{ $difference > 0 ? 'text-red-600' : ($difference < 0 ? 'text-emerald-700' : 'text-chrome-700') }}">
-                    @if ($difference > 0)
-                        {{ __(':amount short. It will not be deducted from :driver’s salary.', ['amount' => \App\Erp\Views\ValueFormat::money($difference), 'driver' => $advance->driver?->name ?? '—']) }}
-                    @elseif ($difference < 0)
-                        {{ __(':amount will be paid back to :driver from the float.', ['amount' => \App\Erp\Views\ValueFormat::money(abs($difference)), 'driver' => $advance->driver?->name ?? '—']) }}
-                    @else
-                        {{ __('Receipts match the amount exactly — nothing to adjust.') }}
-                    @endif
-                </p>
-                <p class="mt-2 text-xs text-chrome-500">{{ __('Settling locks the advance and writes every receipt into the expense ledger.') }}</p>
-                <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" wire:click="closeSettle" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
-                    <button type="button" wire:click="saveSettle" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Settle') }}</button>
-                </div>
-            </div>
-        </div>
-    @endif
 
     {{-- A new spending category, made where the need appears. --}}
     @if ($addingCategory)

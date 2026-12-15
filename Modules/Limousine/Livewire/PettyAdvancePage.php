@@ -18,8 +18,9 @@ use Modules\Rental\Models\Vehicle;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
 
 /**
- * One advance, its whole life: the money out, the accountant's confirmation,
- * the paper receipts the driver handed back, and the settlement.
+ * One cash given to a driver, and the bills filed under it. What the driver
+ * holds or is owed is ONE figure across all his cash, on his own page
+ * ({@see PettyDriverAccount}); nothing is settled here.
  *
  * The receipts are entered here line by line because that IS the control: a
  * lump "spent 84" proves nothing; five slips that add to 84, each with a
@@ -50,12 +51,6 @@ final class PettyAdvancePage extends Component
     private function advance(): ?LimoPettyAdvance
     {
         return LimoPettyAdvance::query()->with(['driver', 'lines' => fn ($q) => $q->orderBy('date')->orderBy('id')])->find($this->id);
-    }
-
-    /** Confirming and settling: the accountant, a super admin, or someone given the desk in full. */
-    private function guardConfirm(): void
-    {
-        abort_unless(PettyCashService::mayConfirm(Auth::user()), 403);
     }
 
     /**
@@ -138,93 +133,25 @@ final class PettyAdvancePage extends Component
      * Take a receipt off this petty cash. The owner only (his rule,
      * 2026-12-15): nobody else removes what was entered. With `$andExpense`
      * the bill is deleted from Expenses too, for a bill that was simply wrong.
-     * A settled petty cash stays as it was settled.
+     * A bill locked by a closing stays as it was closed.
      */
     public function removeLine(int $lineId, bool $andExpense = false): void
     {
         $this->guardAccess(Permission::Write);
         abort_unless(self::ownerIs(Auth::user()), 403);
 
-        $advance = $this->advance();
-        if ($advance === null || $advance->isCleared()) {
-            return;
-        }
-
-        $line = $advance->lines()->whereKey($lineId)->first();
+        $line = $this->advance()?->lines()->whereKey($lineId)->first();
         if ($line === null) {
             return;
         }
 
-        \Illuminate\Support\Facades\DB::transaction(static function () use ($line, $andExpense): void {
-            $expenseId = $line->expense_id;
-            $line->delete();
-            if ($andExpense && $expenseId !== null) {
-                \Modules\Limousine\Models\LimoExpense::query()->find($expenseId)?->delete();
-            }
-        });
+        // Refused once a closing has locked the bill.
+        app(PettyCashService::class)->removeBill($line, (string) (Auth::user()->name ?? ''), $andExpense);
     }
 
     private static function ownerIs(mixed $user): bool
     {
         return $user instanceof \App\Models\User && $user->isSuperAdmin();
-    }
-
-    public function confirm(PettyCashService $petty): void
-    {
-        $this->guardConfirm();
-
-        $advance = $this->advance();
-        if ($advance === null) {
-            return;
-        }
-
-        $petty->confirm($advance, (string) (Auth::user()->name ?? ''));
-        session()->flash('toast', __('Hand-over confirmed.'));
-    }
-
-    /** Settlement dialog — the outcome is shown before it is decided. */
-    public bool $settling = false;
-
-    public function openSettle(): void
-    {
-        $this->guardConfirm();
-        $this->settling = true;
-    }
-
-    public function closeSettle(): void
-    {
-        $this->settling = false;
-    }
-
-    public function saveSettle(PettyCashService $petty): void
-    {
-        $this->guardConfirm();
-
-        $advance = $this->advance();
-        if ($advance === null) {
-            return;
-        }
-
-        $result = $petty->settle($advance, (string) (Auth::user()->name ?? ''));
-        $this->settling = false;
-
-        if ($result === null) {
-            return;
-        }
-
-        if ($result['shortfall'] > 0.0005) {
-            session()->flash('toast', __(':amount short. Not deducted from :driver’s salary.', [
-                'amount' => \App\Erp\Views\ValueFormat::money($result['shortfall']),
-                'driver' => (string) ($advance->driver->name ?? ''),
-            ]));
-        } elseif ($result['excess'] > 0.0005) {
-            session()->flash('toast', __('Pay :driver back :amount from the float.', [
-                'amount' => \App\Erp\Views\ValueFormat::money($result['excess']),
-                'driver' => (string) ($advance->driver->name ?? ''),
-            ]));
-        } else {
-            session()->flash('toast', __('Cleared — receipts match the amount exactly.'));
-        }
     }
 
     /** Inline "new category" box, open when set. */
@@ -271,7 +198,7 @@ final class PettyAdvancePage extends Component
         $advance = $this->advance();
         abort_if($advance === null, 404);
 
-        $linesTotal = $advance->isCleared() ? $advance->receipts_total : $advance->linesTotal();
+        $linesTotal = $advance->linesTotal();
         $difference = round((float) $advance->amount - $linesTotal, 3);
 
         if ($this->lineDate === '') {
@@ -285,10 +212,9 @@ final class PettyAdvancePage extends Component
             'categories' => LimoPettyCategory::query()->orderBy('id')->pluck('name')->all(),
             'canAddCategory' => PettyCashService::mayManage(Auth::user()),
             'cars' => Vehicle::query()->orderBy('name')->get(['id', 'name', 'plate_no']),
-            'canConfirm' => PettyCashService::mayConfirm(Auth::user()),
             'canEdit' => ! $advance->isCleared() && $this->mayAccess(Permission::Write),
-            // Removing a receipt is the owner's alone.
-            'canRemove' => ! $advance->isCleared() && $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
+            // Removing a bill is the owner's alone, and only while no closing locked it.
+            'canRemove' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
             'unlinked' => app(PettyCashService::class)->unlinkedExpensesFor($advance),
         ]);
     }

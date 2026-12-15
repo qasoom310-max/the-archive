@@ -285,12 +285,21 @@ final class ExpenseScan extends Component
             return new \Illuminate\Database\Eloquent\Collection();
         }
 
-        return LimoPettyAdvance::query()
+        $open = LimoPettyAdvance::query()
             ->where('driver_id', $driverId)
             ->whereIn('status', [LimoPettyAdvance::STATUS_ISSUED, LimoPettyAdvance::STATUS_CONFIRMED])
             ->orderBy('date')
             ->orderBy('id')
             ->get();
+        if ($open->isNotEmpty()) {
+            return $open;
+        }
+
+        // All his petty cash is closed, but his account runs on: the bill is
+        // filed under his newest one and counts until his next closing.
+        $latest = app(\Modules\Limousine\Services\PettyCash::class)->filingAdvance($driverId);
+
+        return new \Illuminate\Database\Eloquent\Collection($latest !== null ? [$latest] : []);
     }
 
     /**
@@ -517,6 +526,9 @@ final class ExpenseScan extends Component
 
         if ($advance instanceof LimoPettyAdvance) {
             $this->countAgainst($advance, $expense);
+        } elseif ($open->isNotEmpty()) {
+            // Answered "not from his cash": remembered, so it is never swept onto it later.
+            app(\Modules\Limousine\Services\PettyCash::class)->excludeExpense($expense, (string) (Auth::user()->name ?? ''));
         }
 
         $this->savedCount++;

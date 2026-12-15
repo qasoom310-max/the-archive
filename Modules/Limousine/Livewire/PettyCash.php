@@ -19,12 +19,11 @@ use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
 
 /**
- * The petty-cash desk: the float, the advances out with drivers, and the
- * month's expense report.
+ * The petty-cash desk: the office cash, one row per driver with what he
+ * holds, and the month's expense report.
  *
- * An administrator or the supervisor accountant issues and tops up; the
- * accountant (or a super admin) confirms and settles. The owner chose to let
- * the accountant do both (2026-10-03), so one person can now issue and settle.
+ * An administrator or the supervisor accountant tops up and gives cash.
+ * Everything else for a driver is on his own page ({@see PettyDriverAccount}).
  */
 #[Layout('components.layouts.app')]
 #[Title('Petty Cash')]
@@ -136,7 +135,7 @@ final class PettyCash extends Component
         );
 
         $this->toppingUp = false;
-        session()->flash('toast', __('Float topped up.'));
+        session()->flash('toast', __('Office cash topped up.'));
     }
 
     /** Issue dialog. */
@@ -184,24 +183,25 @@ final class PettyCash extends Component
             return;
         }
 
-        $advance = $petty->issue(
+        $problem = $petty->issueProblem($driver, (float) $this->issueAmount);
+        $advance = $problem === null ? $petty->issue(
             $driver,
             (float) $this->issueAmount,
             $this->issueDate,
             $this->issueNotes !== '' ? $this->issueNotes : null,
             (string) (Auth::user()->name ?? ''),
-        );
+        ) : null;
 
-        // The one refusal that matters: cash that is not in the float cannot
-        // be handed out of it.
+        // Two refusals: the office cash does not hold it, or it would put
+        // the driver over his limit. The message says which.
         if ($advance === null) {
-            $this->addError('issueAmount', __('The float does not hold that much. Top it up first.'));
+            $this->addError('issueAmount', $problem ?? __('This cash could not be given. Check the amount.'));
 
             return;
         }
 
         $this->issuing = false;
-        session()->flash('toast', __('Sent to :driver — waiting for the accountant to confirm.', ['driver' => $driver->name]));
+        session()->flash('toast', __(':amount given to :driver.', ['amount' => \App\Erp\Views\ValueFormat::money((float) $advance->amount), 'driver' => $driver->name]));
     }
 
     /**
@@ -233,9 +233,7 @@ final class PettyCash extends Component
             'name' => (string) ($group->first()?->driver->name ?? '—'),
             'issued' => round((float) $group->sum('amount'), 3),
             'receipts' => round((float) $group->sum('receipts_total'), 3),
-            'shortfall' => round((float) $group->sum('shortfall'), 3),
-            'excess' => round((float) $group->sum('excess'), 3),
-        ])->values();
+                    ])->values();
 
         return [
             'byCategory' => $byCategory,
@@ -278,44 +276,41 @@ final class PettyCash extends Component
 
     public function render(PettyCashService $petty): View
     {
+        // "Every cash given": the whole history, newest first.
         $query = LimoPettyAdvance::query()->with('driver:id,name')->withSum('lines', 'amount')->orderByDesc('id');
 
-        if ($this->tab === 'open') {
-            $query->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED);
-        } elseif ($this->tab === 'cleared') {
-            $query->where('status', LimoPettyAdvance::STATUS_CLEARED);
-        }
-
-        // Open money is read per driver — "what does Sohail still hold" — so
-        // the Open tab gathers each driver's advances under one row, with
-        // every reference, date and amount inside it. Few enough to load
-        // whole; the Cleared history stays a paged list.
+        // The desk opens on the drivers: one row each, with the one figure
+        // ("what does Sohail hold"). Few enough to load whole.
         $groups = null;
         if ($this->tab === 'open') {
-            $groups = $query->get()
-                ->groupBy(static fn (LimoPettyAdvance $a): int => (int) ($a->driver_id ?? 0))
-                ->map(static function ($advances): array {
-                    $receipts = static fn (LimoPettyAdvance $a): float => $a->isCleared() ? (float) $a->receipts_total : (float) ($a->lines_sum_amount ?? 0);
+            $balances = $petty->driverBalances();
+            $names = LimoDriver::query()->whereIn('id', array_keys($balances))->pluck('name', 'id');
+            $groups = collect($balances)->map(static function (float $holds, int $driverId) use ($petty, $names): array {
+                $waiting = $petty->unlinkedExpensesForDriver($driverId);
 
-                    return [
-                        'key' => (int) ($advances->first()->driver_id ?? 0),
-                        'name' => (string) ($advances->first()?->driver->name ?? '—'),
-                        'advances' => $advances->sortByDesc(static fn (LimoPettyAdvance $a): string => ($a->date?->toDateString() ?? '') . sprintf('%010d', $a->id))->values(),
-                        'given' => round((float) $advances->sum('amount'), 3),
-                        'receipts' => round((float) $advances->sum($receipts), 3),
-                    ];
-                })
-                ->sortBy(static fn (array $g): string => mb_strtolower($g['name']))
+                return [
+                    'key' => $driverId,
+                    'name' => (string) ($names[$driverId] ?? '—'),
+                    'holds' => $holds,
+                    'limit' => $petty->limitFor($driverId),
+                    // His bills in Expenses nobody decided yet.
+                    'waiting' => $waiting->count(),
+                    'waitingTotal' => round((float) $waiting->sum('amount'), 3),
+                    'closed' => $petty->lastClosing($driverId)?->closed_at?->isoFormat('DD-MMM-YYYY'),
+                ];
+            })
+                // Whoever needs attention first: bills to decide, then the most cash held.
+                ->sortBy(static fn (array $g): array => [$g['waiting'] > 0 ? 0 : 1, -$g['holds'], mb_strtolower($g['name'])])
                 ->values();
         }
 
         return view('limousine::petty-cash', [
-            'advances' => in_array($this->tab, ['report', 'open', 'float'], true) ? null : $query->paginate(20),
+            'advances' => $this->tab === 'cleared' ? $query->paginate(20) : null,
             'groups' => $groups,
             'balance' => $petty->floatBalance(),
             'outstanding' => $petty->outstanding(),
-            'toConfirmCount' => LimoPettyAdvance::query()->where('status', LimoPettyAdvance::STATUS_ISSUED)->count(),
-            'openCount' => LimoPettyAdvance::query()->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)->count(),
+            'owed' => $petty->owedToDrivers(),
+            'openCount' => $groups?->count() ?? 0,
             'drivers' => LimoDriver::query()->where('active', true)->orderBy('name')->get(['id', 'name']),
             'canManage' => PettyCashService::mayManage(Auth::user()),
             'report' => $this->tab === 'report' ? $this->report() : null,

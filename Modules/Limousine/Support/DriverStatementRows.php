@@ -57,7 +57,7 @@ final class DriverStatementRows
         $dp = \App\Erp\Money\Currencies::active()->decimals;
         $num = static fn (float $v): string => number_format($v, $dp, '.', '');
         $money = static fn (float $v): string => $v > 0.0 ? $num($v) : '';
-        $kinds = ['given' => __('Cash given'), 'bill' => __('Bill'), 'paid_back' => __('Paid back to him'), 'short' => __('Short')];
+        $kinds = ['given' => __('Cash given'), 'bill' => __('Bill'), 'returned' => __('Cash returned'), 'written_off' => __('Not collected')];
 
         $out = [$this->keyed([
             '', __('Opening balance'), '', '', '', '', '', '', '', $num($s['opening']),

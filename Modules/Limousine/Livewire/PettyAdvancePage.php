@@ -134,16 +134,39 @@ final class PettyAdvancePage extends Component
         $this->lineCarId = '';
     }
 
-    public function removeLine(int $lineId): void
+    /**
+     * Take a receipt off this petty cash. The owner only (his rule,
+     * 2026-12-15): nobody else removes what was entered. With `$andExpense`
+     * the bill is deleted from Expenses too, for a bill that was simply wrong.
+     * A settled petty cash stays as it was settled.
+     */
+    public function removeLine(int $lineId, bool $andExpense = false): void
     {
         $this->guardAccess(Permission::Write);
+        abort_unless(self::ownerIs(Auth::user()), 403);
 
         $advance = $this->advance();
         if ($advance === null || $advance->isCleared()) {
             return;
         }
 
-        $advance->lines()->whereKey($lineId)->delete();
+        $line = $advance->lines()->whereKey($lineId)->first();
+        if ($line === null) {
+            return;
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(static function () use ($line, $andExpense): void {
+            $expenseId = $line->expense_id;
+            $line->delete();
+            if ($andExpense && $expenseId !== null) {
+                \Modules\Limousine\Models\LimoExpense::query()->find($expenseId)?->delete();
+            }
+        });
+    }
+
+    private static function ownerIs(mixed $user): bool
+    {
+        return $user instanceof \App\Models\User && $user->isSuperAdmin();
     }
 
     public function confirm(PettyCashService $petty): void
@@ -264,6 +287,8 @@ final class PettyAdvancePage extends Component
             'cars' => Vehicle::query()->orderBy('name')->get(['id', 'name', 'plate_no']),
             'canConfirm' => PettyCashService::mayConfirm(Auth::user()),
             'canEdit' => ! $advance->isCleared() && $this->mayAccess(Permission::Write),
+            // Removing a receipt is the owner's alone.
+            'canRemove' => ! $advance->isCleared() && $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
             'unlinked' => app(PettyCashService::class)->unlinkedExpensesFor($advance),
         ]);
     }

@@ -577,6 +577,42 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame(2, \Modules\Limousine\Models\LimoPettyLine::query()->count());
     }
 
+    public function test_only_the_owner_removes_a_receipt_or_deletes_its_bill(): void
+    {
+        $this->asAccountant();
+        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
+        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+        $advance = $petty->issue($sam, 50, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($advance);
+        $wrong = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
+        $kept = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'parking', 'amount' => 3, 'payee' => 'Car park', 'driver_id' => $sam->id]);
+        $lines = \Modules\Limousine\Models\LimoPettyLine::query()->orderBy('id')->get();
+        $this->assertCount(2, $lines);
+
+        // The accountant (and a manager) see no Remove and cannot call it.
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
+            ->assertDontSeeHtml('data-remove-line')
+            ->call('removeLine', $lines[0]->id, true)->assertForbidden();
+        $this->asManager();
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $lines[0]->id)->assertForbidden();
+        $this->assertSame(2, \Modules\Limousine\Models\LimoPettyLine::query()->count());
+
+        // The owner: "Delete bill" takes the receipt off AND deletes the expense…
+        $this->actingAs(User::factory()->create(['is_super_admin' => true, 'is_admin' => true]));
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
+            ->assertSeeHtml('data-remove-line')->assertSeeHtml('data-delete-bill')
+            ->call('removeLine', $lines[0]->id, true);
+        $this->assertNull($wrong->fresh());
+        $this->assertSame(47.0, $petty->outstanding());
+
+        // …"Remove" takes it off the cash and leaves the expense in Expenses.
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $lines[1]->id);
+        $this->assertNotNull($kept->fresh());
+        $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->count());
+        $this->assertSame(50.0, $petty->outstanding());
+    }
+
     public function test_a_driver_with_no_cash_out_is_not_touched_and_settling_never_doubles(): void
     {
         $this->asAccountant();

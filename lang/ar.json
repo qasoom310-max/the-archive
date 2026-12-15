@@ -5033,5 +5033,8 @@
     "This link no longer works. Ask the office.": "هذا الرابط لم يعد يعمل. اسأل المكتب.",
     "Your bills for this trip": "فواتيرك لهذه الرحلة",
     "expense :ref of :date": "المصروف :ref بتاريخ :date",
-    "saved as :ref": "حُفظت كـ :ref"
+    "saved as :ref": "حُفظت كـ :ref",
+    "Remove this receipt from this petty cash?": "إزالة هذا الإيصال من هذه العهدة؟",
+    "Delete this bill? It comes off this petty cash AND is deleted from Expenses. This cannot be undone.": "حذف هذه الفاتورة؟ ستُزال من هذه العهدة وتُحذف من المصروفات أيضاً. لا يمكن التراجع.",
+    "Delete bill": "حذف الفاتورة"
 }

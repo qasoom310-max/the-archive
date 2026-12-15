@@ -70,8 +70,11 @@
                                     </td>
                                     <td class="py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($line->amount) }}</td>
                                     <td class="py-2 text-end">
-                                        @if ($canEdit)
-                                            <button type="button" wire:click="removeLine({{ $line->id }})" @if ($line->expense_id) wire:confirm="{{ __('Take this receipt off this petty cash? The expense itself stays in Expenses.') }}" @endif class="text-xs text-red-500 hover:underline">{{ __('Remove') }}</button>
+                                        @if ($canRemove)
+                                            <button type="button" wire:click="removeLine({{ $line->id }})" wire:confirm="{{ $line->expense_id ? __('Take this receipt off this petty cash? The expense itself stays in Expenses.') : __('Remove this receipt from this petty cash?') }}" class="text-xs text-red-500 hover:underline" data-remove-line>{{ __('Remove') }}</button>
+                                            @if ($line->expense_id)
+                                                <button type="button" wire:click="removeLine({{ $line->id }}, true)" wire:confirm="{{ __('Delete this bill? It comes off this petty cash AND is deleted from Expenses. This cannot be undone.') }}" class="ms-2 text-xs font-semibold text-red-600 hover:underline" data-delete-bill>{{ __('Delete bill') }}</button>
+                                            @endif
                                         @endif
                                     </td>
                                 </tr>

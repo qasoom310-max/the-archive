@@ -216,6 +216,10 @@ final class ExpenseScan extends Component
         if ($draft === []) {
             $this->check[] = __('This bill could not be read. Type the figures from the photo.');
         }
+        // The duplicate guard: say so before it is saved a second time.
+        foreach (app(\Modules\Limousine\Services\DriverBillDuplicates::class)->lookalikes($bill) as $line) {
+            $this->check[] = __('Looks like a bill already sent:') . ' ' . $line;
+        }
         $this->date = (string) ($draft['date'] ?? now()->toDateString());
         $this->category = (string) ($draft['category'] ?? 'other');
         $this->currency = $this->knownCurrency((string) ($draft['currency'] ?? 'BHD'));

@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $driver_id
  * @property int|null $leg_id
  * @property string $photo_path  private disk
+ * @property string|null $photo_hash  sha256 of the photo, so the same photo is not taken twice
  * @property array<string, mixed>|null $draft  what the bill reader found, if anything
  * @property string $status  new | saved | rejected (| discarded, the earlier "set aside")
  * @property string|null $reject_reason  why the accountant rejected it
@@ -45,7 +46,7 @@ final class LimoDriverBill extends Model
     protected $table = 'limo_driver_bills';
 
     /** @var list<string> */
-    protected $fillable = ['driver_id', 'leg_id', 'photo_path', 'draft', 'status', 'expense_id', 'handled_by_user_id', 'handled_at', 'reject_reason', 'told_at', 'told_by'];
+    protected $fillable = ['driver_id', 'leg_id', 'photo_path', 'draft', 'status', 'expense_id', 'handled_by_user_id', 'handled_at', 'reject_reason', 'told_at', 'told_by', 'photo_hash'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => self::STATUS_NEW];

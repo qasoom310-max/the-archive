@@ -15,8 +15,8 @@
 <div class="mx-auto max-w-md p-4">
     @if ($expired)
         <div class="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-chrome-900/5" data-link-expired>
-            <h1 class="text-lg font-bold text-chrome-900">{{ __('This link has expired') }}</h1>
-            <p class="mt-2 text-sm text-chrome-600">{{ __('Links for sending bills work for 48 hours. Ask the office for a new one.') }}</p>
+            <h1 class="text-lg font-bold text-chrome-900">{{ __('This link no longer works') }}</h1>
+            <p class="mt-2 text-sm text-chrome-600">{{ __('The trip was cancelled or given to another driver. Ask the office.') }}</p>
         </div>
     @else
         <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5" data-driver-upload>

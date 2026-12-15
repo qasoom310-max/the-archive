@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace Modules\Limousine\Support;
 
 use App\Erp\Tenancy\WorkspaceManager;
-use Illuminate\Support\Carbon;
 use Modules\Limousine\Models\LimoLeg;
 
 /**
  * Short addresses for the driver's two links, for a WhatsApp message a driver
  * can read: erp…/d/7.8z1.e.Ab3dEf9hJk2L instead of a 150-character signed URL.
  *
- * The code carries the business database, the trip, the driver (base 36) and,
- * for bills, when it expires; the last part is an HMAC of all of that with the
+ * The code carries the business database, the trip and the driver (base 36); the last part is an HMAC of all of that with the
  * app key, so nothing in it can be changed. No table: the code IS the record.
  * Opening it checks the HMAC and redirects to the full signed address, which
  * keeps every check it always had (driver still on the trip, expiry…).
@@ -29,13 +27,18 @@ final class ShortDriverLink
         return url('/d/' . self::code('d', [self::ws(), (int) $leg->id, (int) $leg->driver_id]));
     }
 
-    public static function bills(LimoLeg $leg, Carbon $expires): ?string
+    /**
+     * The fourth number was the expiry while bills links lasted 48 hours. It
+     * stays in the code as 0 so links already sent keep their shape; it is no
+     * longer read.
+     */
+    public static function bills(LimoLeg $leg): ?string
     {
         if ($leg->driver_id === null) {
             return null;
         }
 
-        return url('/b/' . self::code('b', [self::ws(), (int) $leg->id, (int) $leg->driver_id, $expires->getTimestamp()]));
+        return url('/b/' . self::code('b', [self::ws(), (int) $leg->id, (int) $leg->driver_id, 0]));
     }
 
     /**

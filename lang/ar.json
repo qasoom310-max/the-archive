@@ -5025,5 +5025,13 @@
     "Type the passenger name and the flight number.": "اكتب اسم الراكب ورقم الرحلة الجوية.",
     "Valid": "صالح",
     "Valid for (days)": "مدة الصلاحية (أيام)",
-    "Welcome paper": "ورقة الاستقبال"
+    "Welcome paper": "ورقة الاستقبال",
+    ":driver, trip :trip, sent :when:state": ":driver، الرحلة :trip، أُرسلت :when:state",
+    "Looks like a bill already sent:": "تبدو كفاتورة أُرسلت من قبل:",
+    "The trip was cancelled or given to another driver. Ask the office.": "الرحلة أُلغيت أو أُعطيت لسائق آخر. اسأل المكتب.",
+    "This link no longer works": "هذا الرابط لم يعد يعمل",
+    "This link no longer works. Ask the office.": "هذا الرابط لم يعد يعمل. اسأل المكتب.",
+    "Your bills for this trip": "فواتيرك لهذه الرحلة",
+    "expense :ref of :date": "المصروف :ref بتاريخ :date",
+    "saved as :ref": "حُفظت كـ :ref"
 }

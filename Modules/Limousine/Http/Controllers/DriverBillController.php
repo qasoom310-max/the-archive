@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Limousine\Models\LimoDriverBill;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Services\BillScanner;
+use Modules\Limousine\Services\DriverBillDuplicates;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -24,10 +25,10 @@ use Throwable;
  * The driver's own bill upload, from the link sent with his trip.
  *
  * Public: the driver has no account. The signed address is the credential
- * (trip + driver + 48-hour expiry), checked here rather than by middleware so
- * an expired link shows a plain "ask the office" page instead of an error. The
+ * (trip + driver, no expiry), checked here rather than by middleware so a
+ * dead link shows a plain "ask the office" page instead of an error. The
  * trip must still be his: a link stops working when the trip is given to
- * another driver. Each photo is read by the bill reader when possible and
+ * another driver. The same photo is not taken twice. Each photo is read by the bill reader when possible and
  * waits for the office; the driver never creates an expense himself.
  */
 final class DriverBillController
@@ -51,12 +52,12 @@ final class DriverBillController
         });
     }
 
-    public function upload(int $leg, int $driver, Request $request, BillScanner $scanner): JsonResponse
+    public function upload(int $leg, int $driver, Request $request, BillScanner $scanner, DriverBillDuplicates $duplicates): JsonResponse
     {
-        return $this->inBusiness($request, function () use ($leg, $driver, $request, $scanner): JsonResponse {
+        return $this->inBusiness($request, function () use ($leg, $driver, $request, $scanner, $duplicates): JsonResponse {
             $trip = $this->trip($leg, $driver, $request);
             if ($trip === null) {
-                return response()->json(['message' => __('This link has expired. Ask the office for a new one.')], 410);
+                return response()->json(['message' => __('This link no longer works. Ask the office.')], 410);
             }
 
             $sent = $this->counted($trip->id, $driver);
@@ -68,6 +69,13 @@ final class DriverBillController
             $file = $request->file('file');
             abort_if($file === null || is_array($file), 422);
 
+            // The very same photo again (his own or another driver's): refused.
+            $bytes = (string) $file->get();
+            $hash = DriverBillDuplicates::hashes() ? DriverBillDuplicates::hash($bytes) : null;
+            if ($hash !== null && $duplicates->samePhoto($hash) !== null) {
+                return response()->json(['message' => 'This photo was already sent. Each bill is sent once only. / هذه الصورة أُرسلت من قبل. كل فاتورة تُرسل مرة واحدة فقط.'], 422);
+            }
+
             $path = $file->store(BillScanner::FOLDER . '/drivers', BillScanner::DISK);
             abort_if($path === false, 500);
 
@@ -76,7 +84,7 @@ final class DriverBillController
             $draft = null;
             if (BillScanner::isAvailable()) {
                 try {
-                    $read = $scanner->scan((string) $file->get(), (string) $file->getMimeType());
+                    $read = $scanner->scan($bytes, (string) $file->getMimeType());
                     $draft = $read['readable'] ? $read : null;
                 } catch (Throwable $e) {
                     Log::warning('Driver bill read failed: ' . $e->getMessage());
@@ -88,7 +96,7 @@ final class DriverBillController
                 'leg_id' => $trip->id,
                 'photo_path' => $path,
                 'draft' => $draft,
-            ]);
+            ] + ($hash !== null ? ['photo_hash' => $hash] : []));
 
             return response()->json(['sent' => $sent + 1, 'max' => LimoDriverBill::MAX_PER_LINK]);
         });
@@ -113,7 +121,7 @@ final class DriverBillController
     }
 
     /**
-     * The trip, if the link is genuine, not expired, and the trip is still
+     * The trip, if the link is genuine and the trip is still
      * this driver's and not cancelled.
      */
     private function trip(int $leg, int $driver, Request $request): ?LimoLeg

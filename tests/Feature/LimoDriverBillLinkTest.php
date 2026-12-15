@@ -30,7 +30,7 @@ use Modules\WhatsApp\Models\AssistantConfiguration;
 use Tests\TestCase;
 
 /**
- * The driver's own bill link: sent with the copied trip, good for 48 hours and
+ * The driver's own bill link: sent with the copied trip, with no time limit and
  * only for the driver on the trip; his photos wait for the office, which checks
  * each one and saves it (with the petty-cash question) or sets it aside.
  */
@@ -108,22 +108,84 @@ final class LimoDriverBillLinkTest extends TestCase
         $this->assertSame(0, LimoExpense::query()->count());
     }
 
-    public function test_the_link_stops_after_48_hours_or_when_the_trip_changes_driver(): void
+    public function test_the_link_has_no_time_limit_and_stops_when_the_trip_changes_driver(): void
     {
         $link = $this->link();
+        $short = (string) DriverBillLink::short($this->leg);
         Auth::logout();
 
-        Carbon::setTestNow(now()->addHours(49));
-        $this->get($link)->assertStatus(410)->assertSee('This link has expired');
-        $this->post($link, ['file' => UploadedFile::fake()->image('bill.jpg')])->assertStatus(410);
+        // Months later it still works, long and short.
+        Carbon::setTestNow(now()->addMonths(3));
+        $this->get($link)->assertOk();
+        $this->get($short)->assertRedirect();
+        $this->get((string) $this->get($short)->headers->get('Location'))->assertOk();
+        $this->post($link, ['file' => UploadedFile::fake()->image('bill.jpg')])->assertOk();
         Carbon::setTestNow();
 
         $this->leg->forceFill(['driver_id' => LimoDriver::query()->create(['name' => 'Other'])->id])->save();
-        $this->get($link)->assertStatus(410);
+        $this->get($link)->assertStatus(410)->assertSee('This link no longer works');
 
         // An edited address is refused too.
         $this->get(str_replace('/' . $this->driver->id . '?', '/999?', $link))->assertStatus(410);
-        $this->assertSame(0, LimoDriverBill::query()->count());
+        $this->assertSame(1, LimoDriverBill::query()->count());
+    }
+
+    public function test_a_short_link_sent_while_links_lasted_48_hours_works_again(): void
+    {
+        // The old shape: the fourth number is an expiry long past.
+        $numbers = [0, (int) $this->leg->id, (int) $this->driver->id, now()->subDays(30)->getTimestamp()];
+        $sign = new \ReflectionMethod(\Modules\Limousine\Support\ShortDriverLink::class, 'code');
+        $old = url('/b/' . $sign->invoke(null, 'b', $numbers));
+        Auth::logout();
+
+        $this->get((string) $this->get($old)->assertRedirect()->headers->get('Location'))->assertOk();
+    }
+
+    public function test_the_same_photo_is_refused_and_a_second_photo_of_a_bill_is_flagged(): void
+    {
+        $link = $this->link();
+        $photo = UploadedFile::fake()->image('bill.jpg', 300, 300);
+        $bytes = (string) $photo->get();
+
+        $this->post($link, ['file' => $photo])->assertOk();
+        // The very same file again: refused, by him or by another driver.
+        $this->post($link, ['file' => UploadedFile::fake()->createWithContent('again.jpg', $bytes)])
+            ->assertStatus(422)->assertJsonFragment(['message' => 'This photo was already sent. Each bill is sent once only. / هذه الصورة أُرسلت من قبل. كل فاتورة تُرسل مرة واحدة فقط.']);
+        $this->assertSame(1, LimoDriverBill::query()->count());
+
+        // A different photo of the same bill (the reader finds the same shop,
+        // day and total) is kept, and the office is warned on both.
+        $this->post($link, ['file' => UploadedFile::fake()->image('other.jpg', 320, 240)])->assertOk();
+        [$first, $second] = LimoDriverBill::query()->orderBy('id')->get()->all();
+        $guard = app(\Modules\Limousine\Services\DriverBillDuplicates::class);
+        $this->assertCount(1, $guard->lookalikes($second));
+        $this->assertStringContainsString('Sam Driver', $guard->lookalikes($second)[0]);
+        Livewire::test(DriverBills::class)->assertSeeHtml('data-bill-lookalike');
+
+        // Two different bill numbers are two bills, even on the same day for the same amount.
+        $first->forceFill(['draft' => ['bill_no' => 'INV-100'] + (array) $first->draft])->save();
+        $second->forceFill(['draft' => ['bill_no' => 'INV-101'] + (array) $second->draft])->save();
+        $this->assertSame([], $guard->lookalikes($second->refresh()));
+
+        // The same number from the same shop is the same bill, whatever the date read.
+        $second->forceFill(['draft' => ['bill_no' => 'inv 100', 'date' => now()->subDay()->toDateString()] + (array) $second->draft])->save();
+        $first->forceFill(['draft' => ['bill_no' => 'inv 100'] + (array) $first->draft])->save();
+        $this->assertCount(1, $guard->lookalikes($second->refresh()));
+
+        // A rejected bill can be sent again, and does not count as a copy.
+        $first->refresh()->reject('Blurred', null);
+        $this->assertSame([], $guard->lookalikes($second->refresh()));
+        $this->post($link, ['file' => UploadedFile::fake()->createWithContent('again.jpg', $bytes)])->assertOk();
+    }
+
+    public function test_a_bill_already_entered_as_an_expense_is_flagged(): void
+    {
+        LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'payee' => 'DEMO  station', 'net_amount' => 10, 'vat_rate' => 10]);
+        $this->post($this->link(), ['file' => UploadedFile::fake()->image('bill.jpg')])->assertOk();
+
+        $lines = app(\Modules\Limousine\Services\DriverBillDuplicates::class)->lookalikes(LimoDriverBill::query()->sole());
+        $this->assertCount(1, $lines);
+        $this->assertStringContainsString('expense', $lines[0]);
     }
 
     public function test_a_link_takes_a_limited_number_of_bills(): void

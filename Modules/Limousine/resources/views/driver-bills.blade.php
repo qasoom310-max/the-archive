@@ -33,6 +33,14 @@
                                 {{ __('Could not be read: type it from the photo.') }}
                             @endif
                         </div>
+                        @if (($lookalikes[$bill->id] ?? []) !== [])
+                            <div class="mt-1 rounded-lg border border-red-300 px-2 py-1 text-xs font-semibold text-red-600" data-bill-lookalike>
+                                ⚠️ {{ __('Looks like a bill already sent:') }}
+                                @foreach ($lookalikes[$bill->id] as $line)
+                                    <div class="font-normal">{{ $line }}</div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                     @if ($canSave)
                         <div class="flex shrink-0 gap-2">

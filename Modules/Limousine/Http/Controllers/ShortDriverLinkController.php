@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Limousine\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 use Modules\Limousine\Support\ShortDriverLink;
 
@@ -28,7 +27,9 @@ final class ShortDriverLinkController
         $n = ShortDriverLink::decode('b', $code, 4);
         abort_if($n === null, 404);
 
-        return redirect()->to(URL::temporarySignedRoute('limousine.driver_bills.show', Carbon::createFromTimestamp($n[3]), $this->params($n)));
+        // The fourth number was the 48-hour expiry; bills links no longer
+        // expire, so a link sent before the change works again too.
+        return redirect()->to(URL::signedRoute('limousine.driver_bills.show', $this->params($n)));
     }
 
     /**

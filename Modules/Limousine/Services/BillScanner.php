@@ -49,7 +49,7 @@ final class BillScanner
     /**
      * @return array{
      *     readable: bool, date: string, payee: string, category: string, currency: string, net_amount: float,
-     *     vat_rate: int, vat_amount: float, total: float, notes: string, check: list<string>
+     *     vat_rate: int, vat_amount: float, total: float, notes: string, check: list<string>, bill_no: string
      * } `check` lists what the reader of the screen should look at twice
      */
     public function scan(string $image, string $mime): array
@@ -63,9 +63,9 @@ final class BillScanner
     }
 
     /**
-     * @param array{readable: bool, date: string, payee: string, category: string, net_amount: float, vat_amount: float, total: float, currency: string, description: string} $read
+     * @param array{readable: bool, date: string, payee: string, category: string, net_amount: float, vat_amount: float, total: float, currency: string, description: string, bill_no?: string} $read
      *
-     * @return array{readable: bool, date: string, payee: string, category: string, currency: string, net_amount: float, vat_rate: int, vat_amount: float, total: float, notes: string, check: list<string>}
+     * @return array{readable: bool, date: string, payee: string, category: string, currency: string, net_amount: float, vat_rate: int, vat_amount: float, total: float, notes: string, check: list<string>, bill_no: string}
      */
     public function draft(array $read): array
     {
@@ -150,6 +150,8 @@ final class BillScanner
             'total' => round($net + $net * $rate / 100, 3),
             'notes' => mb_substr(trim($read['description']), 0, 500),
             'check' => $check,
+            // The number printed on the bill: what tells two bills apart.
+            'bill_no' => mb_substr(trim((string) ($read['bill_no'] ?? '')), 0, 60),
         ];
     }
 

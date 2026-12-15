@@ -13,6 +13,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\Models\LimoDriverBill;
+use Modules\Limousine\Services\DriverBillDuplicates;
 
 /**
  * Bills drivers sent through their trip link, waiting for the office: open
@@ -77,11 +78,15 @@ final class DriverBills extends Component
             ->update(['told_at' => Carbon::now(), 'told_by' => (string) (Auth::user()->name ?? '')]);
     }
 
-    public function render(): View
+    public function render(DriverBillDuplicates $duplicates): View
     {
+        $waiting = LimoDriverBill::query()->with(['driver:id,name', 'leg:id,reference,start_at'])
+            ->where('status', LimoDriverBill::STATUS_NEW)->orderBy('id')->get();
+
         return view('limousine::driver-bills', [
-            'waiting' => LimoDriverBill::query()->with(['driver:id,name', 'leg:id,reference,start_at'])
-                ->where('status', LimoDriverBill::STATUS_NEW)->orderBy('id')->get(),
+            'waiting' => $waiting,
+            // Bills that look like one already sent or already an expense.
+            'lookalikes' => $waiting->mapWithKeys(static fn (LimoDriverBill $b): array => [$b->id => $duplicates->lookalikes($b)])->all(),
             // Rejected and not yet told to the driver, under each driver's name.
             'toTell' => LimoDriverBill::query()->with(['driver:id,name', 'leg:id,reference'])
                 ->where('status', LimoDriverBill::STATUS_REJECTED)->whereNull('told_at')

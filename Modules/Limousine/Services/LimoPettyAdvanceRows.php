@@ -44,7 +44,7 @@ final class LimoPettyAdvanceRows
      */
     public function row(LimoPettyAdvance $advance): array
     {
-        $receipts = $advance->isCleared() ? $advance->receipts_total : $advance->linesTotal();
+        $receipts = $advance->linesTotal();
 
         return [
             'reference' => (string) ($advance->reference ?? ''),
@@ -52,7 +52,7 @@ final class LimoPettyAdvanceRows
             'date' => $advance->date?->isoFormat('DD-MMM-YYYY') ?? '',
             'given' => ValueFormat::money($advance->amount),
             'receipts' => ValueFormat::money($receipts),
-            'status' => __(ucfirst((string) $advance->status)),
+            'status' => $advance->isCleared() ? __('Closed') : __('Open'),
         ];
     }
 

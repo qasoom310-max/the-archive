@@ -6,6 +6,7 @@ namespace Modules\Limousine\Livewire;
 
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -13,23 +14,43 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\Models\LimoDriver;
+use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoPettyAdvance;
+use Modules\Limousine\Models\LimoPettyClosing;
+use Modules\Limousine\Models\LimoPettyLine;
+use Modules\Limousine\Models\LimoPettyMove;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
 
 /**
  * One driver's petty cash on one page (the owner, 2026-12-15): the one figure
- * first (he owes us / we owe him), then the next step as a single button, his
- * open cash, and every hand-over and bill with the balance after each.
+ * first (he holds / we owe him), then everything done for him from here: give
+ * cash, decide his waiting bills, take cash back, close.
+ *
+ * Who does what:
+ *  - give cash, change his limit: whoever runs the desk ({@see PettyCashService::mayManage()});
+ *  - bills, cash returned, close: the accountant ({@see PettyCashService::mayConfirm()});
+ *  - not collected, undo a closing, remove a bill, void an entry: the owner only.
  */
 #[Layout('components.layouts.app')]
 #[Title('Driver petty cash')]
 final class PettyDriverAccount extends Component
 {
-    use Concerns\SettlesDriverCash;
     use GuardsModelAccess;
 
     #[Locked]
     public int $driverId = 0;
+
+    /** Which dialog is open: give · returned · written_off · limit · close, or empty. */
+    public string $dialog = '';
+
+    public string $amount = '';
+
+    public string $date = '';
+
+    public string $notes = '';
+
+    /** Shown at the top after an action; a flash would be gone before Livewire redraws. */
+    public string $notice = '';
 
     protected function accessModelKey(): string
     {
@@ -43,26 +64,202 @@ final class PettyDriverAccount extends Component
         $this->driverId = $driver;
     }
 
+    private function me(): string
+    {
+        return (string) (Auth::user()->name ?? '');
+    }
+
+    private static function isOwner(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isSuperAdmin();
+    }
+
+    /** The permission each dialog needs; also the list of dialogs that exist. */
+    private function guardDialog(string $dialog): void
+    {
+        $this->guardAccess(Permission::Write);
+        $allowed = match ($dialog) {
+            'give', 'limit' => PettyCashService::mayManage(Auth::user()),
+            'returned', 'close' => PettyCashService::mayConfirm(Auth::user()),
+            'written_off' => self::isOwner(),
+            default => false,
+        };
+        abort_unless($allowed, 403);
+    }
+
+    public function open(string $dialog, PettyCashService $petty): void
+    {
+        $this->guardDialog($dialog);
+        $account = $petty->driverAccount($this->driverId);
+        $this->dialog = $dialog;
+        $this->date = now()->format('Y-m-d');
+        $this->notes = '';
+        $this->notice = '';
+        $this->amount = match ($dialog) {
+            // Whatever he holds is the usual answer for both; it can be changed.
+            'returned', 'written_off' => $account['holds'] > 0 ? (string) $account['holds'] : '',
+            'limit' => (string) $account['limit'],
+            default => '',
+        };
+        $this->resetErrorBag();
+    }
+
+    public function closeDialog(): void
+    {
+        $this->dialog = '';
+    }
+
+    public function save(PettyCashService $petty): void
+    {
+        $dialog = $this->dialog;
+        $this->guardDialog($dialog);
+        $driver = LimoDriver::query()->findOrFail($this->driverId);
+        $money = static fn (float $v): string => \App\Erp\Views\ValueFormat::money($v);
+
+        if ($dialog === 'close') {
+            $this->validate(['notes' => ['nullable', 'string', 'max:1000']]);
+            $closing = $petty->close($this->driverId, $this->me(), $this->notes);
+            $this->dialog = '';
+            $this->notice = $closing === null
+                ? __('Nothing new to close.')
+                : __('Closed as :number. Everything before it is locked.', ['number' => $closing->number()]);
+
+            return;
+        }
+
+        $this->validate([
+            'amount' => ['required', 'numeric', $dialog === 'limit' ? 'min:0' : 'min:0.001', 'max:100000'],
+            'date' => ['required', 'date'],
+            'notes' => [$dialog === 'written_off' ? 'required' : 'nullable', 'string', 'max:1000'],
+        ], [], ['amount' => __('Amount'), 'date' => __('Date'), 'notes' => $dialog === 'written_off' ? __('Reason') : __('Note')]);
+
+        $amount = (float) $this->amount;
+
+        if ($dialog === 'limit') {
+            $petty->setLimit($this->driverId, $amount, $this->me());
+            $this->notice = __(':driver may now hold up to :amount.', ['driver' => $driver->name, 'amount' => $money($amount)]);
+        } elseif ($dialog === 'give') {
+            $problem = $petty->issueProblem($driver, $amount);
+            if ($problem !== null || $petty->issue($driver, $amount, $this->date, $this->notes !== '' ? mb_substr($this->notes, 0, 255) : null, $this->me()) === null) {
+                $this->addError('amount', $problem ?? __('This cash could not be given. Check the amount.'));
+
+                return;
+            }
+            $this->notice = __(':amount given to :driver.', ['amount' => $money($amount), 'driver' => $driver->name]);
+        } else {
+            $move = $dialog === 'returned'
+                ? $petty->recordReturn($this->driverId, $amount, $this->date, $this->notes, $this->me())
+                : $petty->writeOff($this->driverId, $amount, $this->date, $this->notes, $this->me());
+            if ($move === null) {
+                $this->addError('amount', __('That is more than he holds.'));
+
+                return;
+            }
+            $this->notice = $dialog === 'returned'
+                ? __(':amount received back from :driver. It is in the office cash.', ['amount' => $money($amount), 'driver' => $driver->name])
+                : __(':amount will not be collected from :driver. It is not deducted from his salary.', ['amount' => $money($amount), 'driver' => $driver->name]);
+        }
+
+        $this->dialog = '';
+    }
+
+    private function guardBills(): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(PettyCashService::mayConfirm(Auth::user()), 403);
+    }
+
+    /** His waiting bill, or null when it is not his or not waiting any more. */
+    private function waitingBill(int $expenseId): ?LimoExpense
+    {
+        return LimoExpense::query()->whereKey($expenseId)->where('driver_id', $this->driverId)->first();
+    }
+
+    /** This waiting bill was paid from his cash. `$paper`: "I hold the paper" said now. */
+    public function countBill(int $expenseId, bool $paper, PettyCashService $petty): void
+    {
+        $this->guardBills();
+        $expense = $this->waitingBill($expenseId);
+        $this->notice = $expense !== null && $petty->countWaitingBill($expense, $this->me(), $paper) !== null
+            ? __('Bill :reference is on his cash.', ['reference' => (string) $expense->reference])
+            : __('That bill could not be added. The office must hold its original paper.');
+    }
+
+    /** The company paid this one: it is not from his cash. */
+    public function excludeBill(int $expenseId, PettyCashService $petty): void
+    {
+        $this->guardBills();
+        $expense = $this->waitingBill($expenseId);
+        if ($expense !== null) {
+            $petty->excludeExpense($expense, $this->me());
+            $this->notice = __('Bill :reference is marked as paid by the company, not from his cash.', ['reference' => (string) $expense->reference]);
+        }
+    }
+
+    /** Every waiting bill whose paper the office holds, in one press. */
+    public function addAllBills(PettyCashService $petty): void
+    {
+        $this->guardBills();
+        $this->notice = __('Bills added to his cash: :count', ['count' => $petty->addDriverBills($this->driverId, $this->me())]);
+    }
+
+    /** The owner takes an open bill off his cash; with `$andExpense` the bill is deleted too. */
+    public function removeBill(int $lineId, bool $andExpense, PettyCashService $petty): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(self::isOwner(), 403);
+
+        $line = LimoPettyLine::query()->whereKey($lineId)
+            ->whereIn('advance_id', LimoPettyAdvance::query()->where('driver_id', $this->driverId)->select('id'))->first();
+        $this->notice = $line !== null && $petty->removeBill($line, $this->me(), $andExpense)
+            ? __('The bill is off his cash.')
+            : __('That bill is locked by a closing. Undo the closing first.');
+    }
+
+    /** The owner takes back a cash-returned or not-collected entry made by mistake. */
+    public function voidMove(int $moveId, PettyCashService $petty): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(self::isOwner(), 403);
+
+        $move = LimoPettyMove::query()->whereKey($moveId)->where('driver_id', $this->driverId)->first();
+        $this->notice = $move !== null && $petty->voidMove($move, $this->me())
+            ? __('The entry is cancelled and no longer counts.')
+            : __('That entry is locked by a closing. Undo the closing first.');
+    }
+
+    /** The owner undoes the latest closing. */
+    public function undoClosing(int $closingId, PettyCashService $petty): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(self::isOwner(), 403);
+
+        $closing = LimoPettyClosing::query()->whereKey($closingId)->where('driver_id', $this->driverId)->first();
+        $this->notice = $closing !== null && $petty->reverseClosing($closing, $this->me())
+            ? __('Closing :number is undone. Its cash and bills are open again.', ['number' => $closing->number()])
+            : __('Only the latest closing can be undone.');
+    }
+
     public function render(PettyCashService $petty): View
     {
         $driver = LimoDriver::query()->findOrFail($this->driverId);
-        $open = LimoPettyAdvance::query()->where('driver_id', $driver->id)
-            ->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)
-            ->withSum('lines', 'amount')->orderBy('date')->orderBy('id')->get();
-        $waiting = $petty->unlinkedExpensesForDriver((int) $driver->id);
+        $write = $this->mayAccess(Permission::Write);
+        $last = $petty->lastClosing($this->driverId);
 
         return view('limousine::petty-driver-account', [
             'driver' => $driver,
-            'account' => $petty->driverAccount((int) $driver->id),
-            'open' => $open,
-            'ready' => $open->where('status', LimoPettyAdvance::STATUS_CONFIRMED)->count(),
-            'unconfirmed' => $open->where('status', LimoPettyAdvance::STATUS_ISSUED)->count(),
-            'waiting' => $waiting->count(),
-            'waitingTotal' => round((float) $waiting->sum('amount'), 3),
-            'statement' => $petty->driverStatement((int) $driver->id),
-            'canEditCash' => $this->mayAccess(Permission::Write),
-            'canSettle' => $this->mayAccess(Permission::Write) && PettyCashService::mayConfirm(Auth::user()),
-            'settleAll' => $this->settleAllPlan($petty),
+            'account' => $petty->driverAccount($this->driverId),
+            'officeCash' => $petty->floatBalance(),
+            'plan' => $petty->closingPlan($this->driverId),
+            'waiting' => $petty->unlinkedExpensesForDriver($this->driverId),
+            'open' => $petty->openItems($this->driverId),
+            'closings' => LimoPettyClosing::query()->where('driver_id', $this->driverId)->orderByDesc('id')->limit(50)->get(),
+            'lastClosingId' => $last?->id,
+            'canGive' => $write && PettyCashService::mayManage(Auth::user()),
+            'canBills' => $write && PettyCashService::mayConfirm(Auth::user()),
+            'isOwner' => $write && self::isOwner(),
         ]);
     }
 }

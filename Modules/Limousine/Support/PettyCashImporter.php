@@ -115,7 +115,19 @@ final class PettyCashImporter
                 $attrs['settled_by'] = __('Import (previous system)');
             }
 
-            LimoPettyAdvance::query()->create($attrs);
+            $advance = LimoPettyAdvance::query()->create($attrs);
+
+            // The CSV has a receipts total but no bills: one bill for the
+            // total, so the driver's running account adds up from bills alone.
+            if ($status === LimoPettyAdvance::STATUS_CLEARED && (float) ($attrs['receipts_total'] ?? 0) > 0.0005) {
+                $advance->lines()->create([
+                    'date' => $date->toDateString(),
+                    'category' => 'Other',
+                    'description' => 'Receipts total from before (bills not listed)',
+                    'amount' => (float) $attrs['receipts_total'],
+                    'locked_at' => Carbon::now(),
+                ]);
+            }
 
             $imported++;
         }

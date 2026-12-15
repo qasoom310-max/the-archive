@@ -15,15 +15,27 @@ use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoPettyCategory;
 use Modules\Limousine\Models\LimoPettyLine;
 use Modules\Limousine\Models\LimoPettyAdvance;
+use Modules\Limousine\Models\LimoPettyClosing;
+use Modules\Limousine\Models\LimoPettyMove;
 use Modules\Limousine\Models\LimoPettyTopup;
 
 /**
  * The petty-cash rules, in one place.
  *
- * The float's balance is DERIVED: top-ups in, advances out the moment they are
- * issued (the cash left the drawer then, not when the paperwork caught up),
- * and excess reimbursements out at settlement. A stored balance and the rows
- * it summarises always eventually disagree.
+ * ONE RUNNING ACCOUNT PER DRIVER (the owner, 2026-12-15). What a driver holds
+ * is every cash given to him, less his bills, less cash he handed back, less
+ * what the owner decided not to collect. Above zero he holds our cash; below
+ * zero we owe him, and that is only SHOWN: nobody is paid from the office
+ * cash for it, it comes off the next cash he is given.
+ *
+ * Both balances are DERIVED, never stored. Office cash is top-ups in, cash
+ * given out, cash returned in. So at any moment:
+ *
+ *     top-ups = office cash + what every driver holds + bills + not collected
+ *
+ * The short / over figures on petty cash settled one by one before this are
+ * kept on those rows as history and are NOT movements: 5 over on one and 5
+ * short on another is a driver who is exactly even.
  */
 final class PettyCash
 {
@@ -57,31 +69,42 @@ final class PettyCash
                 && app(AccessControl::class)->allows($user, 'limousine.petty_cash', Permission::Write));
     }
 
+    /** What a driver may hold unless his own limit says otherwise (BHD). */
+    public const DEFAULT_LIMIT = 100.0;
+
+    /** Office cash: top-ups in, cash given out, cash drivers handed back in. */
     public function floatBalance(): float
     {
         return round(
             (float) LimoPettyTopup::query()->sum('amount')
             - (float) LimoPettyAdvance::query()->sum('amount')
-            - (float) LimoPettyAdvance::query()->sum('excess'),
+            + (float) $this->moves(LimoPettyMove::KIND_RETURNED)->sum('amount'),
             3,
         );
     }
 
     /**
-     * Where the float balance came from: every movement in a period, oldest
+     * @return \Illuminate\Database\Eloquent\Builder<LimoPettyMove>
+     */
+    private function moves(string $kind, ?int $driverId = null): \Illuminate\Database\Eloquent\Builder
+    {
+        return LimoPettyMove::query()->where('kind', $kind)->whereNull('voided_at')
+            ->when($driverId !== null, static fn ($q) => $q->where('driver_id', $driverId));
+    }
+
+    /**
+     * Where the office cash came from: every movement in a period, oldest
      * first, with the balance after each one.
      *
      * Three kinds of movement, the same three {@see floatBalance()} adds up:
-     * a top-up (in, on its date), an advance (out, on the day it was handed
-     * over) and an overspend paid back to a driver (out, when the advance was
-     * settled). A shortfall is not a movement — the float never gets it back.
-     * Null bounds read all time; the opening balance is everything before
-     * $from, so opening + in − out always equals the closing balance.
+     * a top-up (in), cash given to a driver (out) and cash a driver handed
+     * back (in). Null bounds read all time; the opening balance is everything
+     * before $from, so opening + in − out always equals the closing balance.
      *
      * @return array{
      *     opening: float, closing: float, in: float, out: float,
      *     rows: list<array{date: string, kind: string, reference: ?string, advance_id: ?int, driver: ?string, by: ?string, notes: ?string, in: float, out: float, balance: float}>,
-     *     totals: array{topups: float, topup_count: int, given: float, given_count: int, paid_back: float, paid_back_count: int, short: float, short_count: int}
+     *     totals: array{topups: float, topup_count: int, given: float, given_count: int, returned: float, returned_count: int}
      * }
      */
     public function statement(?Carbon $from = null, ?Carbon $to = null): array
@@ -89,12 +112,12 @@ final class PettyCash
         // A date column is "Y-m-d" on MySQL and "Y-m-d 00:00:00" on SQLite,
         // compared as text: a date lower bound and a datetime upper bound
         // catch both.
-        $within = static function ($query, string $column, bool $isDate) use ($from, $to) {
+        $within = static function ($query) use ($from, $to) {
             if ($from !== null) {
-                $query->where($column, '>=', $isDate ? $from->toDateString() : $from->toDateTimeString());
+                $query->where('date', '>=', $from->toDateString());
             }
             if ($to !== null) {
-                $query->where($column, '<=', (clone $to)->endOfDay()->toDateTimeString());
+                $query->where('date', '<=', (clone $to)->endOfDay()->toDateTimeString());
             }
 
             return $query;
@@ -105,14 +128,14 @@ final class PettyCash
             $opening = round(
                 (float) LimoPettyTopup::query()->where('date', '<', $from->toDateString())->sum('amount')
                 - (float) LimoPettyAdvance::query()->where('date', '<', $from->toDateString())->sum('amount')
-                - (float) LimoPettyAdvance::query()->where('settled_at', '<', $from->toDateTimeString())->sum('excess'),
+                + (float) $this->moves(LimoPettyMove::KIND_RETURNED)->where('date', '<', $from->toDateString())->sum('amount'),
                 3,
             );
         }
 
         $rows = [];
 
-        foreach ($within(LimoPettyTopup::query(), 'date', true)->get() as $topup) {
+        foreach ($within(LimoPettyTopup::query())->get() as $topup) {
             $rows[] = [
                 'sort' => ($topup->date?->toDateString() ?? '') . ' 0 ' . sprintf('%010d', $topup->id),
                 'date' => (string) $topup->date?->toDateString(),
@@ -122,7 +145,7 @@ final class PettyCash
             ];
         }
 
-        foreach ($within(LimoPettyAdvance::query()->with('driver:id,name'), 'date', true)->get() as $advance) {
+        foreach ($within(LimoPettyAdvance::query()->with('driver:id,name'))->get() as $advance) {
             $rows[] = [
                 'sort' => ($advance->date?->toDateString() ?? '') . ' 1 ' . sprintf('%010d', $advance->id),
                 'date' => (string) $advance->date?->toDateString(),
@@ -132,14 +155,15 @@ final class PettyCash
             ];
         }
 
-        $paidBack = $within(LimoPettyAdvance::query()->with('driver:id,name')->where('excess', '>', 0), 'settled_at', false)->get();
-        foreach ($paidBack as $advance) {
+        $returned = $within($this->moves(LimoPettyMove::KIND_RETURNED))->get();
+        $names = LimoDriver::query()->whereIn('id', $returned->pluck('driver_id')->unique()->all())->pluck('name', 'id');
+        foreach ($returned as $move) {
             $rows[] = [
-                'sort' => ($advance->settled_at?->toDateString() ?? '') . ' 2 ' . sprintf('%010d', $advance->id),
-                'date' => (string) $advance->settled_at?->toDateString(),
-                'kind' => 'paid_back', 'reference' => $advance->reference, 'advance_id' => $advance->id,
-                'driver' => $advance->driver?->name, 'by' => $advance->settled_by, 'notes' => null,
-                'in' => 0.0, 'out' => (float) $advance->excess,
+                'sort' => ($move->date?->toDateString() ?? '') . ' 2 ' . sprintf('%010d', $move->id),
+                'date' => (string) $move->date?->toDateString(),
+                'kind' => 'returned', 'reference' => null, 'advance_id' => null,
+                'driver' => $names[$move->driver_id] ?? null, 'by' => $move->by, 'notes' => $move->notes,
+                'in' => (float) $move->amount, 'out' => 0.0,
             ];
         }
 
@@ -158,8 +182,6 @@ final class PettyCash
             $listed[] = $row;
         }
 
-        $short = LimoPettyAdvance::query()->where('shortfall', '>', 0);
-
         return [
             'opening' => $opening,
             'closing' => $balance,
@@ -171,46 +193,130 @@ final class PettyCash
                 'topup_count' => LimoPettyTopup::query()->count(),
                 'given' => round((float) LimoPettyAdvance::query()->sum('amount'), 3),
                 'given_count' => LimoPettyAdvance::query()->count(),
-                'paid_back' => round((float) LimoPettyAdvance::query()->sum('excess'), 3),
-                'paid_back_count' => LimoPettyAdvance::query()->where('excess', '>', 0)->count(),
-                'short' => round((float) (clone $short)->sum('shortfall'), 3),
-                'short_count' => (clone $short)->count(),
+                'returned' => round((float) $this->moves(LimoPettyMove::KIND_RETURNED)->sum('amount'), 3),
+                'returned_count' => $this->moves(LimoPettyMove::KIND_RETURNED)->count(),
             ],
         ];
     }
 
     /**
-     * Cash the drivers still hold: what was given on advances not yet closed,
-     * less the bills already counted on them. A bill comes off the moment it
-     * is saved; no confirm or settle is needed for this figure (the owner's
-     * rule, 2026-11-23).
+     * What every driver with a petty cash account holds right now, by driver
+     * id: all cash given, less all bills, less cash returned, less what was
+     * not collected. Below zero: we owe him.
+     *
+     * @return array<int, float>
      */
+    public function driverBalances(): array
+    {
+        $balances = [];
+        foreach (LimoPettyAdvance::query()->selectRaw('driver_id, SUM(amount) as total')->groupBy('driver_id')->get() as $row) {
+            $balances[(int) $row->driver_id] = (float) $row->getAttribute('total');
+        }
+
+        $bills = LimoPettyLine::query()
+            ->join('limo_petty_advances', 'limo_petty_advances.id', '=', 'limo_petty_lines.advance_id')
+            ->selectRaw('limo_petty_advances.driver_id as driver_id, SUM(limo_petty_lines.amount) as total')
+            ->groupBy('limo_petty_advances.driver_id')->get();
+        foreach ($bills as $row) {
+            $id = (int) $row->getAttribute('driver_id');
+            $balances[$id] = ($balances[$id] ?? 0.0) - (float) $row->getAttribute('total');
+        }
+
+        foreach (LimoPettyMove::query()->whereNull('voided_at')->selectRaw('driver_id, SUM(amount) as total')->groupBy('driver_id')->get() as $row) {
+            $id = (int) $row->driver_id;
+            $balances[$id] = ($balances[$id] ?? 0.0) - (float) $row->getAttribute('total');
+        }
+
+        return array_map(static fn (float $v): float => round($v, 3), $balances);
+    }
+
+    /** Company cash the drivers hold right now (drivers we owe are not netted in). */
     public function outstanding(): float
     {
-        $open = LimoPettyAdvance::query()->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED);
-        $given = (float) (clone $open)->sum('amount');
-        $bills = (float) LimoPettyLine::query()->whereIn('advance_id', (clone $open)->select('id'))->sum('amount');
+        return round(array_sum(array_filter($this->driverBalances(), static fn (float $v): bool => $v > 0)), 3);
+    }
 
-        return round($given - $bills, 3);
+    /** What we owe drivers whose bills are more than the cash they were given. */
+    public function owedToDrivers(): float
+    {
+        return round(-array_sum(array_filter($this->driverBalances(), static fn (float $v): bool => $v < 0)), 3);
     }
 
     /**
-     * A bill saved for a driver comes off the cash he holds by itself: it goes
-     * on his OLDEST open advance. Nothing happens when he holds no open cash,
-     * or the bill is already on a petty cash.
+     * One driver's account in a few figures, all time. `holds` is the one
+     * number: above zero he holds our cash, below zero we owe him.
+     *
+     * `old_short` and `old_over` are what settling his petty cash one by one
+     * recorded before the running account. They are history, not movements:
+     * `holds` already nets them.
+     *
+     * @return array{given: float, bills: float, returned: float, written_off: float, holds: float, limit: float, old_short: float, old_over: float}
+     */
+    public function driverAccount(int $driverId): array
+    {
+        $advances = LimoPettyAdvance::query()->where('driver_id', $driverId);
+        $given = round((float) (clone $advances)->sum('amount'), 3);
+        $bills = round((float) LimoPettyLine::query()->whereIn('advance_id', (clone $advances)->select('id'))->sum('amount'), 3);
+        $returned = round((float) $this->moves(LimoPettyMove::KIND_RETURNED, $driverId)->sum('amount'), 3);
+        $writtenOff = round((float) $this->moves(LimoPettyMove::KIND_WRITTEN_OFF, $driverId)->sum('amount'), 3);
+
+        return [
+            'given' => $given,
+            'bills' => $bills,
+            'returned' => $returned,
+            'written_off' => $writtenOff,
+            'holds' => round($given - $bills - $returned - $writtenOff, 3),
+            'limit' => $this->limitFor($driverId),
+            'old_short' => round((float) (clone $advances)->whereNull('closing_id')->sum('shortfall'), 3),
+            'old_over' => round((float) (clone $advances)->whereNull('closing_id')->sum('excess'), 3),
+        ];
+    }
+
+    /** How much this driver may hold at once. */
+    public function limitFor(int $driverId): float
+    {
+        $own = DB::table('limo_petty_limits')->where('driver_id', $driverId)->value('amount');
+
+        return $own !== null ? round((float) $own, 3) : self::DEFAULT_LIMIT;
+    }
+
+    public function setLimit(int $driverId, float $amount, string $byName): void
+    {
+        DB::table('limo_petty_limits')->updateOrInsert(
+            ['driver_id' => $driverId],
+            ['amount' => round(max(0.0, $amount), 3), 'set_by' => $byName, 'updated_at' => Carbon::now(), 'created_at' => Carbon::now()],
+        );
+    }
+
+    /**
+     * The petty cash a new bill of this driver is filed under: his oldest one
+     * still open, or his newest when all are closed (his account runs on).
+     * Null for a driver who was never given cash.
+     */
+    public function filingAdvance(int $driverId): ?LimoPettyAdvance
+    {
+        return LimoPettyAdvance::query()->where('driver_id', $driverId)
+            ->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)->orderBy('date')->orderBy('id')->first()
+            ?? LimoPettyAdvance::query()->where('driver_id', $driverId)->orderByDesc('date')->orderByDesc('id')->first();
+    }
+
+    /**
+     * A bill saved for a driver comes off the cash he holds by itself, when
+     * all of this is true: the office holds the original paper (the owner's
+     * rule: a photo alone never counts), he holds company cash right now,
+     * nobody answered "not from his cash", and it is not on a petty cash
+     * already. Anything else waits on his page for a person to decide.
      */
     public function countForDriver(LimoExpense $expense): ?LimoPettyLine
     {
-        if ($expense->driver_id === null) {
+        if ($expense->driver_id === null
+            || $expense->getAttribute('original_received_at') === null
+            || $expense->getAttribute('petty_excluded_at') !== null
+            || $this->driverAccount((int) $expense->driver_id)['holds'] <= 0.0005) {
             return null;
         }
 
-        $advance = LimoPettyAdvance::query()
-            ->where('driver_id', $expense->driver_id)
-            ->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)
-            ->orderBy('date')
-            ->orderBy('id')
-            ->first();
+        $advance = $this->filingAdvance((int) $expense->driver_id);
 
         return $advance !== null ? $this->addExpenseAsReceipt($advance, $expense) : null;
     }
@@ -224,219 +330,339 @@ final class PettyCash
     }
 
     /**
-     * Hand a driver money from the float.
-     *
-     * Refused when the float cannot cover it: issuing cash that is not in the
-     * drawer is not a rounding matter, it means the balance here and the money
-     * in the manager's hands have already parted ways.
+     * Why this cash cannot be given, in words for the screen, or null when it
+     * can. Two refusals: the office cash does not hold it, or it would put
+     * the driver over his limit.
+     */
+    public function issueProblem(LimoDriver $driver, float $amount): ?string
+    {
+        $amount = round($amount, 3);
+        if ($amount <= 0.0) {
+            return __('Enter the amount.');
+        }
+        if ($amount > $this->floatBalance() + 0.0005) {
+            return __('The office cash does not hold that much. Top it up first.');
+        }
+
+        $account = $this->driverAccount((int) $driver->id);
+        $room = round($account['limit'] - $account['holds'], 3);
+        if ($amount > $room + 0.0005) {
+            return __(':driver may hold :limit and holds :holds now. The most he can be given is :room. Change his limit on his page if he needs more.', [
+                'driver' => (string) $driver->name,
+                'limit' => \App\Erp\Views\ValueFormat::money($account['limit']),
+                'holds' => \App\Erp\Views\ValueFormat::money(max(0.0, $account['holds'])),
+                'room' => \App\Erp\Views\ValueFormat::money(max(0.0, $room)),
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Give a driver cash from the office. The office record is the truth (the
+     * owner, 2026-12-15): nobody confirms it afterwards. Null when refused,
+     * see {@see issueProblem()}.
      */
     public function issue(LimoDriver $driver, float $amount, string $date, ?string $notes, string $byName): ?LimoPettyAdvance
     {
-        $amount = round($amount, 3);
-
-        if ($amount <= 0.0 || $amount > $this->floatBalance() + 0.0005) {
-            return null;
-        }
-
-        return LimoPettyAdvance::query()->create([
-            'driver_id' => $driver->id,
-            'date' => $date,
-            'amount' => $amount,
-            'status' => LimoPettyAdvance::STATUS_ISSUED,
-            'issued_by' => $byName,
-            'notes' => $notes,
-        ]);
-    }
-
-    /** The accountant vouches the hand-over really happened. */
-    public function confirm(LimoPettyAdvance $advance, string $byName): void
-    {
-        if ($advance->status !== LimoPettyAdvance::STATUS_ISSUED) {
-            return;
-        }
-
-        $advance->status = LimoPettyAdvance::STATUS_CONFIRMED;
-        $advance->confirmed_at = Carbon::now();
-        $advance->confirmed_by = $byName;
-        $advance->save();
-    }
-
-    /**
-     * Close the advance against the paper the driver handed in.
-     *
-     * Receipts under the amount → the difference is recorded as SHORT and
-     * nothing more: it is never deducted from the driver's salary (the owner's
-     * decision, 2026-10-27). Receipts over it → the difference is REIMBURSED from the float
-     * (the standing rule, chosen over deciding each time). Every receipt line
-     * is also written into the expense ledger, so the expense reports read the
-     * same money the settlement did — one truth, not a second book.
-     *
-     * @return array{receipts_total: float, shortfall: float, excess: float}|null
-     */
-    public function settle(LimoPettyAdvance $advance, string $byName, ?float $shortfallAs = null, ?float $excessAs = null): ?array
-    {
-        if ($advance->status !== LimoPettyAdvance::STATUS_CONFIRMED) {
-            return null;
-        }
-
-        return DB::transaction(function () use ($advance, $byName, $shortfallAs, $excessAs): array {
-            $total = $advance->linesTotal();
-            // Settled alone, an advance is short or over by its own receipts.
-            // Settled with the driver's others ({@see settleDriver()}), the
-            // figures are given: his cash is netted across all of them.
-            $shortfall = $shortfallAs ?? round(max(0.0, (float) $advance->amount - $total), 3);
-            $excess = $excessAs ?? round(max(0.0, $total - (float) $advance->amount), 3);
-
-            $advance->receipts_total = $total;
-            $advance->shortfall = $shortfall;
-            $advance->excess = $excess;
-            $advance->status = LimoPettyAdvance::STATUS_CLEARED;
-            $advance->settled_at = Carbon::now();
-            $advance->settled_by = $byName;
-            $advance->save();
-
-            $driverName = (string) ($advance->driver->name ?? '');
-
-            foreach ($advance->lines as $line) {
-                // Scanned in Expenses already, against this driver's cash:
-                // the expense exists, so it is not written a second time.
-                if ($line->expense_id !== null && LimoExpense::query()->whereKey($line->expense_id)->exists()) {
-                    continue;
-                }
-
-                // The line stores the category's NAME (the owner's list); the
-                // ledger has fixed slots. An owner-invented category files
-                // under "other" but keeps its name in the notes, so nothing
-                // is lost in translation.
-                $slot = \Modules\Limousine\Models\LimoPettyCategory::expenseSlotFor($line->category);
-
-                $written = new LimoExpense();
-                // Already a receipt on this advance: not counted a second time.
-                $written->countOnPettyCash = false;
-                $written->fill([
-                    'date' => $line->date,
-                    'category' => $slot,
-                    'amount' => $line->amount,
-                    'payee' => $driverName,
-                    // Whose receipts these are, for the Driver column in Expenses.
-                    'driver_id' => $advance->driver_id,
-                    'notes' => trim(
-                        $advance->reference
-                        . ($slot === 'other' ? ' — ' . $line->category : '')
-                        . ($line->vehicle !== null && $line->vehicle !== '' ? ' — ' . $line->vehicle : '')
-                        . ' — ' . (string) $line->description,
-                        ' —',
-                    ),
-                ]);
-                $written->save();
-
-                // Remembered on the receipt, so it is never offered or written again.
-                $line->forceFill(['expense_id' => $written->id])->saveQuietly();
-            }
-
-            return ['receipts_total' => $total, 'shortfall' => $shortfall, 'excess' => $excess];
-        });
-    }
-
-    /**
-     * One driver's whole account in a few figures, all time: every cash
-     * given, every bill, and what was paid back to him. `owes` is the one
-     * number the owner asks for: cash he received (given + paid back) less the
-     * bills he brought. Above zero he owes us; below zero we owe him.
-     *
-     * It deliberately ignores how each advance happened to be settled: 5 over
-     * on one and 5 short on another reads as even here, and `overpaid` says
-     * how much was paid back to him that his own shortfalls should have
-     * covered (the cost of settling one by one).
-     *
-     * @return array{given: float, bills: float, paid_back: float, written_off: float, owes: float, overpaid: float}
-     */
-    public function driverAccount(int $driverId): array
-    {
-        $advances = LimoPettyAdvance::query()->where('driver_id', $driverId)->get();
-        $ids = $advances->pluck('id')->all();
-        $given = round((float) $advances->sum('amount'), 3);
-        $bills = round((float) LimoPettyLine::query()->whereIn('advance_id', $ids === [] ? [0] : $ids)->sum('amount'), 3);
-        $cleared = $advances->where('status', LimoPettyAdvance::STATUS_CLEARED);
-        $paidBack = round((float) $cleared->sum('excess'), 3);
-        $writtenOff = round((float) $cleared->sum('shortfall'), 3);
-
-        return [
-            'given' => $given,
-            'bills' => $bills,
-            'paid_back' => $paidBack,
-            'written_off' => $writtenOff,
-            'owes' => round($given + $paidBack - $bills, 3),
-            'overpaid' => round(min($paidBack, $writtenOff), 3),
-        ];
-    }
-
-    /**
-     * What settling ALL of a driver's confirmed cash at once would do: the
-     * total given against the total of his receipts, as ONE figure. Netted on
-     * purpose: settled one by one, 5 over on one advance and 5 short on
-     * another would pay him 5 from the float AND write 5 off, when together
-     * he is exactly even.
-     *
-     * @return array{advances: \Illuminate\Database\Eloquent\Collection<int, LimoPettyAdvance>, unconfirmed: int, given: float, receipts: float, shortfall: float, excess: float}
-     */
-    public function driverSettlement(int $driverId): array
-    {
-        $open = $this->openAdvancesFor($driverId);
-        $ready = $open->where('status', LimoPettyAdvance::STATUS_CONFIRMED)->values();
-        $given = round((float) $ready->sum('amount'), 3);
-        $receipts = round((float) $ready->sum(static fn (LimoPettyAdvance $a): float => $a->linesTotal()), 3);
-
-        return [
-            'advances' => $ready,
-            'unconfirmed' => $open->count() - $ready->count(),
-            'given' => $given,
-            'receipts' => $receipts,
-            'shortfall' => round(max(0.0, $given - $receipts), 3),
-            'excess' => round(max(0.0, $receipts - $given), 3),
-        ];
-    }
-
-    /**
-     * Settle all of a driver's confirmed cash in one press. Every advance is
-     * cleared and its receipts written to the ledger as usual; the short or
-     * over amount is the NET of all of them and is recorded once, on the
-     * newest. Cash not yet confirmed as handed over is left open.
-     *
-     * @return array{count: int, shortfall: float, excess: float}|null null when nothing could be settled
-     */
-    public function settleDriver(int $driverId, string $byName): ?array
-    {
-        return DB::transaction(function () use ($driverId, $byName): ?array {
-            $plan = $this->driverSettlement($driverId);
-            $advances = $plan['advances'];
-            if ($advances->isEmpty()) {
+        return DB::transaction(function () use ($driver, $amount, $date, $notes, $byName): ?LimoPettyAdvance {
+            $this->lockDriver((int) $driver->id);
+            if ($this->issueProblem($driver, $amount) !== null) {
                 return null;
             }
 
-            $references = $advances->pluck('reference')->filter()->implode(', ');
-            $last = $advances->last();
-            foreach ($advances as $advance) {
-                $isLast = $advance->is($last);
-                if ($advances->count() > 1) {
-                    $advance->notes = trim((string) ($advance->notes ?? '') . "\n" . 'Settled together: ' . $references . '. The short or over amount is the net of all of them, recorded on ' . (string) $last->reference . '.');
-                }
-                $this->settle($advance, $byName, $isLast ? $plan['shortfall'] : 0.0, $isLast ? $plan['excess'] : 0.0);
+            return LimoPettyAdvance::query()->create([
+                'driver_id' => $driver->id,
+                'date' => $date,
+                'amount' => round($amount, 3),
+                'status' => LimoPettyAdvance::STATUS_CONFIRMED,
+                'issued_by' => $byName,
+                'notes' => $notes,
+            ]);
+        });
+    }
+
+    /** One action at a time on a driver's account (MySQL; SQLite has one writer anyway). */
+    private function lockDriver(int $driverId): void
+    {
+        LimoDriver::query()->whereKey($driverId)->lockForUpdate()->first();
+    }
+
+    /**
+     * The driver handed cash back: it goes into the office cash and off what
+     * he holds. Never more than he holds. Null when refused.
+     */
+    public function recordReturn(int $driverId, float $amount, string $date, ?string $notes, string $byName): ?LimoPettyMove
+    {
+        return $this->move(LimoPettyMove::KIND_RETURNED, $driverId, $amount, $date, $notes, $byName);
+    }
+
+    /**
+     * The owner decides an amount the driver holds will not be collected. It
+     * comes off his account and is never taken from his salary. The caller
+     * checks it is the owner. Null when refused.
+     */
+    public function writeOff(int $driverId, float $amount, string $date, string $reason, string $byName): ?LimoPettyMove
+    {
+        return trim($reason) === '' ? null : $this->move(LimoPettyMove::KIND_WRITTEN_OFF, $driverId, $amount, $date, $reason, $byName);
+    }
+
+    private function move(string $kind, int $driverId, float $amount, string $date, ?string $notes, string $byName): ?LimoPettyMove
+    {
+        return DB::transaction(function () use ($kind, $driverId, $amount, $date, $notes, $byName): ?LimoPettyMove {
+            $this->lockDriver($driverId);
+            $amount = round($amount, 3);
+            if ($amount <= 0.0 || $amount > $this->driverAccount($driverId)['holds'] + 0.0005) {
+                return null;
             }
 
-            return ['count' => $advances->count(), 'shortfall' => $plan['shortfall'], 'excess' => $plan['excess']];
+            return LimoPettyMove::query()->create([
+                'driver_id' => $driverId, 'kind' => $kind, 'date' => $date,
+                'amount' => $amount, 'by' => $byName, 'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : null,
+            ]);
         });
     }
 
     /**
-     * Put an expense already in Expenses on a driver's advance as one of his
-     * receipts. Only HIS advance, only while it is open, and only an expense
-     * not already on any petty cash, so a receipt can never count twice.
+     * Take back a cash-returned or not-collected entry made by mistake. It is
+     * kept, marked void, and stops counting. Not once a closing holds it.
+     */
+    public function voidMove(LimoPettyMove $move, string $byName): bool
+    {
+        if ($move->voided_at !== null || $move->closing_id !== null) {
+            return false;
+        }
+
+        $move->forceFill(['voided_at' => Carbon::now(), 'voided_by' => $byName])->save();
+
+        return true;
+    }
+
+    /** The driver's latest closing still standing. */
+    public function lastClosing(int $driverId): ?LimoPettyClosing
+    {
+        return LimoPettyClosing::query()->where('driver_id', $driverId)->whereNull('reversed_at')
+            ->orderByDesc('id')->first();
+    }
+
+    /**
+     * What closing this driver now would record: what he carried in, the
+     * movements since, and what he carries out.
+     *
+     * @return array{opening: float, given: float, bills: float, returned: float, written_off: float, carried: float, items: int}
+     */
+    public function closingPlan(int $driverId): array
+    {
+        $advances = LimoPettyAdvance::query()->where('driver_id', $driverId);
+        $given = round((float) (clone $advances)->whereNull('closing_id')->sum('amount'), 3);
+        $lines = LimoPettyLine::query()->whereIn('advance_id', (clone $advances)->select('id'))->whereNull('closing_id');
+        $bills = round((float) (clone $lines)->sum('amount'), 3);
+        $returned = round((float) $this->moves(LimoPettyMove::KIND_RETURNED, $driverId)->whereNull('closing_id')->sum('amount'), 3);
+        $writtenOff = round((float) $this->moves(LimoPettyMove::KIND_WRITTEN_OFF, $driverId)->whereNull('closing_id')->sum('amount'), 3);
+        $carried = $this->driverAccount($driverId)['holds'];
+
+        return [
+            // Derived, so it also absorbs anything recorded before the first closing.
+            'opening' => round($carried - $given + $bills + $returned + $writtenOff, 3),
+            'given' => $given,
+            'bills' => $bills,
+            'returned' => $returned,
+            'written_off' => $writtenOff,
+            'carried' => $carried,
+            'items' => (clone $advances)->whereNull('closing_id')->count() + (clone $lines)->count()
+                + LimoPettyMove::query()->where('driver_id', $driverId)->whereNull('voided_at')->whereNull('closing_id')->count(),
+        ];
+    }
+
+    /**
+     * Everything on the driver's account since his last closing, oldest
+     * first, with what he holds after each: cash given, bills, cash returned,
+     * not collected. The first balance starts from what he carried in.
+     *
+     * @return list<array{kind: string, date: string, reference: string, detail: string, advance_id: int|null, expense_id: int|null, line_id: int|null, move_id: int|null, paper: bool, in: float, out: float, balance: float}>
+     */
+    public function openItems(int $driverId): array
+    {
+        $advances = LimoPettyAdvance::query()->where('driver_id', $driverId)->get()->keyBy('id');
+        $blank = ['advance_id' => null, 'expense_id' => null, 'line_id' => null, 'move_id' => null, 'paper' => false, 'in' => 0.0, 'out' => 0.0];
+        $items = [];
+
+        foreach ($advances->whereNull('closing_id') as $a) {
+            $items[] = ['kind' => 'given', 'date' => $a->date?->toDateString() ?? '', 'order' => 1, 'reference' => (string) $a->reference,
+                'detail' => trim(__('Given by :name', ['name' => (string) ($a->issued_by ?? '—')]) . ' ' . (string) ($a->notes ?? '')),
+                'advance_id' => (int) $a->id, 'in' => (float) $a->amount] + $blank;
+        }
+
+        $lines = LimoPettyLine::query()->whereIn('advance_id', $advances->keys()->all() === [] ? [0] : $advances->keys()->all())
+            ->whereNull('closing_id')->with('expense:id,reference,original_received_at')->get();
+        foreach ($lines as $line) {
+            $items[] = ['kind' => 'bill', 'date' => $line->date?->toDateString() ?? '', 'order' => 2,
+                'reference' => (string) ($line->expense->reference ?? ''),
+                // The description of a scanned bill ends with its reference, already shown beside it.
+                'detail' => trim((string) $line->category . ' · ' . str_replace((string) ($line->expense->reference ?? "\0"), '', (string) ($line->description ?? '')), ' ·'),
+                'advance_id' => (int) $line->advance_id, 'expense_id' => $line->expense_id, 'line_id' => $line->locked_at === null ? (int) $line->id : null,
+                'paper' => $line->expense?->original_received_at !== null, 'out' => (float) $line->amount] + $blank;
+        }
+
+        foreach (LimoPettyMove::query()->where('driver_id', $driverId)->whereNull('voided_at')->whereNull('closing_id')->get() as $move) {
+            $returned = $move->kind === LimoPettyMove::KIND_RETURNED;
+            $items[] = ['kind' => $returned ? 'returned' : 'written_off', 'date' => $move->date?->toDateString() ?? '', 'order' => $returned ? 3 : 4,
+                'reference' => '', 'detail' => trim((string) ($move->by ?? '') . ' · ' . (string) ($move->notes ?? ''), ' ·'),
+                'move_id' => (int) $move->id, 'out' => (float) $move->amount] + $blank;
+        }
+
+        usort($items, static fn (array $a, array $b): int => [$a['date'], $a['order']] <=> [$b['date'], $b['order']]);
+
+        $balance = $this->closingPlan($driverId)['opening'];
+        $rows = [];
+        foreach ($items as $item) {
+            unset($item['order']);
+            $balance = round($balance + $item['in'] - $item['out'], 3);
+            $rows[] = $item + ['balance' => $balance];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Close the driver's petty cash as of now: the figures are recorded, every
+     * cash and bill up to here is locked, and what he holds (or we owe him)
+     * is carried forward. No money moves: cash he hands back is recorded
+     * first with {@see recordReturn()}. Null when there is nothing new to close.
+     */
+    public function close(int $driverId, string $byName, ?string $notes = null): ?LimoPettyClosing
+    {
+        return DB::transaction(function () use ($driverId, $byName, $notes): ?LimoPettyClosing {
+            $this->lockDriver($driverId);
+            $plan = $this->closingPlan($driverId);
+            if ($plan['items'] === 0) {
+                return null;
+            }
+
+            $now = Carbon::now();
+            $closing = LimoPettyClosing::query()->create([
+                'driver_id' => $driverId, 'closed_at' => $now, 'closed_by' => $byName,
+                'opening' => $plan['opening'], 'given' => $plan['given'], 'bills' => $plan['bills'],
+                'returned' => $plan['returned'], 'written_off' => $plan['written_off'], 'carried' => $plan['carried'],
+                'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : null,
+            ]);
+
+            $advances = LimoPettyAdvance::query()->where('driver_id', $driverId)->whereNull('closing_id')->get();
+            foreach ($advances as $advance) {
+                if (! $advance->isCleared()) {
+                    $this->clearAdvance($advance, $byName, $now);
+                }
+                $advance->forceFill(['closing_id' => $closing->id])->save();
+            }
+
+            $lines = LimoPettyLine::query()
+                ->whereIn('advance_id', LimoPettyAdvance::query()->where('driver_id', $driverId)->select('id'))
+                ->whereNull('closing_id');
+            (clone $lines)->whereNull('locked_at')->update(['locked_at' => $now]);
+            $lines->update(['closing_id' => $closing->id]);
+
+            LimoPettyMove::query()->where('driver_id', $driverId)->whereNull('voided_at')->whereNull('closing_id')
+                ->update(['closing_id' => $closing->id]);
+
+            return $closing;
+        });
+    }
+
+    /**
+     * Undo the driver's LATEST closing (the caller checks it is the owner):
+     * everything it locked opens again. Cash returned and bills stay as they
+     * are; they were real.
+     */
+    public function reverseClosing(LimoPettyClosing $closing, string $byName): bool
+    {
+        return DB::transaction(function () use ($closing, $byName): bool {
+            $this->lockDriver((int) $closing->driver_id);
+            $latest = $this->lastClosing((int) $closing->driver_id);
+            if ($closing->reversed_at !== null || $latest === null || ! $latest->is($closing)) {
+                return false;
+            }
+
+            $at = $closing->closed_at;
+            // Only what THIS closing locked or cleared: older ones keep their state.
+            LimoPettyLine::query()->where('closing_id', $closing->id)->where('locked_at', '>=', $at)->update(['locked_at' => null]);
+            LimoPettyLine::query()->where('closing_id', $closing->id)->update(['closing_id' => null]);
+            LimoPettyAdvance::query()->where('closing_id', $closing->id)->where('settled_at', '>=', $at)
+                ->update(['status' => LimoPettyAdvance::STATUS_CONFIRMED, 'settled_at' => null, 'settled_by' => null, 'receipts_total' => 0]);
+            LimoPettyAdvance::query()->where('closing_id', $closing->id)->update(['closing_id' => null]);
+            LimoPettyMove::query()->where('closing_id', $closing->id)->update(['closing_id' => null]);
+
+            $closing->forceFill(['reversed_at' => Carbon::now(), 'reversed_by' => $byName])->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * Mark one petty cash closed, as part of closing the driver. Its bills
+     * total is recorded; no short or over figure, because the driver's account
+     * is one running figure. A bill typed on the petty cash page is also
+     * written into the expense ledger, so the expense reports read the same
+     * money: one truth, not a second book.
+     */
+    private function clearAdvance(LimoPettyAdvance $advance, string $byName, Carbon $now): void
+    {
+        $advance->receipts_total = $advance->linesTotal();
+        $advance->shortfall = 0;
+        $advance->excess = 0;
+        $advance->status = LimoPettyAdvance::STATUS_CLEARED;
+        $advance->settled_at = $now;
+        $advance->settled_by = $byName;
+        $advance->save();
+
+        $driverName = (string) ($advance->driver->name ?? '');
+
+        foreach ($advance->lines as $line) {
+            // Scanned in Expenses already, against this driver's cash:
+            // the expense exists, so it is not written a second time.
+            if ($line->expense_id !== null && LimoExpense::query()->whereKey($line->expense_id)->exists()) {
+                continue;
+            }
+
+            // The line stores the category's NAME (the owner's list); the
+            // ledger has fixed slots. An owner-invented category files
+            // under "other" but keeps its name in the notes, so nothing
+            // is lost in translation.
+            $slot = LimoPettyCategory::expenseSlotFor($line->category);
+
+            $written = new LimoExpense();
+            // Already a bill on this petty cash: not counted a second time.
+            $written->countOnPettyCash = false;
+            $written->fill([
+                'date' => $line->date,
+                'category' => $slot,
+                'amount' => $line->amount,
+                'payee' => $driverName,
+                // Whose bills these are, for the Driver column in Expenses.
+                'driver_id' => $advance->driver_id,
+                'notes' => trim(
+                    $advance->reference
+                    . ($slot === 'other' ? ' — ' . $line->category : '')
+                    . ($line->vehicle !== null && $line->vehicle !== '' ? ' — ' . $line->vehicle : '')
+                    . ' — ' . (string) $line->description,
+                    ' —',
+                ),
+            ]);
+            $written->save();
+
+            // Remembered on the bill, so it is never offered or written again.
+            $line->forceFill(['expense_id' => $written->id])->saveQuietly();
+        }
+    }
+
+    /**
+     * Put an expense already in Expenses on a driver's petty cash as one of
+     * his bills. Only HIS petty cash, and only an expense not already on any,
+     * so a bill can never count twice. It may be filed under a closed petty
+     * cash: the bill itself stays open until his next closing.
      */
     public function addExpenseAsReceipt(LimoPettyAdvance $advance, LimoExpense $expense): ?LimoPettyLine
     {
-        if ($advance->isCleared()
-            || $expense->driver_id === null
+        if ($expense->driver_id === null
             || (int) $expense->driver_id !== (int) $advance->driver_id
             || LimoPettyLine::query()->where('expense_id', $expense->id)->exists()) {
             return null;
@@ -446,6 +672,11 @@ final class PettyCash
         if (! is_string($category) || $category === '') {
             $labels = array_column(LimoExpense::categoryOptions(), 'label', 'value');
             $category = (string) ($labels[$expense->category] ?? 'Other');
+        }
+
+        if ($expense->getAttribute('petty_excluded_at') !== null) {
+            // A person now says it IS from his cash: the earlier "no" is withdrawn.
+            $expense->forceFill(['petty_excluded_at' => null, 'petty_excluded_by' => null])->saveQuietly();
         }
 
         return $advance->lines()->create([
@@ -459,7 +690,7 @@ final class PettyCash
 
     /**
      * The driver's expenses not on any petty cash yet: what can still be added
-     * to his advance. From a month before the cash was given, oldest first.
+     * to this one. From a month before the cash was given, oldest first.
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, LimoExpense>
      */
@@ -469,103 +700,161 @@ final class PettyCash
             return new \Illuminate\Database\Eloquent\Collection();
         }
 
-        return LimoExpense::query()
-            ->where('driver_id', $advance->driver_id)
-            ->whereNotIn('id', LimoPettyLine::query()->whereNotNull('expense_id')->select('expense_id'))
+        return $this->waitingQuery((int) $advance->driver_id)
             ->when($advance->date !== null, fn ($q) => $q->whereDate('date', '>=', $advance->date->copy()->subMonth()->toDateString()))
-            ->orderBy('date')
-            ->orderBy('id')
             ->limit(100)
             ->get();
     }
 
     /**
-     * A driver's bills in Expenses that are on no petty cash yet, oldest
-     * first: what "Add his bills" would take. From a month before his oldest
-     * open cash, like the single-advance list.
+     * @return \Illuminate\Database\Eloquent\Builder<LimoExpense>
+     */
+    private function waitingQuery(int $driverId): \Illuminate\Database\Eloquent\Builder
+    {
+        return LimoExpense::query()
+            ->where('driver_id', $driverId)
+            ->whereNull('petty_excluded_at')
+            ->whereNotIn('id', LimoPettyLine::query()->whereNotNull('expense_id')->select('expense_id'))
+            ->orderBy('date')
+            ->orderBy('id');
+    }
+
+    /**
+     * A driver's bills in Expenses that nobody has decided yet: not on his
+     * cash, and not answered "the company paid". Oldest first.
+     *
+     * They are read from one month before his first cash on the running
+     * account, and that start never moves forward: a bill left undecided
+     * stays listed through every closing until a person decides it. Cash
+     * settled the old way, before the running account, does not pull the
+     * start back, so bills of that time are not dug up again. A driver never
+     * given cash has nothing waiting.
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, LimoExpense>
      */
     public function unlinkedExpensesForDriver(int $driverId): \Illuminate\Database\Eloquent\Collection
     {
-        $oldest = $this->openAdvancesFor($driverId)->first();
-        if ($oldest === null) {
+        $closedAt = LimoPettyClosing::query()->where('driver_id', $driverId)->whereNull('reversed_at')->pluck('closed_at', 'id');
+        $first = LimoPettyAdvance::query()->where('driver_id', $driverId)->orderBy('date')->orderBy('id')->get()
+            ->first(static function (LimoPettyAdvance $a) use ($closedAt): bool {
+                if (! $a->isCleared()) {
+                    return true;
+                }
+                // Cleared by one of his closings (not settled alone before them).
+                $at = $a->closing_id !== null ? ($closedAt[$a->closing_id] ?? null) : null;
+
+                return $at !== null && $a->settled_at !== null && $a->settled_at->greaterThanOrEqualTo($at);
+            });
+        if ($first === null) {
             return new \Illuminate\Database\Eloquent\Collection();
         }
 
-        return LimoExpense::query()
-            ->where('driver_id', $driverId)
-            ->whereNotIn('id', LimoPettyLine::query()->whereNotNull('expense_id')->select('expense_id'))
-            ->when($oldest->date !== null, fn ($q) => $q->whereDate('date', '>=', $oldest->date->copy()->subMonth()->toDateString()))
-            ->orderBy('date')
-            ->orderBy('id')
+        return $this->waitingQuery($driverId)
+            ->when($first->date !== null, fn ($q) => $q->whereDate('date', '>=', $first->date->copy()->subMonth()->toDateString()))
             ->limit(300)
             ->get();
     }
 
     /**
-     * Put ALL of a driver's waiting bills on his open cash in one press, oldest
-     * bill first. Each bill goes on his oldest cash that its receipts have not
-     * covered yet; once every amount is covered, the rest go on the newest.
-     * No new expenses are written. Returns how many bills were added.
+     * A person says this waiting bill was paid from the driver's cash. The
+     * office must hold the original paper: `$paperInHand` is the person saying
+     * so now, recorded under their name. Null when refused (no paper, no
+     * petty cash account, or already counted).
      */
-    public function addDriverBills(int $driverId): int
+    public function countWaitingBill(LimoExpense $expense, string $byName, bool $paperInHand = false): ?LimoPettyLine
     {
-        return DB::transaction(function () use ($driverId): int {
-            $advances = $this->openAdvancesFor($driverId);
-            if ($advances->isEmpty()) {
-                return 0;
+        if ($expense->driver_id === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($expense, $byName, $paperInHand): ?LimoPettyLine {
+            $this->lockDriver((int) $expense->driver_id);
+            $advance = $this->filingAdvance((int) $expense->driver_id);
+            if ($advance === null) {
+                return null;
             }
 
-            $covered = [];
-            foreach ($advances as $advance) {
-                $covered[$advance->id] = $advance->linesTotal();
-            }
-
-            $added = 0;
-            foreach ($this->unlinkedExpensesForDriver($driverId) as $expense) {
-                $target = $advances->first(static fn (LimoPettyAdvance $a): bool => $covered[$a->id] < (float) $a->amount - 0.0005)
-                    ?? $advances->last();
-                if ($target instanceof LimoPettyAdvance && $this->addExpenseAsReceipt($target, $expense) !== null) {
-                    $covered[$target->id] += (float) $expense->amount;
-                    $added++;
+            if ($expense->getAttribute('original_received_at') === null) {
+                if (! $paperInHand) {
+                    return null;
                 }
+                $expense->forceFill(['original_received_at' => Carbon::now(), 'original_received_by' => $byName])->saveQuietly();
             }
 
-            return $added;
+            return $this->addExpenseAsReceipt($advance, $expense);
         });
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, LimoPettyAdvance>
+     * Put ALL of a driver's waiting bills whose paper the office holds on his
+     * cash in one press, oldest first. Bills without the paper stay waiting.
+     * Returns how many were added.
      */
-    private function openAdvancesFor(int $driverId): \Illuminate\Database\Eloquent\Collection
+    public function addDriverBills(int $driverId, string $byName): int
     {
-        return LimoPettyAdvance::query()
-            ->where('driver_id', $driverId)
-            ->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)
-            ->orderBy('date')
-            ->orderBy('id')
-            ->get();
+        $added = 0;
+        foreach ($this->unlinkedExpensesForDriver($driverId) as $expense) {
+            if ($this->countWaitingBill($expense, $byName) !== null) {
+                $added++;
+            }
+        }
+
+        return $added;
+    }
+
+    /** "The company paid this one": it never counts on his cash and stops being asked about. */
+    public function excludeExpense(LimoExpense $expense, string $byName): void
+    {
+        if (LimoPettyLine::query()->where('expense_id', $expense->id)->exists()) {
+            return;
+        }
+
+        $expense->forceFill(['petty_excluded_at' => Carbon::now(), 'petty_excluded_by' => $byName])->saveQuietly();
+    }
+
+    /**
+     * Take a bill off the driver's cash (the caller checks it is the owner).
+     * Only while it is open. The expense stays in Expenses, marked "not from
+     * his cash" so it is not swept back; with `$andExpense` it is deleted.
+     */
+    public function removeBill(LimoPettyLine $line, string $byName, bool $andExpense = false): bool
+    {
+        if ($line->locked_at !== null) {
+            return false;
+        }
+
+        return DB::transaction(static function () use ($line, $byName, $andExpense): bool {
+            $expense = $line->expense_id !== null ? LimoExpense::query()->find($line->expense_id) : null;
+            $line->delete();
+            if ($expense !== null) {
+                if ($andExpense) {
+                    $expense->delete();
+                } else {
+                    $expense->forceFill(['petty_excluded_at' => Carbon::now(), 'petty_excluded_by' => $byName])->saveQuietly();
+                }
+            }
+
+            return true;
+        });
     }
 
     /**
      * One driver's cash, for the audit: every movement in a period with the
      * balance after each, and the opening balance from everything before.
      *
-     *   + cash given        an advance, on its date
-     *   − bill              a receipt on one of his advances, on the bill's date,
-     *                       with the expense it was saved as (VAT, who received
-     *                       the original paper and when)
-     *   + paid back         overspend the float paid back to him, when settled
-     *   − written off short what was left unaccounted when settled
+     *   + cash given     on its date
+     *   − bill           on the bill's date, with the expense it was saved as
+     *                    (VAT, who received the original paper and when)
+     *   − cash returned  cash he handed back to the office
+     *   − not collected  what the owner decided not to collect
      *
-     * Settling is not needed for any of it: a bill counts the day it is saved.
      * The closing balance is what he still holds (below zero: we owe him).
+     * Short / over figures from petty cash settled one by one before the
+     * running account are not movements and are not listed.
      *
      * @return array{
      *     opening: float, closing: float, in: float, out: float,
-     *     rows: list<array{date: string, kind: string, reference: string, advance_id: int|null, detail: string, expense: string, expense_id: int|null, vat: float, original: string, in: float, out: float, balance: float}>,
+     *     rows: list<array{date: string, kind: string, reference: string, advance_id: int|null, detail: string, expense: string, expense_id: int|null, vat: float, original: string, in: float, out: float, balance: float, line_id: int|null, open: bool}>,
      *     rejected: list<array{date: string, trip: string, reason: string, told: string}>
      * }
      */
@@ -583,16 +872,13 @@ final class PettyCash
                 'detail' => trim(__('Given by :name', ['name' => (string) ($a->issued_by ?? '—')]) . ' ' . (string) ($a->notes ?? '')),
                 'expense' => '', 'expense_id' => null, 'vat' => 0.0, 'original' => '', 'in' => (float) $a->amount, 'out' => 0.0];
 
-            if ($a->isCleared() && $a->settled_at !== null) {
-                if ((float) $a->excess > 0.0005) {
-                    $moves[] = ['date' => $a->settled_at->toDateString(), 'order' => 3, 'kind' => 'paid_back', 'reference' => (string) $a->reference, 'advance_id' => (int) $a->id,
-                        'detail' => __('Overspend paid back to him'), 'expense' => '', 'expense_id' => null, 'vat' => 0.0, 'original' => '', 'in' => (float) $a->excess, 'out' => 0.0];
-                }
-                if ((float) $a->shortfall > 0.0005) {
-                    $moves[] = ['date' => $a->settled_at->toDateString(), 'order' => 4, 'kind' => 'short', 'reference' => (string) $a->reference, 'advance_id' => (int) $a->id,
-                        'detail' => __('Short when settled (not deducted from salary)'), 'expense' => '', 'expense_id' => null, 'vat' => 0.0, 'original' => '', 'in' => 0.0, 'out' => (float) $a->shortfall];
-                }
-            }
+        }
+
+        foreach (LimoPettyMove::query()->where('driver_id', $driverId)->whereNull('voided_at')->get() as $move) {
+            $returned = $move->kind === LimoPettyMove::KIND_RETURNED;
+            $moves[] = ['date' => $move->date?->toDateString() ?? '', 'order' => $returned ? 3 : 4, 'kind' => $returned ? 'returned' : 'written_off', 'reference' => '', 'advance_id' => null,
+                'detail' => trim(($returned ? __('Cash he handed back, received by :name', ['name' => (string) ($move->by ?? '—')]) : __('Not collected, decided by :name (never deducted from salary)', ['name' => (string) ($move->by ?? '—')])) . ' ' . (string) ($move->notes ?? '')),
+                'expense' => '', 'expense_id' => null, 'vat' => 0.0, 'original' => '', 'in' => 0.0, 'out' => (float) $move->amount];
         }
 
         foreach ($lines as $line) {
@@ -604,7 +890,8 @@ final class PettyCash
             $moves[] = ['date' => $line->date?->toDateString() ?? '', 'order' => 2, 'kind' => 'bill', 'reference' => (string) ($refs[$line->advance_id] ?? ''), 'advance_id' => (int) $line->advance_id,
                 'detail' => trim((string) $line->category . ' · ' . (string) ($line->description ?? ''), ' ·'),
                 'expense' => (string) ($expense->reference ?? ''), 'expense_id' => $expense?->id !== null ? (int) $expense->id : null,
-                'vat' => round((float) ($expense->vat_amount ?? 0), 3), 'original' => $original, 'in' => 0.0, 'out' => (float) $line->amount];
+                'vat' => round((float) ($expense->vat_amount ?? 0), 3), 'original' => $original, 'in' => 0.0, 'out' => (float) $line->amount,
+                'line_id' => (int) $line->id, 'open' => $line->locked_at === null];
         }
 
         usort($moves, static fn (array $a, array $b): int => [$a['date'], $a['order']] <=> [$b['date'], $b['order']]);
@@ -632,7 +919,7 @@ final class PettyCash
             $in = round($in + $m['in'], 3);
             $out = round($out + $m['out'], 3);
             unset($m['order']);
-            $rows[] = $m + ['balance' => $balance];
+            $rows[] = $m + ['balance' => $balance, 'line_id' => null, 'open' => false];
         }
 
         $rejected = [];

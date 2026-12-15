@@ -7,23 +7,30 @@ namespace Tests\Feature;
 use App\Erp\Modules\ModuleManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Modules\Limousine\Livewire\PettyAdvancePage;
 use Modules\Limousine\Livewire\PettyCash;
+use Modules\Limousine\Livewire\PettyDriverAccount;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoPettyAdvance;
+use Modules\Limousine\Models\LimoPettyClosing;
+use Modules\Limousine\Models\LimoPettyLine;
+use Modules\Limousine\Models\LimoPettyMove;
+use Modules\Limousine\Models\LimoPettyTopup;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
 use Tests\TestCase;
 
 /**
- * Petty cash: the float, and each advance's life — issued by the manager,
- * confirmed by the accountant, backed by paper, then settled.
+ * Petty cash as ONE RUNNING ACCOUNT PER DRIVER (the owner, 2026-12-15).
  *
- * The settlement is the arithmetic the office used to do by hand: receipts
- * under the amount → recorded as short (never taken from salary); over it →
- * reimbursed from the float. Both snapshotted, so a later edit to a line
- * cannot move what the settlement decided.
+ * What a driver holds is all the cash given to him, less his bills, less
+ * cash he handed back, less what the owner decided not to collect. Below
+ * zero we owe him, and that is only shown: nobody is paid from the office
+ * cash for it. The office record is the truth: nobody confirms a hand-over.
+ * A bill counts only when the office holds its original paper.
  */
 final class LimoPettyCashTest extends TestCase
 {
@@ -51,37 +58,81 @@ final class LimoPettyCashTest extends TestCase
         return $user;
     }
 
+    private function asOwner(): User
+    {
+        $user = User::factory()->create(['is_admin' => true, 'is_super_admin' => true, 'name' => 'Qassim']);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
     private function driver(string $name = 'Hassan'): LimoDriver
     {
         return LimoDriver::query()->create(['name' => $name, 'phone' => '39000001']);
     }
 
-    /** Float topped up and an advance issued, ready for the lifecycle. */
+    private function petty(): PettyCashService
+    {
+        return app(PettyCashService::class);
+    }
+
+    /** Office cash topped up and cash given to a new driver. */
     private function issued(float $topUp = 200, float $amount = 100): LimoPettyAdvance
     {
-        $petty = app(PettyCashService::class);
-        $petty->topUp($topUp, '2026-09-01', null, 'Qassim');
+        $this->petty()->topUp($topUp, '2026-09-01', null, 'Qassim');
 
-        $advance = $petty->issue($this->driver(), $amount, '2026-09-02', null, 'Mohmd');
+        $advance = $this->petty()->issue($this->driver(), $amount, '2026-09-02', null, 'Mohmd');
         $this->assertNotNull($advance);
 
         return $advance;
     }
 
-    public function test_the_float_balance_is_topups_less_what_went_out(): void
+    /** A bill in Expenses for a driver; with `$paper` the office holds its original. */
+    private function bill(LimoDriver $driver, float $amount, bool $paper = true, string $date = '2026-09-03'): LimoExpense
     {
-        $this->asManager();
-        $this->issued(topUp: 200, amount: 100);
+        $expense = new LimoExpense();
+        // Created the way Scan a bill does: the screen decides the petty cash itself.
+        $expense->countOnPettyCash = false;
+        $expense->fill(['date' => $date, 'category' => 'fuel', 'amount' => $amount, 'payee' => 'Station', 'driver_id' => $driver->id]);
+        $expense->save();
+        if ($paper) {
+            $expense->forceFill(['original_received_at' => now(), 'original_received_by' => 'Amal'])->saveQuietly();
+        }
 
-        $this->assertEqualsWithDelta(100.0, app(PettyCashService::class)->floatBalance(), 0.001);
-        $this->assertEqualsWithDelta(100.0, app(PettyCashService::class)->outstanding(), 0.001);
+        return LimoExpense::query()->findOrFail($expense->id);
     }
 
-    /** The Open tab gathers each driver's advances under one row with their total. */
-    public function test_the_open_tab_groups_advances_by_driver(): void
+    /** The books always add up: top-ups = office cash + what drivers hold + bills + not collected. */
+    private function assertBooksAddUp(): void
+    {
+        $petty = $this->petty();
+        $this->assertEqualsWithDelta(
+            (float) LimoPettyTopup::query()->sum('amount'),
+            $petty->floatBalance() + array_sum($petty->driverBalances())
+                + (float) LimoPettyLine::query()->sum('amount')
+                + (float) LimoPettyMove::query()->where('kind', 'written_off')->whereNull('voided_at')->sum('amount'),
+            0.001,
+            'Top-ups must equal office cash + drivers + bills + not collected.',
+        );
+    }
+
+    public function test_office_cash_is_topups_less_cash_given(): void
     {
         $this->asManager();
-        $petty = app(PettyCashService::class);
+        $advance = $this->issued(topUp: 200, amount: 100);
+
+        $this->assertEqualsWithDelta(100.0, $this->petty()->floatBalance(), 0.001);
+        $this->assertEqualsWithDelta(100.0, $this->petty()->outstanding(), 0.001);
+        // The office record is the truth: nobody confirms it afterwards.
+        $this->assertSame(LimoPettyAdvance::STATUS_CONFIRMED, $advance->status);
+        $this->assertBooksAddUp();
+    }
+
+    /** The desk opens on one row per driver with the one figure. */
+    public function test_the_desk_lists_one_row_per_driver_with_what_he_holds(): void
+    {
+        $this->asManager();
+        $petty = $this->petty();
         $petty->topUp(500, '2026-09-01', null, 'Qassim');
         $sohail = $this->driver('Sohail');
         $ali = $this->driver('Ali Makhlooq');
@@ -89,41 +140,47 @@ final class LimoPettyCashTest extends TestCase
         $petty->issue($ali, 30, '2026-09-03', null, 'Mohmd');
         $petty->issue($sohail, 20, '2026-09-05', null, 'Mohmd');
 
-        $component = \Livewire\Livewire::test(\Modules\Limousine\Livewire\PettyCash::class);
-        $groups = $component->viewData('groups');
+        $component = Livewire::test(PettyCash::class);
+        $groups = collect($component->viewData('groups'));
 
         $this->assertCount(2, $groups);
-        $sohailGroup = collect($groups)->firstWhere('name', 'Sohail');
-        $this->assertCount(2, $sohailGroup['advances']);
-        $this->assertEqualsWithDelta(70.0, $sohailGroup['given'], 0.001);
-        // Newest first inside the driver.
-        $this->assertSame('2026-09-05', $sohailGroup['advances'][0]->date?->toDateString());
-        $component->assertSee('2 advances');
+        $this->assertEqualsWithDelta(70.0, $groups->firstWhere('name', 'Sohail')['holds'], 0.001);
+        $this->assertEqualsWithDelta(100.0, $groups->firstWhere('name', 'Sohail')['limit'], 0.001);
+        // Most cash held first.
+        $this->assertSame('Sohail', $groups->first()['name']);
+        $component->assertSeeHtml('data-petty-driver="' . $sohail->id . '"')
+            ->assertSeeHtml('data-driver-account-link')
+            ->assertDontSee('Confirm hand-over')
+            ->assertDontSee('Settle');
     }
 
-    public function test_cash_the_float_does_not_hold_cannot_be_handed_out(): void
+    public function test_cash_the_office_does_not_hold_cannot_be_given(): void
     {
         $this->asManager();
-        app(PettyCashService::class)->topUp(50, '2026-09-01', null, 'Qassim');
+        $this->petty()->topUp(50, '2026-09-01', null, 'Qassim');
 
         Livewire::test(PettyCash::class)
             ->call('openIssue')
             ->set('issueDriverId', $this->driver()->id)
-            ->set('issueAmount', '100')
+            ->set('issueAmount', '80')
             ->call('saveIssue')
-            ->assertHasErrors('issueAmount');
+            ->assertHasErrors('issueAmount')
+            ->assertSee('The office cash does not hold that much');
 
         $this->assertSame(0, LimoPettyAdvance::query()->count());
     }
 
-    public function test_issuing_is_the_managers_not_every_staff_members(): void
+    public function test_giving_cash_is_the_managers_not_every_staff_members(): void
     {
         $this->grantEveryone('limousine.petty_cash');
         $this->actingAs(User::factory()->create());
+        $driver = $this->driver();
 
-        Livewire::test(PettyCash::class)
-            ->call('openIssue')
-            ->assertForbidden();
+        Livewire::test(PettyCash::class)->call('openIssue')->assertForbidden();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertDontSeeHtml('data-give-cash')
+            ->call('open', 'give')->assertForbidden();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])->call('open', 'close')->assertForbidden();
     }
 
     /** The supervisor accountant (not an admin) runs the whole desk. */
@@ -134,8 +191,8 @@ final class LimoPettyCashTest extends TestCase
         $driver = $this->driver();
 
         Livewire::test(PettyCash::class)
-            ->assertSee(__('Top up float'))
-            ->assertSee(__('Send to driver'))
+            ->assertSee(__('Top up office cash'))
+            ->assertSee(__('Give cash'))
             ->assertSee(__('Import'))
             ->call('openTopUp')
             ->set('topAmount', '200')
@@ -148,16 +205,16 @@ final class LimoPettyCashTest extends TestCase
             ->assertHasNoErrors();
 
         $advance = LimoPettyAdvance::query()->firstOrFail();
-        $this->assertEqualsWithDelta(100.0, app(PettyCashService::class)->floatBalance(), 0.001);
+        $this->assertEqualsWithDelta(100.0, $this->petty()->floatBalance(), 0.001);
 
         Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
             ->call('openCategory')
             ->set('newCategory', 'Tyre puncture')
             ->call('saveCategory')
-            ->assertHasNoErrors()
-            ->call('confirm')
-            ->call('openSettle')
-            ->call('saveSettle');
+            ->assertHasNoErrors();
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->call('open', 'close')->call('save')->assertHasNoErrors();
 
         $this->assertSame(LimoPettyAdvance::STATUS_CLEARED, $advance->fresh()?->status);
     }
@@ -169,7 +226,7 @@ final class LimoPettyCashTest extends TestCase
         $driver = $this->driver();
 
         $this->actingAs(User::factory()->create(['name' => 'Other supervisor']));
-        Livewire::test(PettyCash::class)->assertDontSee(__('Send to driver'))->call('openIssue')->assertForbidden();
+        Livewire::test(PettyCash::class)->assertDontSee(__('Give cash'))->call('openIssue')->assertForbidden();
 
         $abbas = User::factory()->create(['name' => 'Abbas', 'petty_cash_full' => true]);
         $this->assertFalse($abbas->isAccountant(), 'Not made an accountant.');
@@ -177,19 +234,17 @@ final class LimoPettyCashTest extends TestCase
         $this->actingAs($abbas);
 
         Livewire::test(PettyCash::class)
-            ->assertSee(__('Top up float'))
-            ->assertSee(__('Send to driver'))
+            ->assertSee(__('Top up office cash'))
+            ->assertSee(__('Give cash'))
             ->call('openTopUp')->set('topAmount', '200')->call('saveTopUp')->assertHasNoErrors()
             ->call('openIssue')->set('issueDriverId', $driver->id)->set('issueAmount', '100')->call('saveIssue')->assertHasNoErrors();
 
-        $advance = LimoPettyAdvance::query()->firstOrFail();
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->call('openCategory')->set('newCategory', 'Car wash')->call('saveCategory')->assertHasNoErrors()
-            ->call('confirm')
-            ->call('openSettle')
-            ->call('saveSettle');
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->call('open', 'returned')->set('amount', '40')->call('save')->assertHasNoErrors()
+            ->call('open', 'close')->call('save')->assertHasNoErrors();
 
-        $this->assertSame(LimoPettyAdvance::STATUS_CLEARED, $advance->fresh()?->status);
+        $this->assertSame(LimoPettyAdvance::STATUS_CLEARED, LimoPettyAdvance::query()->firstOrFail()->status);
+        $this->assertEqualsWithDelta(60.0, $this->petty()->driverAccount($driver->id)['holds'], 0.001);
     }
 
     public function test_the_migration_grants_abbas_the_desk_by_email(): void
@@ -204,131 +259,399 @@ final class LimoPettyCashTest extends TestCase
         $this->assertFalse($other->fresh()?->hasFullPettyCash());
     }
 
-    public function test_confirming_takes_the_accountant_not_a_regular_admin(): void
+
+    /** Each driver may hold 100 unless his own limit says otherwise; the limit is changed on his page. */
+    public function test_a_driver_cannot_be_given_more_than_his_limit(): void
     {
         $this->asManager();
-        $advance = $this->issued();
+        $petty = $this->petty();
+        $petty->topUp(1000, '2026-09-01', null, 'Qassim');
+        $driver = $this->driver('Sohail');
 
-        // The manager who handed the cash out cannot also vouch it happened.
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->call('confirm')
-            ->assertForbidden();
+        $this->assertNotNull($petty->issue($driver, 70, '2026-09-02', null, 'Mohmd'));
+        // 70 held + 40 would be 110: over the 100 he may hold.
+        $this->assertNull($petty->issue($driver, 40, '2026-09-03', null, 'Mohmd'));
+        $this->assertStringContainsString('30.00', (string) $petty->issueProblem($driver, 40));
 
-        $this->asAccountant();
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->call('confirm');
+        $page = Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertSeeHtml('data-account-limit')
+            ->call('open', 'give')->set('amount', '40')->call('save')
+            ->assertHasErrors('amount')
+            ->assertSee('Change his limit on his page');
+        $this->assertSame(1, LimoPettyAdvance::query()->count());
 
-        $fresh = $advance->fresh();
-        $this->assertSame(LimoPettyAdvance::STATUS_CONFIRMED, $fresh?->status);
-        $this->assertSame('Amal', $fresh?->confirmed_by);
+        // The limit is raised for this driver only, and then the cash goes.
+        $page->call('open', 'limit')->assertSet('amount', '100')->set('amount', '150')->call('save')->assertHasNoErrors()
+            ->call('open', 'give')->set('amount', '40')->call('save')->assertHasNoErrors()
+            ->assertSee('given to Sohail');
+
+        $this->assertEqualsWithDelta(150.0, $petty->limitFor($driver->id), 0.001);
+        $this->assertEqualsWithDelta(100.0, $petty->limitFor($this->driver('Other')->id), 0.001);
+        $this->assertEqualsWithDelta(110.0, $petty->driverAccount($driver->id)['holds'], 0.001);
+        $this->assertBooksAddUp();
     }
 
-    /** A shortfall is only recorded: it is never taken from the driver's salary (2026-10-27). */
-    public function test_receipts_short_of_the_amount_are_recorded_but_never_deducted_from_salary(): void
+    /** The owner's rule: a bill counts only when the office holds its original paper. */
+    public function test_a_bill_counts_only_when_the_office_holds_its_paper(): void
     {
         $this->asAccountant();
-        $advance = $this->issued(amount: 100);
-        app(PettyCashService::class)->confirm($advance, 'Amal');
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+        $petty->issue($sam, 50, now()->subDays(3)->toDateString(), null, 'Abbas');
+        $new = $petty->issue($sam, 30, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($new);
 
-        // The driver hands back 84 in paper: 50 fuel, 34 parking.
-        $page = Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->set('lineDate', '2026-09-02')->set('lineCategory', 'Fuel')->set('lineAmount', '50')
-            ->call('addLine')
-            ->set('lineDate', '2026-09-02')->set('lineCategory', 'Parking')->set('lineAmount', '34')
-            ->call('addLine')
-            ->call('openSettle');
-        $page->assertSee('It will not be deducted from')
-            ->assertDontSee('will be deducted from')
-            ->call('saveSettle')
-            ->assertHasNoErrors();
+        // Typed in Expenses, no paper recorded: nothing comes off; it waits on his page.
+        $typed = LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
+        $this->assertSame(80.0, $petty->outstanding());
+        $this->assertCount(1, $petty->unlinkedExpensesForDriver($sam->id));
 
-        $fresh = $advance->fresh();
-        $this->assertSame(LimoPettyAdvance::STATUS_CLEARED, $fresh?->status);
-        $this->assertEqualsWithDelta(84.0, $fresh?->receipts_total, 0.001);
-        // He was given 100 and can show 84 — the 16 is recorded as short, nothing more.
-        $this->assertEqualsWithDelta(16.0, $fresh?->shortfall, 0.001);
-        $this->assertEqualsWithDelta(0.0, $fresh?->excess, 0.001);
+        $page = Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSeeHtml('data-waiting-bill="' . $typed->id . '"')
+            ->assertSee('Paper not received')
+            ->assertSeeHtml('data-count-bill-paper');
 
+        // Without saying the paper is in hand it is refused.
+        $page->call('countBill', $typed->id, false);
+        $this->assertSame(80.0, $petty->outstanding());
+
+        // "I hold the paper": recorded under the accountant's name, and it counts.
+        $page->call('countBill', $typed->id, true)->assertSee('is on his cash');
+        $this->assertSame(68.0, $petty->outstanding());
+        $this->assertSame('Amal', $typed->fresh()?->original_received_by);
+
+        // The paper arriving later on another bill counts it by itself, once.
+        $later = LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'parking', 'amount' => 3, 'payee' => 'Car park', 'driver_id' => $sam->id]);
+        $this->assertSame(68.0, $petty->outstanding());
+        $later->forceFill(['original_received_at' => now(), 'original_received_by' => 'Amal'])->save();
+        $this->assertSame(65.0, $petty->outstanding());
+        $later->forceFill(['notes' => 'checked'])->save();
+        $this->assertSame(65.0, $petty->outstanding());
+        $this->assertSame(2, LimoPettyLine::query()->count());
+
+        // A corrected amount follows while the bill is open.
+        $later->forceFill(['amount' => 5])->save();
+        $this->assertSame(63.0, $petty->outstanding());
+        $this->assertBooksAddUp();
+    }
+
+    /** "The company paid it" is remembered: the bill is never swept onto his cash. */
+    public function test_a_bill_the_company_paid_never_lands_on_his_cash(): void
+    {
+        $this->asAccountant();
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-09-01', null, 'Owner');
+        $petty->issue($sam, 50, '2026-09-02', null, 'Abbas');
+        $company = $this->bill($sam, 20);
+        $his = $this->bill($sam, 8);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSeeHtml('data-add-all-bills')
+            ->call('excludeBill', $company->id)
+            ->assertSee('paid by the company')
+            ->assertDontSeeHtml('data-waiting-bill="' . $company->id . '"')
+            ->call('addAllBills');
+
+        $this->assertNotNull($company->fresh()?->getAttribute('petty_excluded_at'));
+        $this->assertSame(42.0, $petty->driverAccount($sam->id)['holds']);
+        $this->assertSame([$his->id], LimoPettyLine::query()->pluck('expense_id')->all());
+
+        // Saving it again later does not sneak it on either.
+        $again = LimoExpense::query()->findOrFail($company->id);
+        $again->forceFill(['notes' => 'edited'])->save();
+        $this->assertSame(42.0, $petty->driverAccount($sam->id)['holds']);
+    }
+
+    /**
+     * The owner's case (Hasan Shukri, 2026-12-15): settled one by one he got a
+     * "+" on one petty cash and "−" on others. His account is ONE figure:
+     * all his cash against all his bills. Nothing was paid, nothing is lost.
+     */
+    public function test_cash_settled_one_by_one_before_reads_as_one_net_figure(): void
+    {
+        $this->asAccountant();
+        $hasan = $this->driver('Hasan Shukri');
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-09-01', null, 'Owner');
+
+        // As the old flow left them: 50 given with 56 of bills (+6), 50 with 40 (−10), 30 with 25 (−5).
+        foreach ([[50, 56], [50, 40], [30, 25]] as $i => [$given, $bills]) {
+            $advance = LimoPettyAdvance::query()->create([
+                'driver_id' => $hasan->id, 'date' => '2026-09-0' . ($i + 2), 'amount' => $given, 'status' => LimoPettyAdvance::STATUS_CLEARED,
+                'receipts_total' => $bills, 'shortfall' => max(0, $given - $bills), 'excess' => max(0, $bills - $given),
+                'settled_at' => '2026-09-10 10:00:00', 'settled_by' => 'Amal',
+            ]);
+            $advance->lines()->create(['date' => '2026-09-05', 'category' => 'Fuel', 'amount' => $bills, 'locked_at' => now()]);
+        }
+
+        $account = $petty->driverAccount($hasan->id);
+        // 130 given, 121 of bills: he holds 9. Not "+6 to pay him" and "15 lost".
+        $this->assertSame(9.0, $account['holds']);
+        $this->assertSame(15.0, $account['old_short']);
+        $this->assertSame(6.0, $account['old_over']);
+        // The 6 "over" never left the office cash.
+        $this->assertSame(370.0, $petty->floatBalance());
+        $this->assertBooksAddUp();
+
+        // A bill of that time that was never put on his cash is not dug up now.
+        $this->bill($hasan, 3, date: '2026-09-04');
+        $this->assertCount(0, $petty->unlinkedExpensesForDriver($hasan->id));
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $hasan->id])
+            ->assertSee('He holds')
+            ->assertSee('9.00')
+            ->assertSeeHtml('data-account-old')
+            ->assertSee('Neither was paid or taken');
+
+        Livewire::test(PettyCash::class)->assertSeeHtml('data-holds-now="' . $hasan->id . '"');
+    }
+
+    /** Bills over his cash: we owe him. It is shown, never paid out, and comes off the next cash. */
+    public function test_what_we_owe_a_driver_is_shown_and_never_paid_out(): void
+    {
+        $this->asAccountant();
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
+        $petty->topUp(300, '2026-09-01', null, 'Owner');
+        $advance = $petty->issue($sam, 50, '2026-09-02', null, 'Abbas');
+        $this->assertNotNull($advance);
+        $this->assertNotNull($petty->addExpenseAsReceipt($advance, $this->bill($sam, 57.5)));
+
+        $this->assertSame(-7.5, $petty->driverAccount($sam->id)['holds']);
+        $this->assertSame(7.5, $petty->owedToDrivers());
+        $this->assertSame(0.0, $petty->outstanding());
+        // No cash left the office for it.
+        $this->assertSame(250.0, $petty->floatBalance());
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSee('We owe him')
+            ->assertSee('It is not paid out')
+            ->assertDontSeeHtml('data-cash-returned')
+            ->call('open', 'close')
+            ->assertSee('We owe him, carried forward')
+            ->call('save');
+        Livewire::test(PettyCash::class)->assertSeeHtml('data-owed-card')->assertSee('7.50');
+
+        $closing = $petty->lastClosing($sam->id);
+        $this->assertSame(-7.5, $closing?->carried);
+
+        // The next cash he is given absorbs it: 30 given, he holds 22.5.
+        $this->assertNotNull($petty->issue($sam, 30, '2026-09-10', null, 'Abbas'));
+        $this->assertSame(22.5, $petty->driverAccount($sam->id)['holds']);
+        $this->assertSame(-7.5, $petty->closingPlan($sam->id)['opening']);
+        $this->assertBooksAddUp();
+    }
+
+    public function test_cash_a_driver_hands_back_goes_into_the_office_cash(): void
+    {
+        $this->asAccountant();
+        $advance = $this->issued(topUp: 200, amount: 50);
+        $driver = LimoDriver::query()->findOrFail($advance->driver_id);
+        $petty = $this->petty();
+        $this->assertNotNull($petty->addExpenseAsReceipt($advance, $this->bill($driver, 42)));
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->call('open', 'returned')
+            // What he holds is offered; more than that is refused.
+            ->assertSet('amount', '8')
+            ->set('amount', '9')->call('save')->assertHasErrors('amount')
+            ->set('amount', '8')->call('save')->assertHasNoErrors()
+            ->assertSee('received back from Hassan')
+            ->assertSee('Clear: nothing either way');
+
+        $this->assertSame(0.0, $petty->driverAccount($driver->id)['holds']);
+        $this->assertSame(158.0, $petty->floatBalance());
+        $this->assertSame(['topup', 'advance', 'returned'], array_column($petty->statement()['rows'], 'kind'));
+        $this->assertBooksAddUp();
+
+        // Entered by mistake: only the owner cancels it; it stays on record.
+        $move = LimoPettyMove::query()->firstOrFail();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])->call('voidMove', $move->id)->assertForbidden();
+        $this->asOwner();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])->call('voidMove', $move->id)->assertSee('no longer counts');
+        $this->assertNotNull($move->fresh()?->voided_at);
+        $this->assertSame(8.0, $petty->driverAccount($driver->id)['holds']);
+        $this->assertSame(150.0, $petty->floatBalance());
+        $this->assertBooksAddUp();
+    }
+
+    /** Cash that will not be collected: the owner alone, with a reason, never from salary. */
+    public function test_only_the_owner_decides_cash_is_not_collected(): void
+    {
+        $this->asAccountant();
+        $advance = $this->issued(topUp: 200, amount: 50);
+        $driver = LimoDriver::query()->findOrFail($advance->driver_id);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertDontSeeHtml('data-not-collected')
+            ->call('open', 'written_off')->assertForbidden();
+
+        $this->asOwner();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertSeeHtml('data-not-collected')
+            ->call('open', 'written_off')->set('amount', '8')
+            ->call('save')->assertHasErrors('notes')
+            ->set('notes', 'Lost receipts, agreed')->call('save')->assertHasNoErrors()
+            ->assertSee('not deducted from his salary');
+
+        $this->assertSame(42.0, $this->petty()->driverAccount($driver->id)['holds']);
+        // Not collected is not cash: the office cash does not move.
+        $this->assertSame(150.0, $this->petty()->floatBalance());
+        $this->assertBooksAddUp();
+    }
+
+    /** Closing records the figures, locks everything before it and carries the rest forward. */
+    public function test_closing_locks_the_period_and_carries_what_he_holds(): void
+    {
+        $this->asAccountant();
+        $advance = $this->issued(topUp: 300, amount: 50);
+        $driver = LimoDriver::query()->findOrFail($advance->driver_id);
+        $petty = $this->petty();
+        $first = $this->bill($driver, 42);
+        $this->assertNotNull($petty->addExpenseAsReceipt($advance, $first));
+        $undecided = $this->bill($driver, 5, paper: false);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertSeeHtml('data-close-account')
+            ->call('open', 'close')
+            ->assertSeeHtml('data-closing-plan')
+            ->assertSee('He holds, carried forward')
+            // A bill nobody decided is left out, said before closing.
+            ->assertSeeHtml('data-close-waiting')
+            ->call('save')
+            ->assertSee('Everything before it is locked')
+            ->assertSeeHtml('data-closing-slip');
+
+        $closing = LimoPettyClosing::query()->firstOrFail();
+        $this->assertSame([0.0, 50.0, 42.0, 0.0, 8.0], [$closing->opening, $closing->given, $closing->bills, $closing->returned, $closing->carried]);
+        $this->assertSame('Amal', $closing->closed_by);
+        $this->assertTrue($advance->fresh()?->isCleared());
+        $this->assertNotNull(LimoPettyLine::query()->firstOrFail()->locked_at);
+
+        // Locked: a later edit of the bill no longer moves what was closed.
+        $first->forceFill(['amount' => 99])->save();
+        $this->assertSame(8.0, $petty->driverAccount($driver->id)['holds']);
+
+        // Nothing new: a second close does nothing.
+        $this->assertNull($petty->close($driver->id, 'Amal'));
+
+        // The undecided bill is not lost by the closing: it still waits on his page.
+        $this->assertSame([$undecided->id], $petty->unlinkedExpensesForDriver($driver->id)->pluck('id')->all());
+
+        // His account runs on: the late bill is filed under his closed cash and counts.
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertSeeHtml('data-waiting-bill="' . $undecided->id . '"')
+            ->call('countBill', $undecided->id, true);
+        $this->assertSame(3.0, $petty->driverAccount($driver->id)['holds']);
+        $open = $petty->openItems($driver->id);
+        $this->assertSame(['bill'], array_column($open, 'kind'));
+        $this->assertSame(3.0, $open[0]['balance']);
+        $this->assertSame(8.0, $petty->closingPlan($driver->id)['opening']);
+
+        // The next closing starts where the last one ended.
+        $second = $petty->close($driver->id, 'Amal');
+        $this->assertSame([8.0, 5.0, 3.0], [$second?->opening, $second?->bills, $second?->carried]);
+        $this->assertBooksAddUp();
+    }
+
+    public function test_only_the_owner_undoes_a_closing_and_only_the_latest(): void
+    {
+        $this->asAccountant();
+        $advance = $this->issued(topUp: 300, amount: 50);
+        $driver = LimoDriver::query()->findOrFail($advance->driver_id);
+        $petty = $this->petty();
+        $this->assertNotNull($petty->addExpenseAsReceipt($advance, $this->bill($driver, 42)));
+        $first = $petty->close($driver->id, 'Amal');
+        $this->assertNotNull($petty->issue($driver, 20, '2026-09-20', null, 'Mohmd'));
+        $second = $petty->close($driver->id, 'Amal');
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])
+            ->assertDontSeeHtml('data-undo-closing')
+            ->call('undoClosing', $second->id)->assertForbidden();
+
+        $this->asOwner();
+        $page = Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])->assertSeeHtml('data-undo-closing');
+        // Not the older one while a newer one stands.
+        $page->call('undoClosing', $first->id)->assertSee('Only the latest closing can be undone');
+        $this->assertNull($first->fresh()?->reversed_at);
+
+        $page->call('undoClosing', $second->id)->assertSee('is undone');
+        $this->assertNotNull($second->fresh()?->reversed_at);
+        // What the second closing locked is open again; the first stays locked.
+        $this->assertFalse(LimoPettyAdvance::query()->where('amount', 20)->firstOrFail()->isCleared());
+        $this->assertTrue($advance->fresh()?->isCleared());
+        $this->assertNotNull(LimoPettyLine::query()->firstOrFail()->locked_at);
+        $this->assertSame($first->id, $petty->lastClosing($driver->id)?->id);
+        $this->assertSame(28.0, $petty->driverAccount($driver->id)['holds']);
+        $this->assertBooksAddUp();
+    }
+
+    /** The owner takes an open bill off a driver's cash; a closed one stays. */
+    public function test_only_the_owner_takes_a_bill_off_a_drivers_cash(): void
+    {
+        $this->asAccountant();
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
+        $petty->topUp(500, now()->toDateString(), null, 'Owner');
+        $advance = $petty->issue($sam, 50, now()->toDateString(), null, 'Abbas');
+        $this->assertNotNull($advance);
+        $wrong = $this->bill($sam, 12);
+        $kept = $this->bill($sam, 3);
+        $petty->addExpenseAsReceipt($advance, $wrong);
+        $petty->addExpenseAsReceipt($advance, $kept);
+        $lines = LimoPettyLine::query()->orderBy('id')->get();
+        $this->assertCount(2, $lines);
+
+        // The accountant (and a manager) see no Remove and cannot call it, on either page.
         Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->assertSee('Not deducted from');
-    }
+            ->assertDontSeeHtml('data-remove-line')
+            ->call('removeLine', $lines[0]->id, true)->assertForbidden();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertDontSeeHtml('data-remove-bill')
+            ->call('removeBill', $lines[0]->id, true)->assertForbidden();
+        $this->asManager();
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $lines[0]->id)->assertForbidden();
+        $this->assertSame(2, LimoPettyLine::query()->count());
 
-    public function test_receipts_over_the_amount_are_paid_back_from_the_float(): void
-    {
-        $this->asAccountant();
-        $advance = $this->issued(topUp: 200, amount: 100);
-        app(PettyCashService::class)->confirm($advance, 'Amal');
+        // The owner: "Delete the bill" takes it off AND deletes the expense…
+        $this->asOwner();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSeeHtml('data-remove-bill')->assertSeeHtml('data-delete-bill')
+            ->call('removeBill', $lines[0]->id, true);
+        $this->assertNull($wrong->fresh());
+        $this->assertSame(47.0, $petty->outstanding());
 
-        $advance->lines()->create(['date' => '2026-09-02', 'category' => 'Fuel', 'amount' => 106]);
-
+        // …"Remove" takes it off the cash, leaves the expense, and it is not offered back.
         Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->call('openSettle')
-            ->call('saveSettle');
+            ->assertSeeHtml('data-remove-line')
+            ->call('removeLine', $lines[1]->id);
+        $this->assertNotNull($kept->fresh());
+        $this->assertSame(0, LimoPettyLine::query()->count());
+        $this->assertSame(50.0, $petty->outstanding());
+        $this->assertCount(0, $petty->unlinkedExpensesForDriver($sam->id));
 
-        $fresh = $advance->fresh();
-        $this->assertEqualsWithDelta(6.0, $fresh?->excess, 0.001);
-        // He spent 6 of his own — the float pays him back, so its balance
-        // carries the full 106 the road actually cost.
-        $this->assertEqualsWithDelta(94.0, app(PettyCashService::class)->floatBalance(), 0.001);
-    }
-
-    public function test_settling_writes_every_receipt_into_the_expense_ledger(): void
-    {
-        $this->asAccountant();
-        $advance = $this->issued(amount: 100);
-        app(PettyCashService::class)->confirm($advance, 'Amal');
-
-        $advance->lines()->create(['date' => '2026-09-02', 'category' => 'Fuel', 'amount' => 50, 'description' => 'petrol']);
-        $advance->lines()->create(['date' => '2026-09-02', 'category' => 'Spare parts', 'amount' => 10]);
-
-        app(PettyCashService::class)->settle($advance->fresh() ?? $advance, 'Amal');
-
-        // One truth: the expense reports read the same money the settlement
-        // did, filed under the driver's name.
-        $this->assertSame(2, LimoExpense::query()->count());
-        // Filed in the ledger's matching slots, not dumped in "other".
-        $this->assertSame(1, LimoExpense::query()->where('category', 'spare_parts')->count());
-        $fuel = LimoExpense::query()->where('category', 'fuel')->firstOrFail();
-        $this->assertSame('Hassan', $fuel->payee);
-        $this->assertStringContainsString((string) $advance->reference, (string) $fuel->notes);
-    }
-
-    public function test_a_cleared_advance_is_locked(): void
-    {
-        $this->asAccountant();
-        $advance = $this->issued(amount: 100);
-        $petty = app(PettyCashService::class);
-        $petty->confirm($advance, 'Amal');
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
-
-        // What was decided about a man's salary must not move afterwards.
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->set('lineDate', '2026-09-02')->set('lineCategory', 'Fuel')->set('lineAmount', '50')
-            ->call('addLine');
-
-        $this->assertSame(0, $advance->fresh()?->lines()->count());
-    }
-
-    public function test_an_unconfirmed_advance_cannot_be_settled(): void
-    {
-        $this->asAccountant();
-        $advance = $this->issued();
-
-        // Settling paper against a hand-over nobody vouched for would skip the
-        // step that makes the paper mean anything.
-        $this->assertNull(app(PettyCashService::class)->settle($advance, 'Amal'));
-        $this->assertSame(LimoPettyAdvance::STATUS_ISSUED, $advance->fresh()?->status);
+        // Once a closing locked a bill, even the owner must undo the closing first.
+        $locked = $petty->addExpenseAsReceipt($advance, $this->bill($sam, 4));
+        $this->assertNotNull($locked);
+        $petty->close($sam->id, 'Amal');
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])->call('removeBill', $locked->id, false)->assertSee('locked by a closing');
+        $this->assertSame(1, LimoPettyLine::query()->count());
     }
 
     public function test_a_line_can_name_the_car_and_keeps_it_as_a_snapshot(): void
     {
         $this->asAccountant();
         $car = \Modules\Rental\Models\Vehicle::query()->create(['name' => 'GMC Yukon', 'plate_no' => '12345']);
-
         $advance = $this->issued(amount: 100);
-        app(PettyCashService::class)->confirm($advance, 'Amal');
 
         Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
+            ->assertSeeHtml('data-open-driver-page')
+            ->assertDontSee('Settle')
+            ->assertDontSee('Confirm hand-over')
             ->set('lineDate', '2026-09-02')->set('lineCategory', 'Fuel')
             ->set('lineAmount', '50')->set('lineCarId', (string) $car->id)
             ->call('addLine')
@@ -338,14 +661,24 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame($car->id, $line->car_id);
         $this->assertStringContainsString('GMC Yukon', (string) $line->vehicle);
 
-        // The slip keeps saying which car even after the car is renamed: a
-        // settled advance is history, not a live join.
+        // The bill keeps saying which car even after the car is renamed.
         $car->forceFill(['name' => 'Sold Unit'])->save();
         $this->assertStringContainsString('GMC Yukon', (string) $line->fresh()?->vehicle);
 
-        // And the ledger hears about it at settlement.
-        app(PettyCashService::class)->settle($advance->fresh() ?? $advance, 'Amal');
-        $this->assertStringContainsString('GMC Yukon', (string) LimoExpense::query()->firstOrFail()->notes);
+        // Closing writes a typed bill into the expense ledger, once, under its driver.
+        $this->petty()->close((int) $advance->driver_id, 'Amal');
+        $expense = LimoExpense::query()->firstOrFail();
+        $this->assertStringContainsString('GMC Yukon', (string) $expense->notes);
+        $this->assertSame($advance->driver_id, $expense->driver_id);
+        $this->assertSame('Hassan', $expense->payee);
+        $this->assertSame(1, LimoPettyLine::query()->count());
+        $this->assertSame(50.0, $this->petty()->driverAccount((int) $advance->driver_id)['holds']);
+
+        // A closed petty cash takes no more typed bills.
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
+            ->set('lineDate', '2026-09-02')->set('lineCategory', 'Fuel')->set('lineAmount', '5')
+            ->call('addLine');
+        $this->assertSame(1, LimoPettyLine::query()->count());
     }
 
     public function test_the_owner_grows_the_category_list_from_the_page(): void
@@ -367,22 +700,25 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame('Car decoration', $advance->fresh()?->lines()->firstOrFail()->category);
     }
 
-    public function test_an_invented_category_settles_into_other_keeping_its_name(): void
+    public function test_an_invented_category_files_under_other_keeping_its_name(): void
     {
         $this->asAccountant();
         \Modules\Limousine\Models\LimoPettyCategory::query()->create(['name' => 'Car decoration']);
 
         $advance = $this->issued(amount: 100);
-        $petty = app(PettyCashService::class);
-        $petty->confirm($advance, 'Amal');
         $advance->lines()->create(['date' => '2026-09-02', 'category' => 'Car decoration', 'amount' => 30]);
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
+        $advance->lines()->create(['date' => '2026-09-02', 'category' => 'Spare parts', 'amount' => 10]);
+        $this->petty()->close((int) $advance->driver_id, 'Amal');
 
-        // The ledger's taxonomy is fixed, so the name rides in the notes
-        // rather than being lost.
-        $expense = LimoExpense::query()->firstOrFail();
-        $this->assertSame('other', $expense->category);
+        // The ledger's taxonomy is fixed, so the name rides in the notes.
+        $expense = LimoExpense::query()->where('category', 'other')->firstOrFail();
         $this->assertStringContainsString('Car decoration', (string) $expense->notes);
+        $this->assertSame(1, LimoExpense::query()->where('category', 'spare_parts')->count());
+
+        // Written once: closing again later never writes them a second time.
+        $this->petty()->issue(LimoDriver::query()->findOrFail($advance->driver_id), 10, '2026-09-09', null, 'Mohmd');
+        $this->petty()->close((int) $advance->driver_id, 'Amal');
+        $this->assertSame(2, LimoExpense::query()->count());
     }
 
     public function test_a_made_up_category_is_refused_on_a_line(): void
@@ -397,78 +733,58 @@ final class LimoPettyCashTest extends TestCase
             ->assertHasErrors('lineCategory');
     }
 
-    /** The month report shows the shortfall as Short and has no salary-deduction list any more. */
-    public function test_the_month_report_shows_the_shortfall_without_a_salary_deduction_list(): void
+    /** The month report: what was closed this month by category and by driver; no salary list. */
+    public function test_the_month_report_lists_what_was_closed(): void
     {
         $this->asAccountant();
         $advance = $this->issued(amount: 100);
-        $petty = app(PettyCashService::class);
-        $petty->confirm($advance, 'Amal');
         $advance->lines()->create(['date' => now()->format('Y-m-d'), 'category' => 'Fuel', 'amount' => 84]);
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
+        $this->petty()->close((int) $advance->driver_id, 'Amal');
 
         Livewire::test(PettyCash::class)
             ->set('tab', 'report')
             ->set('month', now()->format('Y-m'))
             ->assertSee('Hassan')
-            ->assertSee('Short')
-            ->assertSee('16.00')
+            ->assertSee('84.00')
             ->assertDontSee('Salary deductions this month')
             ->assertDontSee('From salary');
-    }
-
-    /** Top-ups in, advances out, overspend paid back: one running balance that lands on the card. */
-    public function test_the_float_statement_lists_every_movement_with_a_running_balance(): void
-    {
-        $this->asAccountant();
-        $petty = app(PettyCashService::class);
-        $petty->topUp(500, '2026-09-01', 'Opening cash', 'Qassim');
-        $advance = $petty->issue($this->driver('Hassan'), 100, '2026-09-02', null, 'Mohmd');
-        $this->assertNotNull($advance);
-        $petty->confirm($advance, 'Amal');
-        $advance->lines()->create(['date' => '2026-09-03', 'category' => 'Fuel', 'amount' => 110]);
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
-        $petty->issue($this->driver('Sohail'), 50, '2026-09-04', null, 'Mohmd');
-
-        $all = $petty->statement();
-        $this->assertSame(['topup', 'advance', 'advance', 'paid_back'], array_column($all['rows'], 'kind'));
-        $this->assertSame([500.0, 400.0, 350.0, 340.0], array_column($all['rows'], 'balance'));
-        $this->assertEqualsWithDelta($petty->floatBalance(), $all['closing'], 0.001);
-        $this->assertSame(1, $all['totals']['paid_back_count']);
-        $this->assertEqualsWithDelta(150.0, $all['totals']['given'], 0.001);
     }
 
     /** A month opens on everything before it, so opening + in − out = closing. */
     public function test_a_months_statement_carries_the_balance_brought_forward(): void
     {
         $this->asManager();
-        $petty = app(PettyCashService::class);
+        $petty = $this->petty();
+        $hassan = $this->driver();
+        $petty->setLimit($hassan->id, 200, 'Qassim');
         $petty->topUp(300, '2026-08-20', null, 'Qassim');
-        $petty->issue($this->driver(), 120, '2026-08-25', null, 'Mohmd');
+        $this->assertNotNull($petty->issue($hassan, 120, '2026-08-25', null, 'Mohmd'));
+        $this->assertNotNull($petty->recordReturn($hassan->id, 20, '2026-08-28', null, 'Amal'));
         $petty->topUp(200, '2026-09-01', null, 'Qassim');
         $petty->issue($this->driver('Sohail'), 30, '2026-09-30', null, 'Mohmd');
         $petty->topUp(999, '2026-10-01', null, 'Qassim');
 
-        $sep = $petty->statement(\Illuminate\Support\Carbon::parse('2026-09-01'), \Illuminate\Support\Carbon::parse('2026-09-30'));
+        $sep = $petty->statement(Carbon::parse('2026-09-01'), Carbon::parse('2026-09-30'));
 
-        $this->assertEqualsWithDelta(180.0, $sep['opening'], 0.001);
+        $this->assertEqualsWithDelta(200.0, $sep['opening'], 0.001);
         $this->assertEqualsWithDelta(200.0, $sep['in'], 0.001);
         $this->assertEqualsWithDelta(30.0, $sep['out'], 0.001);
-        $this->assertEqualsWithDelta(350.0, $sep['closing'], 0.001);
+        $this->assertEqualsWithDelta(370.0, $sep['closing'], 0.001);
         $this->assertCount(2, $sep['rows']);
+        $this->assertEqualsWithDelta($petty->floatBalance(), $petty->statement()['closing'], 0.001);
     }
 
-    public function test_the_float_card_opens_the_full_details(): void
+    public function test_the_office_cash_card_opens_the_full_details(): void
     {
         $this->asManager();
-        $petty = app(PettyCashService::class);
+        $petty = $this->petty();
         $petty->topUp(250, now()->format('Y-m-d'), 'From the safe', 'Qassim');
         $petty->issue($this->driver('Hassan'), 40, now()->format('Y-m-d'), null, 'Mohmd');
 
         Livewire::test(PettyCash::class)
             ->assertSee('Full details')
             ->call('$set', 'tab', 'float')
-            ->assertSee('How the float balance adds up')
+            ->assertSee('How the office cash adds up')
             ->assertSee('From the safe')
             ->assertSee('Given to driver')
             ->assertSee('Hassan')
@@ -478,367 +794,128 @@ final class LimoPettyCashTest extends TestCase
             ->call('shiftFloatMonth', -1)
             ->assertSet('floatMonth', now()->format('Y-m'))
             ->call('shiftFloatMonth', -1)
-            ->assertSet('floatMonth', now()->subMonthNoOverflow()->format('Y-m'))
-            ->assertSee('No money moved in or out of the float in this period.');
+            ->assertSet('floatMonth', now()->subMonthNoOverflow()->format('Y-m'));
     }
 
-    /** Receipts settled from petty cash carry their driver, for the Driver filter in Expenses. */
-    public function test_settling_files_the_receipts_under_their_driver(): void
+    /** A driver never given cash has no account: his bills are not touched. */
+    public function test_a_driver_with_no_cash_is_not_touched(): void
     {
         $this->asAccountant();
-        $driver = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(100, now()->toDateString(), null, 'Owner');
-        $advance = $petty->issue($driver, 30, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($advance);
-        $advance->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'amount' => 30]);
-        $petty->confirm($advance, 'Amal');
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
+        $sam = $this->driver('Sam');
+        $this->petty()->topUp(100, '2026-09-01', null, 'Owner');
+        $bill = LimoExpense::query()->create(['date' => '2026-09-02', 'category' => 'fuel', 'amount' => 12, 'driver_id' => $sam->id]);
+        $bill->forceFill(['original_received_at' => now()])->save();
 
-        $this->assertSame($driver->id, \Modules\Limousine\Models\LimoExpense::query()->firstOrFail()->driver_id);
+        $this->assertSame(0, LimoPettyLine::query()->count());
+        $this->assertCount(0, $this->petty()->unlinkedExpensesForDriver($sam->id));
+        $this->assertNull($this->petty()->countWaitingBill($bill, 'Amal', true));
+        $this->assertSame([], $this->petty()->driverBalances());
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSee('Clear: nothing either way')
+            ->assertSee('No cash given to this driver yet.')
+            ->assertDontSeeHtml('data-close-account');
     }
 
-    /** Bills scanned for a driver before the link existed are added to his cash, not re-entered. */
-    public function test_his_bills_already_in_expenses_are_added_to_his_cash_without_a_second_expense(): void
+    /** Imported as already cleared, with a receipts total and no bills: the upgrade writes one bill, once. */
+    public function test_the_upgrade_keeps_imported_cash_adding_up_and_locks_closed_bills(): void
     {
         $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $other = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Other']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(100, now()->toDateString(), null, 'Owner');
-        $advance = $petty->issue($sam, 30, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($advance);
+        $sam = $this->driver('Sam');
+        $this->petty()->topUp(500, '2026-08-01', null, 'Owner');
+        $imported = LimoPettyAdvance::query()->create([
+            'driver_id' => $sam->id, 'date' => '2026-08-05', 'amount' => 60, 'status' => LimoPettyAdvance::STATUS_CLEARED,
+            'receipts_total' => 55, 'shortfall' => 5, 'settled_at' => '2026-08-20 09:00:00', 'settled_by' => 'Import',
+        ]);
+        $settled = LimoPettyAdvance::query()->create([
+            'driver_id' => $sam->id, 'date' => '2026-08-06', 'amount' => 40, 'status' => LimoPettyAdvance::STATUS_CLEARED,
+            'receipts_total' => 40, 'settled_at' => '2026-08-21 09:00:00', 'settled_by' => 'Amal',
+        ]);
+        $listed = $settled->lines()->create(['date' => '2026-08-06', 'category' => 'Fuel', 'amount' => 40]);
 
-        $mine = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        $notMine = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 9, 'payee' => 'Station', 'driver_id' => $other->id]);
+        // As the tables were before the upgrade.
+        \Illuminate\Support\Facades\Schema::table('limo_petty_lines', static function ($table): void {
+            $table->dropIndex(['closing_id']);
+            $table->dropColumn(['locked_at', 'closing_id']);
+        });
 
-        Livewire::test(\Modules\Limousine\Livewire\PettyAdvancePage::class, ['id' => $advance->id])
-            ->assertSee('Station')
-            ->assertSee((string) $mine->reference)
-            ->assertDontSee((string) $notMine->reference)
-            ->call('linkExpenses')
-            ->assertDontSeeHtml('data-unlinked-expenses');
+        $migration = require base_path('Modules/Limousine/database/migrations/2026_12_15_950097_limo_petty_running_account.php');
+        $migration->up();
+        $migration->up(); // again: adds nothing
 
-        $this->assertSame(12.0, $advance->fresh()?->linesTotal());
-        $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->where('expense_id', $notMine->id)->count());
-
-        // Adding the same bill again does nothing; settling writes no second expense.
-        $this->assertNull($petty->addExpenseAsReceipt($advance->fresh() ?? $advance, $mine));
-        $petty->confirm($advance->fresh() ?? $advance, 'Amal');
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
-        $this->assertSame(2, \Modules\Limousine\Models\LimoExpense::query()->count());
+        $this->assertSame(2, LimoPettyLine::query()->count());
+        $gap = LimoPettyLine::query()->where('advance_id', $imported->id)->firstOrFail();
+        $this->assertSame(55.0, $gap->amount);
+        $this->assertNotNull($gap->locked_at);
+        $this->assertNotNull($listed->fresh()?->locked_at);
+        // 100 given, 95 of bills: he holds the 5 that settling alone had written off.
+        $this->assertSame(5.0, $this->petty()->driverAccount($sam->id)['holds']);
+        $this->assertBooksAddUp();
     }
 
-    public function test_receipts_written_by_settling_are_never_offered_again(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(100, now()->toDateString(), null, 'Owner');
-        $first = $petty->issue($sam, 20, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($first);
-        $first->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'amount' => 20]);
-        $petty->confirm($first, 'Amal');
-        $petty->settle($first->fresh() ?? $first, 'Amal');
-
-        $second = $petty->issue($sam, 20, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($second);
-
-        $this->assertCount(0, $petty->unlinkedExpensesFor($second));
-    }
-
-    /** The owner's rule: a bill saved for a driver comes off his cash by itself, no confirm. */
-    public function test_a_bill_saved_for_a_driver_comes_off_his_cash_by_itself(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(500, now()->toDateString(), null, 'Owner');
-        $old = $petty->issue($sam, 50, now()->subDays(3)->toDateString(), null, 'Abbas');
-        $new = $petty->issue($sam, 30, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($old);
-        $this->assertNotNull($new);
-        $this->assertSame(80.0, $petty->outstanding());
-
-        // Typed in Expenses with the driver: off his oldest cash, at once, unconfirmed.
-        $bill = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        $this->assertSame($old->id, \Modules\Limousine\Models\LimoPettyLine::query()->where('expense_id', $bill->id)->value('advance_id'));
-        $this->assertSame(68.0, $petty->outstanding());
-
-        // An older bill given its driver later also comes off.
-        $later = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'parking', 'amount' => 3, 'payee' => 'Car park']);
-        $this->assertSame(68.0, $petty->outstanding());
-        $later->forceFill(['driver_id' => $sam->id])->save();
-        $this->assertSame(65.0, $petty->outstanding());
-
-        // Editing it again does not count it twice.
-        $later->forceFill(['notes' => 'checked'])->save();
-        $this->assertSame(65.0, $petty->outstanding());
-        $this->assertSame(2, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-    }
-
-    public function test_only_the_owner_removes_a_receipt_or_deletes_its_bill(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(500, now()->toDateString(), null, 'Owner');
-        $advance = $petty->issue($sam, 50, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($advance);
-        $wrong = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        $kept = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'parking', 'amount' => 3, 'payee' => 'Car park', 'driver_id' => $sam->id]);
-        $lines = \Modules\Limousine\Models\LimoPettyLine::query()->orderBy('id')->get();
-        $this->assertCount(2, $lines);
-
-        // The accountant (and a manager) see no Remove and cannot call it.
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->assertDontSeeHtml('data-remove-line')
-            ->call('removeLine', $lines[0]->id, true)->assertForbidden();
-        $this->asManager();
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $lines[0]->id)->assertForbidden();
-        $this->assertSame(2, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-
-        // The owner: "Delete bill" takes the receipt off AND deletes the expense…
-        $this->actingAs(User::factory()->create(['is_super_admin' => true, 'is_admin' => true]));
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->assertSeeHtml('data-remove-line')->assertSeeHtml('data-delete-bill')
-            ->call('removeLine', $lines[0]->id, true);
-        $this->assertNull($wrong->fresh());
-        $this->assertSame(47.0, $petty->outstanding());
-
-        // …"Remove" takes it off the cash and leaves the expense in Expenses.
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $lines[1]->id);
-        $this->assertNotNull($kept->fresh());
-        $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-        $this->assertSame(50.0, $petty->outstanding());
-    }
-
-    public function test_one_press_puts_all_a_drivers_waiting_bills_on_his_cash_filling_each_amount(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(500, now()->toDateString(), null, 'Owner');
-
-        // Bills saved BEFORE he was given any cash: they wait in Expenses.
-        foreach ([20, 15, 10, 30] as $i => $amount) {
-            \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->subDays(5 - $i)->toDateString(), 'category' => 'fuel', 'amount' => $amount, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        }
-        \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 99, 'payee' => 'Other', 'driver_id' => $this->driver('Else')->id]);
-        $first = $petty->issue($sam, 30, now()->subDays(2)->toDateString(), null, 'Abbas');
-        $second = $petty->issue($sam, 40, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($first);
-        $this->assertNotNull($second);
-        $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-
-        Livewire::test(PettyCash::class)
-            ->assertSeeHtml('data-add-driver-bills')
-            ->assertSee('4 bills in Expenses are not on his cash yet')
-            ->call('addDriverBills', $sam->id)
-            ->assertDontSeeHtml('data-add-driver-bills');
-
-        // Oldest first: 20 + 15 cover the first 30; 10 + 30 go on the second.
-        $this->assertSame(35.0, $first->refresh()->linesTotal());
-        $this->assertSame(40.0, $second->refresh()->linesTotal());
-        $this->assertSame(4, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-        $this->assertSame(-5.0, $petty->outstanding());
-
-        // A second press adds nothing, and no expense was written.
-        $this->assertSame(0, $petty->addDriverBills((int) $sam->id));
-        $this->assertSame(5, \Modules\Limousine\Models\LimoExpense::query()->count());
-    }
-
-    public function test_settle_all_closes_a_drivers_cash_as_one_net_figure(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(500, now()->toDateString(), null, 'Owner');
-        $first = $petty->issue($sam, 30, now()->subDays(2)->toDateString(), null, 'Abbas');
-        $second = $petty->issue($sam, 40, now()->subDay()->toDateString(), null, 'Abbas');
-        $third = $petty->issue($sam, 25, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($first);
-        $this->assertNotNull($second);
-        $this->assertNotNull($third);
-        $petty->confirm($first, 'Amal');
-        $petty->confirm($second, 'Amal');
-        // 35 of receipts on the first (5 over), 35 on the second (5 short): even together.
-        $first->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'a', 'amount' => 35]);
-        $second->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'b', 'amount' => 35]);
-        $float = $petty->floatBalance();
-
-        // A manager who cannot confirm payments cannot settle.
-        $this->asManager();
-        Livewire::test(PettyCash::class)->assertDontSeeHtml('data-settle-all')->call('openSettleAll', $sam->id)->assertForbidden();
-
-        $this->asAccountant();
-        Livewire::test(PettyCash::class)
-            ->assertSeeHtml('data-settle-all')
-            ->call('openSettleAll', $sam->id)
-            ->assertSeeHtml('data-settle-all-dialog')
-            ->assertSee('Receipts match the amount exactly')
-            ->assertSee('1 petty cash is not confirmed as handed over yet')
-            ->call('saveSettleAll')
-            ->assertDontSeeHtml('data-settle-all-dialog');
-
-        // Both cleared, nothing paid back and nothing short; the unconfirmed one stays open.
-        $this->assertTrue($first->refresh()->isCleared());
-        $this->assertTrue($second->refresh()->isCleared());
-        $this->assertFalse($third->refresh()->isCleared());
-        $this->assertSame(0.0, (float) $first->excess + (float) $second->excess);
-        $this->assertSame(0.0, (float) $first->shortfall + (float) $second->shortfall);
-        $this->assertSame($float, $petty->floatBalance());
-        $this->assertStringContainsString('Settled together', (string) $first->notes);
-        // Every receipt is in the ledger, once.
-        $this->assertSame(2, \Modules\Limousine\Models\LimoExpense::query()->count());
-
-        // A net overspend is paid back once, on the newest.
-        $petty->confirm($third, 'Amal');
-        $fourth = $petty->issue($sam, 10, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($fourth);
-        $petty->confirm($fourth, 'Amal');
-        $third->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'c', 'amount' => 20]);
-        $fourth->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'd', 'amount' => 22]);
-        $result = $petty->settleDriver((int) $sam->id, 'Amal');
-        $this->assertSame(['count' => 2, 'shortfall' => 0.0, 'excess' => 7.0], $result);
-        $this->assertSame(0.0, (float) $third->refresh()->excess);
-        $this->assertSame(7.0, (float) $fourth->refresh()->excess);
-        $this->assertSame($float - 10 - 7, $petty->floatBalance());
-        $this->assertNull($petty->settleDriver((int) $sam->id, 'Amal'));
-    }
-
-    public function test_a_drivers_account_page_says_what_he_owes_and_offers_the_next_step(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(500, now()->toDateString(), null, 'Owner');
-        \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->subDay()->toDateString(), 'category' => 'fuel', 'amount' => 12, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        $first = $petty->issue($sam, 30, now()->subDay()->toDateString(), null, 'Abbas');
-        $second = $petty->issue($sam, 40, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($first);
-        $this->assertNotNull($second);
-        $petty->confirm($first, 'Amal');
-        $petty->confirm($second, 'Amal');
-
-        // The desk links his name to his page, and one advance warns about the others.
-        Livewire::test(PettyCash::class)->assertSeeHtml('data-driver-account-link');
-        Livewire::test(PettyAdvancePage::class, ['id' => $first->id])->call('openSettle')->assertSeeHtml('data-settle-others');
-
-        // Step 1: a bill is waiting, so the one button is "Add his bills".
-        $page = Livewire::test(\Modules\Limousine\Livewire\PettyDriverAccount::class, ['driver' => $sam->id])
-            ->assertSee('He owes us')->assertSee('70.00')
-            ->assertSeeHtml('data-add-driver-bills')->assertDontSeeHtml('data-settle-all')
-            ->call('addDriverBills', $sam->id);
-        // Step 2: now it is "Settle all", and he owes 70 - 12 = 58.
-        $page->assertDontSeeHtml('data-add-driver-bills')->assertSeeHtml('data-settle-all')->assertSee('58.00')
-            ->call('openSettleAll', $sam->id)->assertSeeHtml('data-settle-all-dialog')
-            ->call('saveSettleAll')
-            ->assertSee('He holds no open petty cash');
-
-        // Settled: 58 short, written off; the page still says what was never covered.
-        $account = $petty->driverAccount((int) $sam->id);
-        $this->assertSame(['given' => 70.0, 'bills' => 12.0, 'paid_back' => 0.0, 'written_off' => 58.0, 'owes' => 58.0, 'overpaid' => 0.0], $account);
-    }
-
-    public function test_the_account_shows_what_settling_one_by_one_overpaid(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(500, now()->toDateString(), null, 'Owner');
-        $over = $petty->issue($sam, 30, now()->toDateString(), null, 'Abbas');
-        $short = $petty->issue($sam, 40, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($over);
-        $this->assertNotNull($short);
-        $over->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'a', 'amount' => 36]);
-        $short->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'description' => 'b', 'amount' => 30]);
-        foreach ([$over, $short] as $advance) {
-            $petty->confirm($advance, 'Amal');
-            $petty->settle($advance->refresh(), 'Amal');
-        }
-
-        // One by one: 6 paid back AND 10 written off. Together he was 4 short, so the 6 should not have been paid.
-        $account = $petty->driverAccount((int) $sam->id);
-        $this->assertSame(6.0, $account['paid_back']);
-        $this->assertSame(10.0, $account['written_off']);
-        $this->assertSame(10.0, $account['owes']);
-        $this->assertSame(6.0, $account['overpaid']);
-        Livewire::test(\Modules\Limousine\Livewire\PettyDriverAccount::class, ['driver' => $sam->id])
-            ->assertSee('He owes us')->assertSeeHtml('data-account-overpaid');
-    }
-
-    public function test_a_driver_with_no_cash_out_is_not_touched_and_settling_never_doubles(): void
-    {
-        $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        \Modules\Limousine\Models\LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'amount' => 5, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        $this->assertSame(0, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
-        $petty->topUp(100, now()->toDateString(), null, 'Owner');
-        $advance = $petty->issue($sam, 20, now()->toDateString(), null, 'Abbas');
-        $this->assertNotNull($advance);
-        $advance->lines()->create(['date' => now()->toDateString(), 'category' => 'Fuel', 'amount' => 20]);
-        $petty->confirm($advance, 'Amal');
-        $petty->settle($advance->fresh() ?? $advance, 'Amal');
-
-        // The expense settling wrote is not put on any cash a second time.
-        $this->assertSame(1, \Modules\Limousine\Models\LimoPettyLine::query()->count());
-        $this->assertSame(2, \Modules\Limousine\Models\LimoExpense::query()->count());
-    }
-
-    /** The audit statement: cash given, each bill with its expense and original, the balance; no settle needed. */
+    /** The audit statement: cash given, each bill with its expense and original, returned cash, the balance. */
     public function test_a_driver_cash_statement_shows_every_movement_with_a_running_balance(): void
     {
         $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
         $petty->topUp(500, '2026-10-01', null, 'Owner');
         $october = $petty->issue($sam, 40, '2026-10-20', null, 'Abbas');
-        $november = $petty->issue($sam, 50, '2026-11-05', null, 'Abbas');
         $this->assertNotNull($october);
-        $this->assertNotNull($november);
 
-        $bill = \Modules\Limousine\Models\LimoExpense::query()->create(['date' => '2026-10-25', 'category' => 'fuel', 'net_amount' => 10, 'vat_rate' => 10, 'payee' => 'Station', 'driver_id' => $sam->id]);
-        $bill->forceFill(['original_received_at' => '2026-10-26 10:00:00', 'original_received_by' => 'Amal'])->saveQuietly();
-        \Modules\Limousine\Models\LimoExpense::query()->create(['date' => '2026-11-10', 'category' => 'parking', 'amount' => 4, 'payee' => 'Car park', 'driver_id' => $sam->id]);
+        $bill = LimoExpense::query()->create(['date' => '2026-10-25', 'category' => 'fuel', 'net_amount' => 10, 'vat_rate' => 10, 'payee' => 'Station', 'driver_id' => $sam->id]);
+        $bill->forceFill(['original_received_at' => '2026-10-26 10:00:00', 'original_received_by' => 'Amal'])->save();
+        $this->assertNotNull($petty->issue($sam, 50, '2026-11-05', null, 'Abbas'));
+        $parking = LimoExpense::query()->create(['date' => '2026-11-10', 'category' => 'parking', 'amount' => 4, 'payee' => 'Car park', 'driver_id' => $sam->id]);
+        $parking->forceFill(['original_received_at' => '2026-11-11 10:00:00', 'original_received_by' => 'Amal'])->save();
+        $this->assertNotNull($petty->recordReturn($sam->id, 5, '2026-11-20', null, 'Amal'));
 
-        $s = $petty->driverStatement($sam->id, \Illuminate\Support\Carbon::parse('2026-11-01'), \Illuminate\Support\Carbon::parse('2026-11-30'));
+        $s = $petty->driverStatement($sam->id, Carbon::parse('2026-11-01'), Carbon::parse('2026-11-30'));
 
         // October: given 40, bill 11 → opening 29.
         $this->assertSame(29.0, $s['opening']);
         $this->assertSame(50.0, $s['in']);
-        $this->assertSame(4.0, $s['out']);
-        $this->assertSame(75.0, $s['closing']);
-        $this->assertSame(['given', 'bill'], array_column($s['rows'], 'kind'));
+        $this->assertSame(9.0, $s['out']);
+        $this->assertSame(70.0, $s['closing']);
+        $this->assertSame(['given', 'bill', 'returned'], array_column($s['rows'], 'kind'));
         $this->assertSame(79.0, $s['rows'][0]['balance']);
 
         $all = $petty->driverStatement($sam->id);
         $this->assertSame('Amal · 2026-10-26', $all['rows'][1]['original']);
         $this->assertSame(1.0, $all['rows'][1]['vat']);
         $this->assertSame((string) $bill->reference, $all['rows'][1]['expense']);
-        $this->assertSame(75.0, $all['closing']);
+        $this->assertSame(70.0, $all['closing']);
+        $this->assertSame($petty->driverAccount($sam->id)['holds'], $all['closing']);
     }
 
-    public function test_the_statement_tab_and_its_print_and_excel(): void
+    public function test_the_statement_tab_its_print_and_excel_and_the_closing_slip(): void
     {
         $this->asAccountant();
-        $sam = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam Statement']);
-        $petty = app(\Modules\Limousine\Services\PettyCash::class);
+        $sam = $this->driver('Sam Statement');
+        $petty = $this->petty();
         $petty->topUp(100, now()->toDateString(), null, 'Owner');
         $petty->issue($sam, 30, now()->toDateString(), null, 'Abbas');
 
-        Livewire::test(\Modules\Limousine\Livewire\PettyCash::class)
+        Livewire::test(PettyCash::class)
             ->set('tab', 'driver')
             ->assertSee('Choose a driver to see his cash statement.')
             ->set('statementDriver', $sam->id)
             ->assertSeeHtml('data-statement-row="given"')
             ->assertSeeHtml('data-statement-closing');
+        Livewire::test(PettyCash::class)->set('tab', 'cleared')->assertSee('Sam Statement')->assertSee('Open');
+
+        $closing = $petty->close($sam->id, 'Amal');
+        $this->assertNotNull($closing);
 
         \Illuminate\Support\Facades\Route::middleware('web')->group(base_path('Modules/Limousine/routes/web.php'));
         \Illuminate\Support\Facades\Route::getRoutes()->refreshNameLookups();
         $this->get('/app/limousine/petty_cash/driver-statement/print?driver=' . $sam->id . '&month=all')->assertOk()->assertSee('Sam Statement')->assertSee('Cash given');
         $this->get('/app/limousine/petty_cash/driver-statement/excel?driver=' . $sam->id . '&month=all')->assertOk();
+        $this->get('/app/limousine/petty_cash/closing/' . $closing->id)->assertOk()
+            ->assertSee($closing->number())->assertSee('Sam Statement')->assertSee('He holds, carried forward')->assertSee('30.00');
+
+        // The slip is the office's: not for someone without the petty cash desk.
+        $this->actingAs(User::factory()->create());
+        $this->get('/app/limousine/petty_cash/closing/' . $closing->id)->assertForbidden();
     }
 }

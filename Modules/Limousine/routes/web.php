@@ -265,9 +265,12 @@ Route::middleware('auth')->group(function (): void {
     }
     Route::post('/app/limousine/petty_cash/import', LimoPettyCashImportController::class)->name('limousine.petty_cash.import');
     Route::get('/app/limousine/petty_cash', PettyCash::class)->name('limousine.petty_cash.index');
-    // One driver's petty cash on one page: what he owes, his cash, every bill.
+    // One driver's petty cash on one page: what he holds, his bills, closing.
     Route::get('/app/limousine/petty_cash/driver/{driver}', \Modules\Limousine\Livewire\PettyDriverAccount::class)
         ->whereNumber('driver')->name('limousine.petty_cash.driver');
+    // The slip of one closing, to print and sign.
+    Route::get('/app/limousine/petty_cash/closing/{closing}', \Modules\Limousine\Http\Controllers\PettyClosingSlipController::class)
+        ->whereNumber('closing')->name('limousine.petty_cash.closing');
     Route::get('/app/limousine/petty_cash/{id}', PettyAdvancePage::class)
         ->whereNumber('id')->name('limousine.petty_cash.show');
 

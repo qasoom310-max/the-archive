@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $car_id
  * @property string|null $vehicle  Label snapshot — survives the car being renamed or sold
  * @property int|null $expense_id  The expense this receipt was scanned as; settling does not write it again
+ * @property Carbon|null $locked_at  Set when its petty cash was closed; a locked bill no longer follows edits
+ * @property int|null $closing_id
  * @property-read LimoExpense|null $expense
  * @property-read LimoPettyAdvance|null $advance
  */
@@ -32,7 +34,7 @@ final class LimoPettyLine extends Model
     protected $table = 'limo_petty_lines';
 
     /** @var list<string> */
-    protected $fillable = ['advance_id', 'date', 'category', 'description', 'amount', 'photo_path', 'car_id', 'vehicle', 'expense_id'];
+    protected $fillable = ['advance_id', 'date', 'category', 'description', 'amount', 'photo_path', 'car_id', 'vehicle', 'expense_id', 'locked_at', 'closing_id'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['category' => 'Fuel', 'amount' => 0];
@@ -48,6 +50,8 @@ final class LimoPettyLine extends Model
             'date' => 'date',
             'amount' => 'float',
             'expense_id' => 'integer',
+            'closing_id' => 'integer',
+            'locked_at' => 'datetime',
         ];
     }
 

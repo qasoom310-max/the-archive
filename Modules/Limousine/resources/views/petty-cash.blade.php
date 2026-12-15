@@ -1,13 +1,17 @@
 <div class="mx-auto max-w-7xl p-4 sm:p-6">
-    <x-page-header :title="__('Petty Cash')" :subtitle="__('The float, and what is out with the drivers.')" icon="wallet" accent="emerald">
+    <x-page-header :title="__('Petty Cash')" :subtitle="__('The office cash, and what each driver holds.')" icon="wallet" accent="emerald">
         <x-slot:actions>
             @if ($canManage)
                 <button type="button" onclick="document.getElementById('import-petty-cash').classList.toggle('hidden')" class="o-btn-ghost">{{ __('Import') }}</button>
-                <button type="button" wire:click="openTopUp" class="o-btn-ghost">{{ __('Top up float') }}</button>
-                <button type="button" wire:click="openIssue" class="o-btn-primary">{{ __('Send to driver') }}</button>
+                <button type="button" wire:click="openTopUp" class="o-btn-ghost">{{ __('Top up office cash') }}</button>
+                <button type="button" wire:click="openIssue" class="o-btn-primary" data-give-cash>{{ __('Give cash') }}</button>
             @endif
         </x-slot:actions>
     </x-page-header>
+
+    @if (session('toast'))
+        <p class="mb-4 rounded-lg border border-emerald-400 px-3 py-2 text-sm font-medium text-emerald-600" data-desk-notice>{{ session('toast') }}</p>
+    @endif
 
     {{-- Import petty-cash advances from a CSV (managers). Direct POST —
          Hostinger-safe. The expected columns are the same shape this
@@ -36,7 +40,7 @@
         <button type="button" wire:click="$set('tab', 'float')" data-float-card
                 class="rounded-xl bg-white p-5 text-start shadow-sm ring-1 ring-chrome-900/5 transition hover:ring-primary-400 {{ $tab === 'float' ? 'ring-2 ring-primary-400' : '' }}">
             <div class="flex items-center justify-between text-sm font-medium text-chrome-600">
-                {{ __('Float balance') }}
+                {{ __('Office cash') }}
                 <span class="text-xs font-medium text-primary-700">{{ __('Full details') }} <span class="rtl:hidden">→</span><span class="hidden rtl:inline">←</span></span>
             </div>
             <div class="mt-2 text-2xl font-bold {{ $balance < 0 ? 'text-red-600' : 'text-chrome-800' }}">{{ \App\Erp\Views\ValueFormat::money($balance) }}</div>
@@ -45,13 +49,13 @@
             <div class="text-sm font-medium text-chrome-600">{{ __('Drivers hold now') }}</div>
             <div class="mt-2 text-2xl font-bold text-amber-700">{{ \App\Erp\Views\ValueFormat::money($outstanding) }}</div>
         </div>
-        <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5">
-            <div class="text-sm font-medium text-chrome-600">{{ __('Waiting for confirmation') }}</div>
-            <div class="mt-2 text-2xl font-bold text-chrome-800">{{ $toConfirmCount }}</div>
+        <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5" data-owed-card>
+            <div class="text-sm font-medium text-chrome-600">{{ __('We owe drivers') }}</div>
+            <div class="mt-2 text-2xl font-bold {{ $owed > 0 ? 'text-red-600' : 'text-chrome-800' }}">{{ \App\Erp\Views\ValueFormat::money($owed) }}</div>
         </div>
     </div>
 
-    @php $tabs = ['open' => __('Open'), 'cleared' => __('Cleared'), 'driver' => __('Driver statement'), 'float' => __('Float history'), 'report' => __('Report')]; @endphp
+    @php $tabs = ['open' => __('Drivers'), 'cleared' => __('Every cash given'), 'driver' => __('Driver statement'), 'float' => __('Office cash history'), 'report' => __('Report')]; @endphp
     <div class="mb-4 flex flex-wrap items-center gap-1 border-b border-chrome-200">
         @foreach ($tabs as $key => $label)
             <button wire:click="$set('tab', '{{ $key }}')"
@@ -70,8 +74,8 @@
             $kindsD = [
                 'given' => [__('Cash given'), 'bg-emerald-100 text-emerald-700'],
                 'bill' => [__('Bill'), 'bg-chrome-100 text-chrome-700'],
-                'paid_back' => [__('Paid back to him'), 'bg-sky-100 text-sky-700'],
-                'short' => [__('Short'), 'bg-red-100 text-red-700'],
+                'returned' => [__('Cash returned'), 'bg-sky-100 text-sky-700'],
+                'written_off' => [__('Not collected'), 'bg-red-100 text-red-700'],
             ];
             $stmtQuery = http_build_query(['driver' => $statementDriver, 'month' => $statementMonth]);
         @endphp
@@ -94,7 +98,7 @@
             <button type="button" wire:click="$set('statementMonth', 'all')"
                     class="rounded-lg border px-3 py-1.5 text-sm font-medium {{ $statementMonth === 'all' ? 'border-primary-400 bg-primary-400 text-chrome-900' : 'border-chrome-200 text-chrome-600 hover:bg-chrome-50' }}">{{ __('All time') }}</button>
             @if ($driverStatement !== null)
-                <a href="{{ url('/app/limousine/petty_cash/driver/' . $statementDriver) }}" wire:navigate class="o-btn-primary text-sm" data-open-account>{{ __('His account: what he owes') }}</a>
+                <a href="{{ url('/app/limousine/petty_cash/driver/' . $statementDriver) }}" wire:navigate class="o-btn-primary text-sm" data-open-account>{{ __('Open his page') }}</a>
                 <div class="ms-auto flex flex-wrap gap-2">
                     @foreach (['excel' => __('Excel'), 'pdf' => __('PDF'), 'print' => __('Print')] as $fmt => $label)
                         <a href="{{ url('/app/limousine/petty_cash/driver-statement/' . $fmt) }}?{{ $stmtQuery }}" @if ($fmt === 'print') target="_blank" rel="noopener" @endif
@@ -110,7 +114,7 @@
             <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5"><div class="text-xs font-medium text-chrome-500">{{ __('Opening balance') }}</div><div class="mt-1 text-lg font-bold text-chrome-800">{{ $m($driverStatement['opening']) }}</div></div>
                 <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5"><div class="text-xs font-medium text-chrome-500">{{ __('Cash given') }}</div><div class="mt-1 text-lg font-bold text-emerald-700">+ {{ $m($driverStatement['in']) }}</div></div>
-                <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5"><div class="text-xs font-medium text-chrome-500">{{ __('Bills and short') }}</div><div class="mt-1 text-lg font-bold text-chrome-800">− {{ $m($driverStatement['out']) }}</div></div>
+                <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5"><div class="text-xs font-medium text-chrome-500">{{ __('Bills, returned, not collected') }}</div><div class="mt-1 text-lg font-bold text-chrome-800">− {{ $m($driverStatement['out']) }}</div></div>
                 <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5" data-statement-closing>
                     <div class="text-xs font-medium text-chrome-500">{{ $driverStatement['closing'] < 0 ? __('We owe him') : __('Holds now') }}</div>
                     <div class="mt-1 text-lg font-bold {{ $driverStatement['closing'] < 0 ? 'text-red-600' : 'text-chrome-900' }}">{{ $m(abs($driverStatement['closing'])) }}</div>
@@ -174,14 +178,14 @@
             $kinds = [
                 'topup' => [__('Top-up'), 'bg-emerald-100 text-emerald-700'],
                 'advance' => [__('Given to driver'), 'bg-amber-100 text-amber-700'],
-                'paid_back' => [__('Paid back (overspent)'), 'bg-sky-100 text-sky-700'],
+                'returned' => [__('Returned by driver'), 'bg-sky-100 text-sky-700'],
             ];
         @endphp
 
         {{-- How the balance adds up, all time: the same three figures
              floatBalance() sums, so this always lands on the card above. --}}
         <div class="mb-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]" data-float-summary>
-            <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('How the float balance adds up') }}</h2>
+            <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('How the office cash adds up') }}</h2>
             <ul class="divide-y divide-chrome-100 text-sm">
                 <li class="flex items-center justify-between gap-3 py-2">
                     <span class="text-chrome-700">{{ __('Topped up') }} <span class="text-xs text-chrome-400">({{ trans_choice(':count top-up|:count top-ups', $t['topup_count'], ['count' => $t['topup_count']]) }})</span></span>
@@ -192,17 +196,17 @@
                     <span class="font-semibold text-chrome-800">− {{ $m($t['given']) }}</span>
                 </li>
                 <li class="flex items-center justify-between gap-3 py-2">
-                    <span class="text-chrome-700">{{ __('Paid back to drivers who spent more') }} <span class="text-xs text-chrome-400">({{ trans_choice(':count advance|:count advances', $t['paid_back_count'], ['count' => $t['paid_back_count']]) }})</span></span>
-                    <span class="font-semibold text-chrome-800">− {{ $m($t['paid_back']) }}</span>
+                    <span class="text-chrome-700">{{ __('Cash drivers handed back') }} <span class="text-xs text-chrome-400">({{ $t['returned_count'] }})</span></span>
+                    <span class="font-semibold text-emerald-700">+ {{ $m($t['returned']) }}</span>
                 </li>
                 <li class="flex items-center justify-between gap-3 py-2 text-base font-bold text-chrome-900">
-                    <span>{{ __('Float balance') }}</span>
+                    <span>{{ __('Office cash') }}</span>
                     <span class="{{ $balance < 0 ? 'text-red-600' : '' }}">{{ $m($balance) }}</span>
                 </li>
             </ul>
             <div class="mt-3 grid gap-2 text-xs text-chrome-500 sm:grid-cols-2">
                 <p>{{ __('Of the money given, the drivers still hold (their bills already taken off)') }}: <span class="font-semibold text-amber-700">{{ $m($outstanding) }}</span></p>
-                <p>{{ __('Short on settled advances') }}: <span class="font-semibold text-chrome-700">{{ $m($t['short']) }}</span> ({{ trans_choice(':count advance|:count advances', $t['short_count'], ['count' => $t['short_count']]) }}). {{ __('Recorded only: it does not come back into the float.') }}</p>
+                <p>{{ __('We owe drivers (shown only, not paid out)') }}: <span class="font-semibold text-chrome-700">{{ $m($owed) }}</span></p>
             </div>
         </div>
 
@@ -301,7 +305,7 @@
             <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]">
                 <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('By category') }}</h2>
                 @if ($report['byCategory'] === [])
-                    <p class="text-sm text-chrome-400">{{ __('Nothing settled this month.') }}</p>
+                    <p class="text-sm text-chrome-400">{{ __('Nothing closed this month.') }}</p>
                 @else
                     <ul class="divide-y divide-chrome-100 text-sm">
                         @foreach ($report['byCategory'] as $cat => $sum)
@@ -321,7 +325,7 @@
             <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]">
                 <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('By driver') }}</h2>
                 @if ($report['byDriver']->isEmpty())
-                    <p class="text-sm text-chrome-400">{{ __('Nothing settled this month.') }}</p>
+                    <p class="text-sm text-chrome-400">{{ __('Nothing closed this month.') }}</p>
                 @else
                     <table class="w-full text-sm">
                         <thead class="text-xs font-semibold uppercase tracking-wide text-chrome-500">
@@ -329,8 +333,7 @@
                                 <th class="py-1 text-start">{{ __('Driver') }}</th>
                                 <th class="py-1 text-end">{{ __('Given') }}</th>
                                 <th class="py-1 text-end">{{ __('Receipts') }}</th>
-                                <th class="py-1 text-end">{{ __('Short') }}</th>
-                                <th class="py-1 text-end">{{ __('Paid back') }}</th>
+
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-chrome-50">
@@ -339,8 +342,7 @@
                                     <td class="py-1.5 text-chrome-700">{{ $row['name'] }}</td>
                                     <td class="py-1.5 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($row['issued']) }}</td>
                                     <td class="py-1.5 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($row['receipts']) }}</td>
-                                    <td class="py-1.5 text-end {{ $row['shortfall'] > 0 ? 'font-semibold text-red-600' : 'text-chrome-400' }}">{{ \App\Erp\Views\ValueFormat::money($row['shortfall']) }}</td>
-                                    <td class="py-1.5 text-end {{ $row['excess'] > 0 ? 'font-semibold text-emerald-700' : 'text-chrome-400' }}">{{ \App\Erp\Views\ValueFormat::money($row['excess']) }}</td>
+
                                 </tr>
                             @endforeach
                         </tbody>
@@ -352,10 +354,55 @@
         {{-- No "salary deductions" list: a driver's petty cash difference is
              never taken from his pay (the owner's decision, 2026-10-27). The
              Short column above only records it. --}}
+    @elseif ($tab === 'open')
+        @php
+            $m = static fn (float $v): string => \App\Erp\Views\ValueFormat::money($v);
+            $menuItem = 'flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-medium text-chrome-800 hover:bg-chrome-50';
+        @endphp
+        {{-- One row per driver with a petty cash account: the one figure, and
+             one button. Everything else for him is on his page. --}}
+        <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]" data-petty-drivers>
+            <table class="w-full min-w-[720px] divide-y divide-chrome-100 text-sm">
+                <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-500">
+                    <tr>
+                        <th class="px-4 py-2 text-start">{{ __('Driver') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('Holds now') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('May hold') }}</th>
+                        <th class="px-4 py-2 text-start">{{ __('Bills to decide') }}</th>
+                        <th class="px-4 py-2 text-start">{{ __('Last closing') }}</th>
+                        <th class="px-4 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-chrome-50">
+                    @forelse ($groups as $g)
+                        <tr wire:key="pdrv-{{ $g['key'] }}" class="cursor-pointer hover:bg-chrome-50" onclick="window.location='{{ url('/app/limousine/petty_cash/driver/' . $g['key']) }}'" data-petty-driver="{{ $g['key'] }}">
+                            <td class="px-4 py-2.5 font-semibold text-chrome-800">{{ $g['name'] }}</td>
+                            <td class="px-4 py-2.5 text-end" data-holds-now="{{ $g['key'] }}">
+                                @if ($g['holds'] < -0.0005)
+                                    <span class="text-xs text-chrome-500">{{ __('We owe him') }}</span> <span class="font-semibold text-red-600">{{ $m(-$g['holds']) }}</span>
+                                @elseif ($g['holds'] > 0.0005)
+                                    <span class="font-semibold {{ $g['holds'] > $g['limit'] + 0.0005 ? 'text-amber-600' : 'text-chrome-900' }}">{{ $m($g['holds']) }}</span>
+                                @else
+                                    <span class="text-xs font-semibold text-emerald-600">{{ __('Clear') }}</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-2.5 text-end text-chrome-600">{{ $m($g['limit']) }}</td>
+                            <td class="px-4 py-2.5 text-xs {{ $g['waiting'] > 0 ? 'font-semibold text-amber-600' : 'text-chrome-400' }}">{{ $g['waiting'] > 0 ? $g['waiting'] . ' · ' . $m($g['waitingTotal']) : '—' }}</td>
+                            <td class="px-4 py-2.5 text-xs text-chrome-600">{{ $g['closed'] ?? __('Never') }}</td>
+                            <td class="px-4 py-2.5 text-end" onclick="event.stopPropagation()">
+                                <a href="{{ url('/app/limousine/petty_cash/driver/' . $g['key']) }}" wire:navigate class="o-btn-primary text-xs" data-driver-account-link>{{ __('Open') }}</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No petty cash yet. Top up the office cash, then give cash to a driver.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     @else
     @php
         $exportQuery = http_build_query([
-            'tab' => $tab,
+            'tab' => 'all',
             'title' => __('Petty Cash'),
         ]);
     @endphp
@@ -382,79 +429,10 @@
                         <th class="px-4 py-2 text-start">{{ __('Status') }}</th>
                     </tr>
                 </thead>
-                @if ($groups !== null)
-                    {{-- Open: one row per driver; tap it for each reference,
-                         date and amount behind the totals. --}}
-                    @forelse ($groups as $group)
-                        <tbody x-data="{ open: false }" wire:key="pgrp-{{ $group['key'] }}" class="border-b border-chrome-100">
-                            <tr class="cursor-pointer bg-white hover:bg-chrome-50" x-on:click="open = ! open">
-                                <td class="px-4 py-2.5 font-semibold text-chrome-800" colspan="2">
-                                    <span class="inline-flex items-center gap-2">
-                                        <svg class="size-3.5 shrink-0 text-chrome-400 transition rtl:-scale-x-100" :class="open && 'rotate-90'" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.2 14.8a.75.75 0 0 1 0-1.06L10.94 10 7.2 6.26a.75.75 0 1 1 1.06-1.06l4.27 4.27a.75.75 0 0 1 0 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0Z" clip-rule="evenodd"/></svg>
-                                        @if ($group['key'] > 0)
-                                            <a href="{{ url('/app/limousine/petty_cash/driver/' . $group['key']) }}" wire:navigate x-on:click.stop class="text-primary-700 underline decoration-dotted underline-offset-4 hover:decoration-solid" data-driver-account-link>{{ $group['name'] }}</a>
-                                        @else
-                                            {{ $group['name'] }}
-                                        @endif
-                                        <span class="rounded-full bg-chrome-100 px-2 py-0.5 text-[11px] font-medium text-chrome-600">{{ trans_choice(':count advance|:count advances', $group['advances']->count(), ['count' => $group['advances']->count()]) }}</span>
-                                    </span>
-                                </td>
-                                <td class="px-4 py-2.5 text-chrome-600">{{ $group['advances']->first()?->date?->isoFormat('DD-MMM-YYYY') }}</td>
-                                <td class="px-4 py-2.5 text-end font-semibold text-chrome-900">{{ \App\Erp\Views\ValueFormat::money($group['given']) }}</td>
-                                <td class="px-4 py-2.5 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($group['receipts']) }}</td>
-                                <td class="px-4 py-2.5 text-xs font-medium text-chrome-600" data-holds-now="{{ $group['key'] }}">
-                                    @php $holds = round($group['given'] - $group['receipts'], 3); @endphp
-                                    @if ($holds < 0)
-                                        {{ __('We owe him') }}: <span class="font-semibold text-red-600">{{ \App\Erp\Views\ValueFormat::money(-$holds) }}</span>
-                                    @else
-                                        {{ __('Holds now') }}: <span class="font-semibold text-chrome-900">{{ \App\Erp\Views\ValueFormat::money($holds) }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                            {{-- His bills waiting in Expenses: one press puts them all on his cash. --}}
-                            <tr x-show="open" x-cloak class="bg-chrome-50/60" data-driver-bills-row="{{ $group['key'] }}">
-                                <td colspan="6" class="py-2 pe-4 ps-10">
-                                    <div class="flex flex-wrap items-center gap-3">
-                                        @if ($group['waiting'] > 0)
-                                            <span class="text-xs text-chrome-600">{{ trans_choice('{1} :count bill in Expenses is not on his cash yet (:total)|[2,*] :count bills in Expenses are not on his cash yet (:total)', $group['waiting'], ['count' => $group['waiting'], 'total' => \App\Erp\Views\ValueFormat::money($group['waitingTotal'])]) }}</span>
-                                            @if ($canEditCash)
-                                                <button type="button" wire:click="addDriverBills({{ $group['key'] }})" wire:loading.attr="disabled"
-                                                        wire:confirm="{{ __('Add all :count bills (:total) to his petty cash, oldest first?', ['count' => $group['waiting'], 'total' => \App\Erp\Views\ValueFormat::money($group['waitingTotal'])]) }}"
-                                                        class="o-btn-primary text-xs" data-add-driver-bills>{{ __('Add his bills') }}</button>
-                                            @endif
-                                        @else
-                                            <span class="text-xs text-chrome-400">{{ __('All his bills are on his cash.') }}</span>
-                                        @endif
-                                        @if ($canSettle && $group['ready'] > 0)
-                                            <button type="button" wire:click="openSettleAll({{ $group['key'] }})" class="o-btn-ghost ms-auto text-xs" data-settle-all>{{ __('Settle all') }}</button>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                            @foreach ($group['advances'] as $advance)
-                                @php
-                                    $sb = ['issued' => 'bg-amber-100 text-amber-700', 'confirmed' => 'bg-sky-100 text-sky-700', 'cleared' => 'bg-emerald-100 text-emerald-700'][$advance->status] ?? 'bg-chrome-200 text-chrome-700';
-                                    $receipts = $advance->isCleared() ? $advance->receipts_total : (float) ($advance->lines_sum_amount ?? 0);
-                                @endphp
-                                <tr x-show="open" x-cloak wire:key="padv-{{ $advance->id }}" class="cursor-pointer bg-chrome-50/60 hover:bg-chrome-100"
-                                    onclick="window.location='{{ url('/app/limousine/petty_cash/' . $advance->id) }}'">
-                                    <td class="py-2 pe-4 ps-10 font-medium text-chrome-800">{{ $advance->reference }}</td>
-                                    <td class="px-4 py-2 text-chrome-400">{{ $advance->driver?->name ?? '—' }}</td>
-                                    <td class="px-4 py-2 text-chrome-600">{{ $advance->date?->isoFormat('DD-MMM-YYYY') }}</td>
-                                    <td class="px-4 py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($advance->amount) }}</td>
-                                    <td class="px-4 py-2 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($receipts) }}</td>
-                                    <td class="px-4 py-2"><span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase {{ $sb }}">{{ __(ucfirst($advance->status)) }}</span></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    @empty
-                        <tbody><tr><td colspan="6" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No petty cash yet. Top up the float, then send to a driver.') }}</td></tr></tbody>
-                    @endforelse
-                @else
                 <tbody class="divide-y divide-chrome-50">
                     @forelse ($advances as $advance)
                         @php
-                            $sb = ['issued' => 'bg-amber-100 text-amber-700', 'confirmed' => 'bg-sky-100 text-sky-700', 'cleared' => 'bg-emerald-100 text-emerald-700'][$advance->status] ?? 'bg-chrome-200 text-chrome-700';
+                            $sb = $advance->isCleared() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
                             $receipts = $advance->isCleared() ? $advance->receipts_total : (float) ($advance->lines_sum_amount ?? 0);
                         @endphp
                         <tr wire:key="padv-{{ $advance->id }}" class="cursor-pointer hover:bg-chrome-50"
@@ -465,19 +443,18 @@
                             <td class="px-4 py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($advance->amount) }}</td>
                             <td class="px-4 py-2 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($receipts) }}</td>
                             <td class="px-4 py-2">
-                                <span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase {{ $sb }}">{{ __(ucfirst($advance->status)) }}</span>
+                                <span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase {{ $sb }}">{{ $advance->isCleared() ? __('Closed') : __('Open') }}</span>
                                 @if ($advance->isCleared() && $advance->shortfall > 0)
                                     <span class="ms-1 text-[11px] font-semibold text-red-600">− {{ \App\Erp\Views\ValueFormat::money($advance->shortfall) }} {{ __('short') }}</span>
                                 @elseif ($advance->isCleared() && $advance->excess > 0)
-                                    <span class="ms-1 text-[11px] font-semibold text-emerald-700">+ {{ \App\Erp\Views\ValueFormat::money($advance->excess) }} {{ __('paid back') }}</span>
+                                    <span class="ms-1 text-[11px] font-semibold text-emerald-700">+ {{ \App\Erp\Views\ValueFormat::money($advance->excess) }} {{ __('over') }}</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No petty cash yet. Top up the float, then send to a driver.') }}</td></tr>
+                        <tr><td colspan="6" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No petty cash yet. Top up the office cash, then give cash to a driver.') }}</td></tr>
                     @endforelse
                 </tbody>
-                @endif
             </table>
         </div>
 
@@ -490,7 +467,7 @@
     @if ($toppingUp)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeTopUp()">
             <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeTopUp()">
-                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Top up float') }}</h2>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Top up office cash') }}</h2>
                 <div class="mt-4 space-y-4">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
@@ -510,7 +487,7 @@
                 </div>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeTopUp" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
-                    <button type="button" wire:click="saveTopUp" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Top up float') }}</button>
+                    <button type="button" wire:click="saveTopUp" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Top up office cash') }}</button>
                 </div>
             </div>
         </div>
@@ -520,8 +497,8 @@
     @if ($issuing)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeIssue()">
             <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeIssue()">
-                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Send to driver') }}</h2>
-                <p class="mt-1 text-xs text-chrome-500">{{ __('Float balance') }}: <span class="font-semibold">{{ \App\Erp\Views\ValueFormat::money($balance) }}</span></p>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Give cash to a driver') }}</h2>
+                <p class="mt-1 text-xs text-chrome-500">{{ __('Office cash') }}: <span class="font-semibold">{{ \App\Erp\Views\ValueFormat::money($balance) }}</span></p>
                 <div class="mt-4 space-y-4">
                     <div>
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Driver') }}</label>
@@ -547,10 +524,9 @@
                 </div>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeIssue" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
-                    <button type="button" wire:click="saveIssue" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Send to driver') }}</button>
+                    <button type="button" wire:click="saveIssue" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Give cash') }}</button>
                 </div>
             </div>
         </div>
     @endif
-    @include('limousine::partials.settle-all-dialog')
 </div>

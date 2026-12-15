@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property float $shortfall
  * @property float $excess
  * @property string|null $notes
+ * @property int|null $closing_id
  * @property-read LimoDriver|null $driver
  * @property-read \Illuminate\Database\Eloquent\Collection<int, LimoPettyLine> $lines
  */
@@ -58,7 +59,7 @@ final class LimoPettyAdvance extends Model implements DefinesIrModel
     protected $fillable = [
         'reference', 'driver_id', 'date', 'amount', 'status', 'issued_by',
         'confirmed_at', 'confirmed_by', 'settled_at', 'settled_by',
-        'receipts_total', 'shortfall', 'excess', 'notes',
+        'receipts_total', 'shortfall', 'excess', 'notes', 'closing_id',
     ];
 
     /** @var array<string, mixed> */
@@ -74,6 +75,7 @@ final class LimoPettyAdvance extends Model implements DefinesIrModel
     {
         return [
             'driver_id' => 'integer',
+            'closing_id' => 'integer',
             'date' => 'date',
             'amount' => 'float',
             'confirmed_at' => 'datetime',

@@ -1,6 +1,6 @@
 @php
     $lbl = 'mb-1 block text-xs font-semibold uppercase tracking-wide text-chrome-500';
-    $kinds = ['chat' => __('Chat'), 'booking' => __('New booking'), 'check' => __('Mistake'), 'trip' => __('Trip without driver'), 'not_started' => __('Trip not started'), 'escalation' => __('Told the owner')];
+    $kinds = ['chat' => __('Chat'), 'booking' => __('New booking'), 'check' => __('Mistake'), 'trip' => __('Trip without driver'), 'not_started' => __('Trip not started'), 'escalation' => __('Told the owner'), 'trip_urgent' => __('Trip within the hour'), 'trip_owner' => __('Trip within 20 minutes'), 'web_night' => __('Approved at night')];
 @endphp
 
 <div class="mx-auto max-w-4xl p-4 sm:p-6">
@@ -99,7 +99,26 @@
                 <input type="number" min="1" wire:model="tripMax" class="o-input w-full">
                 @error('tripMax') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
+            <div data-abdullah-last-hour>
+                <label class="{{ $lbl }}">{{ __('1 hour left, still no driver or car: email') }}</label>
+                <input type="email" wire:model="reservationEmail" class="o-input w-full" dir="ltr">
+                @error('reservationEmail') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="{{ $lbl }}">{{ __('20 minutes left, no driver or car: email me at') }}</label>
+                <input type="email" wire:model="ownerEmail" class="o-input w-full" dir="ltr">
+                @error('ownerEmail') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
         </div>
+        <p class="text-xs text-chrome-500">{{ __('These two emails go out for every limousine trip, even after someone pressed "I\'m handling it" and after the last reminder. They stop only when the trip has its driver and car, is cancelled, or its time has passed.') }}</p>
+
+        <label class="flex items-start gap-3" data-abdullah-night>
+            <input type="checkbox" wire:model="nightApproval" class="mt-0.5 size-4 rounded border-chrome-300 text-primary-600">
+            <span>
+                <span class="block text-sm font-semibold text-chrome-800">{{ __('At night (12 midnight to 6 in the morning) Abdullah approves his own website bookings') }}</span>
+                <span class="block text-xs text-chrome-500">{{ __('Only at the normal price-list price: any discount, round-trip price or offer waits for a person as in the day. Operations get an email at once to assign a driver and a car.') }}</span>
+            </span>
+        </label>
 
         <div class="flex justify-end">
             <button type="button" wire:click="save" class="o-btn-primary">{{ __('Save') }}</button>

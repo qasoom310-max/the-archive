@@ -31,6 +31,12 @@ final class AbdullahSettings extends Component
 
     public string $opsEmail = '';
 
+    public string $reservationEmail = '';
+
+    public string $ownerEmail = '';
+
+    public bool $nightApproval = true;
+
     public string $tripEvery = '';
 
     public string $tripMax = '';
@@ -42,6 +48,9 @@ final class AbdullahSettings extends Component
         $this->enabled = (bool) Setting::get('abdullah.enabled', true);
         $this->monthlyLimit = (string) $abdullah->monthlyLimit();
         $this->opsEmail = $abdullah->opsEmail();
+        $this->reservationEmail = $abdullah->reservationEmail();
+        $this->ownerEmail = $abdullah->ownerEmail();
+        $this->nightApproval = (bool) Setting::get('abdullah.web.night_approval', true);
         $this->tripEvery = (string) $abdullah->tripEveryMinutes();
         $this->tripMax = (string) $abdullah->tripMax();
     }
@@ -59,6 +68,8 @@ final class AbdullahSettings extends Component
         $this->validate([
             'monthlyLimit' => ['required', 'integer', 'min:0', 'max:100000'],
             'opsEmail' => ['nullable', 'email', 'max:190'],
+            'reservationEmail' => ['nullable', 'email', 'max:190'],
+            'ownerEmail' => ['nullable', 'email', 'max:190'],
             'tripEvery' => ['required', 'integer', 'min:5', 'max:240'],
             'tripMax' => ['required', 'integer', 'min:1', 'max:50'],
         ]);
@@ -67,6 +78,9 @@ final class AbdullahSettings extends Component
             'abdullah.enabled' => $this->enabled,
             'abdullah.monthly_limit' => (int) $this->monthlyLimit,
             'abdullah.ops_email' => trim($this->opsEmail),
+            'abdullah.reservation_email' => trim($this->reservationEmail),
+            'abdullah.owner_email' => trim($this->ownerEmail),
+            'abdullah.web.night_approval' => $this->nightApproval,
             'abdullah.trip_every_minutes' => (int) $this->tripEvery,
             'abdullah.trip_max' => (int) $this->tripMax,
         ]);

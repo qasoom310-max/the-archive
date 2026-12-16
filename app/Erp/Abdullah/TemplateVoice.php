@@ -32,6 +32,13 @@ final class TemplateVoice
                     is_array($facts['trips'] ?? null) ? $facts['trips'] : [],
                 )),
             ]),
+            'trip_urgent' => $t('Pick-up is within the hour and these trips still have no driver or car. Please assign them now: :trips', [
+                'trips' => $this->tripList($facts),
+            ]),
+            'trip_owner' => $t('Pick-up is within :minutes minutes and these trips still have no driver or car: :trips', [
+                'minutes' => (string) ($facts['minutes'] ?? 20),
+                'trips' => $this->tripList($facts),
+            ]),
             'not_started' => $t('These trips are past their time and the driver has not pressed Start trip: :trips', [
                 'trips' => implode(', ', array_map(
                     static fn ($trip): string => is_array($trip) ? ((string) ($trip['reference'] ?? '') . ' (' . (string) ($trip['time'] ?? '') . ', ' . (string) ($trip['driver'] ?? '') . ')') : '',
@@ -43,11 +50,29 @@ final class TemplateVoice
                 'reference' => (string) ($facts['reference'] ?? ''),
                 'amount' => (string) ($facts['amount'] ?? ''),
             ]),
+            'web_night' => $t('I approved a website sale myself at night: :customer booked :reference for :amount at the normal price, and the payment link went to the customer. Please check it and assign a driver and a car.', [
+                'customer' => (string) ($facts['customer'] ?? ''),
+                'reference' => (string) ($facts['reference'] ?? ''),
+                'amount' => (string) ($facts['amount'] ?? ''),
+            ]),
             'web_question' => $t('A website customer asked me something I did not know: ":question". Please type the answer under this message, so I know next time.', [
                 'question' => (string) ($facts['question'] ?? ''),
             ]),
             default => $t('I can only help a little right now. Please try again later.'),
         };
+    }
+
+    /**
+     * "LB/12 (14:00), LB/13 (14:30)" from the facts' trips.
+     *
+     * @param  array<string, mixed>  $facts
+     */
+    private function tripList(array $facts): string
+    {
+        return implode(', ', array_map(
+            static fn ($trip): string => is_array($trip) ? ((string) ($trip['reference'] ?? '') . ' (' . (string) ($trip['time'] ?? '') . ')') : '',
+            is_array($facts['trips'] ?? null) ? $facts['trips'] : [],
+        ));
     }
 
     /**

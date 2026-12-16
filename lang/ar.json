@@ -5188,5 +5188,18 @@
     "You hold the original paper of this bill in your hand? It is recorded under your name.": "أصل هذه الفاتورة الورقي بيدك؟ يُسجَّل باسمك.",
     "over": "زيادة",
     "{1} :count bill to decide|[2,*] :count bills to decide": "{1} فاتورة واحدة تنتظر القرار|[2,*] :count فواتير تنتظر القرار",
-    "{1} :count bill is still not decided. It is left out of this closing and waits for the next one.|[2,*] :count bills are still not decided. They are left out of this closing and wait for the next one.": "{1} فاتورة واحدة لم يُقرَّر فيها بعد. تبقى خارج هذا الإقفال وتنتظر التالي.|[2,*] :count فواتير لم يُقرَّر فيها بعد. تبقى خارج هذا الإقفال وتنتظر التالي."
+    "{1} :count bill is still not decided. It is left out of this closing and waits for the next one.|[2,*] :count bills are still not decided. They are left out of this closing and wait for the next one.": "{1} فاتورة واحدة لم يُقرَّر فيها بعد. تبقى خارج هذا الإقفال وتنتظر التالي.|[2,*] :count فواتير لم يُقرَّر فيها بعد. تبقى خارج هذا الإقفال وتنتظر التالي.",
+    "1 hour left, still no driver or car: email": "قبل الاستلام بساعة وما زالت بلا سائق أو سيارة: أرسل إلى",
+    "20 minutes left, no driver or car: email me at": "قبل الاستلام بـ 20 دقيقة وما زالت بلا سائق أو سيارة: راسلني على",
+    "These two emails go out for every limousine trip, even after someone pressed \"I'm handling it\" and after the last reminder. They stop only when the trip has its driver and car, is cancelled, or its time has passed.": "هاتان الرسالتان تُرسلان لكل رحلة ليموزين، حتى بعد أن يضغط أحد «أنا أتولاها» وبعد آخر تذكير. تتوقفان فقط عندما يكون للرحلة سائق وسيارة، أو تُلغى، أو يمضي وقتها.",
+    "At night (12 midnight to 6 in the morning) Abdullah approves his own website bookings": "في الليل (من 12 منتصف الليل إلى 6 صباحاً) عبدالله يوافق بنفسه على حجوزاته من الموقع",
+    "Only at the normal price-list price: any discount, round-trip price or offer waits for a person as in the day. Operations get an email at once to assign a driver and a car.": "فقط بسعر القائمة العادي: أي خصم أو سعر ذهاب وعودة أو عرض ينتظر موافقة شخص كما في النهار. تصل العمليات رسالة فوراً لتعيين سائق وسيارة.",
+    "Trip within the hour": "رحلة خلال ساعة",
+    "Trip within 20 minutes": "رحلة خلال 20 دقيقة",
+    "Approved at night": "موافقة ليلية",
+    "Pick-up is within the hour and these trips still have no driver or car. Please assign them now: :trips": "الاستلام خلال ساعة وهذه الرحلات ما زالت بلا سائق أو سيارة. الرجاء التعيين الآن: :trips",
+    "Pick-up is within :minutes minutes and these trips still have no driver or car: :trips": "الاستلام خلال :minutes دقيقة وهذه الرحلات ما زالت بلا سائق أو سيارة: :trips",
+    "I approved a website sale myself at night: :customer booked :reference for :amount at the normal price, and the payment link went to the customer. Please check it and assign a driver and a car.": "وافقت بنفسي ليلاً على بيعة من الموقع: :customer حجز :reference بمبلغ :amount بالسعر العادي، ورابط الدفع وصل للعميل. الرجاء مراجعتها وتعيين سائق وسيارة.",
+    "Abdullah: pick-up within the hour, still no driver or car (:count)": "عبدالله: الاستلام خلال ساعة وما زالت بلا سائق أو سيارة (:count)",
+    "Abdullah: URGENT, pick-up within :minutes minutes, still no driver or car (:count)": "عبدالله: عاجل، الاستلام خلال :minutes دقيقة وما زالت بلا سائق أو سيارة (:count)"
 }

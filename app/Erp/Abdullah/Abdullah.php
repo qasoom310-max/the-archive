@@ -45,6 +45,12 @@ final class Abdullah
 
     public const DEFAULT_TRIP_MAX = 12;
 
+    /** Told when a trip is an hour away and still has no driver or car (owner, 2026-12-16). */
+    public const DEFAULT_RESERVATION_EMAIL = 'reservation@wanaan-bh.com';
+
+    /** Told once when such a trip is 20 minutes away (owner, 2026-12-16). */
+    public const DEFAULT_OWNER_EMAIL = 'qassim@wanaan-bh.com';
+
     public function __construct(private readonly TemplateVoice $templates) {}
 
     public static function ready(): bool
@@ -65,6 +71,22 @@ final class Abdullah
     public function opsEmail(): string
     {
         $email = trim((string) Setting::get('abdullah.ops_email', self::DEFAULT_OPS_EMAIL));
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : '';
+    }
+
+    /** Who hears about a trip one hour away that still has no driver or car. Empty = nobody. */
+    public function reservationEmail(): string
+    {
+        $email = trim((string) Setting::get('abdullah.reservation_email', self::DEFAULT_RESERVATION_EMAIL));
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : '';
+    }
+
+    /** The owner's own address, for a trip 20 minutes away that still has no driver or car. Empty = nobody. */
+    public function ownerEmail(): string
+    {
+        $email = trim((string) Setting::get('abdullah.owner_email', self::DEFAULT_OWNER_EMAIL));
 
         return filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : '';
     }
@@ -212,6 +234,55 @@ final class Abdullah
         }
 
         return $message;
+    }
+
+    /**
+     * An urgent email in fixed words: Claude is never asked, so it costs
+     * nothing, cannot be slow and cannot fail on the AI's side. Returns false
+     * when the email did NOT go out, so the caller can try again. With
+     * $alsoEnglish the same sentence follows in English, for a mailbox whose
+     * readers do not all read the first language.
+     *
+     * @param  array<string, mixed>  $facts
+     * @param  list<array{reference: string, time: string, missing: string, url: string}>  $rows
+     */
+    public function emailPlain(string $to, string $kind, array $facts, string $subject, string $language = self::DEFAULT_LANGUAGE, array $rows = [], string $name = '', bool $alsoEnglish = false): bool
+    {
+        if ($to === '' || ! $this->enabled()) {
+            return false;
+        }
+
+        $text = $this->templates->write($language, $kind, $facts, $name !== '' ? $name : 'the team');
+        if ($alsoEnglish && $language !== 'en') {
+            $text .= "\n\n" . $this->templates->write('en', $kind, $facts, $name !== '' ? $name : 'the team');
+        }
+
+        try {
+            Mail::to($to)->send(new AbdullahMail($subject, $text, $rows, $language));
+        } catch (Throwable $e) {
+            Log::warning('Abdullah urgent email failed', ['to' => $to, 'kind' => $kind, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+
+        // It went out. Failing to keep a copy must not make it look unsent
+        // (the caller would send it again every minute).
+        try {
+            AbdullahMessage::query()->create([
+                'role' => 'abdullah',
+                'kind' => $kind,
+                'channel' => 'email',
+                'email_to' => $to,
+                'language' => $language,
+                'facts' => $facts,
+                'body' => $text,
+                'by_ai' => false,
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('Abdullah urgent email sent but not recorded', ['to' => $to, 'kind' => $kind, 'error' => $e->getMessage()]);
+        }
+
+        return true;
     }
 
     /**

@@ -56,6 +56,28 @@ final class Orders extends Component
     public function mount(): void
     {
         $this->guardAccess(Permission::Read);
+
+        // The order just saved on the order page, for the yellow bar. Kept on
+        // the component (the flash is gone after this request), so the bar
+        // stays while the user works the page, until closed.
+        $savedId = session('order_status_id');
+        if (is_numeric($savedId) && is_string(session('order_status'))) {
+            $this->savedOrderId = (int) $savedId;
+            $this->savedMessage = (string) session('order_status');
+        }
+    }
+
+    /** The order the yellow "Order done successfully" bar is about. */
+    #[Locked]
+    public ?int $savedOrderId = null;
+
+    #[Locked]
+    public string $savedMessage = '';
+
+    public function closeSaved(): void
+    {
+        $this->savedOrderId = null;
+        $this->savedMessage = '';
     }
 
     /** What the last bulk action did, shown above the list. */
@@ -443,8 +465,14 @@ final class Orders extends Component
         $user = Auth::user();
         $orders = $query->paginate(20);
 
+        $savedOrder = $this->savedOrderId !== null
+            ? RentalOrder::query()->with(['customer', 'vehicle'])->find($this->savedOrderId)
+            : null;
+
         return view('rental::orders', [
             'orders' => $orders,
+            'savedOrder' => $savedOrder,
+            'savedLines' => $savedOrder !== null ? \Modules\Rental\Support\OrderConfirmation::lines($savedOrder) : [],
             // Orders made on the website, for a "Website" badge on the row.
             'fromWebsite' => WebsiteOrigin::rentalOrders(array_map(static fn (RentalOrder $o): int => (int) $o->id, $orders->items())),
             // Each row's invoices and receipts, for its 3-dot menu.

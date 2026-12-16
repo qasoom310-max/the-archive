@@ -1,0 +1,57 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "A new rental order shows its details in a yellow bar, like a limousine booking",
+        "ar": "الطلب الجديد في تأجير السيارات يُظهر تفاصيله في شريط أصفر، مثل حجز الليموزين"
+    },
+    "points": {
+        "en": [
+            "After you save an order, the orders list opens with a yellow bar: the order number, then the customer, car, pick-up, return, days and delivery place.",
+            "The copy button copies all of it, ready to send to the customer. It has no prices or phone numbers.",
+            "The 3-dot button in the bar opens the order, the agreement PDF, or a payment link. The X closes the bar."
+        ],
+        "ar": [
+            "بعد حفظ الطلب، تفتح قائمة الطلبات بشريط أصفر: رقم الطلب، ثم العميل والسيارة والاستلام والإرجاع وعدد الأيام ومكان التوصيل.",
+            "زر النسخ ينسخ كل ذلك، جاهزاً للإرسال للعميل. ولا يحتوي على أسعار أو أرقام هواتف.",
+            "زر النقاط الثلاث في الشريط يفتح الطلب، أو العقد PDF، أو رابط الدفع. وعلامة X تغلق الشريط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, saving a rental order showed only a small green \"Order saved.\" message for a few seconds. To tell the customer the details, you had to find the order in the list and open it.",
+            "Now the orders list opens with a yellow bar at the top, the same as after a limousine booking. It says \"Order done successfully\" with the order number, then the details: customer, car (model and colour, not the plate), pick-up date and time, return date, number of days, the delivery or collection place if there is one, and the additional driver if there is one. Editing an order shows the same bar, saying the order was updated.",
+            "There are no prices in the bar, because it is meant to be forwarded to the customer. The bar stays while you use the list, until you press X."
+        ],
+        "ar": [
+            "في السابق، كان حفظ طلب التأجير يُظهر فقط رسالة خضراء صغيرة «تم حفظ الطلب.» لثوانٍ. ولإبلاغ العميل بالتفاصيل كان عليك البحث عن الطلب في القائمة وفتحه.",
+            "الآن تفتح قائمة الطلبات بشريط أصفر في الأعلى، مثل ما يحدث بعد حجز الليموزين. يقول «تم الطلب بنجاح» مع رقم الطلب، ثم التفاصيل: العميل، والسيارة (الموديل واللون، بدون رقم اللوحة)، وتاريخ ووقت الاستلام، وتاريخ الإرجاع، وعدد الأيام، ومكان التوصيل أو الاستلام إن وُجد، والسائق الإضافي إن وُجد. وتعديل الطلب يُظهر نفس الشريط ويقول إن الطلب تم تحديثه.",
+            "لا توجد أسعار في الشريط لأنه مُعدّ للإرسال إلى العميل. ويبقى الشريط ظاهراً أثناء استخدامك للقائمة حتى تضغط X."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders, then New order.",
+            "Fill in the order and press Save.",
+            "Read the yellow bar at the top of the orders list. Press the copy button to copy the details and paste them in WhatsApp for the customer.",
+            "Press the 3-dot button in the bar to open the order, the agreement PDF, or to create a payment link.",
+            "Press X when you are done."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم الطلبات، ثم طلب جديد.",
+            "املأ الطلب واضغط حفظ.",
+            "اقرأ الشريط الأصفر أعلى قائمة الطلبات. اضغط زر النسخ لنسخ التفاصيل والصقها في الواتساب للعميل.",
+            "اضغط زر النقاط الثلاث في الشريط لفتح الطلب، أو العقد PDF، أو لإنشاء رابط دفع.",
+            "اضغط X عندما تنتهي."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: saving an order showed only \"Order saved.\". After: a yellow bar shows the order number and its details.",
+                "ar": "قبل: حفظ الطلب كان يُظهر فقط «تم حفظ الطلب.». بعد: شريط أصفر يُظهر رقم الطلب وتفاصيله."
+            }
+        }
+    ]
+}

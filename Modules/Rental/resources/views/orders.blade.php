@@ -32,6 +32,107 @@
         </div>
     @endif
 
+    {{-- The order just saved: the same yellow bar as a limousine booking. Its
+         "done" line, then the order's details (no money: the office forwards
+         it to the customer), then any note (coupon credit). Copy takes all of
+         it; the 3-dot menu has what is done right after making an order. --}}
+    @if ($savedMessage !== '')
+        @php
+            $savedMsgLines = array_values(array_filter(
+                preg_split('/\R/', $savedMessage) ?: [],
+                static fn (string $l): bool => trim($l) !== '',
+            ));
+            $savedHead = $savedMsgLines[0] ?? '';
+            $savedRest = array_slice($savedMsgLines, 1);
+            $savedCopy = implode("\n\n", array_filter([
+                $savedHead,
+                implode("\n", $savedLines),
+                implode("\n", $savedRest),
+            ], static fn (string $p): bool => $p !== ''));
+        @endphp
+        <div class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-primary-50 px-4 py-2.5 text-sm font-medium text-chrome-800 ring-1 ring-primary-200"
+             x-data="{ copied: false }" data-order-saved>
+            <div class="min-w-0">
+                <span class="whitespace-pre-line">{{ $savedHead }}</span>
+                @if ($savedLines !== [])
+                    <div class="mt-2 text-xs font-normal text-chrome-700" data-saved-order-details>
+                        @foreach ($savedLines as $line)
+                            <div class="break-words">{{ $line }}</div>
+                        @endforeach
+                    </div>
+                @endif
+                @if ($savedRest !== [])
+                    <div class="mt-3 border-t border-primary-200 pt-3 whitespace-pre-line">{{ implode("\n", $savedRest) }}</div>
+                @endif
+            </div>
+            <div class="flex shrink-0 items-center gap-1">
+                <button type="button"
+                        x-on:click="
+                            $store.clip.copy(@js($savedCopy));
+                            copied = true; setTimeout(() => copied = false, 1500)
+                        "
+                        :title="copied ? @js(__('Copied')) : @js(__('Copy this message'))"
+                        :aria-label="copied ? @js(__('Copied')) : @js(__('Copy this message'))"
+                        class="rounded-md p-1 text-chrome-500 transition hover:bg-primary-100 hover:text-chrome-800">
+                    <svg x-show="! copied" class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25"/>
+                    </svg>
+                    <svg x-show="copied" x-cloak class="size-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+                    </svg>
+                </button>
+
+                @if ($savedOrder !== null)
+                    @php
+                        $sItem = 'flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-800 hover:bg-chrome-50';
+                        $sIcon = 'size-4 shrink-0 text-chrome-400';
+                    @endphp
+                    <div x-data="rowActionsMenu" @click.outside="open = false"
+                         @keydown.escape.window="open = false" class="relative" data-saved-order-actions>
+                        <button type="button" @click="toggle($event.currentTarget)"
+                            class="inline-flex size-7 items-center justify-center rounded-lg text-chrome-700 transition hover:bg-primary-100"
+                            :aria-expanded="open" aria-haspopup="true"
+                            title="{{ __('Actions') }}" aria-label="{{ __('Actions') }}">
+                            <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M10 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0 5.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm0 5.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
+                            </svg>
+                        </button>
+                        <div x-ref="panel" x-show="open" x-cloak x-transition.opacity.duration.100ms
+                             :style="(coords.top === null ? 'bottom:' + coords.bottom + 'px;' : 'top:' + coords.top + 'px;') + (coords.rtl ? 'right:' + coords.right + 'px' : 'left:' + coords.left + 'px')"
+                             class="fixed z-30 max-h-[70vh] w-60 overflow-y-auto overflow-x-hidden rounded-lg border border-chrome-200 bg-white py-1 shadow-pop">
+                            <a href="{{ url('/app/rental/order/' . $savedOrder->id) }}" wire:navigate @click="open = false" class="{{ $sItem }}" data-banner-open-order>
+                                <svg class="{{ $sIcon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+                                </svg>
+                                {{ __('Open order') }}
+                            </a>
+                            <a href="{{ url('/app/rental/order/' . $savedOrder->id . '/agreement/pdf') }}" target="_blank" rel="noopener" @click="open = false" class="{{ $sItem }}">
+                                <svg class="{{ $sIcon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>
+                                </svg>
+                                {{ __('Agreement (PDF)') }}
+                            </a>
+                            @if ($canPayLink && $savedOrder->state !== 'cancelled' && $savedOrder->balance > 0.0005)
+                                <button type="button" @click="open = false" wire:click="openPaymentLink({{ $savedOrder->id }})" class="{{ $sItem }}" data-banner-pay-link>
+                                    <svg class="{{ $sIcon }}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/></svg>
+                                    {{ __('Create payment link') }}
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+                <button type="button" wire:click="closeSaved"
+                        title="{{ __('Close') }}" aria-label="{{ __('Close') }}"
+                        class="rounded-md p-1 text-chrome-500 transition hover:bg-primary-100 hover:text-chrome-800" data-saved-order-close>
+                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    @endif
+
     {{-- Status tabs --}}
     @php
         $tabs = [

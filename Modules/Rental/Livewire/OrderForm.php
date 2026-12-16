@@ -528,7 +528,11 @@ final class OrderForm extends Component
         // total for it to come off.
         $credit = $this->spendCarriedCoupon($order);
 
-        session()->flash('toast', trim(__('Order saved.') . ' ' . $credit));
+        // The yellow bar on the orders list (like a limousine booking's): the
+        // reference, then the order's details, ready to forward. The credit
+        // note on its own line, after the message.
+        session()->flash('order_status', \Modules\Rental\Support\OrderConfirmation::message($order, $wasNew) . (trim($credit) !== '' ? "\n" . trim($credit) : ''));
+        session()->flash('order_status_id', $order->id);
         $this->redirect('/app/rental/order', navigate: true);
     }
 

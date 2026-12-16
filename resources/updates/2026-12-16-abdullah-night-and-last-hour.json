@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Abdullah approves normal-price website bookings at night, and a trip with no driver in its last hour raises the alarm",
+        "ar": "عبدالله يوافق ليلاً على حجوزات الموقع بالسعر العادي، والرحلة بلا سائق في ساعتها الأخيرة تطلق إنذاراً"
+    },
+    "points": {
+        "en": [
+            "From 12 midnight to 6 in the morning, Abdullah approves his own website booking at once when it is at the normal price-list price. Operations get an email to check it and assign a driver and a car.",
+            "Any booking with a discount, a round-trip price or an offer still waits for a person to approve it, as in the day.",
+            "One hour before pick-up, a limousine trip that still has no driver or car is emailed to the reservations address, and again every 15 minutes.",
+            "Twenty minutes before pick-up, the owner gets one email about it.",
+            "Pressing \"I'm handling it\" no longer stops these last-hour emails. Only assigning the driver and the car does."
+        ],
+        "ar": [
+            "من 12 منتصف الليل إلى 6 صباحاً، عبدالله يوافق فوراً على حجزه من الموقع إذا كان بسعر القائمة العادي. وتصل العمليات رسالة لمراجعته وتعيين سائق وسيارة.",
+            "أي حجز فيه خصم أو سعر ذهاب وعودة أو عرض يبقى بانتظار موافقة شخص، كما في النهار.",
+            "قبل الاستلام بساعة، رحلة الليموزين التي ما زالت بلا سائق أو سيارة تُرسل إلى بريد الحجوزات، وتتكرر كل 15 دقيقة.",
+            "قبل الاستلام بـ 20 دقيقة، تصل المالك رسالة واحدة عنها.",
+            "الضغط على «أنا أتولاها» لم يعد يوقف رسائل الساعة الأخيرة. يوقفها فقط تعيين السائق والسيارة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, every booking Abdullah took on the website waited for a person to press Approve, at any hour. At night nobody was awake, so the customer was told the team would confirm soon and then heard nothing until the morning.",
+            "Now, between 12 midnight and 6 in the morning (company time), Abdullah approves the booking himself, but only when the price is exactly the price list: no first-trip discount, no round-trip price, no extra discount, no website offer, and nothing in the chat that he had to ask the team about. The customer gets the payment link in the chat at once, the booking becomes a real trip, and the usual reminders apply. The booking's notes and its history say \"approved by Abdullah at night\", so it is always clear no person approved it.",
+            "If anything goes wrong while he approves, for example the payment link cannot be made, the booking goes back to waiting and the team's email says he tried and could not. The customer is then told the team will confirm, never that it is confirmed. He approves at most 10 bookings in one night; any more wait for a person.",
+            "Trips without a driver: before, the reminders went only to operations, covered only today's trips, and stopped when someone pressed \"I'm handling it\" or after 12 reminders. A trip just after midnight was not chased the evening before at all.",
+            "Now there is a separate alarm for the last hour of every limousine trip. At 60 minutes before pick-up the reservations address gets an email listing every such trip, repeated every 15 minutes. At 20 minutes the owner's address gets one email. Both keep going whatever was pressed before, and stop only when the trip has its driver and car, is cancelled, or its time has passed. They also work across midnight.",
+            "The two addresses and the night approval switch are on Settings, Abdullah."
+        ],
+        "ar": [
+            "في السابق، كل حجز يأخذه عبدالله من الموقع كان ينتظر أن يضغط شخص «موافقة»، في أي ساعة. وفي الليل لا أحد مستيقظ، فيُقال للعميل إن الفريق سيؤكد قريباً ثم لا يسمع شيئاً حتى الصباح.",
+            "الآن، بين 12 منتصف الليل و6 صباحاً (بتوقيت الشركة)، عبدالله يوافق على الحجز بنفسه، لكن فقط إذا كان السعر هو سعر القائمة تماماً: بلا خصم أول رحلة، ولا سعر ذهاب وعودة، ولا خصم إضافي، ولا عرض على الموقع، ولا شيء في المحادثة احتاج أن يسأل الفريق عنه. يصل العميل رابط الدفع في المحادثة فوراً، ويصبح الحجز رحلة حقيقية، وتنطبق التذكيرات المعتادة. وملاحظات الحجز وسجله يذكران «وافق عليه عبدالله ليلاً»، ليبقى واضحاً أن لا شخص وافق عليه.",
+            "إذا حدث خطأ أثناء موافقته، مثلاً تعذّر إنشاء رابط الدفع، يعود الحجز إلى الانتظار وتذكر رسالة الفريق أنه حاول ولم يستطع. ويُقال للعميل عندها إن الفريق سيؤكد، ولا يُقال له أبداً إنه مؤكد. ويوافق على 10 حجوزات كحد أقصى في الليلة الواحدة؛ وما زاد ينتظر شخصاً.",
+            "الرحلات بلا سائق: في السابق كانت التذكيرات تذهب للعمليات فقط، وتشمل رحلات اليوم فقط، وتتوقف إذا ضغط أحد «أنا أتولاها» أو بعد 12 تذكيراً. والرحلة التي بعد منتصف الليل بقليل لم تكن تُلاحَق في المساء الذي قبلها إطلاقاً.",
+            "الآن يوجد إنذار مستقل للساعة الأخيرة من كل رحلة ليموزين. قبل الاستلام بـ 60 دقيقة تصل بريد الحجوزات رسالة فيها كل هذه الرحلات، وتتكرر كل 15 دقيقة. وقبله بـ 20 دقيقة تصل بريد المالك رسالة واحدة. كلتاهما تستمران مهما ضُغط قبلها، وتتوقفان فقط إذا صار للرحلة سائق وسيارة، أو أُلغيت، أو مضى وقتها. وتعملان أيضاً عبر منتصف الليل.",
+            "العنوانان ومفتاح الموافقة الليلية موجودة في الإعدادات، عبدالله."
+        ]
+    },
+    "guide": {
+        "en": [
+            "In the morning, open the email \"Abdullah approved booking ... at night\" and press Open in the ERP.",
+            "Check that each trip's route matches what it was priced as, then assign a driver and a car on the booking.",
+            "If the email instead says he could not approve it himself, open Limousine, then Bookings, and press Approve or Decline on it as usual.",
+            "When you get the email \"pick-up within the hour, still no driver or car\", press Open beside the trip and assign the driver and the car. The emails stop by themselves.",
+            "To change who gets the last-hour emails, or to switch the night approval off: open Settings, then Abdullah, change the two addresses or untick \"At night ... Abdullah approves his own website bookings\", and press Save. Only the owner can do this."
+        ],
+        "ar": [
+            "في الصباح، افتح رسالة «Abdullah approved booking ... at night» واضغط Open in the ERP.",
+            "تأكد أن مسار كل رحلة يطابق ما سُعّرت به، ثم عيّن سائقاً وسيارة على الحجز.",
+            "إذا ذكرت الرسالة أنه لم يستطع الموافقة بنفسه، افتح الليموزين ثم الحجوزات واضغط «موافقة» أو «رفض» كالمعتاد.",
+            "عند وصول رسالة «الاستلام خلال ساعة وما زالت بلا سائق أو سيارة»، اضغط «فتح» بجانب الرحلة وعيّن السائق والسيارة. تتوقف الرسائل من نفسها.",
+            "لتغيير من تصله رسائل الساعة الأخيرة، أو لإيقاف الموافقة الليلية: افتح الإعدادات ثم عبدالله، غيّر العنوانين أو أزل علامة «في الليل ... عبدالله يوافق بنفسه على حجوزاته من الموقع»، واضغط حفظ. هذا للمالك فقط."
+        ]
+    },
+    "images": [
+        {
+            "before": "settings-before.png",
+            "after": "settings-after.png",
+            "caption": {
+                "en": "Settings, Abdullah: the two new addresses and the night approval switch.",
+                "ar": "الإعدادات، عبدالله: العنوانان الجديدان ومفتاح الموافقة الليلية."
+            }
+        }
+    ]
+}

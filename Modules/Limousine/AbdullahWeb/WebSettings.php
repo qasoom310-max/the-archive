@@ -110,6 +110,16 @@ final class WebSettings
         return (bool) Setting::get('abdullah.web.enabled', false);
     }
 
+    /**
+     * May Abdullah approve his own normal-price website sale at night
+     * (00:00 up to 06:00 company time)? On unless the owner switches it off
+     * on Settings → Abdullah.
+     */
+    public static function nightApproval(): bool
+    {
+        return (bool) Setting::get('abdullah.web.night_approval', true);
+    }
+
     public static function teamEmail(): string
     {
         $email = trim((string) Setting::get('abdullah.web.team_email', self::DEFAULT_TEAM_EMAIL));

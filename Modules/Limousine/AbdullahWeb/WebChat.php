@@ -326,11 +326,19 @@ final class WebChat
             return ['ok' => false, 'problem' => $result['problem'], 'say' => 'No set price for one of the trips: hand over.'];
         }
 
+        // What the customer is told follows the record, never a guess: only a
+        // booking that really is approved, with its link already in the chat,
+        // is called confirmed.
+        $confirmed = $result['approved'] && $result['booking']->getAttribute('abdullah_state') === WebBooking::APPROVED;
+
         return [
             'ok' => true,
             'booking' => (string) $result['booking']->reference,
             'total' => WebPricing::money((float) $result['priced']['total']),
-            'say' => 'Registered. Tell the customer the reference, the total, that the team will confirm very soon, and the Tap payment link will come here and by email.',
+            'status' => $confirmed ? 'confirmed' : 'waiting_for_the_team',
+            'say' => $confirmed
+                ? 'Registered AND CONFIRMED: this booking is approved. The Tap payment link has just been posted to the customer in this chat, right above your next message. Tell the customer the reference and the total, that the booking is confirmed, and to pay with the link above to secure it (it also comes by email). Do NOT say the team still has to confirm it. Driver details are sent the evening before the trip.'
+                : 'Registered, NOT confirmed yet: it is waiting for the team. Tell the customer the reference, the total, that the team will confirm very soon, and the Tap payment link will come here and by email. Do NOT say it is confirmed or booked for sure.',
         ];
     }
 

@@ -6871,3 +6871,44 @@ What's new: `2026-12-13-trip-number-copies-current-message`.
 Tests: `StaffAppApiTest` (+7), `LimoBookingImportTest` (+3), `LimoUnlinkedDriversTest` (3),
 `PageScriptTest` (18 Node tests), `NoPreDrawnTripMessageTest`. What's new:
 `2026-12-13-imported-trips-link-their-driver`.
+
+**Abdullah approves his own website sale at night; last-hour alarm for trips with no crew
+(2026-12-16, owner's decisions).**
+- **Night approval.** `WebBooking::register()` approves the booking itself when
+  `WebSettings::nightApproval()` is on (setting `abdullah.web.night_approval`, default on,
+  Settings → Abdullah), `WebBooking::isNight()` (00:00 up to 06:00 in `CompanyTimezone`, start
+  included, end not) and `WebBooking::isNormalPrice()` all hold. **Normal price is strict on
+  purpose:** every trip priced by the fare tables, total = the plain sum of the full website
+  list fares (no round-trip price, no first-trip 10%, no extra step, no website offer, no
+  corporate rate), neither discount flag on the chat, the booking's total equal and no leg
+  discount, and the chat never handed over and with no `ask_the_team` question. When unsure it
+  is NOT normal. At most `NIGHT_MAX_APPROVALS` (10) a night (cache counter, company date).
+- `approveByAbdullah()` shares `carryOutApproval()` with `approve()` but runs in ONE
+  transaction and treats a missing payment link as an error: anything failing rolls the booking
+  back to `pending` and `tellTeam()` says he tried and could not. No user row is faked: the
+  payment link's `created_by_user_id` is null, the activity log says "approved by Abdullah at
+  night", the booking's notes say so too. Do not make the night path tolerate a missing link.
+- `claim()` moves `abdullah_state` out of `pending` in one conditional UPDATE, for approve,
+  approveByAbdullah and reject alike, so two approvals in the same second cannot both win.
+  Keep every state change going through it.
+- Operations are told by `tellTeamApprovedAtNight()`: a `WebTeamMail` to
+  `Abdullah::opsEmail()` (copy to the web team address, counted by `mayEmailTeam()`), with each
+  trip's route beside what it was priced as, and a `web_night` box message to everyone who may
+  change bookings or has Trip reminders on.
+- The chat: `register_booking` answers `status: confirmed` only when the record is approved;
+  the system prompt lets Abdullah say "confirmed" only on that answer.
+- **Last hour.** `AbdullahTrips::lastHour()` (called first by `run()`, in its own try/catch)
+  covers every limousine trip with pick-up within 60 minutes of NOW (not bounded by the end of
+  the day, so it crosses midnight), same query as the day's reminders (`legsMissingCrew()`:
+  `OPEN_STATUSES`, `whereMissingCrew`, not cancelled, web sale approved or not a web sale).
+  At 60 minutes or less: `Abdullah::reservationEmail()` (setting `abdullah.reservation_email`),
+  at once for a trip new to the window, then on its own shared clock `trip:urgent:batch`
+  (the same `tripEveryMinutes()`), one email listing all such trips. At 20 minutes or less:
+  `Abdullah::ownerEmail()` (`abdullah.owner_email`), once per trip (`trip:owner:leg:N`). Neither
+  reads `acknowledged_at` or `tripMax()`. Alerts are closed when the trip leaves the window, so
+  a trip that loses its driver again is said again. Both use `Abdullah::emailPlain()` (fixed
+  words in Arabic and English, never Claude) and are only counted when the mail really went
+  out. It has its own clock on purpose: the day's `trip:batch` clock stops moving once every
+  trip is acknowledged, and would then fire every minute.
+Tests: `AbdullahNightApprovalTest` (12), `AbdullahLastHourTest` (13). What's new:
+`2026-12-16-abdullah-night-and-last-hour`.

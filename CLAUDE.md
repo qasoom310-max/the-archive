@@ -6877,12 +6877,11 @@ Tests: `StaffAppApiTest` (+7), `LimoBookingImportTest` (+3), `LimoUnlinkedDriver
 - **Night approval.** `WebBooking::register()` approves the booking itself when
   `WebSettings::nightApproval()` is on (setting `abdullah.web.night_approval`, default on,
   Settings → Abdullah), `WebBooking::isNight()` (00:00 up to 06:00 in `CompanyTimezone`, start
-  included, end not) and `WebBooking::isNormalPrice()` all hold. **Normal price is strict on
-  purpose:** every trip priced by the fare tables, total = the plain sum of the full website
-  list fares (no round-trip price, no first-trip 10%, no extra step, no website offer, no
-  corporate rate), neither discount flag on the chat, the booking's total equal and no leg
-  discount, and the chat never handed over and with no `ask_the_team` question. When unsure it
-  is NOT normal. At most `NIGHT_MAX_APPROVALS` (10) a night (cache counter, company date).
+  included, end not) and `WebBooking::isNormalPrice()` all hold. **"Normal" = any price his own
+  rules give** (owner, same day: "this is a part of his job"): the round-trip price, first-trip
+  10%, extra step, website offers and corporate rates all count. Still pending: a trip the fare
+  tables could not price, a booking total that differs from what he quoted, or a chat he handed
+  over or asked the team about (`ask_the_team`). At most `NIGHT_MAX_APPROVALS` (10) a night (cache counter, company date).
 - `approveByAbdullah()` shares `carryOutApproval()` with `approve()` but runs in ONE
   transaction and treats a missing payment link as an error: anything failing rolls the booking
   back to `pending` and `tellTeam()` says he tried and could not. No user row is faked: the

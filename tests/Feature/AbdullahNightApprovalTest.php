@@ -185,7 +185,7 @@ final class AbdullahNightApprovalTest extends TestCase
         }
     }
 
-    public function test_only_the_plain_list_price_is_approved_at_night(): void
+    public function test_every_price_his_own_rules_give_is_approved_at_night(): void
     {
         $this->portalUp();
         $this->bahrainTime('02:00:00');
@@ -196,18 +196,17 @@ final class AbdullahNightApprovalTest extends TestCase
         $this->assertSame(114.0, (float) $chauffeur['priced']['total']);
         $this->assertSame(WebBooking::APPROVED, $this->state($chauffeur['booking']));
 
-        // Every price that is not the plain list price waits for a person.
+        // The discounts his rules allow are part of his job (owner, 2026-12-16): approved too.
         $round = $this->sale(['round_trip' => true]);
         $this->assertSame(72.0, (float) $round['priced']['total']);
-        $this->assertSame(WebBooking::PENDING, $this->state($round['booking']), 'The round-trip price is a discounted price.');
+        $this->assertSame(WebBooking::APPROVED, $this->state($round['booking']), 'The round-trip price.');
 
         $first = $this->sale([], ['first_trip_given' => true]);
         $this->assertSame(36.0, (float) $first['priced']['total']);
-        $this->assertSame(WebBooking::PENDING, $this->state($first['booking']), 'The first-trip 10%.');
+        $this->assertSame(WebBooking::APPROVED, $this->state($first['booking']), 'The first-trip 10%.');
 
         $extra = $this->sale([], ['extra_given' => true]);
-        $this->assertSame(WebBooking::PENDING, $this->state($extra['booking']), 'The extra step.');
-        $this->assertFalse($extra['approved']);
+        $this->assertSame(WebBooking::APPROVED, $this->state($extra['booking']), 'The extra step.');
 
         // Something in the chat was not routine: he asked the team, or passed it on before.
         $asking = $this->newChat();
@@ -218,11 +217,11 @@ final class AbdullahNightApprovalTest extends TestCase
         $handed = $this->sale([], ['handover_reason' => 'extra stop']);
         $this->assertSame(WebBooking::PENDING, $this->state($handed['booking']), 'The chat was passed to the team before.');
 
-        // A website offer on the service is a discounted price too.
+        // A website offer the owner switched on is his price too.
         PricingOffer::query()->updateOrCreate(['service_id' => 'ksa'], ['active' => true, 'percent' => 10]);
         $offer = $this->sale();
         $this->assertLessThan(40.0, (float) $offer['priced']['total'], 'The offer must have changed the price for this check to mean anything.');
-        $this->assertSame(WebBooking::PENDING, $this->state($offer['booking']), 'A website offer.');
+        $this->assertSame(WebBooking::APPROVED, $this->state($offer['booking']), 'A website offer.');
     }
 
     public function test_his_own_approval_does_everything_a_persons_does_and_is_recorded_as_his(): void

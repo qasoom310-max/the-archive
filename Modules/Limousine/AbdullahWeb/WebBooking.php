@@ -33,8 +33,8 @@ use Throwable;
  * link and no "missing driver" chasing until the team approves it.
  *
  * At night nobody is awake to approve (owner, 2026-12-16): from 00:00 up to
- * 06:00 company time Abdullah approves his own sale at once, but ONLY at the
- * normal price ({@see isNormalPrice()}). Anything else, and any night
+ * 06:00 company time Abdullah approves his own sale at once, at any price his
+ * own rules give ({@see isNormalPrice()}). Anything else, and any night
  * approval that fails half-way, waits for a person exactly as in the day.
  */
 final class WebBooking
@@ -128,7 +128,7 @@ final class WebBooking
 
         $this->activity->logFor($booking, 'created', "Abdullah's sale from the website chat — waiting for approval");
 
-        // Night, normal price: he approves it himself. Any doubt, or any
+        // Night, his own price: he approves it himself. Any doubt, or any
         // failure on the way, leaves it waiting and the team is told so.
         $approved = false;
         $nightProblem = '';
@@ -169,19 +169,16 @@ final class WebBooking
     }
 
     /**
-     * The "normal price": exactly the price list, and nothing else going on.
-     * Strict on purpose (owner, 2026-12-16): when in doubt it is NOT normal
-     * and a person looks at it. Every one of these must hold:
+     * A price Abdullah may give by himself (owner, 2026-12-16: "this is a part
+     * of his job" — every price his rules allow counts at night, not only the
+     * plain list). So the round-trip 10%, the first-trip 10%, the extra step,
+     * a website offer and a corporate rate are all fine. What still waits for
+     * a person is a price he did NOT make by his own rules:
      *
-     *  - the fare tables priced every trip by themselves;
-     *  - the total is the plain sum of those full list fares: no round-trip
-     *    10%, no first-trip 10%, no extra step, no website offer, no
-     *    corporate rate, nothing rounded away;
-     *  - the chat holds neither discount (so a later re-price cannot differ);
-     *  - the booking written down carries that same total and no discount on
-     *    any trip;
-     *  - Abdullah never passed this chat to the team and never had to ask the
-     *    team a question in it (something in it was not routine).
+     *  - the fare tables did not price every trip by themselves;
+     *  - the booking written down is not the total he quoted;
+     *  - he passed this chat to the team, or had to ask the team a question in
+     *    it (something in it was not routine).
      *
      * @param  array<string, mixed>  $priced
      */
@@ -190,40 +187,21 @@ final class WebBooking
         if (($priced['ok'] ?? false) !== true || ! is_array($priced['trips'] ?? null) || $priced['trips'] === []) {
             return false;
         }
-        if ((bool) $chat->first_trip_given || (bool) $chat->extra_given) {
-            return false;
-        }
-        foreach (['round_trip_saving', 'first_trip_saving', 'extra_saving'] as $saving) {
-            if (! is_numeric($priced[$saving] ?? null) || abs((float) $priced[$saving]) > 0.0005) {
-                return false;
-            }
-        }
 
         $total = is_numeric($priced['total'] ?? null) ? (float) $priced['total'] : 0.0;
-        $full = is_numeric($priced['full_price'] ?? null) ? (float) $priced['full_price'] : 0.0;
-        if ($total <= 0.0 || abs($total - $full) > 0.0005) {
+        if ($total <= 0.0) {
             return false;
         }
 
-        $list = 0.0;
         foreach ($priced['trips'] as $trip) {
-            $fare = self::listFare($trip);
-            if ($fare === null) {
+            $fare = WebPricing::fareOf($trip);
+            if ($fare === null || ! $fare->found || $fare->total <= 0.0) {
                 return false;
             }
-            // A round trip is two list fares; a one-way is one.
-            $times = ($trip['round_trip'] ?? false) === true ? 2 : 1;
-            if (! is_numeric($trip['price'] ?? null) || abs((float) $trip['price'] - $fare * $times) > 0.0005) {
-                return false;
-            }
-            $list += $fare * $times;
-        }
-        if (abs($list - $total) > 0.0005) {
-            return false;
         }
 
-        // What was written down is that same price.
-        if (abs($booking->netAmount() - $total) > 0.0005 || $booking->legs()->where('discount', '>', 0)->exists()) {
+        // What was written down is the price he quoted.
+        if (abs($booking->netAmount() - $total) > 0.0005) {
             return false;
         }
 
@@ -235,24 +213,6 @@ final class WebBooking
         }
 
         return true;
-    }
-
-    /** One trip's plain website list fare, or null when it is anything but that. */
-    private static function listFare(mixed $trip): ?float
-    {
-        $fare = WebPricing::fareOf($trip);
-        if ($fare === null || ! $fare->found || $fare->isCorporate() || $fare->roundTrip) {
-            return null;
-        }
-        if ($fare->discount > 0.0005 || $fare->discountPercent > 0.0 || $fare->total <= 0.0) {
-            return null;
-        }
-        // Base fare plus extra hours at the ERP rate, and nothing taken off.
-        if (abs($fare->total - ($fare->base + $fare->extraHoursAmount)) > 0.0005) {
-            return null;
-        }
-
-        return $fare->total;
     }
 
     private function nightApprovalsLeft(): int
@@ -286,7 +246,7 @@ final class WebBooking
     }
 
     /**
-     * Abdullah approves his own sale (at night, normal price). There is no
+     * Abdullah approves his own sale (at night, at his own price). There is no
      * person behind it, so it is all or nothing: the invoice, the payment
      * link and the customer's message either all happen, or the booking goes
      * back to waiting for the team. A booking is never left approved with no
@@ -360,7 +320,7 @@ final class WebBooking
         if ($byAbdullah) {
             $booking->forceFill(['notes' => str_replace(
                 'waiting for team approval.',
-                'APPROVED BY ABDULLAH AT NIGHT (normal price, nobody was awake). Please check it and assign a driver and a car.',
+                'APPROVED BY ABDULLAH AT NIGHT (his own price, nobody was awake). Please check it and assign a driver and a car.',
                 (string) $booking->notes,
             )])->save();
         }
@@ -369,7 +329,7 @@ final class WebBooking
         $booking->syncInvoice();
 
         $this->activity->logFor($booking, 'updated', $byAbdullah
-            ? "Abdullah's sale approved by Abdullah at night (normal price, no person involved)"
+            ? "Abdullah's sale approved by Abdullah at night (his own price, no person involved)"
             : "Abdullah's sale approved", $user);
         app(Abdullah::class)->resolve('web:booking:' . $booking->id);
 
@@ -640,7 +600,7 @@ final class WebBooking
             }
             $mail->send(new WebTeamMail(
                 subjectLine: 'Abdullah approved booking ' . $booking->reference . ' at night — please check it and assign a driver and car',
-                intro: 'Abdullah approved this website booking himself at night, because nobody was awake and it is at the normal price-list price. The customer already has the payment link. Please check the booking and assign a driver and a car.',
+                intro: 'Abdullah approved this website booking himself at night, because nobody was awake and it is at a price his own rules give (the list price or one of his allowed discounts). The customer already has the payment link. Please check the booking and assign a driver and a car.',
                 summary: (string) $chat->summary,
                 facts: [
                     'Booking' => (string) $booking->reference,
@@ -650,7 +610,7 @@ final class WebBooking
                     'Total' => WebPricing::money((float) $priced['total']),
                     'First pick-up' => $first instanceof LimoLeg && $first->start_at !== null ? Carbon::parse($first->start_at)->format('D d M Y, H:i') : '',
                     'Trips (check each route matches its price)' => implode(' | ', $lines),
-                    'Approved by' => 'Abdullah, at night (normal price)',
+                    'Approved by' => 'Abdullah, at night (his own price)',
                 ],
                 url: url('/app/limousine/booking/' . $booking->id),
             ));

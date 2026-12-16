@@ -50,7 +50,7 @@ final class TemplateVoice
                 'reference' => (string) ($facts['reference'] ?? ''),
                 'amount' => (string) ($facts['amount'] ?? ''),
             ]),
-            'web_night' => $t('I approved a website sale myself at night: :customer booked :reference for :amount at the normal price, and the payment link went to the customer. Please check it and assign a driver and a car.', [
+            'web_night' => $t('I approved a website sale myself at night: :customer booked :reference for :amount at my own price list, and the payment link went to the customer. Please check it and assign a driver and a car.', [
                 'customer' => (string) ($facts['customer'] ?? ''),
                 'reference' => (string) ($facts['reference'] ?? ''),
                 'amount' => (string) ($facts['amount'] ?? ''),

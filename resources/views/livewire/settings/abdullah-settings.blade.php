@@ -116,7 +116,7 @@
             <input type="checkbox" wire:model="nightApproval" class="mt-0.5 size-4 rounded border-chrome-300 text-primary-600">
             <span>
                 <span class="block text-sm font-semibold text-chrome-800">{{ __('At night (12 midnight to 6 in the morning) Abdullah approves his own website bookings') }}</span>
-                <span class="block text-xs text-chrome-500">{{ __('Only at the normal price-list price: any discount, round-trip price or offer waits for a person as in the day. Operations get an email at once to assign a driver and a car.') }}</span>
+                <span class="block text-xs text-chrome-500">{{ __('At any price his own rules give: the list price, the round-trip price, the first-trip 10%, the extra step or an offer. A chat he passed to the team waits for a person as in the day. Operations get an email at once to assign a driver and a car.') }}</span>
             </span>
         </label>
 

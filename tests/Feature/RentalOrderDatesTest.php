@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Erp\Modules\ModuleManager;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Livewire\Livewire;
@@ -15,8 +16,8 @@ use Modules\Rental\Models\Vehicle;
 use Tests\TestCase;
 
 /**
- * Booking date rules: the return date must be a later day than pick-up, and a
- * pick-up date in the past is only allowed for admins / super-admins.
+ * Booking date rules: the return date must be a later day than pick-up; the
+ * pick-up date may be any day, and a past one is noted in the activity log.
  */
 final class RentalOrderDatesTest extends TestCase
 {
@@ -41,91 +42,83 @@ final class RentalOrderDatesTest extends TestCase
         ];
     }
 
-    public function test_non_admin_cannot_book_a_past_pickup_date(): void
-    {
-        $this->actingAs(User::factory()->create(['is_admin' => false]));
-        [$customer, $vehicle] = $this->bookingTargets();
-
-        Livewire::test(OrderForm::class)
-            ->set('customer_id', $customer->id)
-            ->set('vehicle_id', $vehicle->id)
-            ->set('start_date', now()->subDay()->toDateString())
-            ->set('end_date', now()->addDay()->toDateString())
-            ->set('hired_time', '10:00')
-            ->call('save')
-            ->assertHasErrors(['start_date']);
-
-        $this->assertSame(0, RentalOrder::query()->count());
-    }
-
     /**
-     * Backdating is for the super admin, the accountant and a user granted it
-     * by name. A plain admin lost it on 2026-11-16 (the owner's call): a
-     * backdated hire moves money between months.
+     * Anyone who may make an order may give it a past pick-up date (the
+     * owner's call, 2026-12-17, reversing the 2026-11-16 limit): orders are
+     * often typed in the day after the car went out.
      */
-    public function test_only_the_owner_the_accountant_and_a_granted_user_can_backdate(): void
+    public function test_anyone_who_makes_orders_can_use_a_past_pickup_date(): void
     {
-        $may = [
-            'super admin' => ['is_admin' => true, 'is_super_admin' => true],
-            'accountant' => ['is_admin' => true, 'is_accountant' => true],
-            'granted by name' => ['is_admin' => true, 'can_backdate_rentals' => true],
-        ];
-        $mayNot = [
+        $who = [
+            'staff' => ['is_admin' => false],
             'plain admin' => ['is_admin' => true],
+            'super admin' => ['is_admin' => true, 'is_super_admin' => true],
         ];
 
-        foreach ($may + $mayNot as $who => $attributes) {
+        foreach ($who as $label => $attributes) {
             RentalOrder::query()->delete();
             $this->actingAs(User::factory()->create($attributes));
             [$customer, $vehicle] = $this->bookingTargets();
 
-            $form = Livewire::test(OrderForm::class)
+            Livewire::test(OrderForm::class)
                 ->set('customer_id', $customer->id)
                 ->set('vehicle_id', $vehicle->id)
-                ->set('start_date', now()->subDays(3)->toDateString())
+                ->set('start_date', now()->subDay()->toDateString())
                 ->set('end_date', now()->addDay()->toDateString())
                 ->set('hired_time', '10:00')
-                ->call('save');
+                ->call('save')
+                ->assertHasNoErrors();
 
-            if (isset($may[$who])) {
-                $form->assertHasNoErrors();
-                $this->assertSame(1, RentalOrder::query()->count(), $who);
-            } else {
-                $form->assertHasErrors(['start_date']);
-                $this->assertSame(0, RentalOrder::query()->count(), $who);
-            }
+            $order = RentalOrder::query()->sole();
+            $this->assertSame(now()->subDay()->toDateString(), $order->start_date->toDateString(), $label);
         }
     }
 
-    /**
-     * Keeping a date is not backdating. An order that began last week must
-     * still be editable by ordinary staff today; only MOVING the pick-up into
-     * the past is held back.
-     */
-    public function test_an_order_that_already_began_can_still_be_edited_by_staff(): void
+    /** The picker no longer stops at today. */
+    public function test_the_pickup_date_box_has_no_earliest_day(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->actingAs(User::factory()->create(['is_admin' => false]));
+
+        $html = Livewire::test(OrderForm::class)->html();
+
+        $this->assertDoesNotMatchRegularExpression('/wire:model\.live="start_date"[^>]*\smin="/', $html);
+    }
+
+    /** A past pick-up date is written down with who set it. */
+    public function test_a_past_pickup_date_is_noted_in_the_activity_log(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => false, 'name' => 'Desk Staff']));
         [$customer, $vehicle] = $this->bookingTargets();
+        $past = now()->subDays(2)->toDateString();
 
-        $began = now()->subDays(5)->toDateString();
-        $order = RentalOrder::query()->create([
-            'customer_id' => $customer->id, 'vehicle_id' => $vehicle->id,
-            'start_date' => $began, 'end_date' => now()->addDays(2)->toDateString(),
-            'hired_time' => '10:00', 'rate_type' => 'daily', 'rate' => 10,
-        ]);
-
-        Livewire::test(OrderForm::class, ['id' => $order->id])
-            ->set('notes', 'customer asked for a child seat')
+        $form = Livewire::test(OrderForm::class)
+            ->set('customer_id', $customer->id)
+            ->set('vehicle_id', $vehicle->id)
+            ->set('start_date', now()->addDay()->toDateString())
+            ->set('end_date', now()->addDays(3)->toDateString())
+            ->set('hired_time', '10:00')
             ->call('save')
-            ->assertHasNoErrors(['start_date']);
+            ->assertHasNoErrors();
 
-        // Moving it further into the past is still refused.
+        // A pick-up date from today on leaves no such note.
+        $this->assertSame(0, ActivityLog::query()->where('description', 'like', 'Pick-up date set in the past%')->count());
+
+        $order = RentalOrder::query()->sole();
         Livewire::test(OrderForm::class, ['id' => $order->id])
-            ->set('start_date', now()->subDays(9)->toDateString())
+            ->set('start_date', $past)
             ->call('save')
-            ->assertHasErrors(['start_date']);
+            ->assertHasNoErrors();
 
-        $this->assertSame($began, $order->refresh()->start_date->toDateString());
+        $note = ActivityLog::query()->where('description', 'like', 'Pick-up date set in the past%')->sole();
+        $this->assertStringContainsString($past, (string) $note->description);
+        $this->assertSame('Desk Staff', $note->user_name);
+
+        // Saving again with the same date adds no second note.
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->set('notes', 'child seat')
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertSame(1, ActivityLog::query()->where('description', 'like', 'Pick-up date set in the past%')->count());
     }
 
     public function test_the_migration_grants_the_via_account_only(): void

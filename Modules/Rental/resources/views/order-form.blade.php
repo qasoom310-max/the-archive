@@ -497,14 +497,11 @@
                          which is exactly what these two did. A bound attribute
                          that is null is simply left off. --}}
                     @php
-                        // The picker stops at today for staff who cannot backdate;
-                        // an order that already began keeps its own date reachable.
-                        $earliestStart = $canBackdate ? null : min(now()->toDateString(), $start_date ?: now()->toDateString());
                         $earliestReturn = $start_date ?: null;
                     @endphp
                     <div>
                         <label class="{{ $lbl }}">{{ __('Pick-up date') }} <span class="text-red-500">*</span></label>
-                        <x-date-field wire:model.live="start_date" class="o-input w-full" :min="$earliestStart" />
+                        <x-date-field wire:model.live="start_date" class="o-input w-full" />
                         @error('start_date') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>

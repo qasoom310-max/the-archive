@@ -5973,6 +5973,8 @@ and `UpdatesPageTest` still calls it on every real file, so a bad entry is still
 **Rule: anything the layout runs on every page must fail soft.** Test:
 `UpdatesPageTest::test_a_broken_entry_on_disk_does_not_break_any_page`.
 
+**Any pick-up date on a rental order, for everyone (2026-12-17, the owner's call; supersedes the note below).** `OrderForm` no longer limits `start_date` (rule is `required|date`; the picker has no `min`); `canBackdate()` / `startDateUnchanged()` are gone. Anyone with Create/Write on `rental.order` can save a past pick-up date, on a new or an existing order. When `start_date` is dirty and before today, `save()` logs the activity description "Pick-up date set in the past: Y-m-d" (a closed-order reason takes its place when both apply). `User::canBackdateRentals()` and `users.can_backdate_rentals` remain but nothing reads them. Tests: `RentalOrderDatesTest` (3 rewritten).
+
 **Who may backdate a rental order (changed 2026-11-16, the owner's call).** A NEW Rent A Car
 order with a past pick-up date was open to every admin (`OrderForm::canBackdate()` =
 `isAdmin()`). It is now `User::canBackdateRentals()`: super admin, accountant, or

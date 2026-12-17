@@ -295,12 +295,10 @@ final class OrderForm extends Component
             'additional_driver' => ['nullable', 'string', 'max:255'],
             'additional_driver_license' => ['nullable', 'string', 'max:100'],
             'branch_id' => ['nullable', 'integer'],
-            // Pick-up can't be before today — unless someone allowed to is
-            // deliberately backdating, or the order already carries this date
-            // (an order that began last week must still be editable today).
-            'start_date' => $this->canBackdate() || $this->startDateUnchanged()
-                ? ['required', 'date']
-                : ['required', 'date', 'after_or_equal:today'],
+            // Any day, past ones included (the owner's call, 2026-12-17): an
+            // order is often typed in the day after the car went out. A past
+            // pick-up date is noted in the activity log when it is set.
+            'start_date' => ['required', 'date'],
             // Return must be a LATER day than pick-up (no same / earlier day).
             'end_date' => ['required', 'date', 'after:start_date'],
             'hired_time' => ['required', 'string', 'max:10'],
@@ -325,34 +323,8 @@ final class OrderForm extends Component
     protected function messages(): array
     {
         return [
-            'start_date.after_or_equal' => __('The pick-up date can’t be in the past. Only the owner, the accountant or a user given this permission can use a past date.'),
             'end_date.after' => __('The return date must be after the pick-up date.'),
         ];
-    }
-
-    /** The super admin, the accountant and users granted it by name. */
-    private function canBackdate(): bool
-    {
-        $user = Auth::user();
-
-        return $user instanceof User && $user->canBackdateRentals();
-    }
-
-    /**
-     * Whether an existing order is being saved with the pick-up date it
-     * already has. Keeping a date is not backdating: without this, nobody but
-     * a backdater could edit an order once its first day had passed.
-     */
-    private function startDateUnchanged(): bool
-    {
-        if ($this->id === null || $this->start_date === '') {
-            return false;
-        }
-
-        $saved = RentalOrder::query()->whereKey($this->id)->value('start_date');
-
-        return $saved !== null
-            && Carbon::parse((string) $saved)->toDateString() === Carbon::parse($this->start_date)->toDateString();
     }
 
     /** Picking a vehicle pre-fills its rate + deposit + branch + current mileage. */
@@ -504,12 +476,21 @@ final class OrderForm extends Component
         }
 
         $order->recalcTotals();
+
+        // A pick-up date set in the past moves the hire into an earlier day's
+        // (or month's) figures, so who did it is kept.
+        $pastPickup = $order->isDirty('start_date')
+            && $order->start_date !== null
+            && $order->start_date->lt(now()->startOfDay())
+            ? 'Pick-up date set in the past: ' . $order->start_date->toDateString()
+            : null;
+
         $order->save();
 
         app(ActivityLogger::class)->logFor(
             $order,
             $wasNew ? 'created' : 'updated',
-            $closedEdit ? 'Closed order changed. Reason: ' . trim($this->closedEditReason) : null,
+            $closedEdit ? 'Closed order changed. Reason: ' . trim($this->closedEditReason) : $pastPickup,
         );
 
         // Abdullah: praise and a push on a new order, a question on an odd rate.
@@ -1261,7 +1242,6 @@ final class OrderForm extends Component
                 ? (string) (\Modules\Limousine\Models\LimoPaymentLink::query()->whereKey($websiteRequest->payment_link_id)->value('url') ?? '')
                 : '',
             'canConfirmPayment' => $this->canConfirmPayments(),
-            'canBackdate' => $this->canBackdate(),
             'previewDays' => $preview->days,
             'previewUnits' => $preview->billableUnits(),
             'previewSubtotal' => $preview->subtotal,

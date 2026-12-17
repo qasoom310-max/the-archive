@@ -1,0 +1,59 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "A rental order can have a pick-up date in the past",
+        "ar": "طلب التأجير يقبل تاريخ استلام ماضياً"
+    },
+    "points": {
+        "en": [
+            "Everyone who makes rental orders can pick any pick-up date, including yesterday or earlier.",
+            "The calendar no longer starts at today.",
+            "A past pick-up date is written in the activity log with the name of the person who set it."
+        ],
+        "ar": [
+            "كل من ينشئ طلبات التأجير يستطيع اختيار أي تاريخ استلام، حتى أمس أو قبله.",
+            "التقويم لم يعد يبدأ من اليوم.",
+            "تاريخ الاستلام الماضي يُكتب في سجل النشاط مع اسم من أدخله."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, only the owner, the accountant and one named person could give a rental order a pick-up date in the past. For everyone else the calendar started at today, and saving a past date showed a red message.",
+            "This got in the way when a car went out and the order was typed into the system the next day: the order had to carry the wrong date, or wait for one of those three people.",
+            "Now anyone who can make or change a rental order can pick any pick-up date. The return date must still be after the pick-up date.",
+            "A past pick-up date puts the rental in an earlier day's figures, and sometimes an earlier month's. So each time a past date is set, the activity log keeps the date and who set it."
+        ],
+        "ar": [
+            "في السابق، كان المالك والمحاسب وشخص واحد محدد فقط يستطيعون إدخال تاريخ استلام ماضٍ في طلب التأجير. عند الباقين كان التقويم يبدأ من اليوم، وحفظ تاريخ ماضٍ يُظهر رسالة حمراء.",
+            "هذا كان يعطّل العمل عندما تخرج السيارة ويُدخل الطلب في النظام في اليوم التالي: إما أن يحمل الطلب تاريخاً خاطئاً، أو ينتظر أحد هؤلاء الثلاثة.",
+            "الآن كل من يستطيع إنشاء طلب تأجير أو تعديله يختار أي تاريخ استلام. وتاريخ الإرجاع يجب أن يبقى بعد تاريخ الاستلام.",
+            "تاريخ الاستلام الماضي يضع التأجير في أرقام يوم سابق، وأحياناً شهر سابق. لذلك في كل مرة يُدخل تاريخ ماضٍ، يحفظ سجل النشاط التاريخ ومن أدخله."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders.",
+            "Press New order, or open the order you want to correct.",
+            "In Pick-up date, press the calendar button and choose the day, or type it as day/month/year.",
+            "Set the Return date to a later day.",
+            "Press Save."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم الطلبات.",
+            "اضغط «طلب جديد»، أو افتح الطلب الذي تريد تصحيحه.",
+            "في خانة تاريخ الاستلام، اضغط زر التقويم واختر اليوم، أو اكتبه بصيغة يوم/شهر/سنة.",
+            "اجعل تاريخ الإرجاع يوماً بعده.",
+            "اضغط «حفظ»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: yesterday's date was refused with a red message. After: the same date is accepted.",
+                "ar": "قبل: تاريخ أمس كان يُرفض برسالة حمراء. بعد: نفس التاريخ مقبول."
+            }
+        }
+    ]
+}

@@ -35,14 +35,19 @@
             // and the Accountant may correct it ({@see \Modules\Limousine\Support\TripLock}).
             $legLocked = isset($lock) && in_array((string) ($leg['id'] ?? ''), [...($lock['locked'] ?? []), ...($lock['partial'] ?? [])], true);
             $legFrozen = $legLocked && ! ($lock['mayCorrect'] ?? false);
+            // An active trip the driver has not started: open like any other,
+            // with a shortcut to move its time or take the car and driver off.
+            $legRetime = isset($lock) && in_array((string) ($leg['id'] ?? ''), $lock['retime'] ?? [], true);
         @endphp
         <fieldset @disabled($legFrozen) wire:key="leg-{{ $i }}" class="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-6 {{ $legFrozen ? 'opacity-80' : '' }}" @if ($legLocked) data-leg-locked @endif>
-            @if ($legLocked)
+            @if ($legLocked || $legRetime)
                 {{-- A <legend>, because a button in a fieldset's first legend is
                      the one control the fieldset's `disabled` leaves working. --}}
                 <legend class="float-start mb-3 flex w-full flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">🔒 {{ in_array((string) ($leg['id'] ?? ''), $lock['partial'] ?? [], true) ? __('Active: locked') : __('Completed: locked') }}</span>
-                    @if ($legFrozen && in_array((string) ($leg['id'] ?? ''), $lock['retime'] ?? [], true))
+                    @if ($legLocked)
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">🔒 {{ in_array((string) ($leg['id'] ?? ''), $lock['partial'] ?? [], true) ? __('Active: locked') : __('Completed: locked') }}</span>
+                    @endif
+                    @if ($legRetime)
                         <button type="button" wire:click="openRetime({{ (int) $leg['id'] }})" data-retime-leg
                             class="inline-flex items-center gap-1.5 rounded-lg border border-primary-500 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-100">
                             <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>

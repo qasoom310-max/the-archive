@@ -1,0 +1,59 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "A limousine trip is no longer locked when it gets a driver",
+        "ar": "رحلة الليموزين لم تعد تُقفل عند تعيين السائق"
+    },
+    "points": {
+        "en": [
+            "An active trip can be changed like a trip in the queue: time, places, price, extras, passenger and customer.",
+            "A trip is locked only two days after it is completed, or when it is cancelled.",
+            "Once the driver has pressed Start trip, only the owner or the accountant can cancel that trip."
+        ],
+        "ar": [
+            "الرحلة النشطة يمكن تعديلها مثل الرحلة في قائمة الانتظار: الوقت والأماكن والسعر والإضافات والراكب والعميل.",
+            "الرحلة تُقفل فقط بعد يومين من اكتمالها، أو عند إلغائها.",
+            "بعد أن يضغط السائق «بدء الرحلة»، لا يلغي تلك الرحلة إلا المالك أو المحاسب."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a trip became Active as soon as it was given a driver, often a day before it ran, and an Active trip was locked: staff could not change its places, price, extras, passenger or customer. A chauffeur job of several days stayed locked the whole time. Only the time could be moved, with a separate button.",
+            "This was wrong, because the trip had not happened yet, and because the same trip opened again for two days after it was completed.",
+            "Now an Active trip is open. You change it on the booking page and press Save, the same as a trip in the queue. The lock starts two days after the trip is completed. A cancelled trip is still locked.",
+            "One thing is kept for the owner and the accountant: cancelling a trip after its driver has pressed Start trip, because the driver is on the road with the customer. The \"Change date & time\" button is still there on an active trip the driver has not started; it also lets you take the car and driver off."
+        ],
+        "ar": [
+            "في السابق، كانت الرحلة تصبح «نشطة» فور تعيين سائق لها، وغالباً قبل موعدها بيوم، والرحلة النشطة كانت مقفلة: لا يستطيع الموظف تغيير الأماكن أو السعر أو الإضافات أو الراكب أو العميل. ورحلة السائق الخاص لعدة أيام كانت تبقى مقفلة طوال المدة. كان يمكن تغيير الوقت فقط، بزر خاص.",
+            "هذا كان خطأ، لأن الرحلة لم تحدث بعد، ولأن نفس الرحلة كانت تُفتح مرة أخرى ليومين بعد اكتمالها.",
+            "الآن الرحلة النشطة مفتوحة. تعدّلها من صفحة الحجز وتضغط حفظ، مثل الرحلة في قائمة الانتظار. القفل يبدأ بعد يومين من اكتمال الرحلة. والرحلة الملغاة ما زالت مقفلة.",
+            "شيء واحد بقي للمالك والمحاسب فقط: إلغاء الرحلة بعد أن يضغط سائقها «بدء الرحلة»، لأن السائق في الطريق مع العميل. وزر «تغيير التاريخ والوقت» ما زال موجوداً على الرحلة النشطة التي لم يبدأها السائق، ومنه يمكن أيضاً إزالة السيارة والسائق."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings.",
+            "Press the 3-dot button on the trip and choose Open full booking.",
+            "Change what you need on the trip: time, places, price, extras or passenger.",
+            "Press Save booking.",
+            "If the page says a trip is locked, that trip was completed more than two days ago or was cancelled. Ask the owner or the accountant to correct it."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الحجوزات.",
+            "اضغط زر النقاط الثلاث على الرحلة واختر «فتح الحجز كاملاً».",
+            "غيّر ما تحتاجه في الرحلة: الوقت أو الأماكن أو السعر أو الإضافات أو الراكب.",
+            "اضغط «حفظ الحجز».",
+            "إذا قالت الصفحة إن الرحلة مقفلة، فهذه الرحلة اكتملت قبل أكثر من يومين أو أُلغيت. اطلب من المالك أو المحاسب تصحيحها."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: an active trip was locked for staff. After: the same trip is open and can be changed.",
+                "ar": "قبل: الرحلة النشطة كانت مقفلة على الموظف. بعد: نفس الرحلة مفتوحة ويمكن تعديلها."
+            }
+        }
+    ]
+}

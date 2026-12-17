@@ -109,16 +109,16 @@
         $hasLock = $lockedIds !== [];
         $frozen = $hasLock && ! ($lock['mayCorrect'] ?? false);
     @endphp
-    {{-- Locked trips (active / completed / cancelled): the owner's rule, 2026-11-24. --}}
+    {{-- Closed trips (completed more than two days ago, or cancelled). An active trip is open (2026-12-17). --}}
     @if ($hasLock)
         <div class="mb-4 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm {{ $frozen ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-sky-300 bg-sky-50 text-sky-900' }}" data-booking-locked>
             <span class="text-lg">🔒</span>
             <div>
                 @if ($frozen)
-                    <p class="font-semibold">{{ __('This booking has active or completed trips, so their details are locked.') }}</p>
+                    <p class="font-semibold">{{ __('This booking has closed trips (completed more than two days ago, or cancelled), so their details are locked.') }}</p>
                     <p class="mt-0.5">{{ __('You can still write comments, add a new trip and take payments. Only the owner or the accountant can change the locked details.') }}</p>
                 @else
-                    <p class="font-semibold">{{ __('This booking has active or completed trips.') }}</p>
+                    <p class="font-semibold">{{ __('This booking has closed trips (completed more than two days ago, or cancelled).') }}</p>
                     <p class="mt-0.5">{{ __('You can correct them because you are the owner or the accountant. Write the reason before saving; it is kept in the activity log.') }}</p>
                 @endif
             </div>

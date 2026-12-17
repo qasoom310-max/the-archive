@@ -9,17 +9,22 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Livewire\Livewire;
 use Modules\Limousine\Livewire\BookingForm;
+use Modules\Limousine\Livewire\Bookings;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoTripRun;
 use Modules\Limousine\Services\TripCrew;
+use Modules\Limousine\Support\TripLock;
 use Tests\TestCase;
 
 /**
- * Active, completed and cancelled trips are locked (the owner's rule,
- * 2026-11-24): staff keep comments and payments, never the job's terms; the
- * owner and the Accountant may correct with a logged reason.
+ * Closed trips (completed more than two days ago) and cancelled trips are
+ * locked: staff keep comments and payments, never the job's terms; the owner
+ * and the Accountant may correct with a logged reason. An ACTIVE trip is open
+ * (the owner's call, 2026-12-17): it turns active as soon as it has a driver,
+ * often a day before it runs.
  */
 final class LimoTripLockTest extends TestCase
 {
@@ -118,5 +123,68 @@ final class LimoTripLockTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
         $this->assertSame('Someone Else', $this->booking->fresh()?->pax_name);
+    }
+
+    public function test_an_active_trip_stays_editable_for_staff(): void
+    {
+        // Given a driver the day before: active, but its time has not come.
+        $this->leg->forceFill(['status' => LimoLeg::STATUS_ACTIVE, 'start_at' => now()->addDay()])->save();
+        $this->booking->forceFill(['status' => LimoBooking::STATUS_ACTIVE])->save();
+        $this->actingAs($this->staff());
+
+        $this->assertNull(TripLock::of($this->leg->fresh()));
+        $this->assertFalse(TripLock::bookingHasLock($this->booking));
+
+        Livewire::test(BookingForm::class, ['id' => $this->booking->id])
+            ->assertDontSeeHtml('data-booking-locked')
+            ->assertDontSeeHtml('data-leg-locked')
+            ->set('pax_name', 'Someone Else')
+            ->set('legs.0.to_location', 'Seef Mall')
+            ->set('legs.0.rate', '45')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Someone Else', $this->booking->fresh()?->pax_name);
+        $leg = $this->leg->fresh();
+        $this->assertSame('Seef Mall', $leg?->to_location);
+        $this->assertEqualsWithDelta(45.0, (float) $leg?->rate, 0.001);
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $leg?->status);
+    }
+
+    public function test_a_trip_the_driver_is_on_stays_editable_too(): void
+    {
+        // A chauffeur job runs for days: still active, still open.
+        $this->leg->forceFill(['status' => LimoLeg::STATUS_ACTIVE, 'start_at' => now()->subHours(3)])->save();
+        $this->booking->forceFill(['status' => LimoBooking::STATUS_ACTIVE])->save();
+        LimoTripRun::query()->create(['leg_id' => $this->leg->id, 'driver_id' => 1, 'started_at' => now()->subHours(3)]);
+        $this->actingAs($this->staff());
+
+        Livewire::test(BookingForm::class, ['id' => $this->booking->id])
+            ->assertDontSeeHtml('data-booking-locked')
+            ->set('legs.0.to_location', 'Riffa')
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertSame('Riffa', $this->leg->fresh()?->to_location);
+    }
+
+    public function test_staff_cannot_cancel_a_booking_whose_driver_has_started(): void
+    {
+        $this->leg->forceFill(['status' => LimoLeg::STATUS_ACTIVE, 'start_at' => now()->addDay()])->save();
+        $this->booking->forceFill(['status' => LimoBooking::STATUS_ACTIVE])->save();
+
+        // Only given a driver: not on the road, so not held for the owner.
+        $this->assertFalse(TripLock::running($this->leg->fresh()));
+        $this->assertFalse(TripLock::bookingHasActive($this->booking));
+
+        LimoTripRun::query()->create(['leg_id' => $this->leg->id, 'driver_id' => 1, 'started_at' => now()]);
+        $this->assertTrue(TripLock::running($this->leg->fresh()));
+        $this->assertTrue(TripLock::bookingHasActive($this->booking));
+
+        $this->actingAs($this->staff());
+        Livewire::test(BookingForm::class, ['id' => $this->booking->id])->call('cancelBooking');
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $this->leg->fresh()?->status);
+
+        Livewire::test(Bookings::class)->call('openCancel', $this->leg->id)->set('cancelReason', 'Customer changed plans')->call('confirmCancel');
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $this->leg->fresh()?->status);
     }
 }

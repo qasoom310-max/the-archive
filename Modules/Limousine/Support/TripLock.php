@@ -9,13 +9,17 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoTripRun;
 
 /**
  * Which trips staff can no longer change (the owner's rule, 2026-11-24).
  *
- *   Active     the job's terms are fixed: customer, times, places, price,
- *              extras, car type, trips added or removed. Comments, a car or
- *              driver swap (breakdown) and payments stay open.
+ *   Active     open, like a trip in the queue (the owner's call, 2026-12-17).
+ *              A trip turns Active as soon as it is given a driver, often a
+ *              day before it runs, and a chauffeur job stays Active for days:
+ *              locking it stopped the office changing trips whose time had
+ *              not finished. Only cancelling a trip the DRIVER has started is
+ *              still kept for the owner and the Accountant.
  *   Completed  read-only: no edits, no cancel, no re-assigning, from two days
  *              after it was completed (GRACE_HOURS: one day from 2026-12-01,
  *              two days from 2026-12-10: completed at 8 am Monday, closed at
@@ -31,8 +35,6 @@ final class TripLock
 {
     public const FULL = [LimoLeg::STATUS_COMPLETED, LimoLeg::STATUS_CANCELLED];
 
-    public const PARTIAL = [LimoLeg::STATUS_ACTIVE];
-
     /** How long a completed trip stays open to changes. */
     public const GRACE_HOURS = 48;
 
@@ -42,13 +44,15 @@ final class TripLock
         return $user instanceof User && $user->canConfirmPayments();
     }
 
-    /** 'full', 'partial' or null for one trip. */
+    /**
+     * 'full' or null for one trip. ('partial' was an Active trip until
+     * 2026-12-17; nothing returns it now, callers that test for it are inert.)
+     */
     public static function of(LimoLeg $leg): ?string
     {
         return match (true) {
             self::inGrace($leg) => null,
             in_array($leg->status, self::FULL, true) => 'full',
-            in_array($leg->status, self::PARTIAL, true) => 'partial',
             default => null,
         };
     }
@@ -81,30 +85,33 @@ final class TripLock
     }
 
     /**
-     * A trip of the booking that has run or is running (active or completed):
-     * from then on the booking's customer and passenger are fixed. A cancelled
-     * trip alone does not freeze the rest of the booking.
+     * A trip of the booking that is closed (completed more than two days
+     * ago): from then on the booking's customer and passenger are fixed. A
+     * cancelled trip alone does not freeze the rest of the booking.
      */
     public static function bookingHasLock(LimoBooking $booking): bool
     {
         return $booking->legs()
+            ->where('status', LimoLeg::STATUS_COMPLETED)
             ->where(static function ($q): void {
-                $q->where('status', LimoLeg::STATUS_ACTIVE)
-                    ->orWhere(static function ($q): void {
-                        $q->where('status', LimoLeg::STATUS_COMPLETED)
-                            ->where(static function ($q): void {
-                                $q->whereNull('completed_at')
-                                    ->orWhere('completed_at', '<=', Carbon::now()->subHours(self::GRACE_HOURS));
-                            });
-                    });
+                $q->whereNull('completed_at')
+                    ->orWhere('completed_at', '<=', Carbon::now()->subHours(self::GRACE_HOURS));
             })
             ->exists();
     }
 
-    /** A trip running right now: the whole booking cannot be cancelled by staff. */
+    /** The driver has started this trip and not ended it: he is on the road with the customer. */
+    public static function running(LimoLeg $leg): bool
+    {
+        return $leg->status === LimoLeg::STATUS_ACTIVE
+            && LimoTripRun::query()->where('leg_id', $leg->id)->whereNotNull('started_at')->exists();
+    }
+
+    /** A trip a driver is on right now: the whole booking cannot be cancelled by staff. */
     public static function bookingHasActive(LimoBooking $booking): bool
     {
-        return $booking->legs()->where('status', LimoLeg::STATUS_ACTIVE)->exists();
+        return $booking->legs()->where('status', LimoLeg::STATUS_ACTIVE)->get()
+            ->contains(static fn (LimoLeg $leg): bool => self::running($leg));
     }
 
     public static function message(LimoLeg $leg): string

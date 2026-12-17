@@ -890,9 +890,9 @@ final class BookingForm extends Component
         }
 
         // Completed trips are never cancelled (TripCancellation skips them); a
-        // trip running right now is locked for staff.
+        // trip its driver has started is the owner's or the Accountant's to cancel.
         if (TripLock::bookingHasActive($booking) && ! TripLock::mayCorrect(Auth::user())) {
-            session()->flash('toast', __('This booking has an active trip, so it cannot be cancelled here. Only the owner or the accountant can do it.'));
+            session()->flash('toast', __('A driver has started a trip of this booking, so it cannot be cancelled here. Only the owner or the accountant can do it.'));
 
             return;
         }
@@ -1369,9 +1369,11 @@ final class BookingForm extends Component
                 $state['locked'][] = (string) $leg->id;
             } elseif ($kind === 'partial') {
                 $state['partial'][] = (string) $leg->id;
-                if (self::mayRetime($leg)) {
-                    $state['retime'][] = (string) $leg->id;
-                }
+            }
+            // An active trip is open; until its driver starts it keeps the
+            // shortcut to move its time or take the car and driver off.
+            if (self::mayRetime($leg)) {
+                $state['retime'][] = (string) $leg->id;
             }
         }
 

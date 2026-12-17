@@ -366,7 +366,7 @@ final class Bookings extends Component
         }
 
         // The quick edit works on the trip that was clicked: refused when THAT
-        // trip is locked (active, completed or cancelled), for staff.
+        // trip is locked (closed or cancelled), for staff.
         $clicked = $this->editingLegId !== null ? LimoLeg::query()->find($this->editingLegId) : null;
         if ($clicked !== null && \Modules\Limousine\Support\TripLock::blocks($clicked, Auth::user())) {
             $this->addError('editLock', \Modules\Limousine\Support\TripLock::message($clicked));
@@ -1014,8 +1014,12 @@ final class Bookings extends Component
             return;
         }
 
-        if (\Modules\Limousine\Support\TripLock::blocks($leg, Auth::user())) {
-            session()->flash('toast', \Modules\Limousine\Support\TripLock::message($leg));
+        // A closed trip, or one the driver is on right now, is the owner's or the Accountant's to cancel.
+        $onTheRoad = \Modules\Limousine\Support\TripLock::running($leg) && ! \Modules\Limousine\Support\TripLock::mayCorrect(Auth::user());
+        if ($onTheRoad || \Modules\Limousine\Support\TripLock::blocks($leg, Auth::user())) {
+            session()->flash('toast', $onTheRoad
+                ? __('The driver has started trip :ref, so only the owner or the accountant can cancel it.', ['ref' => (string) $leg->reference])
+                : \Modules\Limousine\Support\TripLock::message($leg));
             $this->closeCancel();
 
             return;

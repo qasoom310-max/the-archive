@@ -21,6 +21,8 @@ use Modules\Limousine\Models\LimoAgent;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoPayout;
+use Modules\Limousine\Models\LimoPayoutTrip;
 use Modules\Limousine\Support\TripCommissions;
 
 /**
@@ -150,6 +152,16 @@ final class Commissions extends Component
             return;
         }
 
+        // Paid on Money to pay, with its proof: that payment is cancelled
+        // there (with a reason), which brings the trip back as owed. Undoing
+        // it here would leave a payment on file for a trip shown as unpaid.
+        $payout = $this->moneyToPayPayment($leg);
+        if ($payout instanceof LimoPayout) {
+            $this->message = __('Trip :ref was paid on Money to pay (:payment). Cancel that payment there to bring the trip back.', ['ref' => (string) $leg->reference, 'payment' => (string) $payout->reference]);
+
+            return;
+        }
+
         DB::transaction(function () use ($leg): void {
             // The trip's share comes off the Commission expense it was paid through.
             $expense = $leg->agent_expense_id !== null ? LimoExpense::query()->lockForUpdate()->find($leg->agent_expense_id) : null;
@@ -228,6 +240,25 @@ final class Commissions extends Component
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * The standing Money to pay payment that paid this trip's commission, if
+     * any. Found by the trip alone: the person named on it may have been
+     * changed since the payment.
+     */
+    private function moneyToPayPayment(LimoLeg $leg): ?LimoPayout
+    {
+        if (! LimoPayout::tableReady()) {
+            return null;
+        }
+
+        $link = LimoPayoutTrip::query()
+            ->where('active_key', LimoPayoutTrip::activeKey(LimoPayout::PAYEE_AGENT, (string) ($leg->agent_id ?? ''), (int) $leg->id))
+            ->first();
+        $payout = $link?->payout;
+
+        return $payout instanceof LimoPayout && ! $payout->isCancelled() ? $payout : null;
     }
 
     private function guardRole(): void

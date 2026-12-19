@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Modules\Limousine\Services\MoneyPayer;
 
 /**
  * Money paid to an outside driver. Cancelled, never deleted.
@@ -57,6 +58,18 @@ final class LimoDriverPayment extends Model
             'cancelled_at' => 'datetime',
             'cancelled_by_user_id' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A payment cancelled on Driver payments takes the Money to pay row
+        // that wrote it along, so its trips come back as waiting there too
+        // and the two pages keep telling the same story.
+        static::updated(static function (self $payment): void {
+            if ($payment->wasChanged('cancelled_at') && $payment->cancelled_at !== null && LimoPayout::tableReady()) {
+                app(MoneyPayer::class)->driverPaymentCancelled($payment);
+            }
+        });
     }
 
     public function referencePrefix(): string

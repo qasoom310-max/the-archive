@@ -45,12 +45,13 @@ final class RentalOrderFormControlsTest extends TestCase
         );
     }
 
-    /** All three date boxes are drawn: order date, pick-up and return. */
+    /** All four date boxes are drawn: order date, pick-up, return and payment date. */
     public function test_the_date_fields_are_drawn(): void
     {
         $html = Livewire::test(OrderForm::class)->html();
 
-        $this->assertSame(3, substr_count($html, 'class="date-field '));
+        $this->assertSame(4, substr_count($html, 'class="date-field '));
+        $this->assertStringContainsString('wire:model="payment_date"', $html);
         $this->assertStringContainsString('wire:model.live="start_date"', $html);
         $this->assertStringContainsString('wire:model.live="end_date"', $html);
     }

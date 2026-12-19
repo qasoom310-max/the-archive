@@ -681,7 +681,8 @@ final class LimoMoneyToPayTest extends TestCase
         $this->assertSame(0, $this->waitingRow('company:companyb')['days'] ?? null);
 
         Livewire::test(MoneyToPay::class)
-            ->assertSee('Waiting since 18-Dec-2026')
+            // The date is kept whole, so an Arabic sentence does not read it back to front.
+            ->assertSee("Waiting since \u{2066}18-Dec-2026\u{2069}")
             ->assertSee('1 day')
             ->assertSee('Today');
     }

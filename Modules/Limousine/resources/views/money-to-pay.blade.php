@@ -2,7 +2,9 @@
     Money to pay: who is waiting for money from us (outside drivers, other
     companies, people who brought a job), longest waiting first. One next-step
     button per line (Pay); everything else sits under the three dots.
-    Both tabs can be narrowed to one section: Commissions, Drivers, Companies.
+    Every tab can be narrowed to one section: Commissions, Drivers, Companies.
+    "All names" lists everybody the list knows, with the way into each name's
+    history (MoneyHistory).
     Built from MoneyOwed, LimoPayout and StartClean.
 --}}
 @php
@@ -33,6 +35,9 @@
     $chipClass = static fn (bool $on): string => 'rounded-lg border px-3 py-1.5 text-sm font-medium ' . ($on ? 'border-primary-400 bg-primary-400 text-chrome-900' : 'border-chrome-200 bg-white text-chrome-700 hover:bg-chrome-50');
     $payUrl = static fn (string $id): string => url('/app/limousine/money_to_pay/pay') . '?who=' . rawurlencode($id);
     $cleanUrl = static fn (string $id): string => url('/app/limousine/money_to_pay/start-clean') . '?who=' . rawurlencode($id);
+    $historyUrl = static fn (string $id): string => url('/app/limousine/money_to_pay/history') . '?who=' . rawurlencode($id);
+    // Inside an Arabic sentence a date would be read back to front: this keeps it whole.
+    $day = static fn (\Illuminate\Support\Carbon $d): string => "\u{2066}" . $d->format('j-M-Y') . "\u{2069}";
 @endphp
 
 <div class="mx-auto max-w-5xl p-4 sm:p-6" data-money-to-pay>
@@ -81,9 +86,10 @@
     <div class="mb-4 flex gap-1 border-b border-chrome-200">
         <button type="button" wire:click="setTab('waiting')" class="{{ $tabClass($tab === 'waiting') }}" data-tab-waiting>{{ __('Waiting now') }}</button>
         <button type="button" wire:click="setTab('paid')" class="{{ $tabClass($tab === 'paid') }}" data-tab-paid>{{ __('Payments made') }}</button>
+        <button type="button" wire:click="setTab('names')" class="{{ $tabClass($tab === 'names') }}" data-tab-names>{{ __('All names') }}</button>
     </div>
 
-    {{-- The sections, on both tabs. The figure on each is what the open tab lists there: names waiting, or payments made. --}}
+    {{-- The sections, on every tab. The figure on each is what the open tab lists there: names waiting, payments made, or names. --}}
     <div class="mb-4 flex flex-wrap gap-2" data-kind-chips>
         @foreach ($chips as $value => $label)
             <button type="button" wire:click="setShow('{{ $value }}')" class="{{ $chipClass($show === $value) }}" data-chip="{{ $value }}">
@@ -103,7 +109,7 @@
                 <div wire:key="wait-{{ $row['id'] }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-waiting="{{ $row['id'] }}">
                     @php $mark = $marks[$row['id']] ?? null; @endphp
                     <div class="min-w-0 flex-1">
-                        <div class="truncate font-semibold text-chrome-900">{{ $row['name'] }}</div>
+                        <div class="truncate font-semibold text-chrome-900"><bdi>{{ $row['name'] }}</bdi></div>
                         <div class="text-xs text-chrome-500">{{ $kinds[$row['kind']] ?? $row['kind'] }} · {{ $tripsLabel($row['trips']) }}</div>
                         {{-- What Monday's pay list decided about this name. --}}
                         @if ($mark !== null && $mark['until'] !== null)
@@ -125,7 +131,7 @@
                     </div>
                     <div class="text-end">
                         <div class="font-bold text-chrome-900" data-amount>{{ $money($row['amount']) }}</div>
-                        <div class="text-xs text-chrome-500" data-since>@if ($row['since']){{ __('Waiting since :date', ['date' => $row['since']->format('j-M-Y')]) }} · @endif{{ $daysLabel($row['days']) }}</div>
+                        <div class="text-xs text-chrome-500" data-since>@if ($row['since']){{ __('Waiting since :date', ['date' => $day($row['since'])]) }} · @endif{{ $daysLabel($row['days']) }}</div>
                     </div>
                     <div class="flex items-center gap-2 print:hidden">
                         {{-- A name asked to wait cannot be paid: no Pay button until its day. --}}
@@ -134,6 +140,7 @@
                         @endif
                         <x-dots-menu aria-label="{{ __('More for :name', ['name' => $row['name']]) }}">
                             <button type="button" @click="open = false" wire:click="showTrips(@js($row['id']))" class="{{ $menuItem }}" data-see-trips>{{ __('See the trips') }}</button>
+                            <a href="{{ $historyUrl($row['id']) }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-history>{{ __('History') }}</a>
                             @if (isset($cleanable[$row['id']]))
                                 <a href="{{ $cleanUrl($row['id']) }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-clean-name>{{ __('Start clean for this name') }}</a>
                             @endif
@@ -152,7 +159,7 @@
                 @foreach ($blocked as $row)
                     <div wire:key="block-{{ $row['id'] }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-blocked="{{ $row['id'] }}">
                         <div class="min-w-0 flex-1">
-                            <div class="truncate font-semibold text-chrome-900">{{ $row['name'] }}</div>
+                            <div class="truncate font-semibold text-chrome-900"><bdi>{{ $row['name'] }}</bdi></div>
                             <div class="text-xs text-chrome-500">{{ $kinds[$row['kind']] ?? $row['kind'] }} · {{ $tripsLabel($row['trips']) }} · {{ __('no amount typed') }}</div>
                         </div>
                         <div class="text-xs text-chrome-500">{{ $daysLabel($row['days']) }}</div>
@@ -164,6 +171,37 @@
         @endif
 
         <p class="text-xs text-chrome-500">{{ __('A name leaves this list when its payment is saved with the proof.') }}</p>
+    @elseif ($tab === 'names')
+        {{-- Everybody the list knows, owed something or not. One next step per line: its history. --}}
+        <div class="mb-4 divide-y divide-chrome-100 rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-names-list>
+            @forelse ($everyone as $row)
+                {{-- On a phone the name takes the first line to itself: it is what the line is read by. --}}
+                <div wire:key="name-{{ $row['id'] }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-name="{{ $row['id'] }}">
+                    <div class="w-full min-w-0 sm:w-auto sm:flex-1">
+                        <div class="truncate font-semibold text-chrome-900"><bdi>{{ $row['name'] }}</bdi></div>
+                        <div class="text-xs text-chrome-500">{{ $kinds[$row['kind']] ?? $row['kind'] }} · {{ $tripsLabel($row['trips']) }}</div>
+                    </div>
+                    <div class="min-w-0 flex-1 sm:flex-none sm:text-end">
+                        <div class="font-bold {{ $row['owed'] > 0 ? 'text-chrome-900' : 'text-chrome-400' }}" data-name-owed>
+                            @if ($row['owed'] > 0)
+                                {{ __(':amount owed', ['amount' => $money($row['owed'])]) }}
+                            @elseif ($row['ahead'] > 0)
+                                {{ __('Paid ahead :amount', ['amount' => $money($row['ahead'])]) }}
+                            @else
+                                {{ __('Nothing owed') }}
+                            @endif
+                        </div>
+                        <div class="text-xs text-chrome-500" data-name-figures>{{ __('Trips came to :earned · Paid :paid', ['earned' => $money($row['earned']), 'paid' => $money($row['paid'])]) }}</div>
+                    </div>
+                    <div class="print:hidden">
+                        <a href="{{ $historyUrl($row['id']) }}" wire:navigate class="o-btn-ghost px-3 py-1 text-xs ring-1 ring-chrome-200" data-open-history="{{ $row['id'] }}">{{ __('History') }}</a>
+                    </div>
+                </div>
+            @empty
+                <div class="px-4 py-10 text-center text-sm text-chrome-400" data-no-names>{{ $show !== 'all' && ($counts['all'] ?? 0) > 0 ? __('No names in this section yet.') : __('No names yet. A name shows here once a driven trip names it with an amount.') }}</div>
+            @endforelse
+        </div>
+        <p class="text-xs text-chrome-500">{{ __('Every name with a driven trip that has an amount, or a payment, whether money is owed now or not. Press History to see its trips day by day and every payment made to it.') }}</p>
     @else
         {{-- Every payment made here, cancelled ones included. --}}
         <div class="mb-4 divide-y divide-chrome-100 rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-payments>
@@ -171,7 +209,7 @@
                 {{-- A cancelled payment keeps its full strength: the reason is what a person comes here to read. --}}
                 <div wire:key="paid-{{ $p->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-payment="{{ $p->id }}">
                     <div class="min-w-0 flex-1">
-                        <div class="truncate font-semibold text-chrome-900">{{ $p->payee_name }}</div>
+                        <div class="truncate font-semibold text-chrome-900"><bdi>{{ $p->payee_name }}</bdi></div>
                         <div class="text-xs text-chrome-500">
                             {{ $p->reference }} · {{ $p->paid_on->format('j-M-Y') }} ·
                             {{ $p->isBeforeStart() ? __('Before the list started') : ($methodLabels[$p->method] ?? $p->method) }}
@@ -195,6 +233,7 @@
                                 <a href="{{ url('/app/limousine/money_to_pay/payment/' . $p->id . '/proof') }}" target="_blank" rel="noopener" @click="open = false" class="{{ $menuItem }}" data-see-proof>{{ __('See the proof') }}</a>
                             @endif
                             <button type="button" @click="open = false" wire:click="showPayout({{ $p->id }})" class="{{ $menuItem }}" data-payment-trips>{{ __('See the trips') }}</button>
+                            <a href="{{ $historyUrl(\Modules\Limousine\Support\MoneyOwed::id($p->payee_kind, $p->payeeKey())) }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-payment-history>{{ __('History of this name') }}</a>
                             @if ($p->isBeforeStart())
                                 {{-- A row "Start clean" wrote is changed there, by answering again: its answer stands while it does. --}}
                                 @if (! $p->isCancelled() || isset($cleanable[\Modules\Limousine\Support\MoneyOwed::id($p->payee_kind, $p->payeeKey())]))

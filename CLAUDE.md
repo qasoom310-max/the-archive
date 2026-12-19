@@ -6967,3 +6967,29 @@ be worked out in a database says so and the rest still print.
 - L. Limousine invoices not fully paid, by age of `issue_date`.
 It lives in the Limousine module but G to L read company-wide tables; it is a diagnostic, not a
 report anyone is shown.
+
+**Money to pay: one History per name, and an All names list (shipped 2026-12-20).** Money to pay
+(`/app/limousine/money_to_pay`, `MoneyToPay`; the owner + the accountant = `User::canConfirmPayments()`,
+checked in every action) is the one place a driver, another company or a person who brought a job
+is paid. `Modules\Limousine\Support\MoneyOwed` is the only place that decides what is owed: drivers
+read `DriverBalances::all()`, companies read `limo_legs.outside_cost` on driven trips less their
+non-cancelled `LimoPayout` rows (`company_key`, compared exactly in PHP), commissions read
+`TripCommissions::owedQuery()`. A payee's id is `kind:key` (`MoneyOwed::id()` / `parseId()`, kinds
+`LimoPayout::PAYEE_*`). The page has three tabs (`TABS`: waiting, paid, names) and the sections
+All / Commissions / Drivers / Companies (`SHOW`) on each. `MoneyOwed::names()` feeds "All names":
+every name with a driven trip that has an amount, or a payment, owed or not.
+`MoneyHistory` (`/app/limousine/money_to_pay/history?who=kind:key`, read-only, `#[Locked]` kind and
+key) draws `PayeeHistory::of()`: three figures (trips came to / paid / owed now, the last from
+`MoneyOwed::find()` so it always equals the list), the trips of a period day by day
+(`MoneyOwed::tripsOf()`; with no period picked = the month of the oldest waiting trip to the end of
+this month; `MOST_TRIPS` = 1000, a longer period is cut and says so), and every payment from all
+three sources: `LimoPayout`, a driver's `LimoDriverPayment` rows (each listed once), and the trips
+"Mark paid" stamped on the older Commissions page (grouped by stamp). The red "No amount yet" shows
+only where `MoneyOwed::blocked()` keeps the trip as "cannot be paid yet".
+**Livewire gotcha found here:** a component's PUBLIC properties are put over the view data after
+`render()` returns, so a view variable named like a public property (`$tab`, `$show`) is the RAW
+value from the browser, not the cleaned local passed to `view()`; `?tab=nonsense` crashed the page.
+Normalise the property itself in `render()`. Inside an Arabic sentence wrap a date in LRI…PDI and a
+name in FSI…PDI (or `<bdi>`), as `money-moved.blade.php` does, or it reads back to front.
+Not done yet (waits for the owner): the older Driver payments and Commissions pages keep their own
+Pay and Mark paid buttons. Tests: `LimoMoneyHistoryTest` (15).

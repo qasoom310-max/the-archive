@@ -26,8 +26,9 @@ use Modules\Limousine\Support\YourMoney;
  * drivers, other companies, people who brought a job), the one waiting
  * longest first. Trips that name someone but have no amount sit apart, as
  * "cannot be paid yet". A second tab lists every payment made, cancelled ones
- * included. Both tabs can be narrowed to one section: Commissions, Drivers or
- * Companies.
+ * included. A third lists every name the list knows, owed something or not,
+ * with the way into its history. Each tab can be narrowed to one section:
+ * Commissions, Drivers or Companies.
  *
  * For the owner and the accountant only. That is checked again in every
  * action, not only when the page opens.
@@ -44,7 +45,10 @@ final class MoneyToPay extends Component
     #[Url(except: 'all')]
     public string $show = 'all';
 
-    /** waiting | paid */
+    /** The tabs of the page. */
+    public const TABS = ['waiting', 'paid', 'names'];
+
+    /** waiting | paid | names */
     #[Url(except: 'waiting')]
     public string $tab = 'waiting';
 
@@ -92,7 +96,7 @@ final class MoneyToPay extends Component
     public function setTab(string $tab): void
     {
         $this->guard();
-        $this->tab = $tab === 'paid' ? 'paid' : 'waiting';
+        $this->tab = in_array($tab, self::TABS, true) ? $tab : 'waiting';
         $this->resetPage();
     }
 
@@ -169,8 +173,11 @@ final class MoneyToPay extends Component
         $user = $this->guard();
         $money = app(MoneyOwed::class);
 
-        $show = in_array($this->show, self::SHOW, true) ? $this->show : 'all';
-        $tab = $this->tab === 'paid' ? 'paid' : 'waiting';
+        // Both travel in the address, and the screen reads them straight
+        // from the page: a value typed there that the page does not offer is
+        // put right here, before anything is drawn from it.
+        $show = $this->show = in_array($this->show, self::SHOW, true) ? $this->show : 'all';
+        $tab = $this->tab = in_array($this->tab, self::TABS, true) ? $this->tab : 'waiting';
 
         $waiting = $money->waiting();
         $blocked = $money->blocked();
@@ -260,6 +267,18 @@ final class MoneyToPay extends Component
 
         $rows = $narrow($waiting);
 
+        // "All names": everybody the list knows, owed something or not. There
+        // the figure on each section is how many names it holds.
+        $everyone = null;
+        if ($tab === 'names') {
+            $all = $money->names();
+            $counts = ['all' => count($all)];
+            foreach (LimoPayout::PAYEE_KINDS as $kind) {
+                $counts[$kind] = count(array_filter($all, static fn (array $row): bool => $row['kind'] === $kind));
+            }
+            $everyone = $narrow($all);
+        }
+
         return view('limousine::money-to-pay', [
             'payListReady' => $payListReady,
             // The owner's own page; nobody else is shown the way in.
@@ -276,6 +295,7 @@ final class MoneyToPay extends Component
             'sectionTotal' => round((float) array_sum(array_column($rows, 'amount')), 3),
             'trips' => $trips,
             'payments' => $payments,
+            'everyone' => $everyone,
             'payout' => $this->payoutId !== null ? LimoPayout::query()->with(['trips.leg:id,legable_id,reference'])->find($this->payoutId) : null,
             'cancelling' => $this->cancellingId !== null ? LimoPayout::query()->find($this->cancellingId) : null,
             'isOwner' => $user->isSuperAdmin(),

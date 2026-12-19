@@ -1,0 +1,81 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Money to pay: a button on Home, and sections on both lists",
+        "ar": "مبالغ علينا دفعها: زر في الرئيسية، وأقسام في القائمتين"
+    },
+    "points": {
+        "en": [
+            "Home now has a Money to pay button and a Petty Cash button, first in Reports & Team. Each one shows only to a person who may open that page.",
+            "Money to pay is in sections: Commissions, Drivers and Companies. Press one to see only those names.",
+            "The sections now work on Payments made too, so the payments of one section can be read alone.",
+            "The section that was called Brought jobs is now called Commissions. It holds the same people."
+        ],
+        "ar": [
+            "في «الرئيسية» الآن زر «مبالغ علينا دفعها» وزر «العهدة النقدية»، وهما أول زرّين في «التقارير والفريق». يظهر كل زر فقط لمن يحق له فتح تلك الصفحة.",
+            "صفحة «مبالغ علينا دفعها» مقسّمة إلى أقسام: «العمولات» و«السائقون» و«الشركات». اضغط قسمًا لترى أسماءه فقط.",
+            "الأقسام تعمل الآن في «الدفعات المسددة» أيضًا، فتُقرأ دفعات قسم واحد وحدها.",
+            "القسم الذي كان اسمه «جاؤوا بأعمال» صار اسمه «العمولات». فيه الأشخاص أنفسهم."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, Money to pay and Petty Cash could only be opened from inside Limousine. From Home it took several presses to reach them.",
+            "Now both have a button on Home. They are the first two in Reports & Team. Petty Cash stays its own page: nothing was moved out of it.",
+            "Before, the sections (All, Companies, Drivers, Brought jobs) were only on Waiting now. On Payments made every payment sat in one long list.",
+            "Now the same sections are on both lists. On Waiting now the number on a section is how many names are waiting there. On Payments made it is how many payments are listed there, cancelled ones included.",
+            "When one section is chosen on Waiting now, a line under the sections says how much that section alone is waiting for. The big figure at the top stays the total for everybody.",
+            "No amount changed. The same names are owed the same money as before."
+        ],
+        "ar": [
+            "سابقًا كانت «مبالغ علينا دفعها» و«العهدة النقدية» تُفتحان من داخل «ليموزين» فقط. ومن «الرئيسية» كان الوصول إليهما يحتاج عدة ضغطات.",
+            "الآن لكل منهما زر في «الرئيسية»، وهما أول زرّين في «التقارير والفريق». «العهدة النقدية» باقية صفحة مستقلة: لم يُنقل منها شيء.",
+            "سابقًا كانت الأقسام («الكل»، «الشركات»، «السائقون»، «جاؤوا بأعمال») في «بانتظار الدفع الآن» فقط. وفي «الدفعات المسددة» كانت كل الدفعات في قائمة واحدة طويلة.",
+            "الآن الأقسام نفسها في القائمتين. في «بانتظار الدفع الآن» الرقم على القسم هو عدد الأسماء المنتظرة فيه. وفي «الدفعات المسددة» هو عدد الدفعات المدرجة فيه، ومنها الملغاة.",
+            "عند اختيار قسم في «بانتظار الدفع الآن» يظهر تحت الأقسام سطر يقول كم ينتظر هذا القسم وحده. والرقم الكبير في الأعلى يبقى المجموع للجميع.",
+            "لم يتغيّر أي مبلغ. الأسماء نفسها لها المبالغ نفسها كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Home. Under Reports & Team, press Money to pay (or Petty Cash).",
+            "On Money to pay, press Commissions, Drivers or Companies to see only that section. Press All to see everybody again.",
+            "Read the line under the sections: it says how much the chosen section is waiting for.",
+            "Press Payments made. The section you chose stays chosen, and the list shows only its payments.",
+            "To pay a name, press Pay on its line, as before."
+        ],
+        "ar": [
+            "افتح «الرئيسية». تحت «التقارير والفريق» اضغط «مبالغ علينا دفعها» (أو «العهدة النقدية»).",
+            "في «مبالغ علينا دفعها» اضغط «العمولات» أو «السائقون» أو «الشركات» لترى ذلك القسم فقط. اضغط «الكل» لترى الجميع من جديد.",
+            "اقرأ السطر تحت الأقسام: يقول كم ينتظر القسم المختار.",
+            "اضغط «الدفعات المسددة». يبقى القسم الذي اخترته مختارًا، وتعرض القائمة دفعاته فقط.",
+            "لتدفع لاسم، اضغط «ادفع» على سطره كما في السابق."
+        ]
+    },
+    "images": [
+        {
+            "before": "dashboard-before.png",
+            "after": "dashboard-after.png",
+            "caption": {
+                "en": "Reports & Team on Home. After: Money to pay and Petty Cash are the first two buttons.",
+                "ar": "«التقارير والفريق» في «الرئيسية». بعد: «مبالغ علينا دفعها» و«العهدة النقدية» أول زرّين."
+            }
+        },
+        {
+            "before": "sections-before.png",
+            "after": "sections-after.png",
+            "caption": {
+                "en": "Waiting now. After: the sections are Commissions, Drivers and Companies, and the line under them says what the chosen section is waiting for.",
+                "ar": "«بانتظار الدفع الآن». بعد: الأقسام هي «العمولات» و«السائقون» و«الشركات»، والسطر تحتها يقول كم ينتظر القسم المختار."
+            }
+        },
+        {
+            "before": "payments-before.png",
+            "after": "payments-after.png",
+            "caption": {
+                "en": "Payments made. After: the same sections are here too, each with its number of payments.",
+                "ar": "«الدفعات المسددة». بعد: الأقسام نفسها هنا أيضًا، ولكل قسم عدد دفعاته."
+            }
+        }
+    ]
+}

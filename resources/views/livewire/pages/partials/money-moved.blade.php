@@ -206,7 +206,19 @@
 
                         @switch($line['key'])
                             @case('other_companies')
-                                {{-- No payment is recorded, so this is what the month's work says instead. --}}
+                                {{-- The figure is what the Money to pay page recorded as paid to
+                                     companies. Rent A Car keeps no record of what is paid for a
+                                     car rented in, and the line says so. --}}
+                                @if ($line['amount'] !== null)
+                                    <p class="mt-1 text-xs text-chrome-500" data-other-companies-paid>
+                                        {{ __('Payments to other companies recorded on the Money to pay page, by the day each was paid.') }}
+                                        {{ __('Do not also type such a payment as a bill, or it is counted twice.') }}
+                                        @if ($moved['sections']['rental'])
+                                            {{ __('What is paid for a Rent A Car car rented in is not recorded anywhere, so it is not in this figure.') }}
+                                        @endif
+                                    </p>
+                                @endif
+                                {{-- What the month's work says, beside whatever was paid. --}}
                                 <ul class="mt-1.5 space-y-0.5 text-xs text-chrome-500" data-other-companies>
                                     @if ($moved['sections']['limousine'])
                                         @if ($moved['other_companies']['trips'] === 0)
@@ -444,6 +456,13 @@
                                     {{ __('This could not be worked out just now.') }}
                                 @else
                                     {{ $owedEmpty[$row['key']] ?? '' }}
+                                @endif
+                            </p>
+                        @elseif ($row['key'] === 'other_companies')
+                            <p class="mt-1 text-xs text-chrome-500" data-owed-other-companies>
+                                {{ __('For limousine trips in their cars: the same figure as the companies on the Money to pay page.') }}
+                                @if ($moved['sections']['rental'])
+                                    {{ __('Rent A Car cars rented in are not in it.') }}
                                 @endif
                             </p>
                         @elseif ($row['key'] === 'deposits')

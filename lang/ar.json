@@ -5499,5 +5499,10 @@
     "Nothing is left to pay on this bulk invoice.": "لا يوجد مبلغ متبقٍ للدفع في هذه الفاتورة المجمعة.",
     "The customer pays everything left on this bulk invoice with this one link. When it is paid, each invoice gets its receipt by itself.": "يدفع العميل كل المتبقي في هذه الفاتورة المجمعة بهذا الرابط الواحد. عند الدفع يصدر لكل فاتورة إيصالها تلقائياً.",
     "Paid online twice: :amount to give back": "دُفع أونلاين مرتين: :amount يجب إرجاعه",
-    "That is more than what is left to pay on this invoice (:amount).": "هذا أكثر من المتبقي على هذه الفاتورة (:amount)."
+    "That is more than what is left to pay on this invoice (:amount).": "هذا أكثر من المتبقي على هذه الفاتورة (:amount).",
+    "Payments to other companies recorded on the Money to pay page, by the day each was paid.": "الدفعات للشركات الأخرى المسجَّلة في صفحة «مبالغ علينا دفعها»، بحسب يوم كل دفعة.",
+    "What is paid for a Rent A Car car rented in is not recorded anywhere, so it is not in this figure.": "ما يُدفع عن سيارة مستأجرة من شركة أخرى في تأجير السيارات غير مسجَّل في أي مكان، فهو ليس ضمن هذا الرقم.",
+    "For limousine trips in their cars: the same figure as the companies on the Money to pay page.": "عن رحلات الليموزين بسياراتها: الرقم نفسه الظاهر للشركات في صفحة «مبالغ علينا دفعها».",
+    "Rent A Car cars rented in are not in it.": "سيارات تأجير السيارات المستأجرة من شركة أخرى ليست ضمنه.",
+    "Do not also type such a payment as a bill, or it is counted twice.": "لا تُدخل هذه الدفعة كفاتورة أيضاً، وإلا حُسبت مرتين."
 }

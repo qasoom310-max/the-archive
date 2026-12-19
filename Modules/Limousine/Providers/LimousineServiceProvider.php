@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Providers;
 
+use App\Erp\Reports\OtherCompanyPayments;
 use Illuminate\Support\ServiceProvider;
 use Modules\Limousine\Console\CarUsageReport;
 use Modules\Limousine\Console\FindDuplicateTrips;
@@ -16,6 +17,7 @@ use Modules\Limousine\Console\MoneyOutCheck;
 use Modules\Limousine\Console\ReviewDuplicateTrips;
 use Modules\Limousine\Console\UnlinkedDrivers;
 use Modules\Limousine\Console\WipeDocuments;
+use Modules\Limousine\Support\CompanyPaymentsReader;
 use Modules\Limousine\Support\DriverAliases;
 
 /**
@@ -31,6 +33,10 @@ final class LimousineServiceProvider extends ServiceProvider
         // it once per row, and the mapping is a table of a hundred-odd rows
         // that nothing changes mid-request except the screen that edits it.
         $this->app->singleton(DriverAliases::class);
+
+        // Profit & Expenses asks this for what was paid to other companies
+        // and what they are still owed: the Money to pay page holds both.
+        $this->app->bind(OtherCompanyPayments::class, CompanyPaymentsReader::class);
     }
 
     public function boot(): void

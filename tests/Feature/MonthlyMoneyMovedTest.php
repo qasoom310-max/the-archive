@@ -29,10 +29,14 @@ use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Models\LimoQuotation;
+use Modules\Limousine\Providers\LimousineServiceProvider;
 use Modules\Limousine\Services\PettyCash;
+use Modules\Limousine\Support\CompanyPaymentsReader;
 use Modules\Limousine\Support\DriverBalances;
+use Modules\Limousine\Support\MoneyOwed;
 use Modules\Limousine\Support\TripCommissions;
 use Modules\Rental\Models\RentalCustomer;
 use Modules\Rental\Models\RentalMaintenance;
@@ -625,6 +629,106 @@ final class MonthlyMoneyMovedTest extends TestCase
         $this->page()
             ->assertSee('No payment to another company has ever been recorded here.')
             ->assertDontSee('The page for them is being built.');
+    }
+
+    public function test_money_to_pay_feeds_the_other_companies_line_and_what_they_are_still_owed(): void
+    {
+        // The Limousine app plugs its reader in. (Its provider is not loaded
+        // inside a test, which is why the tests above see nothing bound.)
+        $this->app->register(LimousineServiceProvider::class);
+        $this->assertInstanceOf(CompanyPaymentsReader::class, app(OtherCompanyPayments::class));
+
+        // Two companies ran a trip this month: 35 and 40.
+        $this->trip('2026-12-05 09:00:00', ['outside_company' => 'Other company one', 'outside_cost' => 35]);
+        $this->trip('2026-12-06 09:00:00', ['outside_company' => 'Other company two', 'outside_cost' => 40]);
+
+        // Nothing paid yet. Paid is not a 0; what is owed is already known.
+        $moved = $this->moved();
+        $this->assertNull($this->line($moved, 'other_companies'));
+        $this->assertContains('other_companies', $moved['missing_out']);
+        $this->assertFalse($moved['other_companies_pending']);
+        $owed = array_column(app(MonthlyMoneyMoved::class)->owedToday()['rows'], null, 'key');
+        $this->assertSame(75.0, $owed['other_companies']['amount']);
+        $this->assertSame(MonthlyMoneyMoved::COUNTED, $owed['other_companies']['state']);
+        $this->page()
+            ->assertSee('No payment to another company has ever been recorded here.')
+            ->assertDontSee('The page for them is being built.')
+            ->assertDontSee('Payments to other companies recorded on the Money to pay page, by the day each was paid.');
+
+        // Company one is paid 20 this month and 7.5 last month.
+        $this->payout(['amount' => 20, 'paid_on' => '2026-12-10']);
+        $this->payout(['amount' => 7.5, 'paid_on' => '2026-11-28']);
+        // Never in a month's figure: a payment taken back, a Start clean
+        // answer (money from before the list, on no known day), and money
+        // paid to a driver, which has its own line.
+        $this->payout(['amount' => 300, 'paid_on' => '2026-12-11', 'cancelled_at' => '2026-12-12 09:00:00', 'cancel_reason' => 'Wrong company']);
+        $this->payout(['amount' => 5, 'paid_on' => '2026-12-12', 'kind' => LimoPayout::KIND_BEFORE_START, 'method' => null]);
+        $this->payout(['amount' => 900, 'paid_on' => '2026-12-13', 'payee_kind' => LimoPayout::PAYEE_DRIVER, 'company_key' => null, 'payee_name' => 'Driver one']);
+
+        $moved = $this->moved();
+        $this->assertSame(20.0, $this->line($moved, 'other_companies'));
+        $this->assertNotContains('other_companies', $moved['missing_out']);
+        $this->assertSame(7.5, $this->line($this->moved('2026-11'), 'other_companies'));
+        // Once the record is in use, a month with no payment is a true 0.
+        $this->assertSame(0.0, $this->line($this->moved('2026-10'), 'other_companies'));
+
+        // Still owed: company one's 35 less all that stands against it
+        // (20 + 7.5 + the 5 from before the start), and company two's 40.
+        $owed = array_column(app(MonthlyMoneyMoved::class)->owedToday()['rows'], null, 'key');
+        $this->assertSame(42.5, $owed['other_companies']['amount']);
+
+        // It is the Money to pay list's own figure for companies.
+        $listed = 0.0;
+        foreach (app(MoneyOwed::class)->waiting() as $name) {
+            $listed += $name['kind'] === LimoPayout::PAYEE_COMPANY ? $name['amount'] : 0.0;
+        }
+        $this->assertSame(42.5, $listed);
+
+        // The page says where each figure comes from, and what is not in it.
+        $this->page()
+            ->assertSee('Payments to other companies recorded on the Money to pay page, by the day each was paid.')
+            ->assertSee('Do not also type such a payment as a bill, or it is counted twice.')
+            ->assertSee('What is paid for a Rent A Car car rented in is not recorded anywhere, so it is not in this figure.')
+            ->assertSee('For limousine trips in their cars: the same figure as the companies on the Money to pay page.')
+            ->assertSee('Rent A Car cars rented in are not in it.')
+            ->assertDontSee('No payment to another company has ever been recorded here.');
+    }
+
+    public function test_a_limousine_only_business_is_not_told_about_rent_a_car_under_other_companies(): void
+    {
+        Setting::set('company.business_type', 'limousine');
+        app(SettingManager::class)->flush();
+        $this->app->register(LimousineServiceProvider::class);
+
+        $this->trip('2026-12-05 09:00:00', ['outside_company' => 'Other company one', 'outside_cost' => 35]);
+        $this->payout(['amount' => 20, 'paid_on' => '2026-12-10']);
+
+        $this->page()
+            ->assertSee('Payments to other companies recorded on the Money to pay page, by the day each was paid.')
+            ->assertSee('For limousine trips in their cars: the same figure as the companies on the Money to pay page.')
+            ->assertDontSee('What is paid for a Rent A Car car rented in is not recorded anywhere, so it is not in this figure.')
+            ->assertDontSee('Rent A Car cars rented in are not in it.');
+    }
+
+    public function test_the_reader_says_nothing_in_a_database_without_the_money_to_pay_tables(): void
+    {
+        // The reader is plugged in for every database the Limousine app is
+        // installed beside; one that has not had the tables yet must still open.
+        $this->app->register(LimousineServiceProvider::class);
+        $this->trip('2026-12-05 09:00:00', ['outside_company' => 'Other company one', 'outside_cost' => 35]);
+        Schema::dropIfExists('limo_payout_trips');
+        Schema::dropIfExists('limo_payouts');
+
+        $reader = app(OtherCompanyPayments::class);
+        $this->assertNull($reader->paidBetween('2026-12-01', '2026-12-31'));
+        $this->assertNull($reader->owedToday());
+
+        $moved = $this->moved();
+        $this->assertNull($this->line($moved, 'other_companies'));
+        $owed = array_column(app(MonthlyMoneyMoved::class)->owedToday()['rows'], null, 'key');
+        $this->assertNull($owed['other_companies']['amount']);
+        $this->assertSame(MonthlyMoneyMoved::UNUSED, $owed['other_companies']['state']);
+        $this->page()->assertOk()->assertSee('No payment to another company has ever been recorded here.');
     }
 
     // ------------------------------------------------------ not counted yet
@@ -1237,6 +1341,22 @@ final class MonthlyMoneyMovedTest extends TestCase
     private function row(string $table, array $values): int
     {
         return (int) DB::table($table)->insertGetId($values + ['created_at' => now(), 'updated_at' => now()]);
+    }
+
+    /**
+     * A payment on the Money to pay page, to "Other company one" unless said otherwise.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function payout(array $values): int
+    {
+        return $this->row('limo_payouts', $values + [
+            'payee_kind' => LimoPayout::PAYEE_COMPANY,
+            'company_key' => MoneyOwed::companyKey('Other company one'),
+            'payee_name' => 'Other company one',
+            'kind' => LimoPayout::KIND_PAYMENT,
+            'method' => 'transfer',
+        ]);
     }
 
     /**

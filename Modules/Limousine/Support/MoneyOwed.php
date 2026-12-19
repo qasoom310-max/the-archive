@@ -154,6 +154,22 @@ final class MoneyOwed
     }
 
     /**
+     * What every other company together is still owed now: the companies of
+     * {@see waiting()} added up, for the one figure Profit & Expenses prints.
+     */
+    public function owedToCompanies(?Carbon $now = null): float
+    {
+        $now ??= Carbon::now();
+
+        $fils = 0;
+        foreach ($this->companies($now, false, $this->closedLegs()[LimoPayout::PAYEE_COMPANY] ?? [], null) as $row) {
+            $fils += self::fils($row['amount']);
+        }
+
+        return self::bd($fils);
+    }
+
+    /**
      * Trips that name someone but carry no amount, so they cannot be paid yet.
      * Each row is one name with those trips, the oldest first.
      *

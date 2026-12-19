@@ -5207,5 +5207,8 @@
     "This booking has closed trips (completed more than two days ago, or cancelled), so their details are locked.": "في هذا الحجز رحلات مغلقة (اكتملت قبل أكثر من يومين، أو ملغاة)، لذلك تفاصيلها مقفلة.",
     "This booking has closed trips (completed more than two days ago, or cancelled).": "في هذا الحجز رحلات مغلقة (اكتملت قبل أكثر من يومين، أو ملغاة).",
     "The driver has started trip :ref, so only the owner or the accountant can cancel it.": "السائق بدأ الرحلة :ref، لذلك لا يلغيها إلا المالك أو المحاسب.",
-    "A driver has started a trip of this booking, so it cannot be cancelled here. Only the owner or the accountant can do it.": "سائق بدأ إحدى رحلات هذا الحجز، لذلك لا يمكن إلغاؤه من هنا. المالك أو المحاسب فقط يستطيع ذلك."
+    "A driver has started a trip of this booking, so it cannot be cancelled here. Only the owner or the accountant can do it.": "سائق بدأ إحدى رحلات هذا الحجز، لذلك لا يمكن إلغاؤه من هنا. المالك أو المحاسب فقط يستطيع ذلك.",
+    "The pick-up date can’t be in the past. Only a person the owner allowed can use a past date.": "لا يمكن أن يكون تاريخ الاستلام في الماضي. فقط من سمح له المالك يستطيع استخدام تاريخ سابق.",
+    "The order date can’t be in the past. Only a person the owner allowed can use a past date.": "لا يمكن أن يكون تاريخ الطلب في الماضي. فقط من سمح له المالك يستطيع استخدام تاريخ سابق.",
+    "Can use past dates on rental orders": "يمكنه استخدام تواريخ سابقة في طلبات الإيجار"
 }

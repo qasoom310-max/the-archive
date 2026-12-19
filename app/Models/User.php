@@ -171,13 +171,6 @@ final class User extends Authenticatable
     }
 
     /**
-     * Whether this user may give a Rent A Car order a pick-up date in the
-     * past. The super admin and the accountant always may; anyone else only
-     * when granted by name (users.can_backdate_rentals). Deliberately NOT
-     * every admin: a backdated hire moves money between months, so the owner
-     * keeps it to the people who answer for the figures. Column-guarded.
-     */
-    /**
      * Whether this user may print a travel authorization WITH the company
      * stamp and the owner's signature. A stamped letter takes a company car
      * across a border in the owner's name, so it is the super admin plus the
@@ -188,10 +181,16 @@ final class User extends Authenticatable
         return $this->isSuperAdmin() || ($this->getAttribute('can_stamp_travel_permits') ?? false) === true;
     }
 
+    /**
+     * Whether this user may give a Rent A Car order a date in the past (the
+     * order date or the pick-up date). The owner always may; anyone else only
+     * when he ticked them (users.can_backdate_rentals). Not every admin and,
+     * since 2026-12-19, not the accountant either: a backdated hire moves
+     * money between months. Column-guarded.
+     */
     public function canBackdateRentals(): bool
     {
         return $this->isSuperAdmin()
-            || $this->isAccountant()
             || ($this->getAttribute('can_backdate_rentals') ?? false) === true;
     }
 

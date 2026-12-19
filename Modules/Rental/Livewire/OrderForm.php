@@ -286,7 +286,10 @@ final class OrderForm extends Component
     protected function rules(): array
     {
         return [
-            'order_date' => ['nullable', 'date'],
+            // The order's own date follows the same rule as the pick-up date.
+            'order_date' => $this->mayUsePastDate('order_date', $this->order_date)
+                ? ['nullable', 'date']
+                : ['nullable', 'date', 'after_or_equal:today'],
             'customer_id' => ['required', 'integer'],
             'phone' => ['nullable', 'string', 'max:50'],
             'vehicle_id' => ['required', 'integer'],
@@ -295,10 +298,14 @@ final class OrderForm extends Component
             'additional_driver' => ['nullable', 'string', 'max:255'],
             'additional_driver_license' => ['nullable', 'string', 'max:100'],
             'branch_id' => ['nullable', 'integer'],
-            // Any day, past ones included (the owner's call, 2026-12-17): an
-            // order is often typed in the day after the car went out. A past
-            // pick-up date is noted in the activity log when it is set.
-            'start_date' => ['required', 'date'],
+            // From today on, unless the person is allowed a past date (the
+            // owner, or someone he ticked) or the order already carries this
+            // date: an order that began last week must still be editable today.
+            // The owner's call, 2026-12-19, taking back the 2026-12-17 opening.
+            // A past date that is set is still noted in the activity log.
+            'start_date' => $this->mayUsePastDate('start_date', $this->start_date)
+                ? ['required', 'date']
+                : ['required', 'date', 'after_or_equal:today'],
             // Return must be a LATER day than pick-up (no same / earlier day).
             'end_date' => ['required', 'date', 'after:start_date'],
             'hired_time' => ['required', 'string', 'max:10'],
@@ -323,8 +330,44 @@ final class OrderForm extends Component
     protected function messages(): array
     {
         return [
+            'start_date.after_or_equal' => __('The pick-up date can’t be in the past. Only a person the owner allowed can use a past date.'),
+            'order_date.after_or_equal' => __('The order date can’t be in the past. Only a person the owner allowed can use a past date.'),
             'end_date.after' => __('The return date must be after the pick-up date.'),
         ];
+    }
+
+    /** The owner and the people he ticked (users.can_backdate_rentals). */
+    private function canBackdate(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->canBackdateRentals();
+    }
+
+    /**
+     * Whether this date box may hold a day before today: the person is allowed
+     * to backdate, or an existing order is being saved with the date it
+     * already has. Keeping a date is not backdating: without this, nobody but
+     * a backdater could edit an order once its first day had passed.
+     */
+    private function mayUsePastDate(string $column, string $value): bool
+    {
+        if ($this->canBackdate()) {
+            return true;
+        }
+        if ($this->id === null || $value === '') {
+            return false;
+        }
+
+        $saved = RentalOrder::query()->whereKey($this->id)->value($column);
+
+        try {
+            return $saved !== null
+                && Carbon::parse((string) $saved)->toDateString() === Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            // Not a date at all: the "date" rule refuses it.
+            return false;
+        }
     }
 
     /** Picking a vehicle pre-fills its rate + deposit + branch + current mileage. */
@@ -1242,6 +1285,7 @@ final class OrderForm extends Component
                 ? (string) (\Modules\Limousine\Models\LimoPaymentLink::query()->whereKey($websiteRequest->payment_link_id)->value('url') ?? '')
                 : '',
             'canConfirmPayment' => $this->canConfirmPayments(),
+            'canBackdate' => $this->canBackdate(),
             'previewDays' => $preview->days,
             'previewUnits' => $preview->billableUnits(),
             'previewSubtotal' => $preview->subtotal,

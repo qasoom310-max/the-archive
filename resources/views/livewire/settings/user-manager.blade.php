@@ -353,6 +353,13 @@
                                                 {{ __('Can edit closed rental orders') }}
                                             </button>
                                         @endif
+                                        @if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'can_backdate_rentals'))
+                                            <button type="button" wire:click="togglePastRentalDates({{ $user->id }})" data-past-rental-dates
+                                                class="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-700 hover:bg-chrome-50">
+                                                <span class="flex size-4 items-center justify-center rounded border {{ $user->can_backdate_rentals ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-chrome-300' }}">@if ($user->can_backdate_rentals)✓@endif</span>
+                                                {{ __('Can use past dates on rental orders') }}
+                                            </button>
+                                        @endif
                                         @foreach (\App\Models\User::REPORT_PAGES as $pageKey => $pageName)
                                             <button type="button" wire:click="toggleReportPage({{ $user->id }}, '{{ $pageKey }}')" data-report-page="{{ $pageKey }}"
                                                 class="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-700 hover:bg-chrome-50">

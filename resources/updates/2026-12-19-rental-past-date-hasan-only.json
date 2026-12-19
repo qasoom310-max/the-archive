@@ -1,0 +1,61 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Rental orders start from today again, except for the people the owner allows",
+        "ar": "طلبات التأجير تبدأ من اليوم مرة أخرى، إلا لمن يسمح له المالك"
+    },
+    "points": {
+        "en": [
+            "A new rental order can no longer have a pick-up date or an order date before today.",
+            "Only the owner and the people he allows (Hasan for now) can use a past date.",
+            "An order that already started can still be opened and changed by everyone; its dates stay as they are."
+        ],
+        "ar": [
+            "طلب التأجير الجديد لم يعد يقبل تاريخ استلام أو تاريخ طلب قبل اليوم.",
+            "المالك ومن يسمح له فقط (حسن حالياً) يستطيعون استخدام تاريخ سابق.",
+            "الطلب الذي بدأ من قبل يبقى مفتوحاً للتعديل للجميع، وتواريخه تبقى كما هي."
+        ]
+    },
+    "details": {
+        "en": [
+            "Two days ago the pick-up date was opened so that everyone could choose a past day. The owner has taken that back.",
+            "A past date puts the rental in an earlier day's figures, and sometimes an earlier month's. So it is now kept to the owner and the people he chooses. Right now that is Hasan only.",
+            "For everyone else the calendar in Pick-up date and in Date (at the top of the order) starts at today. If a past day is typed, saving shows a red message under the box and the order is not saved.",
+            "This does not lock old orders. An order whose pick-up day has already passed can still be opened and changed by the same people as before, as long as its dates are left as they are.",
+            "The owner can give or remove this right for any person in Settings, Users. Each past date that is set is still written in the activity log with the name of the person who set it."
+        ],
+        "ar": [
+            "قبل يومين فُتح تاريخ الاستلام ليختار الجميع يوماً ماضياً. المالك تراجع عن ذلك.",
+            "التاريخ الماضي يضع التأجير في أرقام يوم سابق، وأحياناً شهر سابق. لذلك أصبح الآن للمالك ولمن يختاره فقط. حالياً هذا حسن وحده.",
+            "عند الباقين يبدأ التقويم في خانة تاريخ الاستلام وخانة التاريخ (أعلى الطلب) من اليوم. إذا كُتب يوم ماضٍ، يُظهر الحفظ رسالة حمراء تحت الخانة ولا يُحفظ الطلب.",
+            "هذا لا يقفل الطلبات القديمة. الطلب الذي مضى يوم استلامه يبقى مفتوحاً للتعديل لنفس الأشخاص كما كان، ما دامت تواريخه تُترك كما هي.",
+            "المالك يستطيع منح هذا الحق لأي شخص أو سحبه من الإعدادات، المستخدمون. وكل تاريخ ماضٍ يُدخل ما زال يُكتب في سجل النشاط مع اسم من أدخله."
+        ]
+    },
+    "guide": {
+        "en": [
+            "To make an order: open Rent A Car, then Orders, and press New order. Choose a pick-up date of today or later, fill in the rest and press Save.",
+            "If the car already went out on an earlier day, ask Hasan or the owner to enter the order with the real date.",
+            "For the owner, to allow another person: open Settings, then Users.",
+            "Press the three dots on that person's row.",
+            "Under Extra rights, press Can use past dates on rental orders. A green tick means the person is allowed. Press it again to remove it."
+        ],
+        "ar": [
+            "لإنشاء طلب: افتح تأجير السيارات، ثم الطلبات، واضغط «طلب جديد». اختر تاريخ استلام من اليوم أو بعده، أكمل الباقي واضغط «حفظ».",
+            "إذا خرجت السيارة في يوم سابق، اطلب من حسن أو المالك إدخال الطلب بالتاريخ الحقيقي.",
+            "للمالك، للسماح لشخص آخر: افتح الإعدادات، ثم المستخدمون.",
+            "اضغط النقاط الثلاث في صف ذلك الشخص.",
+            "تحت «صلاحيات إضافية»، اضغط «يمكنه استخدام تواريخ سابقة في طلبات الإيجار». العلامة الخضراء تعني أنه مسموح له. اضغطها مرة أخرى لسحبها."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: a past pick-up date was accepted from everyone. After: it is refused with a red message unless the owner allowed the person.",
+                "ar": "قبل: تاريخ الاستلام الماضي كان مقبولاً من الجميع. بعد: يُرفض برسالة حمراء إلا إذا سمح المالك للشخص."
+            }
+        }
+    ]
+}

@@ -1,0 +1,47 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Modern look: the chosen answer in a row of buttons can be read again",
+        "ar": "المظهر العصري: الجواب المختار في صف الأزرار صار مقروءاً"
+    },
+    "points": {
+        "en": [
+            "In the Modern look, the chosen button in a row of choices (for example Cash under Payment method on a booking) was a pale box with words you could not read. It is now a yellow tint with clear yellow words."
+        ],
+        "ar": [
+            "في المظهر العصري، الزر المختار في صف الاختيارات (مثل «نقدًا» تحت «طريقة الدفع» في الحجز) كان مربعاً باهتاً بكلمات لا تُقرأ. صار الآن بلون أصفر خفيف وكلمات صفراء واضحة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Some screens ask a question with a row of buttons, and the chosen one is highlighted. In the Modern look the highlight came out as a pale cream box, and the word inside it turned light grey, so you could not see which answer was chosen without pressing again.",
+            "It is fixed in every place that uses this kind of row: Payment method on a Limousine booking, Customer type when adding a new customer, Payment type on a Rent A Car order, and Who drives? in the Assign car & driver box. Nothing changed in the Classic look, and nothing changed in what is saved."
+        ],
+        "ar": [
+            "بعض الشاشات تسأل سؤالاً بصف من الأزرار، والزر المختار يكون مميَّزاً. في المظهر العصري كان التمييز يظهر مربعاً كريمياً باهتاً، والكلمة داخله تصير رمادية فاتحة، فلا تعرف أي جواب تم اختياره إلا بالضغط مرة أخرى.",
+            "تم الإصلاح في كل مكان يستخدم هذا النوع من الصفوف: «طريقة الدفع» في حجز الليموزين، و«نوع العميل» عند إضافة عميل جديد، و«طريقة الدفع» في طلب تأجير السيارات، و«من يقود؟» في نافذة «تعيين سيارة وسائق». لم يتغير شيء في المظهر الكلاسيكي، ولم يتغير شيء فيما يُحفظ."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, and open any booking.",
+            "Go down to Payment and look at Payment method.",
+            "The chosen method is the one with the yellow tint and yellow words. Press another one to change it."
+        ],
+        "ar": [
+            "افتح ليموزين ثم الحجوزات، وافتح أي حجز.",
+            "انزل إلى «الدفع» وانظر إلى «طريقة الدفع».",
+            "الطريقة المختارة هي التي بلون أصفر خفيف وكلمات صفراء. اضغط غيرها لتغييرها."
+        ]
+    },
+    "images": [
+        {
+            "before": "payment-method-before.png",
+            "after": "payment-method-after.png",
+            "caption": {
+                "en": "Payment method on a booking, with Cash chosen.",
+                "ar": "«طريقة الدفع» في الحجز، والمختار «نقدًا»."
+            }
+        }
+    ]
+}

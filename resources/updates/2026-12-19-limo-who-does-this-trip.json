@@ -46,7 +46,7 @@
             "Under \"Who does this trip?\" press one of the three choices.",
             "For our car: pick the car and the driver. If the driver is paid per trip, the box moves to Our car, outside driver and asks what we pay him.",
             "For Another company's car: pick the company under \"Which company?\". If it is not on the list, press New company or person, type the name and press Add and choose.",
-            "Type the car, its colour and plate, pick the driver, then answer \"Who drives?\": Their driver or Our driver.",
+            "Type the car, its colour and plate. Answer \"Who drives?\": Their driver or Our driver. Then pick the driver under Driver.",
             "For each \"We pay ... for this trip (BD)\" box, give one answer: type an amount, or choose Not agreed yet, or choose Nothing to pay.",
             "Press Save. If an answer is missing, the box says which one, and nothing is saved until it is given.",
             "To take another company off a trip, open the box and press Our car, our driver. Answer Yes or No to the question, then press Save.",
@@ -57,11 +57,43 @@
             "تحت «من ينفّذ هذه الرحلة؟» اضغط واحداً من الاختيارات الثلاثة.",
             "لسيارتنا: اختر السيارة والسائق. إذا كان السائق يُدفع له عن كل رحلة، تنتقل النافذة إلى «سيارتنا وسائق خارجي» وتسأل عمّا ندفعه له.",
             "لاختيار «سيارة شركة أخرى»: اختر الشركة تحت «أي شركة؟». إذا لم تكن في القائمة، اضغط «شركة أو شخص جديد»، اكتب الاسم واضغط «أضف واختر».",
-            "اكتب السيارة ولونها ورقم لوحتها، واختر السائق، ثم أجب عن «من يقود؟»: «سائقهم» أو «سائقنا».",
+            "اكتب السيارة ولونها ورقم لوحتها. أجب عن «من يقود؟»: «سائقهم» أو «سائقنا». ثم اختر السائق تحت «السائق».",
             "لكل خانة «ندفع إلى ... عن هذه الرحلة (د.ب)» أعطِ جواباً واحداً: اكتب مبلغاً، أو اختر «لم يُتفق عليه بعد»، أو اختر «لا شيء يُدفع».",
             "اضغط «حفظ». إذا نقص جواب، تقول النافذة أي جواب، ولا يُحفظ شيء حتى يُعطى.",
             "لإزالة شركة أخرى من رحلة، افتح النافذة واضغط «سيارتنا وسائقنا». أجب عن السؤال بـ«نعم» أو «لا»، ثم اضغط «حفظ».",
             "للمالك والمحاسب، على رحلة مغلقة: اضغط «ما ندفعه عن هذه الرحلة» (على الرحلة، أو في قائمة النقاط الثلاث في تبويب «مكتملة»)، أعطِ الجواب، اكتب السبب إن أردت، واضغط «حفظ»."
         ]
-    }
+    },
+    "images": [
+        {
+            "before": "box-before.png",
+            "after": "box-after.png",
+            "caption": {
+                "en": "The box now starts with \"Who does this trip?\". The Commission box is gone from it.",
+                "ar": "النافذة تبدأ الآن بسؤال «من ينفّذ هذه الرحلة؟». وخانة العمولة لم تعد فيها."
+            }
+        },
+        {
+            "before": "other-company-before.png",
+            "after": "other-company-after.png",
+            "caption": {
+                "en": "Another company's car: the company is picked from the list, and what we pay needs one of three answers.",
+                "ar": "سيارة شركة أخرى: الشركة تُختار من القائمة، وما ندفعه يحتاج واحداً من ثلاثة أجوبة."
+            }
+        },
+        {
+            "after": "company-named-after.png",
+            "caption": {
+                "en": "Once the company is picked, its name is in the question: We pay [name] for this trip.",
+                "ar": "بعد اختيار الشركة يظهر اسمها في السؤال: ندفع إلى [الاسم] عن هذه الرحلة."
+            }
+        },
+        {
+            "after": "closed-trip-after.png",
+            "caption": {
+                "en": "A closed trip, for the owner and the accountant: only what we pay can be changed.",
+                "ar": "رحلة مغلقة، للمالك والمحاسب: لا يتغير إلا ما ندفعه."
+            }
+        }
+    ]
 }

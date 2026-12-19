@@ -5,7 +5,8 @@
 @php
     $money = static fn (float $v): string => \App\Erp\Views\ValueFormat::money($v);
     $lbl = 'mb-1 block text-xs font-semibold uppercase tracking-wide text-chrome-500';
-    $methodLabels = ['cash' => __('Cash'), 'transfer' => __('Bank transfer'), 'benefit' => __('Benefit')];
+    // "before_start" is written by Money to pay → Start clean; it is never offered in the pay box below.
+    $methodLabels = ['cash' => __('Cash'), 'transfer' => __('Bank transfer'), 'benefit' => __('Benefit'), 'before_start' => __('Before the list started')];
 @endphp
 
 <div class="mx-auto max-w-[1200px] px-4 py-6 sm:px-6" data-driver-payments>

@@ -32,6 +32,13 @@ final class AccessControl
             return $this->rentFares($user, $modelKey, $permission);
         }
 
+        if ($modelKey === self::MONEY_TO_PAY_MODEL) {
+            // Read only. The page writes its own payments and cancels them with
+            // a reason; the generic list and form engine may never add, change
+            // or delete one.
+            return $permission === Permission::Read && $user->canConfirmPayments();
+        }
+
         if ($user->isAdmin()) {
             return $user->mayAdministerApp($this->moduleOf($modelKey));
         }
@@ -59,6 +66,14 @@ final class AccessControl
      * The car suppliers (names, phones, their prices) are for those people only.
      */
     public const RENT_FARES_MODELS = ['rental.fare_car', 'rental.delivery_place', 'rental.extra', 'rental.supplier'];
+
+    /**
+     * Limousine → Money to pay (who is waiting for money from us, and paying
+     * them) is for the owner and the accountant only: not other admins, and
+     * not anyone a group rule or an app grant would otherwise let in. So its
+     * tab, its pages and its downloads all answer to this one rule.
+     */
+    public const MONEY_TO_PAY_MODEL = 'limousine.money_to_pay';
 
     private function rentFares(User $user, string $modelKey, Permission $permission): bool
     {

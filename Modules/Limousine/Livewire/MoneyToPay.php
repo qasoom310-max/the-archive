@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Limousine\Livewire;
+
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Modules\Limousine\Models\LimoPayout;
+use Modules\Limousine\Services\MoneyPayer;
+use Modules\Limousine\Support\MoneyOwed;
+use Modules\Limousine\Support\StartClean;
+
+/**
+ * Money to pay: one line for every name waiting for money from us (outside
+ * drivers, other companies, people who brought a job), the one waiting
+ * longest first. Trips that name someone but have no amount sit apart, as
+ * "cannot be paid yet". A second tab lists every payment made, cancelled ones
+ * included.
+ *
+ * For the owner and the accountant only. That is checked again in every
+ * action, not only when the page opens.
+ */
+#[Layout('components.layouts.app')]
+#[Title('Money to pay')]
+final class MoneyToPay extends Component
+{
+    use WithPagination;
+
+    /** The kinds the list can be narrowed to. */
+    public const SHOW = ['all', LimoPayout::PAYEE_COMPANY, LimoPayout::PAYEE_DRIVER, LimoPayout::PAYEE_AGENT];
+
+    #[Url(except: 'all')]
+    public string $show = 'all';
+
+    /** waiting | paid */
+    #[Url(except: 'waiting')]
+    public string $tab = 'waiting';
+
+    /** The name whose trips are open ("driver:12"). Set by the server after checking it. */
+    #[Locked]
+    public string $tripsOf = '';
+
+    /** Whether the open trips are the ones with no amount. */
+    #[Locked]
+    public bool $tripsBlocked = false;
+
+    /** The payment whose trips are open. */
+    #[Locked]
+    public ?int $payoutId = null;
+
+    #[Locked]
+    public ?int $cancellingId = null;
+
+    public string $cancelReason = '';
+
+    public function mount(): void
+    {
+        $this->guard();
+    }
+
+    /** The owner and the accountant, nobody else. */
+    private function guard(): User
+    {
+        $user = Auth::user();
+        if (! $user instanceof User || ! $user->canConfirmPayments()) {
+            abort(403);
+        }
+
+        return $user;
+    }
+
+    public function setShow(string $show): void
+    {
+        $this->guard();
+        $this->show = in_array($show, self::SHOW, true) ? $show : 'all';
+    }
+
+    public function setTab(string $tab): void
+    {
+        $this->guard();
+        $this->tab = $tab === 'paid' ? 'paid' : 'waiting';
+        $this->resetPage();
+    }
+
+    public function showTrips(string $id, bool $blocked = false): void
+    {
+        $this->guard();
+
+        if (MoneyOwed::parseId($id) === null) {
+            return;
+        }
+
+        $this->tripsOf = $id;
+        $this->tripsBlocked = $blocked;
+    }
+
+    public function closeTrips(): void
+    {
+        $this->guard();
+        $this->tripsOf = '';
+        $this->tripsBlocked = false;
+    }
+
+    public function showPayout(int $id): void
+    {
+        $this->guard();
+        $this->payoutId = LimoPayout::query()->whereKey($id)->exists() ? $id : null;
+    }
+
+    public function closePayout(): void
+    {
+        $this->guard();
+        $this->payoutId = null;
+    }
+
+    /** Cancelling a payment is the owner's, as on Driver payments. */
+    public function openCancel(int $id): void
+    {
+        $user = $this->guard();
+        abort_unless($user->isSuperAdmin(), 403);
+
+        $this->cancellingId = $id;
+        $this->cancelReason = '';
+        $this->resetValidation();
+    }
+
+    public function closeCancel(): void
+    {
+        $this->guard();
+        $this->cancellingId = null;
+    }
+
+    /** A wrong payment is cancelled with a reason and stays in the list, crossed out. */
+    public function confirmCancel(MoneyPayer $payer): void
+    {
+        $user = $this->guard();
+        abort_unless($user->isSuperAdmin(), 403);
+
+        $payout = $this->cancellingId !== null ? LimoPayout::query()->find($this->cancellingId) : null;
+        if (! $payout instanceof LimoPayout || $payout->isCancelled()) {
+            $this->cancellingId = null;
+
+            return;
+        }
+
+        $this->validate(['cancelReason' => ['required', 'string', 'max:500']], ['cancelReason.required' => __('Say why the payment is cancelled.')]);
+
+        $payer->cancel($user, $payout, $this->cancelReason);
+        $this->cancellingId = null;
+        session()->flash('toast', __('Payment :reference cancelled. Its trips are waiting again.', ['reference' => (string) $payout->reference]));
+    }
+
+    public function render(): View
+    {
+        $user = $this->guard();
+        $money = app(MoneyOwed::class);
+
+        $show = in_array($this->show, self::SHOW, true) ? $this->show : 'all';
+        $tab = $this->tab === 'paid' ? 'paid' : 'waiting';
+
+        $waiting = $money->waiting();
+        $blocked = $money->blocked();
+
+        $counts = ['all' => count($waiting)];
+        foreach (LimoPayout::PAYEE_KINDS as $kind) {
+            $counts[$kind] = count(array_filter($waiting, static fn (array $row): bool => $row['kind'] === $kind));
+        }
+
+        $narrow = static fn (array $rows): array => $show === 'all'
+            ? $rows
+            : array_values(array_filter($rows, static fn (array $row): bool => $row['kind'] === $show));
+
+        // The trips panel: worked out again here, never carried from the browser.
+        $trips = null;
+        $parsed = $this->tripsOf !== '' ? MoneyOwed::parseId($this->tripsOf) : null;
+        if ($parsed !== null) {
+            if ($this->tripsBlocked) {
+                foreach ($money->blocked(null, true) as $row) {
+                    if ($row['id'] === $this->tripsOf) {
+                        $trips = $row;
+                        break;
+                    }
+                }
+            } else {
+                $trips = $money->find($parsed[0], $parsed[1]);
+            }
+        }
+
+        $startClean = app(StartClean::class)->state($waiting);
+
+        return view('limousine::money-to-pay', [
+            'show' => $show,
+            'tab' => $tab,
+            'rows' => $narrow($waiting),
+            'blocked' => $narrow($blocked),
+            'counts' => $counts,
+            'total' => round((float) array_sum(array_column($waiting, 'amount')), 3),
+            'names' => count($waiting),
+            'trips' => $trips,
+            'payments' => $tab === 'paid'
+                ? LimoPayout::query()->with(['recordedBy:id,name', 'cancelledBy:id,name'])->withCount('trips')->orderByDesc('id')->paginate(25)
+                : null,
+            'payout' => $this->payoutId !== null ? LimoPayout::query()->with(['trips.leg:id,legable_id,reference'])->find($this->payoutId) : null,
+            'cancelling' => $this->cancellingId !== null ? LimoPayout::query()->find($this->cancellingId) : null,
+            'isOwner' => $user->isSuperAdmin(),
+            'startCleanLeft' => count($startClean['pending']),
+            'startCleanStarted' => $startClean['started'] !== null,
+        ]);
+    }
+}

@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Money to pay: one list of everyone waiting for money from us",
+        "ar": "مبالغ علينا دفعها: قائمة واحدة بكل من ينتظر مالاً منا"
+    },
+    "points": {
+        "en": [
+            "Limousine has a new page, Money to pay, for the owner and the accountant. It shows every outside driver, other company and person who brought a job that is waiting for money from us, with the amount and the trips.",
+            "A payment is saved only with a photo or a file of the transfer. No proof, no payment.",
+            "A payment is never deleted. A wrong one is cancelled with a reason and stays in the list, crossed out.",
+            "Start clean, done once: for each name you say what was already paid, so the list is true from that day."
+        ],
+        "ar": [
+            "في الليموزين صفحة جديدة، «مبالغ علينا دفعها»، للمالك والمحاسب. تعرض كل سائق خارجي وكل شركة أخرى وكل من جاء بعمل وينتظر مالاً منا، مع المبلغ والرحلات.",
+            "الدفعة لا تُحفظ إلا مع صورة أو ملف التحويل. بلا إثبات، لا دفعة.",
+            "الدفعة لا تُحذف أبداً. الدفعة الخاطئة تُلغى مع ذكر السبب وتبقى في القائمة مشطوبة.",
+            "«بداية نظيفة»، مرة واحدة: لكل اسم تقول ما الذي دُفع من قبل، فتصبح القائمة صحيحة من ذلك اليوم."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the money we owe sat in separate places: Driver payments for drivers paid per trip, Commissions for people who brought a job, and no page at all for another company whose car did our trip. Nobody could see in one look who was waiting and for how long, and a payment could be marked without any proof.",
+            "Now Money to pay puts them in one list, longest waiting first. Each line shows the name, the kind (outside driver, other company, brought the job), the amount, how many trips and since when. The top of the page shows the total waiting now and the number of names.",
+            "A trip counts when it has happened and was not cancelled. A company name typed in different ways (capitals, spaces or dots) is counted as one company. A trip that names someone but has no amount is kept apart under Cannot be paid yet, so it is not forgotten.",
+            "To pay, you tick the trips, choose how it was paid (bank transfer, Benefit or cash) and the day, and add the photo or the PDF of the transfer. Without the proof the payment is not saved. The proof is kept private: only the owner and the accountant can open it.",
+            "Cash is only written as the way it was paid. The petty cash amount is not changed by this page.",
+            "A driver paid here also shows on Driver payments, and a commission paid here shows as paid on Commissions, so the pages always agree. Those two pages still work as before.",
+            "Because payments before this page were not written down, the list first shows more than is really waiting. Start clean asks once for each name: all paid, still waiting an amount, or not sure. Nothing is deleted. The old trips are closed with one note, and a name can be answered again."
+        ],
+        "ar": [
+            "في السابق كانت المبالغ التي علينا في أماكن متفرقة: «دفعات السائقين» للسائقين الذين يُدفع لهم عن كل رحلة، و«العمولات» لمن جاء بعمل، ولا صفحة أبداً لشركة أخرى قامت سيارتها برحلتنا. لم يكن أحد يستطيع أن يرى بنظرة واحدة من ينتظر ومنذ متى، وكان يمكن تسجيل دفعة بلا أي إثبات.",
+            "الآن تجمعهم «مبالغ علينا دفعها» في قائمة واحدة، الأطول انتظاراً أولاً. كل سطر يعرض الاسم، والنوع (سائق خارجي، شركة أخرى، جاء بالعمل)، والمبلغ، وعدد الرحلات، ومنذ متى ينتظر. وأعلى الصفحة يعرض مجموع ما ينتظر الدفع الآن وعدد الأسماء.",
+            "الرحلة تُحسب إذا تمّت ولم تُلغَ. واسم الشركة المكتوب بطرق مختلفة (حروف كبيرة أو مسافات أو نقاط) يُحسب شركة واحدة. والرحلة التي فيها اسم بلا مبلغ توضع وحدها تحت «لا يمكن الدفع بعد» حتى لا تُنسى.",
+            "للدفع تضع علامة على الرحلات، وتختار كيف دُفع (تحويل بنكي أو بنفت أو نقداً) واليوم، وتضيف صورة التحويل أو ملف PDF. بلا الإثبات لا تُحفظ الدفعة. والإثبات محفوظ بشكل خاص: لا يفتحه إلا المالك والمحاسب.",
+            "«نقداً» تُكتب فقط كطريقة للدفع. مبلغ العهدة النقدية لا يتغير من هذه الصفحة.",
+            "السائق الذي يُدفع له من هنا يظهر أيضاً في «دفعات السائقين»، والعمولة المدفوعة من هنا تظهر مدفوعة في «العمولات»، فالصفحات تتفق دائماً. وهاتان الصفحتان تعملان كما كانتا.",
+            "لأن الدفعات قبل هذه الصفحة لم تكن تُكتب، تعرض القائمة في البداية أكثر مما ينتظر فعلاً. «بداية نظيفة» تسأل مرة واحدة عن كل اسم: دُفع الكل، أو ما زال ينتظر مبلغاً، أو غير متأكد. لا شيء يُحذف. الرحلات القديمة تُغلق بملاحظة واحدة، ويمكن الإجابة عن الاسم من جديد."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Money to pay.",
+            "The first time, press Start clean. For each name choose All paid, Still waiting (and type the amount) or Not sure, ask him first, then press Next name.",
+            "To pay someone, press Pay on his line.",
+            "Untick any trip you are not paying now. The total follows the ticks.",
+            "Under Paid how? choose Bank transfer, Benefit or Cash. Check the day under Paid on.",
+            "Under Proof, press Add a photo of the transfer and choose the photo or the PDF.",
+            "Press Save payment. The name leaves the list, or stays with the trips you did not pay.",
+            "To see what a line is made of, press the three dots on it and choose See the trips.",
+            "If a payment was wrong: press Payments made, press the three dots on the payment, choose Cancel this payment, type the reason and press Cancel payment. Only the owner can do this. The trips are waiting again.",
+            "For a name under Cannot be paid yet, press Fix, open the booking and type the amount on the trip."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم «مبالغ علينا دفعها».",
+            "في أول مرة اضغط «بداية نظيفة». لكل اسم اختر «دُفع الكل» أو «ما زال ينتظر» (واكتب المبلغ) أو «غير متأكد، اسأله أولًا»، ثم اضغط «الاسم التالي».",
+            "للدفع لشخص، اضغط «ادفع» في سطره.",
+            "أزل العلامة عن أي رحلة لا تدفعها الآن. المجموع يتبع العلامات.",
+            "تحت «كيف دُفع؟» اختر «تحويل بنكي» أو «بنفت» أو «نقدًا». وتأكد من اليوم تحت «تاريخ الدفع».",
+            "تحت «الإثبات» اضغط «أضف صورة التحويل» واختر الصورة أو ملف PDF.",
+            "اضغط «حفظ الدفعة». يخرج الاسم من القائمة، أو يبقى بالرحلات التي لم تدفعها.",
+            "لمعرفة ما في السطر، اضغط النقاط الثلاث عليه واختر «عرض الرحلات».",
+            "إذا كانت الدفعة خاطئة: اضغط «الدفعات المسددة»، ثم النقاط الثلاث على الدفعة، واختر «إلغاء هذه الدفعة»، اكتب السبب واضغط «إلغاء الدفعة». هذا للمالك فقط. وتعود الرحلات إلى الانتظار.",
+            "للاسم الذي تحت «لا يمكن الدفع بعد»، اضغط «أصلح»، افتح الحجز واكتب المبلغ على الرحلة."
+        ]
+    }
+}

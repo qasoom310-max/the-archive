@@ -27,7 +27,8 @@
         "Modules\\Limousine\\Models\\LimoInvoice",
         "Modules\\Limousine\\Models\\LimoReceipt",
         "Modules\\Limousine\\Models\\LimoExpense",
-        "Modules\\Limousine\\Models\\LimoPettyAdvance"
+        "Modules\\Limousine\\Models\\LimoPettyAdvance",
+        "Modules\\Limousine\\Models\\LimoPayout"
     ],
     "sequence": 12
 }

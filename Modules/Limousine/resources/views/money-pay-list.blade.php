@@ -119,6 +119,17 @@
             @endif
         </div>
 
+        {{-- A payment saved after the typing has left the bank: it comes off, or paying would make "left" grow. --}}
+        @if ($bankToday && $bank['paid_since'] > 0)
+            <div class="py-3" data-paid-since>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-sm text-chrome-600">{{ __('Less: paid since it was typed') }}</span>
+                    <span class="font-semibold text-chrome-900" data-paid-since-amount>{{ $money($bank['paid_since']) }}</span>
+                </div>
+                <p class="mt-1 text-xs text-chrome-500">{{ __('Payments, bills and petty cash written down after :time today. Type the bank amount again to read it fresh.', ['time' => $bank['at']?->format('H:i') ?? '']) }}</p>
+            </div>
+        @endif
+
         <div class="flex items-center justify-between gap-3 py-3" data-to-pay>
             <span class="text-sm text-chrome-600">{{ $picture['pay_day_is_today'] ? __('To pay today') : __('To pay on :day', ['day' => $payDay]) }} · {{ $namesLabel($toPayCount) }}</span>
             <span class="font-semibold text-chrome-900" data-to-pay-total>{{ $money($toPayTotal) }}</span>

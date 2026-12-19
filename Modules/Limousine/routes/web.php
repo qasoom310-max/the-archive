@@ -282,6 +282,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/money_to_pay/start-clean', \Modules\Limousine\Livewire\MoneyStartClean::class)->name('limousine.money_to_pay.start_clean');
     // Monday's pay list: the owner's one yes, then the accountant pays each name.
     Route::get('/app/limousine/money_to_pay/pay-list', \Modules\Limousine\Livewire\MoneyPayList::class)->name('limousine.money_to_pay.pay_list');
+    // Your money: what the owner may take out today. The owner only; the page checks that itself.
+    Route::get('/app/limousine/your_money', \Modules\Limousine\Livewire\YourMoneyPage::class)->name('limousine.your_money');
     // The photo or file of a transfer: posted straight here, kept on the private disk.
     Route::post('/app/limousine/money_to_pay/proof', [\Modules\Limousine\Http\Controllers\PaymentProofController::class, 'store'])
         ->middleware('throttle:30,1')->name('limousine.money_to_pay.proof.upload');

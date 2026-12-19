@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Monday's pay list: Left after paying now goes down as you pay",
+        "ar": "قائمة دفع يوم الاثنين: «الباقي بعد الدفع» ينقص الآن مع كل دفعة"
+    },
+    "points": {
+        "en": [
+            "On Monday's pay list, Left after paying no longer reads too high after a payment is saved. Before, it went up by each payment until the bank amount was typed again.",
+            "A new line, Less: paid since it was typed, shows what was written down as paid after the bank amount was typed. That amount is taken off the bank amount.",
+            "Cash is not taken off, because it does not come out of the bank. Money that came in after the amount was typed is not added until it is typed again.",
+            "For the owner: a new page, Your money, opens from a button on Money to pay. Only the owner sees the button and the page."
+        ],
+        "ar": [
+            "في «قائمة دفع يوم الاثنين» لم يعد «الباقي بعد الدفع» يظهر أعلى من الحقيقة بعد حفظ دفعة. في السابق كان يرتفع بمقدار كل دفعة إلى أن يُكتب مبلغ البنك من جديد.",
+            "سطر جديد، «يُطرح: ما دُفع منذ كتابته»، يعرض ما سُجّل كمدفوع بعد كتابة مبلغ البنك. هذا المبلغ يُطرح من مبلغ البنك.",
+            "النقد لا يُطرح لأنه لا يخرج من البنك. والمال الذي دخل بعد كتابة المبلغ لا يُضاف حتى يُكتب من جديد.",
+            "للمالك: صفحة جديدة، «أموالك»، تُفتح من زر في «مبالغ علينا دفعها». المالك وحده يرى الزر والصفحة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the page used the bank amount exactly as it was typed. When a payment was saved, that name left the list of people waiting, but the typed bank amount stayed the same. So Left after paying went up by the amount just paid, as if paying somebody made the business richer. It stayed wrong until somebody typed the bank amount again.",
+            "Now the page takes off everything written down as paid after the bank amount was typed, when it is dated that day or later: payments saved on Money to pay and on Driver payments by Bank transfer or Benefit, commission marked paid on the Commissions page, monthly bills marked paid, salary slips, and money put into the petty cash box.",
+            "A payment made in cash is not taken off, because cash does not come out of the bank. A payment dated before that day is not taken off either: the bank's own figure already held it when it was read. A cancelled payment is put back.",
+            "The system still cannot see the bank. Money that came in after the amount was typed is not added. To read the figure fresh, type the bank amount again. The new line then starts again from nothing.",
+            "The pictures show the same list before and after, with made-up figures from the demo copy. One payment of 40.00 BD was saved after the bank amount was typed. Before, Left after paying read 1,070.00 BD. Now the page shows Less: paid since it was typed 40.00 BD, and Left after paying reads 1,030.00 BD.",
+            "For the owner there is also a new page, Your money, opened from a button at the top of Money to pay. It is the owner's alone: nobody else sees the button, and the page refuses everyone else."
+        ],
+        "ar": [
+            "في السابق كانت الصفحة تستخدم مبلغ البنك كما كُتب تمامًا. عند حفظ دفعة كان الاسم يخرج من قائمة من ينتظرون، لكن مبلغ البنك المكتوب يبقى كما هو. فكان «الباقي بعد الدفع» يرتفع بمقدار ما دُفع للتو، كأن الدفع لشخص يزيد مال الشركة. ويبقى الرقم خاطئًا إلى أن يكتب أحد مبلغ البنك من جديد.",
+            "الآن تطرح الصفحة كل ما سُجّل كمدفوع بعد كتابة مبلغ البنك وكان تاريخه ذلك اليوم أو بعده: الدفعات المحفوظة في «مبالغ علينا دفعها» وفي «دفعات السائقين» بطريقة «تحويل بنكي» أو «بنفت»، والعمولة المحددة كمدفوعة في صفحة «العمولات»، والفواتير الشهرية المحددة كمدفوعة، وكشوف الرواتب، والمال الذي وُضع في صندوق العهدة النقدية.",
+            "الدفعة النقدية لا تُطرح لأن النقد لا يخرج من البنك. والدفعة التي تاريخها قبل ذلك اليوم لا تُطرح أيضًا: رقم البنك نفسه كان يشملها عند قراءته. والدفعة الملغاة تُعاد.",
+            "النظام ما زال لا يرى البنك. المال الذي دخل بعد كتابة المبلغ لا يُضاف. لقراءة الرقم محدَّثًا اكتب مبلغ البنك من جديد، وعندها يبدأ السطر الجديد من الصفر.",
+            "الصورتان تعرضان القائمة نفسها قبل التغيير وبعده، بأرقام غير حقيقية من النسخة التجريبية. حُفظت دفعة واحدة بمبلغ 40.00 د.ب بعد كتابة مبلغ البنك. في السابق كان «الباقي بعد الدفع» يظهر 1,070.00 د.ب. الآن تعرض الصفحة «يُطرح: ما دُفع منذ كتابته» 40.00 د.ب، ويظهر «الباقي بعد الدفع» 1,030.00 د.ب.",
+            "وللمالك صفحة جديدة أيضًا، «أموالك»، تُفتح من زر في أعلى «مبالغ علينا دفعها». هي للمالك وحده: لا يرى غيره الزر، والصفحة ترفض أي شخص آخر."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Money to pay, then press Monday's pay list.",
+            "Under In the bank today press Type it, type what the bank shows now for the business account and press Save.",
+            "Pay a name as before: press Pay, check the ticked trips, choose how it was paid and the day, add the proof and press Save payment.",
+            "Open Monday's pay list again. A new line, Less: paid since it was typed, shows the payment, and Left after paying is lower by the same amount.",
+            "If money came into the bank after the amount was typed, press Type it again and type the new amount. The page then reads everything fresh.",
+            "Owner: to open the new page, press Your money at the top of Money to pay."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم «مبالغ علينا دفعها»، ثم اضغط «قائمة دفع يوم الاثنين».",
+            "تحت «في البنك اليوم» اضغط «اكتبه»، واكتب ما يظهره البنك الآن لحساب الشركة، ثم اضغط «حفظ».",
+            "ادفع لاسم كما في السابق: اضغط «ادفع»، وراجع الرحلات التي عليها علامة، واختر كيف دُفع واليوم، وأضف الإثبات، ثم اضغط «حفظ الدفعة».",
+            "افتح «قائمة دفع يوم الاثنين» من جديد. سطر جديد، «يُطرح: ما دُفع منذ كتابته»، يعرض الدفعة، و«الباقي بعد الدفع» أقل بالمبلغ نفسه.",
+            "إذا دخل مال إلى البنك بعد كتابة المبلغ، اضغط «اكتبه من جديد» واكتب المبلغ الجديد. عندها تقرأ الصفحة كل شيء محدَّثًا.",
+            "المالك: لفتح الصفحة الجديدة اضغط «أموالك» في أعلى «مبالغ علينا دفعها»."
+        ]
+    },
+    "images": [
+        {
+            "before": "pay-list-before.png",
+            "after": "pay-list-after.png",
+            "caption": {
+                "en": "The figures on Monday's pay list after one payment of 40.00 BD was saved. Before: Left after paying stayed too high. After: the payment is taken off.",
+                "ar": "الأرقام في «قائمة دفع يوم الاثنين» بعد حفظ دفعة واحدة بمبلغ 40.00 د.ب. قبل: «الباقي بعد الدفع» بقي أعلى من الحقيقة. بعد: الدفعة مطروحة."
+            }
+        }
+    ]
+}

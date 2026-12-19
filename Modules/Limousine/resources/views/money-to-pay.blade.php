@@ -35,6 +35,9 @@
 <div class="mx-auto max-w-5xl p-4 sm:p-6" data-money-to-pay>
     <x-page-header :title="__('Money to pay')" :subtitle="__('Who is waiting for money from us, and for which trips.')" icon="wallet" accent="emerald">
         <x-slot:actions>
+            @if ($yourMoneyReady)
+                <a href="{{ url('/app/limousine/your_money') }}" wire:navigate class="o-btn-ghost text-sm ring-1 ring-chrome-200" data-open-your-money>{{ __('Your money') }}</a>
+            @endif
             @if ($payListReady)
                 <a href="{{ url('/app/limousine/money_to_pay/pay-list') }}" wire:navigate class="o-btn-ghost text-sm ring-1 ring-chrome-200" data-open-pay-list>{{ __('Monday\'s pay list') }}</a>
             @endif

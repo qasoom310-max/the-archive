@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Schema;
  * the trips each payment paid, and the one-time "Start clean" answers.
  *
  * A payment made by mistake is cancelled with a reason, never deleted. A trip
- * can be paid only once for the same name: `limo_payout_trips.active_key` is
- * unique while the payment stands and emptied when the payment is cancelled.
+ * can be paid only once: `limo_payout_trips.active_key` is unique while the
+ * payment stands and emptied when the payment is cancelled.
  */
 return new class extends Migration
 {
@@ -59,7 +59,7 @@ return new class extends Migration
                 $table->unsignedBigInteger('leg_id')->nullable()->index();
                 $table->decimal('amount', 12, 3);
                 $table->string('label', 191)->nullable();
-                // One standing payment per trip and name; null once cancelled.
+                // One standing payment per trip; null once cancelled.
                 $table->string('active_key', 64)->nullable()->unique();
                 $table->timestamps();
             });

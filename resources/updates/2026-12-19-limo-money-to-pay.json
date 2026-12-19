@@ -67,5 +67,49 @@
             "إذا كانت الدفعة خاطئة: اضغط «الدفعات المسددة»، ثم النقاط الثلاث على الدفعة، واختر «إلغاء هذه الدفعة»، اكتب السبب واضغط «إلغاء الدفعة». هذا للمالك فقط. وتعود الرحلات إلى الانتظار.",
             "للاسم الذي تحت «لا يمكن الدفع بعد»، اضغط «أصلح»، افتح الحجز واكتب المبلغ على الرحلة."
         ]
-    }
+    },
+    "images": [
+        {
+            "after": "list-after.png",
+            "caption": {
+                "en": "The Money to pay list: who is waiting, how much and since when.",
+                "ar": "قائمة «مبالغ علينا دفعها»: من ينتظر، وكم، ومنذ متى."
+            }
+        },
+        {
+            "after": "menu-after.png",
+            "caption": {
+                "en": "The three dots on a name: See the trips and Start clean for this name.",
+                "ar": "النقاط الثلاث على الاسم: «عرض الرحلات» و«بداية نظيفة لهذا الاسم»."
+            }
+        },
+        {
+            "after": "pay-after.png",
+            "caption": {
+                "en": "Paying one name: tick the trips, choose how and when, add the proof.",
+                "ar": "الدفع لاسم واحد: ضع علامة على الرحلات، واختر الطريقة واليوم، وأضف الإثبات."
+            }
+        },
+        {
+            "after": "no-proof-after.png",
+            "caption": {
+                "en": "Without the proof the payment is not saved.",
+                "ar": "بلا الإثبات لا تُحفظ الدفعة."
+            }
+        },
+        {
+            "after": "payments-after.png",
+            "caption": {
+                "en": "Payments made: a cancelled payment stays, crossed out, with its reason.",
+                "ar": "الدفعات المسددة: الدفعة الملغاة تبقى مشطوبة مع سببها."
+            }
+        },
+        {
+            "after": "start-clean-after.png",
+            "caption": {
+                "en": "Start clean: one question for each name.",
+                "ar": "«بداية نظيفة»: سؤال واحد لكل اسم."
+            }
+        }
+    ]
 }

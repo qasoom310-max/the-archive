@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Limousine\Models\LimoBulkInvoice;
 use Modules\Limousine\Models\LimoInvoice;
+use Modules\Limousine\Models\LimoPaymentLink;
 
 /**
  * Making, paying and cancelling a bulk invoice.
@@ -117,6 +118,92 @@ final class BulkInvoices
         $note = $note !== null && trim($note) !== '' ? $label . ' · ' . trim($note) : $label;
 
         return $this->payments->apply($this->payments->planOver($this->payable($bulk), $amount), $amount, $method, $note);
+    }
+
+    /**
+     * The link the customer pays the whole bulk invoice with.
+     *
+     * One live link per bulk invoice: asking again gives the same address, and
+     * its amount is brought up to what is owed at this moment (money taken at
+     * the desk since then is no longer asked for online).
+     */
+    public function paymentLink(LimoBulkInvoice $bulk, ?int $userId = null): LimoPaymentLink
+    {
+        if ($bulk->isCancelled()) {
+            $this->refuse(__('This bulk invoice was cancelled.'));
+        }
+
+        $amount = $this->payableBalance($bulk);
+        if ($amount <= 0.0005) {
+            $this->refuse(__('Nothing is left to pay on this bulk invoice.'));
+        }
+
+        $link = LimoPaymentLink::query()
+            ->where('bulk_invoice_id', $bulk->id)
+            ->whereIn('status', [LimoPaymentLink::STATUS_UNPAID, LimoPaymentLink::STATUS_PENDING])
+            ->orderByDesc('id')
+            ->first();
+
+        if ($link !== null && (string) $link->url !== '' && abs((float) $link->amount - $amount) < 0.0005) {
+            return $link;
+        }
+
+        $isNew = $link === null;
+        if ($link === null) {
+            $link = LimoPaymentLink::query()->create([
+                'bulk_invoice_id' => $bulk->id,
+                'amount' => $amount,
+                'currency' => 'BHD',
+                'created_by_user_id' => $userId,
+            ]);
+        } else {
+            // Not saved yet: the website must take the new amount first, or the
+            // two sides would disagree on what the link is for.
+            $link->amount = $amount;
+        }
+
+        if (! app(ServiceOrderPortalClient::class)->push($link)) {
+            if ($isNew) {
+                $link->delete();
+            }
+            $this->refuse(__('Could not create the payment link. Check the portal settings and try again.'));
+        }
+
+        return $link->refresh();
+    }
+
+    /**
+     * Money that came in through the bulk invoice's link. It is already with
+     * us, so it is never refused: it goes on the bulk invoice's bills first,
+     * then on anything else this customer owes, oldest first. What no bill
+     * can take is handed back as `unallocated` for the caller to keep on
+     * record.
+     *
+     * @return array{allocated: float, receipts: int, unallocated: float}
+     */
+    public function receiveOnline(LimoBulkInvoice $bulk, float $amount, string $note): array
+    {
+        $amount = round($amount, 3);
+        $note = (string) $bulk->reference . ' · ' . $note;
+        $allocated = 0.0;
+        $receipts = 0;
+
+        $onBulk = min($amount, $this->payableBalance($bulk));
+        if ($onBulk > 0.0005) {
+            $done = $this->payments->apply($this->payments->planOver($this->payable($bulk), $onBulk), $onBulk, 'online', $note);
+            $allocated = $done['allocated'];
+            $receipts = $done['receipts'];
+        }
+
+        $left = round($amount - $allocated, 3);
+        $customer = $bulk->customer;
+        if ($left > 0.0005 && $customer !== null) {
+            $done = $this->payments->settle($customer, $left, 'online', $note);
+            $allocated = round($allocated + $done['allocated'], 3);
+            $receipts += $done['receipts'];
+        }
+
+        return ['allocated' => $allocated, 'receipts' => $receipts, 'unallocated' => round(max(0.0, $amount - $allocated), 3)];
     }
 
     /**

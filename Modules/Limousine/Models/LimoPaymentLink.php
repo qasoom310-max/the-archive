@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property string $currency
  * @property string|null $token
  * @property string|null $url
+ * @property int|null $bulk_invoice_id  The bulk invoice this link pays, if it is for one
+ * @property float|null $unallocated  Paid money no bill could take (see the migration)
  * @property string $status
  * @property int|null $woo_order_id
  * @property string|null $transaction_ref
@@ -51,7 +53,7 @@ final class LimoPaymentLink extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'leg_id', 'booking_id', 'rental_order_id', 'amount', 'currency', 'token', 'url',
+        'leg_id', 'booking_id', 'rental_order_id', 'bulk_invoice_id', 'amount', 'currency', 'token', 'url',
         'status', 'woo_order_id', 'transaction_ref', 'paid_at', 'created_by_user_id',
     ];
 
@@ -70,6 +72,8 @@ final class LimoPaymentLink extends Model
             'leg_id' => 'integer',
             'booking_id' => 'integer',
             'rental_order_id' => 'integer',
+            'bulk_invoice_id' => 'integer',
+            'unallocated' => 'float',
             'amount' => 'float',
             'woo_order_id' => 'integer',
             'paid_at' => 'datetime',

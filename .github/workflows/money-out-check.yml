@@ -1,0 +1,50 @@
+name: Check how money owed is recorded (manual)
+
+# Read-only. Totals of what the limousine side records as owed and paid out:
+# trips in another company's car (which of the two amount boxes was filled),
+# drivers paid by the trip, the Driver payments and Commissions pages, and
+# petty cash and expenses by type for the last eight weeks. Totals and counts
+# only: no driver, company, customer or staff name is printed. Writes nothing,
+# so it is safe to run as many times as needed. Check the run's log.
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: 'Workspace id ("" for every database)'
+        required: false
+        default: ''
+
+concurrency:
+  group: money-out-check
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Report on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run limo:money-out-check
+        env:
+          WS: ${{ inputs.workspace }}
+        run: |
+          set -euo pipefail
+          case "$WS" in (*[!0-9]*) echo "workspace must be a number or blank"; exit 1;; esac
+          OPT=""
+          if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
+
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT"

@@ -6926,3 +6926,17 @@ Tests: `StaffAppApiTest` (+7), `LimoBookingImportTest` (+3), `LimoUnlinkedDriver
   trip is acknowledged, and would then fire every minute.
 Tests: `AbdullahNightApprovalTest` (12), `AbdullahLastHourTest` (13). What's new:
 `2026-12-16-abdullah-night-and-last-hour`.
+
+**How the money we owe is recorded: a read-only check (2026-12-19).** The owner wants one
+place that shows who is waiting to be paid. Before that is designed,
+`limo:money-out-check {--workspace=}` (read-only, `Modules\Limousine\Console\MoneyOutCheck`)
+prints totals and counts only, never a name:
+- Trips in another company's car: which of the assign box's two amounts was filled. "What we
+  pay them" is `limo_legs.outside_cost` and is shown on no page; "Commission" is
+  `driver_payment` and reaches Driver payments when a driver is linked.
+- Our own cars with a driver paid by the trip.
+- What the Driver payments and Commissions pages hold, and whether payments are being recorded.
+- Petty cash and the Expenses page by type for the last 8 weeks (a week starts on Sunday).
+Trips are counted from `DriverBalances::start()`, the way Driver payments counts them. Run on
+live from the manual workflow `.github/workflows/money-out-check.yml` (blank workspace = every
+database). Test: `LimoMoneyOutCheckTest` (4). No "What's new": nothing a user can see.

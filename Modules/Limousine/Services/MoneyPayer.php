@@ -21,6 +21,7 @@ use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPayoutTrip;
 use Modules\Limousine\Models\LimoStartCleanAnswer;
 use Modules\Limousine\Support\MoneyOwed;
+use Modules\Limousine\Support\PayList;
 use Modules\Limousine\Support\StartClean;
 
 /**
@@ -95,6 +96,13 @@ final class MoneyPayer
         try {
             $payout = $this->atOnce('ticked', function () use ($by, $kind, $key, $lineIds, $expectedFils, $how, $paidOn, $path): LimoPayout {
                 $this->lock($kind, $key, $lineIds);
+
+                // The owner asked to wait with this name (Monday's pay list):
+                // no payment until its day comes or the owner ends the wait.
+                $refusal = PayList::refusal($kind, $key);
+                if ($refusal !== null) {
+                    throw ValidationException::withMessages(['ticked' => $refusal]);
+                }
 
                 $payee = $this->money->find($kind, $key);
                 if ($payee === null) {

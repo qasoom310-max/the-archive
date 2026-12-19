@@ -61,6 +61,27 @@
                 <span class="text-sm font-medium text-chrome-600" data-pay-count>{{ $tripsLabel($count) }}</span>
             </div>
 
+            {{-- What Monday's pay list decided about this name. --}}
+            @if ($wait !== null)
+                <div class="mt-3 rounded-lg border border-amber-400 px-3 py-2 text-sm text-amber-600" data-pay-wait>
+                    <p class="font-semibold">{{ __('The owner asked to wait with this name until :day.', ['day' => $wait->until->translatedFormat('D j M')]) }}</p>
+                    <p class="mt-0.5 text-xs">{{ __('Reason: :reason', ['reason' => $wait->reason]) }}</p>
+                    <p class="mt-0.5 text-xs">{{ __('It cannot be paid until then. The owner can end the wait on Monday\'s pay list.') }}</p>
+                </div>
+            @elseif ($yes !== null)
+                <p class="mt-3 rounded-lg border border-emerald-400 px-3 py-2 text-sm font-medium text-emerald-600" data-pay-yes>
+                    @if ($yes['at'] === null)
+                        {{ __('The owner said yes to :amount.', ['amount' => $money($yes['amount'])]) }}
+                    @elseif ($yes['in_parts'])
+                        {{ __('The owner said yes to :amount. The first yes was on :day.', ['amount' => $money($yes['amount']), 'day' => $yes['at']->translatedFormat('D j M')]) }}
+                    @else
+                        {{ __('The owner said yes to :amount on :day.', ['amount' => $money($yes['amount']), 'day' => $yes['at']->translatedFormat('D j M')]) }}
+                    @endif
+                </p>
+            @elseif ($noYesYet)
+                <p class="mt-3 rounded-lg border border-amber-400 px-3 py-2 text-sm text-amber-600" data-pay-no-yes>{{ __('The owner has not said yes to this name yet. It is waiting on Monday\'s pay list.') }}</p>
+            @endif
+
             {{-- The trips: all ticked to begin with. --}}
             <div class="mt-4 divide-y divide-chrome-100 rounded-xl ring-1 ring-chrome-200" data-pay-lines>
                 @foreach ($payee['lines'] as $line)
@@ -80,6 +101,12 @@
                             @endif
                             @if ($line['note'] !== '')
                                 <span class="block text-xs text-amber-600">{{ $line['note'] }}</span>
+                            @endif
+                            {{-- With a yes standing: say which trips it did not see. --}}
+                            @if ($yes !== null && ! isset($yes['lines'][$line['id']]))
+                                <span class="block text-xs text-amber-600" data-after-yes>{{ __('Came after the owner\'s yes. It waits for the next list.') }}</span>
+                            @elseif ($yes !== null && $yes['lines'][$line['id']] < $line['amount'])
+                                <span class="block text-xs text-amber-600" data-over-yes>{{ __('The owner\'s yes covers :amount of this. The amount went up after it.', ['amount' => $money($yes['lines'][$line['id']])]) }}</span>
                             @endif
                         </span>
                         <span class="font-semibold text-chrome-900">{{ $money($line['amount']) }}</span>
@@ -144,7 +171,7 @@
 
             <div class="mt-6 flex flex-wrap items-center justify-end gap-2">
                 <a href="{{ url('/app/limousine/money_to_pay') }}" wire:navigate class="o-btn-ghost text-sm">{{ __('Back') }}</a>
-                <button type="button" wire:click="save" wire:loading.attr="disabled" @disabled($count === 0) class="o-btn-primary text-sm disabled:opacity-50" data-save-payment>
+                <button type="button" wire:click="save" wire:loading.attr="disabled" @disabled($count === 0 || $wait !== null) class="o-btn-primary text-sm disabled:opacity-50" data-save-payment>
                     {{ __('Save payment') }} · {{ $money($total) }}
                 </button>
             </div>

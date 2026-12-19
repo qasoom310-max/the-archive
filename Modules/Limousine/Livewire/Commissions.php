@@ -23,6 +23,7 @@ use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPayoutTrip;
+use Modules\Limousine\Support\PayList;
 use Modules\Limousine\Support\TripCommissions;
 
 /**
@@ -90,6 +91,14 @@ final class Commissions extends Component
 
         $agent = LimoAgent::query()->find($agentId);
         if (! $agent instanceof LimoAgent) {
+            return;
+        }
+
+        // Asked to wait on Monday's pay list: not paid from this page either.
+        $refusal = PayList::refusal(LimoPayout::PAYEE_AGENT, (string) $agent->id);
+        if ($refusal !== null) {
+            $this->message = $refusal;
+
             return;
         }
 

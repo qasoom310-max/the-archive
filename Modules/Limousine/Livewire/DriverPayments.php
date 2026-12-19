@@ -22,8 +22,10 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoDriverPayment;
+use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Services\MoneyPayer;
 use Modules\Limousine\Support\DriverBalances;
+use Modules\Limousine\Support\PayList;
 
 /**
  * Driver payments: what each outside driver is owed, paying them (in full or
@@ -175,6 +177,14 @@ final class DriverPayments extends Component
             'requestedBy.in' => __('Choose who asked for this payment.'),
             'paidOn.before_or_equal' => __('A payment cannot be dated in the future.'),
         ]);
+
+        // Asked to wait on Monday's pay list: not paid from this page either.
+        $refusal = PayList::refusal(LimoPayout::PAYEE_DRIVER, (string) $this->payingDriverId);
+        if ($refusal !== null) {
+            $this->addError('amount', $refusal);
+
+            return;
+        }
 
         $amount = round((float) $this->amount, 3);
         $owed = app(DriverBalances::class)->of($this->payingDriverId)['owed'] ?? 0.0;

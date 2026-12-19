@@ -1,0 +1,63 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Profit & Expenses now counts what was paid to other companies",
+        "ar": "«الأرباح والمصروفات» تحسب الآن ما دُفع للشركات الأخرى"
+    },
+    "points": {
+        "en": [
+            "On Profit & Expenses, the line Other companies (their cars) now shows what was paid to other companies in the month. It reads the payments recorded on the Money to pay page.",
+            "Under Still owed today, Other companies (their cars) now shows what they are still owed. It is the same figure as the companies on the Money to pay page.",
+            "A month before the first payment was recorded still says not counted yet, never 0."
+        ],
+        "ar": [
+            "في «الأرباح والمصروفات»، بند «شركات أخرى (سياراتها)» يعرض الآن ما دُفع للشركات الأخرى في الشهر. يقرأ الدفعات المسجَّلة في صفحة «مبالغ علينا دفعها».",
+            "تحت «مستحق علينا اليوم»، بند «شركات أخرى (سياراتها)» يعرض الآن ما زال مستحقاً لها. وهو الرقم نفسه الظاهر للشركات في صفحة «مبالغ علينا دفعها».",
+            "ما دام لم تُسجَّل أي دفعة بعد، يبقى البند «لم يُحسب بعد»، وليس صفراً أبداً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, payments to other companies for their cars were not recorded anywhere, so this line always said not counted yet, and the amount left from the month was too high by whatever had been paid to them.",
+            "Now every payment to a company made on the Money to pay page is counted in the month of the day it was paid. A payment that was cancelled is left out. A Start clean answer is not counted in any month: it stands for money handed over before the list existed, on a day nobody wrote down. It only lowers what is still owed.",
+            "Two things to know. A payment to another company should be recorded in one place only: if it is also typed as a bill, it is counted twice. And what is paid for a Rent A Car car rented in from another company is still not recorded anywhere, so it is in neither figure; the page says so beside them."
+        ],
+        "ar": [
+            "سابقاً، الدفعات للشركات الأخرى عن سياراتها لم تكن تُسجَّل في أي مكان، فكان هذا البند يقول دائماً «لم يُحسب بعد»، وكان المتبقي من مال الشهر أعلى من الحقيقة بقدر ما دُفع لها.",
+            "الآن كل دفعة لشركة تُسجَّل في صفحة «مبالغ علينا دفعها» تُحسب في شهر يوم دفعها. والدفعة الملغاة لا تُحسب. وجواب «بداية نظيفة» لا يُحسب في أي شهر: هو مال سُلِّم قبل وجود القائمة، في يوم لم يكتبه أحد. هو يُنقص فقط ما زال مستحقاً.",
+            "أمران يجب معرفتهما. الدفعة لشركة أخرى تُسجَّل في مكان واحد فقط: إذا أُدخلت أيضاً كفاتورة حُسبت مرتين. وما يُدفع عن سيارة مستأجرة من شركة أخرى في تأجير السيارات ما زال غير مسجَّل في أي مكان، فهو ليس ضمن أي من الرقمين؛ والصفحة تقول ذلك بجانبهما."
+        ]
+    },
+    "guide": {
+        "en": [
+            "To record a payment to another company: open Limousine, then Money to pay. On the company's row press Pay, tick the trips, choose how and when it was paid, add the proof and save.",
+            "Open Home. Under Reports & Team press Profit & Expenses, and choose the month at the top.",
+            "Under \"Money that went out this month\", read the line Other companies (their cars). It is what was paid to them in that month.",
+            "Go down to \"Still owed today, do not spend\" and read Other companies (their cars). It is what they are still owed today."
+        ],
+        "ar": [
+            "لتسجيل دفعة لشركة أخرى: افتح ليموزين ثم «مبالغ علينا دفعها». على سطر الشركة اضغط «ادفع»، ضع علامة على الرحلات، اختر طريقة الدفع ويومه، أضف الإثبات واحفظ.",
+            "افتح الصفحة الرئيسية. تحت «التقارير والفريق» اضغط «الأرباح والمصروفات»، واختر الشهر من الأعلى.",
+            "تحت «المال الذي خرج هذا الشهر» اقرأ بند «شركات أخرى (سياراتها)». هو ما دُفع لها في ذلك الشهر.",
+            "انزل إلى «مستحق علينا اليوم، لا تصرفه» واقرأ بند «شركات أخرى (سياراتها)». هو ما زال مستحقاً لها اليوم."
+        ]
+    },
+    "images": [
+        {
+            "before": "paid-before.png",
+            "after": "paid-after.png",
+            "caption": {
+                "en": "Money that went out: the line now has a figure, and says what is not in it.",
+                "ar": "المال الذي خرج: البند صار له رقم، ويقول ما ليس ضمنه."
+            }
+        },
+        {
+            "before": "owed-before.png",
+            "after": "owed-after.png",
+            "caption": {
+                "en": "Still owed today: what other companies are still owed.",
+                "ar": "مستحق علينا اليوم: ما زال مستحقاً للشركات الأخرى."
+            }
+        }
+    ]
+}

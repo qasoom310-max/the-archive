@@ -687,15 +687,55 @@ final class LimoWhoDoesThisTripTest extends TestCase
         $this->assertSame(12.0, $leg->driver_payment);
     }
 
-    public function test_a_driver_named_without_a_car_is_refused_and_not_half_saved(): void
+    /**
+     * The one thing that is not a refusal, as it never was: the driver is
+     * often known before the car is. He is kept, with what was answered for
+     * him; the trip waits where it is, and the box says what is missing.
+     */
+    public function test_a_driver_named_before_the_car_is_kept_and_the_trip_waits_for_the_car(): void
     {
         $leg = $this->trip();
         $driver = $this->perTripDriver(15.0);
 
+        $box = $this->box($leg)
+            ->set('assignDriver', (string) $driver->id)
+            ->call('saveAssign')
+            ->assertHasErrors('assignCar')
+            // Still open on the pickers, with the driver still picked.
+            ->assertSet('assigningId', $leg->id)
+            ->assertSet('assignDriver', (string) $driver->id);
+
+        $leg->refresh();
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertNotNull($leg->driver);
+        $this->assertSame(15.0, $leg->driver_payment);
+        $this->assertSame(LimoLeg::PAY_AMOUNT, $leg->driver_pay_answer);
+        $this->assertNull($leg->car_id);
+        // Not out: a trip does not leave without a car.
+        $this->assertSame(LimoLeg::STATUS_QUEUE, $leg->status);
+
+        // The car picked next: it goes out, and what was answered stands.
+        $box->set('assignCar', (string) $this->car()->id)
+            ->call('saveAssign')
+            ->assertHasNoErrors()
+            ->assertSet('assigningId', null);
+        $leg->refresh();
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $leg->status);
+        $this->assertSame(15.0, $leg->driver_payment);
+    }
+
+    /** A question left unanswered is a refusal all the same, car or no car: nothing is kept. */
+    public function test_a_driver_named_before_the_car_is_not_kept_while_his_question_is_unanswered(): void
+    {
+        $leg = $this->trip();
+        // Paid per trip, with no usual amount to fill in.
+        $driver = $this->perTripDriver(null);
+
         $this->box($leg)
             ->set('assignDriver', (string) $driver->id)
             ->call('saveAssign')
-            ->assertHasErrors('assignCar');
+            ->assertHasErrors('assignDriverPay')
+            ->assertHasNoErrors('assignCar');
 
         $leg->refresh();
         $this->assertNull($leg->driver_id);
@@ -703,6 +743,155 @@ final class LimoWhoDoesThisTripTest extends TestCase
         $this->assertNull($leg->driver_payment);
         $this->assertNull($leg->driver_pay_answer);
         $this->assertSame(LimoLeg::STATUS_QUEUE, $leg->status);
+    }
+
+    // ── A trip already out is not held up for what nobody asked ────────
+
+    /**
+     * A trip that went out before these questions existed (or from a door
+     * that asks none): crewed and Active, with nothing answered.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function tripAlreadyOut(array $attributes, string $reference = '50001'): LimoLeg
+    {
+        $leg = $this->trip(['status' => LimoLeg::STATUS_ACTIVE, ...$attributes], $reference);
+        LimoBooking::query()->whereKey($leg->legable_id)->update(['status' => LimoBooking::STATUS_ACTIVE]);
+
+        return $leg->fresh() ?? $leg;
+    }
+
+    public function test_a_trip_already_out_in_our_car_changes_its_car_with_the_drivers_question_still_open(): void
+    {
+        $driver = $this->perTripDriver(15.0);
+        $car = $this->car();
+        $other = $this->car('Car Two');
+        $leg = $this->tripAlreadyOut(['car_id' => $car->id, 'vehicle' => 'Car One', 'driver_id' => $driver->id, 'driver' => 'Driver One']);
+
+        $this->box($leg)
+            ->assertSet('assignWho', 'driver')
+            // Never asked, and nothing is assumed for him: not even his usual amount.
+            ->assertSet('assignDriverAnswer', '')
+            ->assertSet('assignDriverPay', '')
+            ->set('assignCar', (string) $other->id)
+            ->call('saveAssign')
+            ->assertHasNoErrors()
+            ->assertSet('assigningId', null);
+
+        $leg->refresh();
+        $this->assertSame($other->id, $leg->car_id);
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $leg->status);
+        // His question is as open as it was: nothing written, nothing guessed.
+        $this->assertNull($leg->driver_payment);
+        $this->assertNull($leg->driver_pay_answer);
+        $this->assertSame([], $this->tripLog($leg));
+        $this->assertSame(15.0, (float) $driver->fresh()?->commission_amount);
+
+        // Answered once it is known, like any other.
+        $this->box($leg)->set('assignDriverPay', '18')->call('saveAssign')->assertHasNoErrors();
+        $leg->refresh();
+        $this->assertSame(18.0, $leg->driver_payment);
+        $this->assertSame(LimoLeg::PAY_AMOUNT, $leg->driver_pay_answer);
+    }
+
+    public function test_a_trip_already_out_in_another_companys_car_changes_its_car_with_its_questions_still_open(): void
+    {
+        $driver = $this->perTripDriver(15.0);
+        // The company typed, no cost, and nobody ever said whose driver he is.
+        $leg = $this->tripAlreadyOut([
+            'vehicle' => 'Car, white, 1001', 'outside_company' => 'Company A',
+            'driver_id' => $driver->id, 'driver' => 'Driver One',
+        ]);
+
+        $this->box($leg)
+            ->assertSet('assignWho', 'outside')
+            ->assertSet('assignOutsideAnswer', '')
+            ->assertSet('assignTheirDriver', '')
+            ->assertSet('assignDriverAnswer', '')
+            // They sent another car.
+            ->set('assignOutsideCar', 'Car, black, 1002')
+            ->call('saveAssign')
+            ->assertHasNoErrors()
+            ->assertSet('assigningId', null);
+
+        $leg->refresh();
+        $this->assertSame('Car, black, 1002', $leg->vehicle);
+        $this->assertSame('Company A', $leg->outside_company);
+        $this->assertSame(LimoOutsideCompany::forName('Company A')?->id, $leg->outside_company_id);
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $leg->status);
+        // Every question is as open as it was.
+        $this->assertNull($leg->outside_cost);
+        $this->assertNull($leg->outside_cost_answer);
+        $this->assertNull($leg->their_driver);
+        $this->assertNull($leg->driver_payment);
+        $this->assertNull($leg->driver_pay_answer);
+        $this->assertSame([], $this->tripLog($leg));
+    }
+
+    /** Only a name that stays as it was is let through: a new name is a new question. */
+    public function test_a_trip_already_out_must_still_answer_for_a_name_that_changes(): void
+    {
+        $driver = $this->perTripDriver(15.0);
+        $other = $this->perTripDriver(null, 'Driver Four');
+        $leg = $this->tripAlreadyOut([
+            'vehicle' => 'Car, white, 1001', 'outside_company' => 'Company A',
+            'driver_id' => $driver->id, 'driver' => 'Driver One',
+        ]);
+        $saved = $leg->getAttributes();
+
+        // Another driver: whose driver he is must be said, then what he is paid.
+        $box = $this->box($leg)->set('assignDriver', (string) $other->id);
+        $box->call('saveAssign')->assertHasErrors('assignTheirDriver');
+        $box->set('assignTheirDriver', 'ours')->call('saveAssign')
+            ->assertHasErrors('assignDriverPay')
+            // The company is the same one: its question may stay open.
+            ->assertHasNoErrors('assignOutsideCost');
+
+        // Another company: what we pay THEM must be said.
+        $this->box($leg)
+            ->call('addOutsideCompany', 'Company B')
+            ->call('saveAssign')
+            ->assertHasErrors('assignOutsideCost');
+
+        $this->assertSame($saved, $leg->fresh()?->getAttributes());
+
+        // Our car: a driver on a salary said, by hand, to be paid for this trip.
+        $salaried = $this->salariedDriver();
+        $ours = $this->tripAlreadyOut([
+            'car_id' => $this->car()->id, 'vehicle' => 'Car One', 'driver_id' => $salaried->id, 'driver' => 'Driver Two',
+        ], '50002');
+        $this->box($ours)->call('chooseWho', 'driver')->call('saveAssign')->assertHasErrors('assignDriverPay');
+        $this->assertNull($ours->fresh()?->driver_pay_answer);
+    }
+
+    /** An amount typed the old way is the answer it was: saving it again changes nothing else. */
+    public function test_an_old_trip_whose_driver_has_an_amount_is_saved_again_as_it_was(): void
+    {
+        $driver = $this->perTripDriver(15.0);
+        $car = $this->car();
+        $leg = $this->tripAlreadyOut([
+            'car_id' => $car->id, 'vehicle' => 'Car One', 'driver_id' => $driver->id, 'driver' => 'Driver One', 'driver_payment' => 12,
+        ]);
+
+        $this->box($leg)
+            ->assertSet('assignWho', 'driver')
+            ->assertSet('assignDriverPay', '12')
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_AMOUNT)
+            ->call('saveAssign')
+            ->assertHasNoErrors();
+
+        $leg->refresh();
+        $this->assertSame(12.0, $leg->driver_payment);
+        // The amount on the trip is now on record as the answer.
+        $this->assertSame(LimoLeg::PAY_AMOUNT, $leg->driver_pay_answer);
+        $this->assertSame($car->id, $leg->car_id);
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $leg->status);
+        $this->assertSame([], $this->tripLog($leg));
+        // One trip's figure is not his usual amount.
+        $this->assertSame(15.0, (float) $driver->fresh()?->commission_amount);
     }
 
     // ── Leaving another company's car asks first, and is written down ──
@@ -987,7 +1176,9 @@ final class LimoWhoDoesThisTripTest extends TestCase
         $line = ActivityLog::query()->where('action', 'booking_corrected')->sole();
         $this->assertSame('Trip 50001', $line->subject);
         $this->assertSame(
-            'What we pay corrected on a locked trip by Owner One: Company A: 65 BD (was: no answer); Driver Two: nothing to pay (was: no answer). Reason: Their bill came after the trip',
+            // (Driver Two is on a salary and nothing was recorded for him: that
+            // already said "nothing to pay", so it is not written as a change.)
+            'What we pay corrected on a locked trip by Owner One: Company A: 65 BD (was: no answer). Reason: Their bill came after the trip',
             $line->description,
         );
         $this->assertSame($owner->id, $line->user_id);
@@ -1071,6 +1262,64 @@ final class LimoWhoDoesThisTripTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('notice', 'Nothing was changed.');
         $this->assertSame(1, ActivityLog::query()->where('action', 'booking_corrected')->count());
+    }
+
+    /**
+     * A closed trip opened and saved as it is shown is not a correction:
+     * nothing is written, on the trip or in the activity log.
+     */
+    public function test_a_closed_trip_saved_as_it_was_shown_writes_no_correction(): void
+    {
+        // Our car, a driver on a salary, nothing recorded: shown as "Nothing to pay".
+        $salaried = $this->salariedDriver();
+        $own = $this->closedTrip(['car_id' => $this->car()->id, 'vehicle' => 'Car One', 'driver_id' => $salaried->id, 'driver' => 'Driver Two']);
+        // An old trip in another company's car: both amounts typed, no answer on record.
+        $perTrip = $this->perTripDriver(15.0);
+        $old = $this->closedTrip([
+            'vehicle' => 'Car, white, 1001', 'outside_company' => 'Company A', 'outside_cost' => 35,
+            'driver_id' => $perTrip->id, 'driver' => 'Driver One', 'driver_payment' => 12,
+        ], '50002');
+        $saved = [$own->getAttributes(), $old->getAttributes()];
+        $this->actingAs($this->owner());
+
+        $this->panel($own)->call('openAssign', $own->id)
+            ->assertSet('assignPayOnly', true)
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_NOTHING)
+            ->call('saveAssign')
+            ->assertHasNoErrors()
+            ->assertSet('assigningId', null)
+            ->assertSet('notice', 'Nothing was changed.');
+
+        $this->panel($old)->call('openAssign', $old->id)
+            ->assertSet('assignPayOnly', true)
+            ->assertSet('assignOutsideAnswer', LimoLeg::PAY_AMOUNT)
+            ->assertSet('assignOutsideCost', '35')
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_AMOUNT)
+            ->assertSet('assignDriverPay', '12')
+            ->call('saveAssign')
+            ->assertHasNoErrors()
+            ->assertSet('assigningId', null)
+            ->assertSet('notice', 'Nothing was changed.');
+
+        $this->assertSame($saved, [$own->fresh()?->getAttributes(), $old->fresh()?->getAttributes()]);
+        $this->assertSame(0, ActivityLog::query()->where('action', 'booking_corrected')->count());
+        $this->assertSame(0, LimoOutsideCompany::query()->count());
+
+        // Something really changed: that is a correction, and it says what was there.
+        $this->panel($old)->call('openAssign', $old->id)
+            ->set('assignDriverPay', '14')
+            ->call('saveAssign')
+            ->assertHasNoErrors()
+            ->assertSet('notice', 'What we pay for this trip is saved. It is in the activity log with your name and the time.');
+        $this->assertSame(
+            'What we pay corrected on a locked trip by Owner One: Driver One: 14 BD (was: no answer, 12 BD on the trip).',
+            ActivityLog::query()->where('action', 'booking_corrected')->sole()->description,
+        );
+        $old->refresh();
+        $this->assertSame(14.0, $old->driver_payment);
+        // The company's amount was not touched, and is on record now as the answer it was.
+        $this->assertSame(35.0, $old->outside_cost);
+        $this->assertSame(LimoLeg::PAY_AMOUNT, $old->outside_cost_answer);
     }
 
     public function test_a_closed_trip_in_our_own_car_asks_about_its_driver(): void
@@ -1350,6 +1599,87 @@ final class LimoWhoDoesThisTripTest extends TestCase
         $box->set('assignOutsideAnswer', LimoLeg::PAY_NOT_AGREED)->call('saveAssign')->assertHasNoErrors();
         $this->assertSame('Car, black, 1002', $leg->fresh()->vehicle);
         $this->assertSame(LimoLeg::PAY_NOT_AGREED, $leg->fresh()->outside_cost_answer);
+    }
+
+    /**
+     * Which company it is, the list decides. A trip linked to an entry is in
+     * that company's car however its own text is spelt (a database that
+     * ignores accents finds one entry for two spellings): picking that entry
+     * is not "another company". The text stays, and nothing is logged as
+     * changed.
+     */
+    public function test_the_same_list_entry_under_another_spelling_is_the_same_company(): void
+    {
+        $entry = LimoOutsideCompany::resolve('Company A');
+        $leg = $this->trip(['vehicle' => 'Car, white, 1001', 'outside_company' => 'Compañy A', 'outside_cost' => 35]);
+        $leg->forceFill(['outside_company_id' => $entry->id, 'outside_cost_answer' => LimoLeg::PAY_AMOUNT])->saveQuietly();
+        // To this code's own comparison the two spellings are two names.
+        $this->assertNotSame(LimoOutsideCompany::keyFor('Compañy A'), LimoOutsideCompany::keyFor('Company A'));
+        $asked = ['pay_driver' => false, 'company_answer' => LimoLeg::PAY_AMOUNT, 'their_driver' => null, 'driver_answer' => '', 'clear_confirmed' => false];
+
+        $result = app(TripCrew::class)->assign(
+            $leg, null, null, '', false,
+            ['company' => 'Company A', 'car' => 'Car, black, 1002', 'cost' => '35'],
+            $asked,
+        );
+
+        $this->assertSame([], $result['errors']);
+        $leg->refresh();
+        $this->assertSame('Compañy A', $leg->outside_company);
+        $this->assertSame($entry->id, $leg->outside_company_id);
+        $this->assertSame('Car, black, 1002', $leg->vehicle);
+        $this->assertSame(35.0, $leg->outside_cost);
+        $this->assertSame([], $this->tripLog($leg));
+        $this->assertSame(1, LimoOutsideCompany::query()->count());
+
+        // Another entry IS another company: said, and written down.
+        $result = app(TripCrew::class)->assign(
+            $leg, null, null, '', false,
+            ['company' => 'Company B', 'car' => 'Car, black, 1002', 'cost' => '50'],
+            $asked,
+        );
+
+        $this->assertSame([], $result['errors']);
+        $leg->refresh();
+        $this->assertSame('Company B', $leg->outside_company);
+        $this->assertSame(LimoOutsideCompany::forName('Company B')?->id, $leg->outside_company_id);
+        $this->assertSame(['Other company changed to Company B. Was: Compañy A, we pay them: 35 BD.'], $this->tripLog($leg));
+    }
+
+    public function test_the_list_takes_arabic_names_and_names_without_letters_and_an_empty_table_is_fine(): void
+    {
+        // No trips at all (a new database): nothing to do, and nothing breaks.
+        $this->assertSame(0, LimoLeg::query()->count());
+        (require base_path(self::LIST_MIGRATION))->up();
+        $this->assertSame(0, LimoOutsideCompany::query()->count());
+
+        $typed = ['شركة النور', 'شركة النور', 'شركة  النور.', 'شركة الأمل', '-', '-', '.', '123', ' 123 '];
+        foreach ($typed as $i => $name) {
+            $this->trip(['vehicle' => 'Car, white, 1001', 'outside_company' => $name], (string) (52000 + $i));
+        }
+
+        (require base_path(self::LIST_MIGRATION))->up();
+
+        // Arabic names are compared like any other (spaces and dots aside). A
+        // name with no letter or digit in it is still a name, one entry each;
+        // one made of digits alone is kept as text.
+        $this->assertSame(
+            [
+                ['شركة النور', 'شركةالنور'],
+                ['شركة الأمل', 'شركةالأمل'],
+                ['-', '-'],
+                ['.', '.'],
+                ['123', '123'],
+            ],
+            LimoOutsideCompany::query()->orderBy('id')->get()
+                ->map(static fn (LimoOutsideCompany $entry): array => [$entry->name, $entry->name_key])->all(),
+        );
+
+        // Each is found again by the name as typed, and added once only.
+        $this->assertSame('شركة النور', LimoOutsideCompany::forName(' شركة  النور ')?->name);
+        $this->assertSame('-', LimoOutsideCompany::resolve('-')->name);
+        (require base_path(self::LIST_MIGRATION))->up();
+        $this->assertSame(5, LimoOutsideCompany::query()->count());
     }
 
     // ── "Commission" is for the person who brought the job ─────────────

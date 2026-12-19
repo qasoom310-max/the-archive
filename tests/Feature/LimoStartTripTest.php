@@ -128,9 +128,8 @@ final class LimoStartTripTest extends TestCase
             ->assertSet('assigningId', $leg->id)
             ->assertSet('assignCar', (string) $car->id);
 
-        // A refused save stores nothing (all or nothing, 2026-12-19): the car
-        // goes onto the trip together with the driver, not ahead of him.
-        $this->assertNull($leg->fresh()?->car_id);
+        // The car was kept rather than thrown away with the attempt.
+        $this->assertSame($car->id, $leg->fresh()?->car_id);
         $this->assertSame(LimoLeg::STATUS_CONFIRMED, $leg->fresh()?->status);
     }
 

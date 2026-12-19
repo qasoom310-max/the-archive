@@ -11,6 +11,7 @@ use App\Jobs\SendExpoPush;
 use App\Livewire\Settings\AppDeletionRequests;
 use App\Models\AppDeletionRequest;
 use App\Models\AppDevice;
+use App\Models\ActivityLog;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -438,6 +439,85 @@ final class StaffAppApiTest extends TestCase
         $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'driver_id' => $driver->id])->assertOk();
         $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id, 'remove_car' => true])->assertOk();
         $this->assertNull($leg->refresh()->car_id);
+    }
+
+    // ── What we pay, when the phone (which asks nothing) changes the crew ──
+
+    public function test_the_phone_keeps_what_was_answered_for_the_same_driver_and_starts_again_for_another(): void
+    {
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+        $car = $this->car();
+        $driver = $this->driver();
+        // Answered in the office: not agreed yet with this driver. No car yet.
+        $leg->forceFill(['driver_id' => $driver->id, 'driver' => $driver->name, 'driver_pay_answer' => LimoLeg::PAY_NOT_AGREED])->saveQuietly();
+
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['car_id' => $car->id])->assertOk();
+        $leg->refresh();
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertSame(LimoLeg::PAY_NOT_AGREED, $leg->driver_pay_answer);
+        $this->assertNull($leg->driver_payment);
+        $this->assertSame(0, ActivityLog::query()->where('subject', 'Trip 30777')->count());
+
+        // Another driver: that answer was about someone else. It goes, and it
+        // is written down.
+        $other = new LimoDriver();
+        $other->forceFill(['name' => 'Yusuf', 'active' => true])->save();
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['driver_id' => $other->id])->assertOk();
+        $leg->refresh();
+        $this->assertSame($other->id, $leg->driver_id);
+        $this->assertNull($leg->driver_pay_answer);
+        $this->assertNull($leg->driver_payment);
+        $this->assertSame(
+            ['Driver changed. What we pay Rashid was cleared: not agreed yet.'],
+            ActivityLog::query()->where('subject', 'Trip 30777')->pluck('description')->all(),
+        );
+    }
+
+    public function test_taking_the_car_off_from_the_phone_takes_another_companys_car_off_and_writes_it_down(): void
+    {
+        $this->signIn($this->staff());
+        $leg = $this->trip();
+        $driver = $this->driver();
+        $driver->forceFill(['pay_type' => LimoDriver::PAY_TYPE_COMMISSION, 'commission_amount' => 15])->save();
+        // In another company's car with THEIR driver: one amount, to the company.
+        $leg->forceFill([
+            'vehicle' => 'Car, white, 1001', 'outside_company' => 'Company A', 'outside_cost' => 40,
+            'outside_cost_answer' => LimoLeg::PAY_AMOUNT, 'their_driver' => true,
+            'driver_id' => $driver->id, 'driver' => $driver->name,
+            'driver_payment' => 0, 'driver_pay_answer' => LimoLeg::PAY_NOTHING,
+            'status' => LimoLeg::STATUS_ACTIVE,
+        ])->saveQuietly();
+
+        // What the phone does not send stays: the trip keeps the other company's car.
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['driver_id' => $driver->id])->assertOk();
+        $leg->refresh();
+        $this->assertSame('Company A', $leg->outside_company);
+        $this->assertSame(40.0, $leg->outside_cost);
+        $this->assertSame(LimoLeg::PAY_AMOUNT, $leg->outside_cost_answer);
+        $this->assertTrue($leg->their_driver);
+        $this->assertSame(LimoLeg::PAY_NOTHING, $leg->driver_pay_answer);
+        $this->assertSame(0, ActivityLog::query()->where('subject', 'Trip 30777')->count());
+
+        // "Take the car off" takes their car off, and what we pay them with
+        // it. The phone cannot ask first, so it is written down.
+        $this->postJson('/api/app/trips/' . $leg->id . '/assign', ['remove_car' => true])->assertOk();
+        $leg->refresh();
+        $this->assertNull($leg->vehicle);
+        $this->assertNull($leg->outside_company);
+        $this->assertNull($leg->outside_company_id);
+        $this->assertNull($leg->outside_cost);
+        $this->assertNull($leg->outside_cost_answer);
+        $this->assertNull($leg->their_driver);
+        // The driver stays. "Nothing to pay him" was never said of him: it
+        // followed from the car being theirs, so it goes with the car.
+        $this->assertSame($driver->id, $leg->driver_id);
+        $this->assertNull($leg->driver_pay_answer);
+        $this->assertNull($leg->driver_payment);
+        $this->assertSame(
+            ["No longer in another company's car. Cleared with it: Company A, we pay them: 40 BD."],
+            ActivityLog::query()->where('subject', 'Trip 30777')->pluck('description')->all(),
+        );
     }
 
     // ── The message, asked for when Copy is tapped ───────────────────

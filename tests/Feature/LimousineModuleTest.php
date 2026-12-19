@@ -1277,16 +1277,14 @@ final class LimousineModuleTest extends TestCase
             ->call('openAssign', $leg->id)
             ->set('assignDriver', (string) $driver->id)
             ->call('saveAssign')
+            // Said in the box, which stays open with the driver still picked.
             ->assertHasErrors('assignCar')
-            // The box stays open with the driver still picked.
             ->assertSet('assigningId', $leg->id)
             ->assertSet('assignDriver', (string) $driver->id);
 
-        // No car means no trip, and a refused save stores nothing (all or
-        // nothing, 2026-12-19): the driver is not put on the trip ahead of
-        // the car while the box is still saying what is missing.
+        // The driver is recorded, but no car means no trip.
         $fresh = $leg->fresh();
-        $this->assertNull($fresh?->driver_id);
+        $this->assertSame($driver->id, $fresh?->driver_id);
         $this->assertSame(LimoLeg::STATUS_QUEUE, $fresh?->status);
     }
 

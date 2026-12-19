@@ -1,0 +1,99 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Money to pay: a History for every name, and a list of all names",
+        "ar": "مبالغ علينا دفعها: سجل لكل اسم، وقائمة بكل الأسماء"
+    },
+    "points": {
+        "en": [
+            "Money to pay has a third list, All names. It holds every driver, company and commission name that has a driven trip with an amount, or a payment, also when nothing is owed now.",
+            "Every name has a History page: what its trips came to, what was paid, what is owed now, its trips day by day, and every payment made to it.",
+            "History is also in the three-dots menu of a name on Waiting now, and of a payment on Payments made.",
+            "A History can be printed. When money is waiting it has a Pay button."
+        ],
+        "ar": [
+            "في «مبالغ علينا دفعها» قائمة ثالثة اسمها «كل الأسماء». فيها كل سائق وشركة وصاحب عمولة له رحلة منفذة بمبلغ، أو دفعة، حتى لو لم يكن له شيء مستحق الآن.",
+            "لكل اسم صفحة «السجل»: قيمة رحلاته، وما دُفع له، والمستحق الآن، ورحلاته يومًا بيوم، وكل دفعة سُددت له.",
+            "«السجل» موجود أيضًا في قائمة النقاط الثلاث لكل اسم في «بانتظار الدفع الآن»، ولكل دفعة في «الدفعات المسددة».",
+            "يمكن طباعة السجل. وإذا كان للاسم مال ينتظر ففي السجل زر «ادفع»."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, Money to pay showed who is waiting now and the payments made. To read one driver's trips day by day and what he was paid, you had to open the older Driver payments page. A company and a commission name had no such page.",
+            "Now every name has one History page, and all three kinds work the same way. At the top are three figures: Trips came to, Paid and Owed now. Owed now is always the same figure as on Waiting now.",
+            "Under the figures are the trips, day by day. Each trip shows its amount and one of these: Not paid yet, Part paid, Paid (with the payment number when it is known), Not driven yet, No amount yet, or Nothing to pay.",
+            "The page opens on the period that holds every trip still waiting: from the month of the oldest waiting trip to the end of this month. The arrows move one month at a time. From and To choose any dates.",
+            "At the bottom is every payment made to the name, newest first: the date, the number, how it was paid, who recorded it, and See the proof when a picture was saved. A cancelled payment stays in the list with the reason.",
+            "Payments recorded on the older Driver payments page, and commissions marked paid on the Commissions page, are in the History too. Each one says where it was recorded.",
+            "For a driver and a company, trips before the day the list started are not counted. The page says which day that is.",
+            "The History only shows. Nothing can be changed on it, and no amount changed. The owner and the accountant can open it.",
+            "Two small repairs came with this. An address for Money to pay with a wrong ending showed an error page: now it opens the list. And on the Arabic screen the date after Waiting since was shown back to front: now it reads correctly."
+        ],
+        "ar": [
+            "سابقًا كانت «مبالغ علينا دفعها» تعرض من ينتظر الآن والدفعات المسددة. ولقراءة رحلات سائق واحد يومًا بيوم وما دُفع له كان عليك فتح الصفحة القديمة «دفعات السائقين». أما الشركة وصاحب العمولة فلم تكن لهما صفحة كهذه.",
+            "الآن لكل اسم صفحة سجل واحدة، والأنواع الثلاثة تعمل بالطريقة نفسها. في الأعلى ثلاثة أرقام: «قيمة الرحلات» و«مدفوع» و«المستحق الآن». و«المستحق الآن» هو دائمًا الرقم نفسه الظاهر في «بانتظار الدفع الآن».",
+            "تحت الأرقام الرحلات يومًا بيوم. لكل رحلة مبلغها وواحدة من هذه: «لم تُدفع بعد»، «مدفوعة جزئيًا»، «مدفوع» (مع رقم الدفعة إن كان معروفًا)، «لم تُنفَّذ بعد»، «لا مبلغ بعد»، أو «لا شيء يُدفع».",
+            "تفتح الصفحة على الفترة التي فيها كل رحلة ما زالت تنتظر: من شهر أقدم رحلة تنتظر إلى نهاية هذا الشهر. السهمان ينقلانك شهرًا واحدًا في كل ضغطة. و«من» و«إلى» لاختيار أي تواريخ.",
+            "في الأسفل كل دفعة سُددت للاسم، الأحدث أولًا: التاريخ، والرقم، وطريقة الدفع، ومن سجّلها، و«عرض الإثبات» إذا حُفظت صورة. والدفعة الملغاة تبقى في القائمة مع سبب الإلغاء.",
+            "الدفعات المسجلة في الصفحة القديمة «دفعات السائقين»، والعمولات التي حُددت كمدفوعة في صفحة «العمولات»، موجودة في السجل أيضًا. وكل واحدة تقول أين سُجلت.",
+            "للسائق والشركة: الرحلات قبل يوم بدء القائمة لا تُحسب. والصفحة تذكر ذلك اليوم.",
+            "السجل للعرض فقط. لا يمكن تغيير شيء فيه، ولم يتغيّر أي مبلغ. يفتحه المالك والمحاسب.",
+            "وجاء مع هذا إصلاحان صغيران. عنوان «مبالغ علينا دفعها» إذا كُتبت نهايته خطأ كان يعرض صفحة خطأ: الآن يفتح القائمة. وفي الشاشة العربية كان التاريخ بعد «ينتظر منذ» يظهر معكوسًا: الآن يُقرأ صحيحًا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Home and press Money to pay.",
+            "Press All names. To see one section only, press Commissions, Drivers or Companies.",
+            "Press History on the line of a name.",
+            "Read the three figures at the top: Trips came to, Paid and Owed now.",
+            "Read the trips day by day. Press the arrows beside Month to go back or forward one month, or choose dates in From and To. Press Show the trips still waiting to return to the first view.",
+            "Read Payments made at the bottom. Press See the proof to open the picture of a payment.",
+            "Press Print for a paper copy. Press Pay to pay the name: it opens the same payment page as before.",
+            "Another way in: on Waiting now press the three dots on a name, then History. On Payments made press the three dots on a payment, then History of this name."
+        ],
+        "ar": [
+            "افتح «الرئيسية» واضغط «مبالغ علينا دفعها».",
+            "اضغط «كل الأسماء». ولترى قسمًا واحدًا فقط اضغط «العمولات» أو «السائقون» أو «الشركات».",
+            "اضغط «السجل» على سطر الاسم.",
+            "اقرأ الأرقام الثلاثة في الأعلى: «قيمة الرحلات» و«مدفوع» و«المستحق الآن».",
+            "اقرأ الرحلات يومًا بيوم. اضغط السهمين بجانب «الشهر» لتنتقل شهرًا إلى الخلف أو إلى الأمام، أو اختر التواريخ في «من» و«إلى». واضغط «اعرض الرحلات التي ما زالت بانتظار الدفع» لتعود إلى العرض الأول.",
+            "اقرأ «الدفعات المسددة» في الأسفل. اضغط «عرض الإثبات» لتفتح صورة الدفعة.",
+            "اضغط «طباعة» لنسخة ورقية. واضغط «ادفع» لتدفع للاسم: يفتح صفحة الدفع نفسها كما في السابق.",
+            "طريق آخر: في «بانتظار الدفع الآن» اضغط النقاط الثلاث على الاسم ثم «السجل». وفي «الدفعات المسددة» اضغط النقاط الثلاث على الدفعة ثم «سجل هذا الاسم»."
+        ]
+    },
+    "images": [
+        {
+            "before": "tabs-before.png",
+            "after": "tabs-after.png",
+            "caption": {
+                "en": "Money to pay. After: a third list, All names, with a History button on every name.",
+                "ar": "«مبالغ علينا دفعها». بعد: قائمة ثالثة «كل الأسماء»، وعلى كل اسم زر «السجل»."
+            }
+        },
+        {
+            "before": "menu-before.png",
+            "after": "menu-after.png",
+            "caption": {
+                "en": "The three-dots menu of a name on Waiting now. After: History is under See the trips.",
+                "ar": "قائمة النقاط الثلاث لاسم في «بانتظار الدفع الآن». بعد: «السجل» تحت «عرض الرحلات»."
+            }
+        },
+        {
+            "after": "history-after.png",
+            "caption": {
+                "en": "The History of a driver who is waiting: the three figures, his trips day by day, and no payment yet.",
+                "ar": "سجل سائق ينتظر: الأرقام الثلاثة، ورحلاته يومًا بيوم، ولا دفعة بعد."
+            }
+        },
+        {
+            "after": "history-paid-after.png",
+            "caption": {
+                "en": "The History of a company paid in full: every driven trip says Paid, and both payments are at the bottom, one with See the proof.",
+                "ar": "سجل شركة دُفع لها كل شيء: كل رحلة منفذة تقول «مدفوع»، والدفعتان في الأسفل، وإحداهما معها «عرض الإثبات»."
+            }
+        }
+    ]
+}

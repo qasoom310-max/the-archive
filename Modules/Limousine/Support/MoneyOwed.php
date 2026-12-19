@@ -50,6 +50,7 @@ use Modules\Limousine\Models\LimoPayoutTrip;
  * @phpstan-type Line array{id: string, leg_id: int|null, at: Carbon|null, date: string, reference: string, booking_id: int|null, booking: string, customer: string, route: string, full: float, amount: float, part: bool, note: string}
  * @phpstan-type Payee array{id: string, kind: string, key: string, name: string, phone: string, amount: float, paid: float, trips: int, since: Carbon|null, days: int|null, lines: list<Line>}
  * @phpstan-type Due array{leg: LimoLeg, fils: int, note: string}
+ * @phpstan-type Name array{id: string, kind: string, key: string, name: string, trips: int, earned: float, paid: float, owed: float, ahead: float}
  */
 final class MoneyOwed
 {
@@ -151,6 +152,210 @@ final class MoneyOwed
         };
 
         return $rows[0] ?? null;
+    }
+
+    /**
+     * Every name with a driven trip that has an amount, or a payment, since
+     * the list started, owed something now or not: outside drivers, other
+     * companies and the people who brought a job, each with what its trips
+     * came to, what was paid and what is still owed.
+     * The "All names" tab, and the way into a name's history.
+     *
+     * "Owed" is the figure {@see waiting()} shows for the name, so the two
+     * can never disagree. A name paid more than its trips came to carries
+     * the difference as `ahead`.
+     *
+     * @return list<Name> the most owed first, then by name
+     */
+    public function names(?Carbon $now = null): array
+    {
+        $now ??= Carbon::now();
+
+        $owed = [];
+        foreach ($this->waiting($now) as $row) {
+            $owed[$row['id']] = $row['amount'];
+        }
+
+        $rows = [];
+
+        // Outside drivers: the figures of the Driver payments page.
+        $balances = $this->balances->all($now);
+        $driverNames = $balances === [] ? [] : LimoDriver::query()->whereKey(array_keys($balances))->pluck('name', 'id')->all();
+        foreach ($balances as $driverId => $balance) {
+            $id = self::id(LimoPayout::PAYEE_DRIVER, (string) $driverId);
+            // A driver with no driven trip and no payment has no story yet.
+            if ($balance['trips'] === 0 && $balance['paid'] <= 0 && ! isset($owed[$id])) {
+                continue;
+            }
+            $rows[] = [
+                'id' => $id,
+                'kind' => LimoPayout::PAYEE_DRIVER,
+                'key' => (string) $driverId,
+                'name' => (string) ($driverNames[$driverId] ?? $balance['name']),
+                'trips' => $balance['trips'],
+                'earned' => $balance['earned'],
+                'paid' => $balance['paid'],
+                'owed' => $owed[$id] ?? 0.0,
+                'ahead' => $balance['owed'] < 0 ? round(-$balance['owed'], 3) : 0.0,
+            ];
+        }
+
+        // Other companies: every one with a driven trip that has an amount.
+        $book = $this->companyBook($now, false, $this->closedLegs()[LimoPayout::PAYEE_COMPANY] ?? [], null);
+        foreach ($book['groups'] as $key => $due) {
+            $key = (string) $key;
+            $id = self::id(LimoPayout::PAYEE_COMPANY, $key);
+            $earned = 0;
+            foreach ($due as $row) {
+                $earned += $row['fils'];
+            }
+            $paid = $book['paid'][$key] ?? 0;
+            $rows[] = [
+                'id' => $id,
+                'kind' => LimoPayout::PAYEE_COMPANY,
+                'key' => $key,
+                'name' => $book['names'][$key],
+                'trips' => count($due),
+                'earned' => self::bd($earned),
+                'paid' => self::bd($paid),
+                'owed' => $owed[$id] ?? 0.0,
+                'ahead' => self::bd(max(0, $paid - $earned)),
+            ];
+        }
+
+        // People who brought a job: a commission is paid trip by trip, so
+        // "paid" is the commission on the trips marked paid.
+        $legs = LimoLeg::query()
+            ->where('legable_type', LimoBooking::class)
+            ->whereNotNull('agent_id')
+            ->where('agent_commission', '>', 0)
+            ->whereNotNull('start_at')
+            ->where(static function (Builder $q) use ($now): void {
+                // Driven and not cancelled, or already paid (a paid trip stays, cancelled or not).
+                $q->where(static function (Builder $driven) use ($now): void {
+                    $driven->where('status', '!=', LimoLeg::STATUS_CANCELLED)->where('start_at', '<=', $now->toDateTimeString());
+                })->orWhereNotNull('agent_paid_at');
+            })
+            ->get(['id', 'agent_id', 'agent_commission', 'agent_paid_at']);
+        if ($legs->isNotEmpty()) {
+            $agents = LimoAgent::query()->whereKey($legs->pluck('agent_id')->unique()->all())->pluck('name', 'id')->all();
+            foreach ($legs->groupBy('agent_id') as $agentId => $mine) {
+                if (! isset($agents[$agentId])) {
+                    continue;
+                }
+                $earned = 0;
+                $paid = 0;
+                foreach ($mine as $leg) {
+                    /** @var LimoLeg $leg */
+                    $fils = self::fils($leg->agent_commission);
+                    $earned += $fils;
+                    if ($leg->agent_paid_at !== null) {
+                        $paid += $fils;
+                    }
+                }
+                $id = self::id(LimoPayout::PAYEE_AGENT, (string) $agentId);
+                $rows[] = [
+                    'id' => $id,
+                    'kind' => LimoPayout::PAYEE_AGENT,
+                    'key' => (string) $agentId,
+                    'name' => (string) $agents[$agentId],
+                    'trips' => $mine->count(),
+                    'earned' => self::bd($earned),
+                    'paid' => self::bd($paid),
+                    'owed' => $owed[$id] ?? 0.0,
+                    'ahead' => 0.0,
+                ];
+            }
+        }
+
+        usort($rows, static fn (array $a, array $b): int => [$b['owed'], mb_strtolower($a['name']), $a['id']] <=> [$a['owed'], mb_strtolower($b['name']), $b['id']]);
+
+        return $rows;
+    }
+
+    /**
+     * Every booking trip that names one person or company and starts between
+     * two moments, the oldest first, with its booking and customer. Read with
+     * the list's own rules, so a name's history and the list can never show
+     * different trips:
+     *
+     * - a cancelled trip is left out (for a commission it stays when the
+     *   commission was already handed over, as on the Commissions page);
+     * - drivers and companies are counted from the start date, never before;
+     * - a company trip stays with the name it was paid under.
+     *
+     * A trip is returned whether it has an amount or not, driven or not: the
+     * history says which is which.
+     *
+     * @param int|null $most read no more than this many, the oldest first (a period of years would be too much for one page)
+     * @return Collection<int, LimoLeg>
+     */
+    public function tripsOf(string $kind, string $key, Carbon $from, Carbon $to, ?int $most = null): Collection
+    {
+        if ($kind === LimoPayout::PAYEE_AGENT) {
+            return LimoLeg::query()
+                ->where('legable_type', LimoBooking::class)
+                ->where('agent_id', (int) $key)
+                ->where(static function (Builder $q): void {
+                    $q->where('status', '!=', LimoLeg::STATUS_CANCELLED)->orWhereNotNull('agent_paid_at');
+                })
+                ->where('start_at', '>=', $from->toDateTimeString())
+                ->where('start_at', '<=', $to->toDateTimeString())
+                ->with('legable.customer')
+                ->orderBy('start_at')
+                ->orderBy('id')
+                ->when($most !== null, static fn (Builder $q): Builder => $q->limit((int) $most))
+                ->get();
+        }
+
+        $start = DriverBalances::start();
+        $query = $this->bookingLegs($start, true)
+            ->where('start_at', '>=', ($from->lt($start) ? $start : $from)->toDateTimeString())
+            ->where('start_at', '<=', $to->toDateTimeString());
+
+        if ($kind === LimoPayout::PAYEE_DRIVER) {
+            return $query
+                ->where('driver_id', (int) $key)
+                ->when($most !== null, static fn (Builder $q): Builder => $q->limit((int) $most))
+                ->get();
+        }
+
+        $paidUnder = $this->paidUnder($this->closedLegs()[LimoPayout::PAYEE_COMPANY] ?? []);
+
+        // Whose trip it is is only known once it is read, so the cut comes after.
+        $mine = $query
+            ->whereNull('car_id')
+            ->whereNotNull('outside_company')
+            ->get()
+            ->filter(static fn (LimoLeg $leg): bool => $leg->hasOutsideCar()
+                && ($paidUnder[(int) $leg->id] ?? self::companyKey((string) $leg->outside_company)) === $key)
+            ->values();
+
+        return $most !== null ? $mine->take($most)->values() : $mine;
+    }
+
+    /**
+     * The name to show for a company: the spelling typed most since the
+     * start date; for a name no trip carries any more, the one it was last
+     * paid under. Null when the key names no company we know.
+     */
+    public function companyName(string $key): ?string
+    {
+        $name = $this->companyNames(DriverBalances::start())[$key] ?? null;
+        if ($name !== null) {
+            return $name;
+        }
+
+        // Compared here by the exact key: the database's own comparison
+        // reads two keys that differ only by an accent as one.
+        $paid = LimoPayout::query()
+            ->where('payee_kind', LimoPayout::PAYEE_COMPANY)
+            ->where('company_key', $key)
+            ->orderByDesc('id')
+            ->get(['id', 'company_key', 'payee_name'])
+            ->first(static fn (LimoPayout $payout): bool => (string) $payout->company_key === $key);
+
+        return $paid instanceof LimoPayout ? (string) $paid->payee_name : null;
     }
 
     /**
@@ -331,15 +536,42 @@ final class MoneyOwed
      */
     private function companies(Carbon $now, bool $detail, array $closed, ?string $only): array
     {
+        $book = $this->companyBook($now, $detail, $closed, $only);
+
+        $rows = [];
+        foreach ($book['groups'] as $key => $due) {
+            $key = (string) $key;
+            $row = $this->account(
+                LimoPayout::PAYEE_COMPANY,
+                $key,
+                $book['names'][$key],
+                '',
+                $due,
+                $closed[$key] ?? [],
+                $book['paid'][$key] ?? 0,
+                $now,
+            );
+            if ($row !== null) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The other companies' books: each one's driven trips that carry an
+     * amount, the name to show for it, and everything paid to it.
+     *
+     * @param array<string, array<int, true>> $closed company key => trips a standing payment closed
+     * @return array{groups: array<string, list<Due>>, names: array<string, string>, paid: array<string, int>}
+     */
+    private function companyBook(Carbon $now, bool $detail, array $closed, ?string $only): array
+    {
         $start = DriverBalances::start();
 
         // The name each paid trip was paid under: it keeps that name's account.
-        $paidUnder = [];
-        foreach ($closed as $key => $legIds) {
-            foreach (array_keys($legIds) as $legId) {
-                $paidUnder[(int) $legId] = (string) $key;
-            }
-        }
+        $paidUnder = $this->paidUnder($closed);
 
         $groups = [];
         foreach ($this->outsideLegs($start, $now, $detail) as $leg) {
@@ -358,10 +590,10 @@ final class MoneyOwed
             $groups[$key][] = ['leg' => $leg, 'fils' => $fils, 'note' => $driverToo];
         }
         if ($groups === []) {
-            return [];
+            return ['groups' => [], 'names' => [], 'paid' => []];
         }
 
-        $names = $this->companyNames($start);
+        $typed = $this->companyNames($start);
 
         // Added up here, by the exact key. A GROUP BY in the database follows
         // its collation, and MySQL's reads two keys that differ only by an
@@ -379,26 +611,32 @@ final class MoneyOwed
             $paidNames[$paidKey] = (string) $payout->payee_name;
         }
 
-        $rows = [];
+        $names = [];
         foreach ($groups as $key => $due) {
             $key = (string) $key;
-            $row = $this->account(
-                LimoPayout::PAYEE_COMPANY,
-                $key,
-                // The spelling typed most; for a name no trip carries any more, the one it was paid under.
-                $names[$key] ?? $paidNames[$key] ?? trim((string) $due[0]['leg']->outside_company),
-                '',
-                $due,
-                $closed[$key] ?? [],
-                $paid[$key] ?? 0,
-                $now,
-            );
-            if ($row !== null) {
-                $rows[] = $row;
+            // The spelling typed most; for a name no trip carries any more, the one it was paid under.
+            $names[$key] = $typed[$key] ?? $paidNames[$key] ?? trim((string) $due[0]['leg']->outside_company);
+        }
+
+        return ['groups' => $groups, 'names' => $names, 'paid' => $paid];
+    }
+
+    /**
+     * The name each paid company trip was paid under.
+     *
+     * @param array<string, array<int, true>> $closed company key => trips a standing payment closed
+     * @return array<int, string> trip id => company key
+     */
+    private function paidUnder(array $closed): array
+    {
+        $paidUnder = [];
+        foreach ($closed as $key => $legIds) {
+            foreach (array_keys($legIds) as $legId) {
+                $paidUnder[(int) $legId] = (string) $key;
             }
         }
 
-        return $rows;
+        return $paidUnder;
     }
 
     /**

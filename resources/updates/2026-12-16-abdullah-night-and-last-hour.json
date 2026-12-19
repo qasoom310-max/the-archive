@@ -1,20 +1,20 @@
 {
     "app": "limousine",
     "title": {
-        "en": "Abdullah approves normal-price website bookings at night, and a trip with no driver in its last hour raises the alarm",
-        "ar": "عبدالله يوافق ليلاً على حجوزات الموقع بالسعر العادي، والرحلة بلا سائق في ساعتها الأخيرة تطلق إنذاراً"
+        "en": "Abdullah approves his own website bookings at night, and a trip with no driver in its last hour raises the alarm",
+        "ar": "عبدالله يوافق ليلاً على حجوزاته من الموقع، والرحلة بلا سائق في ساعتها الأخيرة تطلق إنذاراً"
     },
     "points": {
         "en": [
-            "From 12 midnight to 6 in the morning, Abdullah approves his own website booking at once at any price his own rules give: the list price, round trip, first-trip 10% or an offer. Only a chat he passed to the team waits for a person. Operations get an email to check it and assign a driver and a car.",
-            "Any booking with a discount, a round-trip price or an offer still waits for a person to approve it, as in the day.",
+            "From 12 midnight to 6 in the morning, Abdullah approves his own website booking at once at any price his own rules give: the list price, round trip, first-trip 10% or an offer. Operations get an email to check it and assign a driver and a car.",
+            "Still waiting for a person at night: a trip the price lists could not price, a booking whose total is not the price he quoted, and a chat he passed to the team or asked the team a question in.",
             "One hour before pick-up, a limousine trip that still has no driver or car is emailed to the reservations address, and again every 15 minutes.",
             "Twenty minutes before pick-up, the owner gets one email about it.",
             "Pressing \"I'm handling it\" no longer stops these last-hour emails. Only assigning the driver and the car does."
         ],
         "ar": [
-            "من 12 منتصف الليل إلى 6 صباحاً، عبدالله يوافق فوراً على حجزه من الموقع إذا كان بسعر القائمة العادي. وتصل العمليات رسالة لمراجعته وتعيين سائق وسيارة.",
-            "أي حجز فيه خصم أو سعر ذهاب وعودة أو عرض يبقى بانتظار موافقة شخص، كما في النهار.",
+            "من 12 منتصف الليل إلى 6 صباحاً، عبدالله يوافق فوراً على حجزه من الموقع بأي سعر تعطيه قواعده: سعر القائمة، أو الذهاب والعودة، أو خصم أول رحلة 10%، أو عرض. وتصل العمليات رسالة لمراجعته وتعيين سائق وسيارة.",
+            "يبقى بانتظار شخص في الليل: رحلة لم تستطع قوائم الأسعار تسعيرها، وحجز مجموعه ليس السعر الذي عرضه، ومحادثة حوّلها إلى الفريق أو سأل الفريق فيها سؤالاً.",
             "قبل الاستلام بساعة، رحلة الليموزين التي ما زالت بلا سائق أو سيارة تُرسل إلى بريد الحجوزات، وتتكرر كل 15 دقيقة.",
             "قبل الاستلام بـ 20 دقيقة، تصل المالك رسالة واحدة عنها.",
             "الضغط على «أنا أتولاها» لم يعد يوقف رسائل الساعة الأخيرة. يوقفها فقط تعيين السائق والسيارة."
@@ -23,7 +23,7 @@
     "details": {
         "en": [
             "Before, every booking Abdullah took on the website waited for a person to press Approve, at any hour. At night nobody was awake, so the customer was told the team would confirm soon and then heard nothing until the morning.",
-            "Now, between 12 midnight and 6 in the morning (company time), Abdullah approves the booking himself, but only when the price is exactly the price list: no first-trip discount, no round-trip price, no extra discount, no website offer, and nothing in the chat that he had to ask the team about. The customer gets the payment link in the chat at once, the booking becomes a real trip, and the usual reminders apply. The booking's notes and its history say \"approved by Abdullah at night\", so it is always clear no person approved it.",
+            "Now, between 12 midnight and 6 in the morning (company time), Abdullah approves the booking himself at any price his own rules give: the price list, the round-trip price, the first-trip 10%, his one extra discount step, a website offer or a company's agreed rate. Three cases still wait for a person: a trip the price lists could not price by themselves, a booking whose total is not the price he quoted, and a chat he passed to the team or had to ask the team about. The customer gets the payment link in the chat at once, the booking becomes a real trip, and the usual reminders apply. The booking's notes and its history say \"approved by Abdullah at night\", so it is always clear no person approved it.",
             "If anything goes wrong while he approves, for example the payment link cannot be made, the booking goes back to waiting and the team's email says he tried and could not. The customer is then told the team will confirm, never that it is confirmed. He approves at most 10 bookings in one night; any more wait for a person.",
             "Trips without a driver: before, the reminders went only to operations, covered only today's trips, and stopped when someone pressed \"I'm handling it\" or after 12 reminders. A trip just after midnight was not chased the evening before at all.",
             "Now there is a separate alarm for the last hour of every limousine trip. At 60 minutes before pick-up the reservations address gets an email listing every such trip, repeated every 15 minutes. At 20 minutes the owner's address gets one email. Both keep going whatever was pressed before, and stop only when the trip has its driver and car, is cancelled, or its time has passed. They also work across midnight.",
@@ -31,7 +31,7 @@
         ],
         "ar": [
             "في السابق، كل حجز يأخذه عبدالله من الموقع كان ينتظر أن يضغط شخص «موافقة»، في أي ساعة. وفي الليل لا أحد مستيقظ، فيُقال للعميل إن الفريق سيؤكد قريباً ثم لا يسمع شيئاً حتى الصباح.",
-            "الآن، بين 12 منتصف الليل و6 صباحاً (بتوقيت الشركة)، عبدالله يوافق على الحجز بنفسه، لكن فقط إذا كان السعر هو سعر القائمة تماماً: بلا خصم أول رحلة، ولا سعر ذهاب وعودة، ولا خصم إضافي، ولا عرض على الموقع، ولا شيء في المحادثة احتاج أن يسأل الفريق عنه. يصل العميل رابط الدفع في المحادثة فوراً، ويصبح الحجز رحلة حقيقية، وتنطبق التذكيرات المعتادة. وملاحظات الحجز وسجله يذكران «وافق عليه عبدالله ليلاً»، ليبقى واضحاً أن لا شخص وافق عليه.",
+            "الآن، بين 12 منتصف الليل و6 صباحاً (بتوقيت الشركة)، عبدالله يوافق على الحجز بنفسه بأي سعر تعطيه قواعده: سعر القائمة، أو سعر الذهاب والعودة، أو خصم أول رحلة 10%، أو خطوة الخصم الإضافية الواحدة، أو عرض على الموقع، أو السعر المتفق عليه مع شركة. وتبقى ثلاث حالات بانتظار شخص: رحلة لم تستطع قوائم الأسعار تسعيرها وحدها، وحجز مجموعه ليس السعر الذي عرضه، ومحادثة حوّلها إلى الفريق أو احتاج أن يسأل الفريق عنها. يصل العميل رابط الدفع في المحادثة فوراً، ويصبح الحجز رحلة حقيقية، وتنطبق التذكيرات المعتادة. وملاحظات الحجز وسجله يذكران «وافق عليه عبدالله ليلاً»، ليبقى واضحاً أن لا شخص وافق عليه.",
             "إذا حدث خطأ أثناء موافقته، مثلاً تعذّر إنشاء رابط الدفع، يعود الحجز إلى الانتظار وتذكر رسالة الفريق أنه حاول ولم يستطع. ويُقال للعميل عندها إن الفريق سيؤكد، ولا يُقال له أبداً إنه مؤكد. ويوافق على 10 حجوزات كحد أقصى في الليلة الواحدة؛ وما زاد ينتظر شخصاً.",
             "الرحلات بلا سائق: في السابق كانت التذكيرات تذهب للعمليات فقط، وتشمل رحلات اليوم فقط، وتتوقف إذا ضغط أحد «أنا أتولاها» أو بعد 12 تذكيراً. والرحلة التي بعد منتصف الليل بقليل لم تكن تُلاحَق في المساء الذي قبلها إطلاقاً.",
             "الآن يوجد إنذار مستقل للساعة الأخيرة من كل رحلة ليموزين. قبل الاستلام بـ 60 دقيقة تصل بريد الحجوزات رسالة فيها كل هذه الرحلات، وتتكرر كل 15 دقيقة. وقبله بـ 20 دقيقة تصل بريد المالك رسالة واحدة. كلتاهما تستمران مهما ضُغط قبلها، وتتوقفان فقط إذا صار للرحلة سائق وسيارة، أو أُلغيت، أو مضى وقتها. وتعملان أيضاً عبر منتصف الليل.",

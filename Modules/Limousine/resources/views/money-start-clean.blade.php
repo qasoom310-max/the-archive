@@ -64,6 +64,11 @@
             <p class="mt-2 text-sm text-chrome-700" data-system-says>
                 {{ __('The system says we owe :amount for :trips.', ['amount' => $money($payee['amount']), 'trips' => $tripsLabel($payee['trips'])]) }}
             </p>
+            @if ($later > 0.0005)
+                <p class="mt-1 text-xs text-chrome-500" data-later>
+                    {{ __('Another :amount is for trips after the list started. It is not part of this answer: pay it from Money to pay.', ['amount' => $money($later)]) }}
+                </p>
+            @endif
 
             <details class="mt-2 text-sm">
                 <summary class="cursor-pointer text-xs font-medium text-primary-700">{{ __('See the trips') }}</summary>
@@ -118,14 +123,22 @@
             <p class="mt-2 text-sm text-chrome-700">
                 {{ __('Answered :answer on :date by :name.', ['answer' => $answerLabel($standing), 'date' => $standing->created_at?->format('j-M-Y') ?? '', 'name' => $standing->answeredBy?->name ?? '—']) }}
             </p>
-            <p class="mt-1 text-xs text-chrome-500">{{ __('Answering again sets the old answer aside. It stays on file, and the trips it closed are waiting again until the new answer.') }}</p>
-            <div class="mt-4 flex justify-end">
-                <button type="button" wire:click="answerAgain({{ $standing->id }})" wire:loading.attr="disabled" class="o-btn-primary text-sm" data-answer-again>{{ __('Answer again') }}</button>
-            </div>
+            @if ($isOwner)
+                <p class="mt-1 text-xs text-chrome-500">{{ __('Answering again sets the old answer aside. It stays on file, and the trips it closed are waiting again until the new answer.') }}</p>
+                <div class="mt-4 flex justify-end">
+                    <button type="button" wire:click="answerAgain({{ $standing->id }})" wire:loading.attr="disabled" class="o-btn-primary text-sm" data-answer-again>{{ __('Answer again') }}</button>
+                </div>
+            @else
+                <p class="mt-1 text-xs text-chrome-500" data-owner-only>{{ __('Only the owner can set this answer aside and answer again.') }}</p>
+            @endif
         </div>
     @elseif ($single)
         <div class="mt-5 rounded-2xl bg-white p-6 text-sm text-chrome-600 shadow-sm ring-1 ring-chrome-900/5" data-nothing-to-answer>
-            {{ __('Nothing is waiting for this name, so there is nothing to answer.') }}
+            @if ($tooNew)
+                {{ __('Everything waiting for this name is from after the list started, so there is nothing to answer. Pay it from Money to pay.') }}
+            @else
+                {{ __('Nothing is waiting for this name, so there is nothing to answer.') }}
+            @endif
         </div>
     @else
         <div class="mt-5 rounded-2xl bg-white p-6 text-sm text-chrome-600 shadow-sm ring-1 ring-chrome-900/5" data-clean-done>
@@ -153,9 +166,11 @@
                         </div>
                     </div>
                     <div class="text-sm font-medium {{ $a->answer === 'not_sure' ? 'text-amber-600' : 'text-chrome-800' }}">{{ $answerLabel($a) }}</div>
-                    <x-dots-menu>
-                        <button type="button" @click="open = false" wire:click="answerAgain({{ $a->id }})" class="{{ $menuItem }}" data-redo>{{ __('Answer again') }}</button>
-                    </x-dots-menu>
+                    @if ($isOwner)
+                        <x-dots-menu>
+                            <button type="button" @click="open = false" wire:click="answerAgain({{ $a->id }})" class="{{ $menuItem }}" data-redo>{{ __('Answer again') }}</button>
+                        </x-dots-menu>
+                    @endif
                 </div>
             @endforeach
         </div>

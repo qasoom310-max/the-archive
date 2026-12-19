@@ -196,6 +196,20 @@ final class MoneyToPay extends Component
 
         $startClean = app(StartClean::class)->state($waiting);
 
+        // "Start clean for this name" is offered only where it leads
+        // somewhere: a name still to be asked, or one whose answer stands
+        // and can be read there. A name owed only for trips after the list
+        // started has nothing to answer.
+        $cleanable = [];
+        foreach ($startClean['pending'] as $pending) {
+            $cleanable[$pending['id']] = true;
+        }
+        foreach ($startClean['answers'] as $answer) {
+            if ($answer->isFinal()) {
+                $cleanable[MoneyOwed::id($answer->payee_kind, $answer->payeeKey())] = true;
+            }
+        }
+
         return view('limousine::money-to-pay', [
             'show' => $show,
             'tab' => $tab,
@@ -212,6 +226,7 @@ final class MoneyToPay extends Component
             'cancelling' => $this->cancellingId !== null ? LimoPayout::query()->find($this->cancellingId) : null,
             'isOwner' => $user->isSuperAdmin(),
             'startCleanLeft' => count($startClean['pending']),
+            'cleanable' => $cleanable,
             'startCleanStarted' => $startClean['started'] !== null,
         ]);
     }

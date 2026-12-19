@@ -12,11 +12,13 @@ use App\Erp\Settings\Setting;
 use App\Erp\Settings\SettingManager;
 use App\Models\Ir\IrModule;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Limousine\Livewire\Commissions;
 use Modules\Limousine\Livewire\DriverPayments;
@@ -34,6 +36,7 @@ use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPayoutTrip;
 use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Models\LimoStartCleanAnswer;
+use Modules\Limousine\Services\MoneyPayer;
 use Modules\Limousine\Support\DriverBalances;
 use Modules\Limousine\Support\MoneyOwed;
 use Modules\Limousine\Support\StartClean;
@@ -980,6 +983,311 @@ final class LimoMoneyToPayTest extends TestCase
         $this->assertSame(['company:companyc'], array_column($pending, 'id'));
 
         Livewire::test(MoneyToPay::class)->assertSee('Start clean: 1 name left to answer');
+    }
+
+    public function test_a_name_owed_only_for_trips_after_the_list_started_cannot_be_answered(): void
+    {
+        $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+        Livewire::test(MoneyStartClean::class)->set('answer', 'all_paid')->call('save')->assertHasNoErrors();
+
+        // Three days on: a trip driven after the list started, recorded properly from its first day.
+        Carbon::setTestNow(Carbon::parse('2026-12-22 12:00:00'));
+        $this->companyTrip('2026-12-21 09:00:00', 'Company B', 30);
+        // And an old trip of a third name whose amount was typed late.
+        $this->companyTrip('2026-12-02 09:00:00', 'Company C', 45);
+
+        // The page for that one name has nothing to ask, and says where to pay it.
+        Livewire::withQueryParams(['who' => 'company:companyb'])->test(MoneyStartClean::class)
+            ->assertOk()
+            ->assertSet('current', '')
+            ->assertSee('is from after the list started')
+            ->assertDontSee('What is true today?')
+            ->set('answer', 'all_paid')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        // Asked straight of the saving, past the page: refused all the same.
+        foreach (['all_paid', 'still_waiting', 'not_sure'] as $answer) {
+            try {
+                app(MoneyPayer::class)->answer($this->owner, 'company', 'companyb', $answer, 10.0);
+                $this->fail('An answer for trips after the list started was kept.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('answer', $e->errors());
+            }
+        }
+
+        $this->assertSame(1, LimoStartCleanAnswer::query()->count());
+        $this->assertSame(1, LimoPayout::query()->count());
+        $this->assertSame(30.0, $this->waitingRow('company:companyb')['amount'] ?? null);
+
+        // The list offers Start clean only for the name that still has something to answer.
+        Livewire::test(MoneyToPay::class)
+            ->assertSee('Company B')
+            ->assertSee('Company C')
+            ->assertSeeHtml('start-clean?who=company%3Acompanyc')
+            ->assertDontSeeHtml('start-clean?who=company%3Acompanyb');
+    }
+
+    public function test_an_answer_speaks_only_for_the_trips_from_before_the_list_started(): void
+    {
+        $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+        $old = $this->driverTrip('2026-12-02 09:00:00', 20);
+        Livewire::withQueryParams(['who' => 'company:companya'])->test(MoneyStartClean::class)->set('answer', 'all_paid')->call('save')->assertHasNoErrors();
+
+        // Three days on, the driver who is not answered yet has driven again.
+        Carbon::setTestNow(Carbon::parse('2026-12-22 12:00:00'));
+        $new = $this->driverTrip('2026-12-21 09:00:00', 30);
+        $who = 'driver:' . $this->driver->id;
+
+        // (The test tool keeps the last "who" until told otherwise.)
+        Livewire::withQueryParams([])->test(MoneyStartClean::class)
+            ->assertSet('current', $who)
+            ->assertSet('seen', 20000)
+            ->assertSee('The system says we owe 20.00 BD for 1 trip.')
+            ->assertSee('Another 30.00 BD is for trips after the list started.')
+            // No more can be "still waiting" than the old trips are worth.
+            ->set('answer', 'still_waiting')
+            ->set('stillWaiting', '25')
+            ->call('save')
+            ->assertHasErrors(['stillWaiting'])
+            ->set('answer', 'all_paid')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Start clean is finished.');
+
+        $answer = LimoStartCleanAnswer::query()->where('payee_kind', 'driver')->sole();
+        $this->assertSame(20.0, $answer->system_amount);
+        $this->assertSame(1, $answer->system_trips);
+
+        $payout = LimoPayout::query()->findOrFail($answer->payout_id);
+        $this->assertSame(20.0, $payout->amount);
+        $this->assertSame([$old->id], $payout->trips()->pluck('leg_id')->all());
+
+        // The later trip is still owed in full, here and on Driver payments.
+        $row = $this->waitingRow($who);
+        $this->assertSame(30.0, $row['amount'] ?? null);
+        $this->assertSame(['t' . $new->id], array_column($row['lines'] ?? [], 'id'));
+        $this->assertSame(30.0, app(DriverBalances::class)->of($this->driver->id)['owed'] ?? null);
+    }
+
+    public function test_an_answer_is_kept_only_for_the_amount_that_was_on_screen(): void
+    {
+        $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+
+        $page = Livewire::test(MoneyStartClean::class)
+            ->assertSet('seen', 65000)
+            ->set('answer', 'all_paid');
+
+        // Meanwhile the cost of a second old trip is typed for the same company.
+        $this->companyTrip('2026-12-02 09:00:00', 'Company A', 40);
+
+        $page->call('save')->assertHasErrors(['answer'])->assertSee('The list now shows 105.00 BD for this name.');
+        $this->assertSame(0, LimoStartCleanAnswer::query()->count());
+        $this->assertSame(0, LimoPayout::query()->count());
+
+        // Seen now: the second press keeps the answer for the amount on screen.
+        $page->call('save')->assertHasNoErrors();
+        $this->assertSame(105.0, LimoPayout::query()->sole()->amount);
+    }
+
+    public function test_only_the_owner_sets_an_answer_aside(): void
+    {
+        $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+
+        // The accountant gives the first answer, like the owner.
+        $this->actingAs($this->accountant);
+        Livewire::test(MoneyStartClean::class)->set('answer', 'still_waiting')->set('stillWaiting', '25')->call('save')->assertHasNoErrors();
+        $answer = LimoStartCleanAnswer::query()->sole();
+        $this->assertSame($this->accountant->id, $answer->answered_by_user_id);
+        $this->assertSame(25.0, $this->waitingRow('company:companya')['amount'] ?? null);
+
+        // Taking it back cancels the row it wrote, and cancelling is the owner's.
+        Livewire::withQueryParams(['who' => 'company:companya'])->test(MoneyStartClean::class)
+            ->assertOk()
+            ->assertSet('current', '')
+            ->assertSee('Only the owner can set this answer aside and answer again.')
+            ->assertDontSeeHtml('data-answer-again')
+            ->assertDontSeeHtml('data-redo')
+            ->call('answerAgain', $answer->id)
+            ->assertForbidden();
+
+        // A second answer does not get in past the page either.
+        try {
+            app(MoneyPayer::class)->answer($this->accountant, 'company', 'companya', 'all_paid');
+            $this->fail('A second answer replaced the first without the owner.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Only the owner', $e->errors()['answer'][0] ?? '');
+        }
+
+        $this->assertNull($answer->refresh()->withdrawn_at);
+        $this->assertSame(1, LimoStartCleanAnswer::query()->count());
+        $this->assertFalse(LimoPayout::query()->sole()->isCancelled());
+        $this->assertSame(25.0, $this->waitingRow('company:companya')['amount'] ?? null);
+
+        $this->actingAs($this->owner);
+        Livewire::withQueryParams(['who' => 'company:companya'])->test(MoneyStartClean::class)
+            ->assertSeeHtml('data-answer-again')
+            ->assertSeeHtml('data-redo')
+            ->call('answerAgain', $answer->id)
+            ->assertHasNoErrors();
+        $this->assertNotNull($answer->refresh()->withdrawn_at);
+        $this->assertTrue(LimoPayout::query()->sole()->isCancelled());
+        $this->assertSame(65.0, $this->waitingRow('company:companya')['amount'] ?? null);
+    }
+
+    public function test_a_first_answer_that_was_set_aside_does_not_start_the_list(): void
+    {
+        $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+        Livewire::test(MoneyStartClean::class)->set('answer', 'all_paid')->call('save')->assertHasNoErrors();
+        $this->assertNotNull(StartClean::startedAt());
+
+        // A try-out, taken back by the owner.
+        Livewire::test(MoneyStartClean::class)->call('answerAgain', LimoStartCleanAnswer::query()->sole()->id)->assertHasNoErrors();
+        $this->assertNull(StartClean::startedAt());
+
+        // Days later the real Start clean begins: every name waiting then is asked, a recent trip included.
+        Carbon::setTestNow(Carbon::parse('2026-12-22 12:00:00'));
+        $this->companyTrip('2026-12-21 09:00:00', 'Company B', 30);
+        $pending = array_column(app(StartClean::class)->state()['pending'], 'id');
+        sort($pending);
+        $this->assertSame(['company:companya', 'company:companyb'], $pending);
+    }
+
+    public function test_still_waiting_names_the_old_trips_it_covers_so_they_stay_paid(): void
+    {
+        $first = $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+        $this->companyTrip('2026-12-02 09:00:00', 'Company A', 40);
+        $this->companyTrip('2026-12-03 09:00:00', 'Company A', 90);
+
+        Livewire::test(MoneyStartClean::class)->set('answer', 'still_waiting')->set('stillWaiting', '100')->call('save')->assertHasNoErrors();
+
+        // 95 was handed over before: it covers the oldest trip in full, and that trip is named.
+        $payout = LimoPayout::query()->sole();
+        $this->assertSame(95.0, $payout->amount);
+        $this->assertSame([$first->id], $payout->trips()->pluck('leg_id')->all());
+
+        // The company on that trip is corrected afterwards: it is not owed again, and the rest is unchanged.
+        $first->forceFill(['outside_company' => 'Company B'])->saveQuietly();
+        $this->assertNull($this->waitingRow('company:companyb'));
+        $row = $this->waitingRow('company:companya');
+        $this->assertSame(100.0, $row['amount'] ?? null);
+        $this->assertSame([10.0, 90.0], array_column($row['lines'] ?? [], 'amount'));
+    }
+
+    // ── A name changed on a trip after it was paid ──────────────────────────
+
+    public function test_a_company_trip_already_paid_is_not_owed_again_when_the_company_on_it_is_changed(): void
+    {
+        $paid = $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+        $open = $this->companyTrip('2026-12-02 09:00:00', 'Company A', 40);
+
+        $this->payPage('company:companya')->set('ticked.t' . $open->id, false)->call('attachProof', $this->proof())->call('save')->assertHasNoErrors();
+        $payout = LimoPayout::query()->sole();
+        $this->assertSame(65.0, $payout->amount);
+
+        // The company on the paid trip is corrected afterwards.
+        $paid->forceFill(['outside_company' => 'Company B'])->saveQuietly();
+
+        // Not owed a second time under the new name, and the other trip is still owed in full.
+        $this->assertNull($this->waitingRow('company:companyb'));
+        $this->assertNull(app(MoneyOwed::class)->find('company', 'companyb'));
+        $row = $this->waitingRow('company:companya');
+        $this->assertSame(40.0, $row['amount'] ?? null);
+        $this->assertSame(['t' . $open->id], array_column($row['lines'] ?? [], 'id'));
+        $this->assertFalse($row['lines'][0]['part'] ?? true);
+
+        // Asked straight of the saving: there is nothing to pay under the new name.
+        Storage::disk(LimoPayout::PROOF_DISK)->put(LimoPayout::PROOF_FOLDER . '/again.jpg', 'x');
+        try {
+            app(MoneyPayer::class)->pay($this->owner, 'company', 'companyb', ['t' . $paid->id], 65000, [
+                'method' => LimoPayout::METHODS[0], 'paid_on' => '2026-12-19',
+                'proof_path' => LimoPayout::PROOF_FOLDER . '/again.jpg', 'proof_name' => 'again.jpg', 'proof_mime' => 'image/jpeg',
+            ]);
+            $this->fail('A trip already paid was paid a second time.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('ticked', $e->errors());
+        }
+        $this->assertSame(1, LimoPayout::query()->count());
+
+        // One standing payment for a company trip, whatever name it carries.
+        $this->assertSame(LimoPayoutTrip::activeKey('company', 'companya', $paid->id), LimoPayoutTrip::activeKey('company', 'companyb', $paid->id));
+
+        // The wrong payment is cancelled: only then is the trip owed again, to the name it carries now.
+        Livewire::test(MoneyToPay::class)->call('openCancel', $payout->id)->set('cancelReason', 'Paid to the wrong company')->call('confirmCancel')->assertHasNoErrors();
+        $this->assertSame(65.0, $this->waitingRow('company:companyb')['amount'] ?? null);
+        $this->assertSame(40.0, $this->waitingRow('company:companya')['amount'] ?? null);
+    }
+
+    public function test_a_commission_paid_here_stays_paid_when_the_person_on_the_trip_is_changed(): void
+    {
+        $first = LimoAgent::query()->create(['name' => 'Agent One']);
+        $second = LimoAgent::query()->create(['name' => 'Agent Two']);
+        $leg = $this->agentTrip('2026-12-01 09:00:00', $first, 5);
+
+        $this->payPage('agent:' . $first->id)->call('attachProof', $this->proof())->call('save')->assertHasNoErrors();
+        $payout = LimoPayout::query()->sole();
+
+        // The person who brought the job is taken off the trip, then another is put on it.
+        foreach ([null, $second->id] as $agentId) {
+            $leg->forceFill(['agent_id' => $agentId])->saveQuietly();
+
+            // Not undone on the Commissions page: the payment still stands.
+            Livewire::test(Commissions::class)->call('undoPaid', $leg->id)->assertSee($payout->reference);
+            $this->assertNotNull($leg->refresh()->agent_paid_at);
+        }
+        $this->assertNull($this->waitingRow('agent:' . $second->id));
+
+        // Cancelled here, the trip is owed again, to the person it names now.
+        Livewire::test(MoneyToPay::class)->call('openCancel', $payout->id)->set('cancelReason', 'Wrong person')->call('confirmCancel')->assertHasNoErrors();
+        $this->assertNull($leg->refresh()->agent_paid_at);
+        $this->assertSame(5.0, $this->waitingRow('agent:' . $second->id)['amount'] ?? null);
+        $this->assertNull($this->waitingRow('agent:' . $first->id));
+        $this->assertSame(0.0, LimoExpense::query()->sole()->amount);
+    }
+
+    // ── Two people saving at once ───────────────────────────────────────────
+
+    public function test_a_saving_stopped_by_a_busy_database_is_run_again_and_then_said_plainly(): void
+    {
+        $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
+        $busy = static fn (): QueryException => new QueryException('sqlite', 'insert into "limo_payouts"', [], new \PDOException('SQLSTATE[HY000]: General error: 5 database is locked'));
+
+        // Stopped twice, let through the third time: saved once, and nobody is shown an error.
+        $stops = 2;
+        LimoPayout::creating(static function () use (&$stops, $busy): void {
+            if ($stops > 0) {
+                $stops--;
+
+                throw $busy();
+            }
+        });
+        $this->payPage('company:companya')->call('attachProof', $this->proof())->call('save')->assertHasNoErrors();
+        $this->assertSame(0, $stops);
+        $this->assertSame(1, LimoPayout::query()->count());
+        $this->assertNull($this->waitingRow('company:companya'));
+
+        // Still stopped after three tries: said on the page, nothing saved, no error page.
+        $this->companyTrip('2026-12-02 09:00:00', 'Company B', 40);
+        $stops = 99;
+        $this->payPage('company:companyb')->call('attachProof', $this->proof('b.jpg'))->call('save')
+            ->assertOk()
+            ->assertHasErrors(['ticked'])
+            ->assertNoRedirect()
+            ->assertSee('Someone else is saving for this name right now.');
+        $this->assertSame(96, $stops);
+        $this->assertSame(1, LimoPayout::query()->count());
+        $this->assertSame(40.0, $this->waitingRow('company:companyb')['amount'] ?? null);
+
+        // The same on Start clean.
+        Livewire::withQueryParams(['who' => 'company:companyb'])->test(MoneyStartClean::class)
+            ->set('answer', 'all_paid')
+            ->call('save')
+            ->assertOk()
+            ->assertHasErrors(['answer'])
+            ->assertSee('Someone else is saving for this name right now.');
+        $this->assertSame(93, $stops);
+        $this->assertSame(0, LimoStartCleanAnswer::query()->count());
+        $this->assertSame(1, LimoPayout::query()->count());
     }
 
     // ── Who may open it ─────────────────────────────────────────────────────

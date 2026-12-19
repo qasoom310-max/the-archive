@@ -21,8 +21,12 @@ use Modules\Limousine\Support\StartClean;
  * Start clean, done once: for each name the list shows as waiting, say what
  * is true today. "All paid", "Still waiting" an amount, or "Not sure, ask him
  * first". The answer is kept as money paid before the list started, with who
- * answered and when. Nothing is deleted or overwritten, and a name can be
- * answered again.
+ * answered and when. Nothing is deleted or overwritten.
+ *
+ * An answer speaks only for the trips from before the list started; a later
+ * trip is paid from the list, with its proof. Setting an answer aside to
+ * answer again cancels the row it wrote, so that is the owner's alone, like
+ * cancelling a payment.
  *
  * For the owner and the accountant only, checked again in every action.
  */
@@ -43,6 +47,13 @@ final class MoneyStartClean extends Component
      */
     #[Locked]
     public string $current = '';
+
+    /**
+     * What the page showed for that name, in thousandths. An answer is kept
+     * only for the amount the person saw.
+     */
+    #[Locked]
+    public int $seen = 0;
 
     /** all_paid | still_waiting | not_sure */
     public string $answer = '';
@@ -97,7 +108,7 @@ final class MoneyStartClean extends Component
             $amount = round((float) $this->stillWaiting, 3);
         }
 
-        $row = $payer->answer($user, $parsed[0], $parsed[1], $this->answer, $amount);
+        $row = $payer->answer($user, $parsed[0], $parsed[1], $this->answer, $amount, $this->seen);
 
         $this->message = match ($row->answer) {
             LimoStartCleanAnswer::ALL_PAID => __('Kept for :name: all paid.', ['name' => $row->payee_name]),
@@ -108,10 +119,14 @@ final class MoneyStartClean extends Component
         $this->stillWaiting = '';
     }
 
-    /** Take an answer back, so the name can be answered again. The old answer stays on file. */
+    /**
+     * Take an answer back, so the name can be answered again. The old answer
+     * stays on file. The owner's alone: it cancels the row the answer wrote.
+     */
     public function answerAgain(int $answerId): void
     {
         $user = $this->guard();
+        abort_unless($user->isSuperAdmin(), 403);
 
         $row = LimoStartCleanAnswer::query()->whereKey($answerId)->whereNull('withdrawn_at')->first();
         if (! $row instanceof LimoStartCleanAnswer) {
@@ -140,37 +155,49 @@ final class MoneyStartClean extends Component
 
     public function render(): View
     {
-        $this->guard();
+        $user = $this->guard();
 
         $money = app(MoneyOwed::class);
         $waiting = $money->waiting();
         $state = app(StartClean::class)->state($waiting);
 
-        // The name to ask now, with its trips.
-        $payee = null;
+        // The name to ask now, with everything waiting for it.
+        $everything = null;
         $standing = null;
         if ($this->who !== '') {
             $parsed = MoneyOwed::parseId($this->who);
             if ($parsed !== null) {
-                $payee = $money->find($parsed[0], $parsed[1]);
+                $everything = $money->find($parsed[0], $parsed[1]);
                 $standing = $state['answers']->first(
                     fn (LimoStartCleanAnswer $a): bool => $a->isFinal() && MoneyOwed::id($a->payee_kind, $a->payeeKey()) === $this->who,
                 );
             }
         } elseif ($state['pending'] !== []) {
             $first = $state['pending'][0];
-            $payee = $money->find($first['kind'], $first['key']);
+            $everything = $money->find($first['kind'], $first['key']);
         }
 
+        // Asked only about the trips from before the list started.
+        $payee = $everything !== null ? StartClean::before($everything, $state['started']) : null;
+        $later = $everything !== null && $payee !== null
+            ? MoneyOwed::bd(MoneyOwed::fils($everything['amount']) - MoneyOwed::fils($payee['amount']))
+            : 0.0;
+
         // An answered name is shown with its answer, not asked a second time.
-        $this->current = $payee !== null && $standing === null ? $payee['id'] : '';
+        $asking = $payee !== null && $standing === null;
+        $this->current = $asking ? $payee['id'] : '';
+        $this->seen = $asking ? MoneyOwed::fils($payee['amount']) : 0;
 
         return view('limousine::money-start-clean', [
             'payee' => $payee,
+            'later' => $later,
+            // Waiting, but for trips after the list started only: nothing to answer.
+            'tooNew' => $everything !== null && $payee === null,
             'standing' => $standing,
             'state' => $state,
             'waitingTotal' => round((float) array_sum(array_column($waiting, 'amount')), 3),
             'single' => $this->who !== '',
+            'isOwner' => $user->isSuperAdmin(),
         ]);
     }
 }

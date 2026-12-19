@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One trip a payment paid, and how much of the payment went to it.
  *
  * `active_key` is unique while the payment stands, so the same trip cannot be
- * paid twice to the same name even when two people press Save at once. It is
- * emptied when the payment is cancelled; the row itself stays.
+ * paid twice even when two people press Save at once. It is emptied when the
+ * payment is cancelled; the row itself stays.
  *
  * @property int $id
  * @property int $payout_id
@@ -42,14 +42,23 @@ final class LimoPayoutTrip extends Model
         ];
     }
 
-    /** The key that keeps one standing payment per trip and name. */
+    /**
+     * The key that keeps one standing payment per trip.
+     *
+     * A driver is paid as a person, so his id is part of it: a trip moved to
+     * another driver after it was paid is owed to the new one, and the first
+     * keeps what he got as money ahead. The car of another company and a
+     * commission are paid once for the trip itself, whatever name the trip
+     * carries today: a company's spelling corrected after the payment, or
+     * the person who brought the job changed, must never open a second
+     * payment for the same trip. A wrong payment is cancelled first.
+     */
     public static function activeKey(string $payeeKind, string $payeeKey, int $legId): string
     {
         return match ($payeeKind) {
             LimoPayout::PAYEE_DRIVER => 'd:' . $payeeKey . ':' . $legId,
-            LimoPayout::PAYEE_AGENT => 'a:' . $payeeKey . ':' . $legId,
-            // A company key is free text of any length; its hash always fits.
-            default => 'c:' . md5($payeeKey) . ':' . $legId,
+            LimoPayout::PAYEE_AGENT => 'a:' . $legId,
+            default => 'c:' . $legId,
         };
     }
 

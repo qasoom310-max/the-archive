@@ -11,6 +11,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoDriverPayment;
@@ -20,6 +21,7 @@ use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPayoutTrip;
 use Modules\Limousine\Models\LimoStartCleanAnswer;
 use Modules\Limousine\Support\MoneyOwed;
+use Modules\Limousine\Support\StartClean;
 
 /**
  * Writes what the Money to pay page decides: a payment with its proof, the
@@ -91,7 +93,7 @@ final class MoneyPayer
         }
 
         try {
-            $payout = DB::transaction(function () use ($by, $kind, $key, $lineIds, $expectedFils, $how, $paidOn, $path): LimoPayout {
+            $payout = $this->atOnce('ticked', function () use ($by, $kind, $key, $lineIds, $expectedFils, $how, $paidOn, $path): LimoPayout {
                 $this->lock($kind, $key, $lineIds);
 
                 $payee = $this->money->find($kind, $key);
@@ -148,7 +150,7 @@ final class MoneyPayer
     {
         $reason = mb_substr(trim($reason), 0, 500);
 
-        $done = DB::transaction(function () use ($by, $payout, $reason): bool {
+        $done = $this->atOnce('cancelReason', function () use ($by, $payout, $reason): bool {
             $row = LimoPayout::query()->lockForUpdate()->find($payout->id);
             if (! $row instanceof LimoPayout || $row->isCancelled()) {
                 return false;
@@ -220,35 +222,57 @@ final class MoneyPayer
      *   by trip, so its amount must come out at whole trips.
      * - not sure: only the answer is kept; the name is asked again.
      *
+     * An answer speaks only for the trips from before the list started
+     * ({@see StartClean::before()}). A trip driven after that day is never
+     * closed here, whatever the browser sends: it is paid from the list, with
+     * its proof. A name with nothing older cannot be answered at all.
+     *
+     * @param int|null $expectedFils the amount the person was shown, in thousandths: an answer for another amount is refused
+     *
      * @throws ValidationException
      */
-    public function answer(User $by, string $kind, string $key, string $answer, ?float $stillWaiting = null): LimoStartCleanAnswer
+    public function answer(User $by, string $kind, string $key, string $answer, ?float $stillWaiting = null, ?int $expectedFils = null): LimoStartCleanAnswer
     {
         if (! in_array($answer, [LimoStartCleanAnswer::ALL_PAID, LimoStartCleanAnswer::STILL_WAITING, LimoStartCleanAnswer::NOT_SURE], true)) {
             throw ValidationException::withMessages(['answer' => __('Choose one of the three answers.')]);
         }
 
         try {
-            $row = DB::transaction(function () use ($by, $kind, $key, $answer, $stillWaiting): LimoStartCleanAnswer {
+            $row = $this->atOnce('answer', function () use ($by, $kind, $key, $answer, $stillWaiting, $expectedFils): LimoStartCleanAnswer {
                 $this->lock($kind, $key, []);
 
-                $payee = $this->money->find($kind, $key);
-                if ($payee === null) {
+                $everything = $this->money->find($kind, $key);
+                if ($everything === null) {
                     throw ValidationException::withMessages(['answer' => __('Nothing is waiting for this name, so there is nothing to answer.')]);
                 }
 
-                $standing = LimoStartCleanAnswer::forPayee($kind, $key)->whereNull('withdrawn_at')->lockForUpdate()->get();
+                // Matched again here by the exact key: the database's own
+                // comparison can read two company keys that differ only by
+                // an accent as one.
+                $standing = LimoStartCleanAnswer::forPayee($kind, $key)->whereNull('withdrawn_at')->lockForUpdate()->get()
+                    ->filter(static fn (LimoStartCleanAnswer $old): bool => $old->payeeKey() === $key)
+                    ->values();
                 foreach ($standing as $old) {
                     if ($old->isFinal()) {
-                        throw ValidationException::withMessages(['answer' => __('This name is already answered. Press "Answer again" to change it.')]);
+                        throw ValidationException::withMessages(['answer' => __('This name is already answered. Only the owner can set that answer aside, with "Answer again".')]);
                     }
                 }
+
+                $payee = StartClean::before($everything, StartClean::startedAt());
+                if ($payee === null) {
+                    throw ValidationException::withMessages(['answer' => __('Everything waiting for this name is from after the list started, so there is nothing to answer. Pay it from Money to pay.')]);
+                }
+
+                $system = MoneyOwed::fils($payee['amount']);
+                if ($expectedFils !== null && $expectedFils !== $system) {
+                    throw ValidationException::withMessages(['answer' => __('The amounts changed while this page was open. The list now shows :amount for this name. Check and answer again.', ['amount' => ValueFormat::money(MoneyOwed::bd($system))])]);
+                }
+
                 // An earlier "not sure" is replaced by this answer, and kept.
                 foreach ($standing as $old) {
                     $old->forceFill(['withdrawn_at' => Carbon::now(), 'withdrawn_by_user_id' => $by->id])->save();
                 }
 
-                $system = MoneyOwed::fils($payee['amount']);
                 $payout = null;
                 $waiting = null;
 
@@ -267,8 +291,10 @@ final class MoneyPayer
                     $before = $system - $waitingFils;
                     if ($before > 0) {
                         // A driver or a company keeps a running account: the
-                        // amount comes off the oldest trips by itself.
-                        $lines = $kind === LimoPayout::PAYEE_AGENT ? $this->commissionTripsPaidBefore($payee, $before) : [];
+                        // amount comes off the oldest trips by itself. The
+                        // trips it covers in full are named all the same, so
+                        // they stay paid whatever is changed on them later.
+                        $lines = $kind === LimoPayout::PAYEE_AGENT ? $this->commissionTripsPaidBefore($payee, $before) : $this->oldestTripsCovered($payee, $before);
                         $payout = $this->record($by, $payee, $lines, $before, LimoPayout::KIND_BEFORE_START, null, Carbon::today(), null,
                             self::NOTE_BEFORE_START . ' Still waiting ' . ValueFormat::money($waiting) . '.');
                     }
@@ -301,10 +327,14 @@ final class MoneyPayer
     /**
      * Take an answer back so the name can be answered again. The old answer
      * and the row it wrote both stay on file, marked.
+     *
+     * This cancels the "paid before the list started" row, and with it the
+     * row on Driver payments: cancelling a payment is the owner's, so the
+     * page lets only the owner in here.
      */
     public function withdrawAnswer(User $by, LimoStartCleanAnswer $answer): void
     {
-        DB::transaction(function () use ($by, $answer): void {
+        $this->atOnce('answer', function () use ($by, $answer): void {
             $row = LimoStartCleanAnswer::query()->lockForUpdate()->find($answer->id);
             if (! $row instanceof LimoStartCleanAnswer || $row->withdrawn_at !== null) {
                 return;
@@ -440,9 +470,11 @@ final class MoneyPayer
         }
 
         $links = LimoPayoutTrip::query()->where('payout_id', $payout->id)->whereNotNull('leg_id')->get()->keyBy('leg_id');
+        // Found by the trip and its stamp alone. The person named on a trip
+        // may have been changed since: its "paid" came from this payment all
+        // the same, and goes with it.
         $legs = LimoLeg::query()
             ->whereKey($links->keys()->all())
-            ->where('agent_id', $payout->agent_id)
             ->whereNotNull('agent_paid_at')
             ->lockForUpdate()
             ->get();
@@ -508,6 +540,106 @@ final class MoneyPayer
         }
 
         return $chosen;
+    }
+
+    /**
+     * The lines that $before of a driver's or a company's money covers in
+     * full: what is "left from before" first (the oldest debt of all), then
+     * the trips, the oldest first, as far as the money goes. What is left
+     * over comes off the next trip by itself.
+     *
+     * @param Payee $payee
+     * @return list<Line>
+     */
+    private function oldestTripsCovered(array $payee, int $before): array
+    {
+        $chosen = [];
+        $left = $before;
+
+        foreach ($payee['lines'] as $line) {
+            if ($line['leg_id'] !== null) {
+                continue;
+            }
+            $fils = MoneyOwed::fils($line['amount']);
+            if ($fils > $left) {
+                return [];
+            }
+            $chosen[] = $line;
+            $left -= $fils;
+        }
+
+        foreach ($payee['lines'] as $line) {
+            if ($line['leg_id'] === null) {
+                continue;
+            }
+            $fils = MoneyOwed::fils($line['amount']);
+            if ($fils > $left) {
+                break;
+            }
+            $chosen[] = $line;
+            $left -= $fils;
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * One saving, all of it or none of it.
+     *
+     * Two people saving for the same name in the same moment: the database
+     * stops one of them. That one is run again from the start, and then sees
+     * what the other saved. If it still cannot get in, the person is told to
+     * try again in a moment, on the page, not shown an error page.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $work
+     * @return T
+     *
+     * @throws ValidationException
+     * @throws \PDOException any other refusal of the database, a trip already paid among them
+     */
+    private function atOnce(string $field, \Closure $work): mixed
+    {
+        // Already inside a saving: that one is run again as a whole, so a
+        // busy database is its to answer, not this part's.
+        if (DB::transactionLevel() > 0) {
+            return DB::transaction($work);
+        }
+
+        try {
+            return DB::transaction($work, 3);
+        } catch (\PDOException $e) {
+            // A trip paid a moment ago by someone else has its own message.
+            if ($e instanceof UniqueConstraintViolationException || ! self::busy($e)) {
+                throw $e;
+            }
+
+            throw ValidationException::withMessages([$field => __('Someone else is saving for this name right now. Wait a moment and try again.')]);
+        }
+    }
+
+    /**
+     * The database refused because another saving held the rows (MySQL) or
+     * the file (SQLite). The framework's own list of such refusals, kept in
+     * step with the ones it runs a saving again for.
+     */
+    private static function busy(\PDOException $e): bool
+    {
+        if ($e->getCode() === 40001 || $e->getCode() === '40001') {
+            return true;
+        }
+
+        return Str::contains($e->getMessage(), [
+            'Deadlock found when trying to get lock',
+            'deadlock detected',
+            'has been chosen as the deadlock victim',
+            'Lock wait timeout exceeded',
+            'database is locked',
+            'database table is locked',
+            'The database file is locked',
+            'A table in the database is locked',
+        ]);
     }
 
     /**

@@ -98,7 +98,9 @@
                         <a href="{{ $payUrl($row['id']) }}" wire:navigate class="o-btn-primary px-3 py-1 text-xs" data-pay="{{ $row['id'] }}">{{ __('Pay') }}</a>
                         <x-dots-menu aria-label="{{ __('More for :name', ['name' => $row['name']]) }}">
                             <button type="button" @click="open = false" wire:click="showTrips(@js($row['id']))" class="{{ $menuItem }}" data-see-trips>{{ __('See the trips') }}</button>
-                            <a href="{{ $cleanUrl($row['id']) }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-clean-name>{{ __('Start clean for this name') }}</a>
+                            @if (isset($cleanable[$row['id']]))
+                                <a href="{{ $cleanUrl($row['id']) }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-clean-name>{{ __('Start clean for this name') }}</a>
+                            @endif
                         </x-dots-menu>
                     </div>
                 </div>
@@ -157,7 +159,10 @@
                             @endif
                             <button type="button" @click="open = false" wire:click="showPayout({{ $p->id }})" class="{{ $menuItem }}" data-payment-trips>{{ __('See the trips') }}</button>
                             @if ($p->isBeforeStart())
-                                <a href="{{ $cleanUrl(\Modules\Limousine\Support\MoneyOwed::id($p->payee_kind, $p->payeeKey())) }}" wire:navigate @click="open = false" class="{{ $menuItem }}">{{ __('Start clean for this name') }}</a>
+                                {{-- A row "Start clean" wrote is changed there, by answering again: its answer stands while it does. --}}
+                                @if (! $p->isCancelled() || isset($cleanable[\Modules\Limousine\Support\MoneyOwed::id($p->payee_kind, $p->payeeKey())]))
+                                    <a href="{{ $cleanUrl(\Modules\Limousine\Support\MoneyOwed::id($p->payee_kind, $p->payeeKey())) }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-clean-payment>{{ __('Start clean for this name') }}</a>
+                                @endif
                             @elseif ($isOwner && ! $p->isCancelled())
                                 <button type="button" @click="open = false" wire:click="openCancel({{ $p->id }})" class="{{ $menuItem }} text-red-600" data-cancel-payment>{{ __('Cancel this payment') }}</button>
                             @endif

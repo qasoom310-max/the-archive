@@ -242,15 +242,19 @@ final class Commissions extends Component
         }
     }
 
-    /** The standing Money to pay payment that paid this trip's commission, if any. */
+    /**
+     * The standing Money to pay payment that paid this trip's commission, if
+     * any. Found by the trip alone: the person named on it may have been
+     * changed since the payment.
+     */
     private function moneyToPayPayment(LimoLeg $leg): ?LimoPayout
     {
-        if ($leg->agent_id === null || ! LimoPayout::tableReady()) {
+        if (! LimoPayout::tableReady()) {
             return null;
         }
 
         $link = LimoPayoutTrip::query()
-            ->where('active_key', LimoPayoutTrip::activeKey(LimoPayout::PAYEE_AGENT, (string) $leg->agent_id, (int) $leg->id))
+            ->where('active_key', LimoPayoutTrip::activeKey(LimoPayout::PAYEE_AGENT, (string) ($leg->agent_id ?? ''), (int) $leg->id))
             ->first();
         $payout = $link?->payout;
 

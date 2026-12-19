@@ -40,6 +40,11 @@ use Modules\Limousine\Models\LimoPayoutTrip;
  * A trip that names someone but has no amount is never owed: it is listed
  * apart, as "cannot be paid yet", so it is not forgotten.
  *
+ * A company trip that a standing payment paid stays with the name that was
+ * paid, whatever the trip's company reads today. A spelling corrected after
+ * the payment must never make the same trip owed a second time; a payment
+ * that went to the wrong company is cancelled, and the trip is owed again.
+ *
  * Money is added up in thousandths of a dinar (whole numbers), not floats.
  *
  * @phpstan-type Line array{id: string, leg_id: int|null, at: Carbon|null, date: string, reference: string, booking_id: int|null, booking: string, customer: string, route: string, full: float, amount: float, part: bool, note: string}
@@ -291,13 +296,21 @@ final class MoneyOwed
     {
         $start = DriverBalances::start();
 
+        // The name each paid trip was paid under: it keeps that name's account.
+        $paidUnder = [];
+        foreach ($closed as $key => $legIds) {
+            foreach (array_keys($legIds) as $legId) {
+                $paidUnder[(int) $legId] = (string) $key;
+            }
+        }
+
         $groups = [];
         foreach ($this->outsideLegs($start, $now, $detail) as $leg) {
             $fils = self::fils($leg->outside_cost);
             if ($fils <= 0) {
                 continue;
             }
-            $key = self::companyKey((string) $leg->outside_company);
+            $key = $paidUnder[(int) $leg->id] ?? self::companyKey((string) $leg->outside_company);
             if ($only !== null && $key !== $only) {
                 continue;
             }
@@ -312,12 +325,22 @@ final class MoneyOwed
         }
 
         $names = $this->companyNames($start);
-        $paid = LimoPayout::query()
+
+        // Added up here, by the exact key. A GROUP BY in the database follows
+        // its collation, and MySQL's reads two keys that differ only by an
+        // accent as one, which the grouping above does not.
+        $paid = [];
+        $paidNames = [];
+        $payouts = LimoPayout::query()
             ->whereNull('cancelled_at')
             ->where('payee_kind', LimoPayout::PAYEE_COMPANY)
-            ->selectRaw('company_key, SUM(amount) as total')
-            ->groupBy('company_key')
-            ->pluck('total', 'company_key');
+            ->orderBy('id')
+            ->get(['id', 'company_key', 'payee_name', 'amount']);
+        foreach ($payouts as $payout) {
+            $paidKey = (string) $payout->company_key;
+            $paid[$paidKey] = ($paid[$paidKey] ?? 0) + self::fils($payout->amount);
+            $paidNames[$paidKey] = (string) $payout->payee_name;
+        }
 
         $rows = [];
         foreach ($groups as $key => $due) {
@@ -325,11 +348,12 @@ final class MoneyOwed
             $row = $this->account(
                 LimoPayout::PAYEE_COMPANY,
                 $key,
-                $names[$key] ?? trim((string) $due[0]['leg']->outside_company),
+                // The spelling typed most; for a name no trip carries any more, the one it was paid under.
+                $names[$key] ?? $paidNames[$key] ?? trim((string) $due[0]['leg']->outside_company),
                 '',
                 $due,
                 $closed[$key] ?? [],
-                self::fils($paid->get($key) ?? 0),
+                $paid[$key] ?? 0,
                 $now,
             );
             if ($row !== null) {

@@ -123,7 +123,7 @@
                     </div>
                 @endforeach
             </div>
-            <p class="mb-6 text-xs text-chrome-500">{{ __('These trips name someone but have no amount, so nobody can be paid for them. Type the amount on the trip and the name moves up to the list. A driver on a salary leaves this group when his pay type is set to Company on his page.') }}</p>
+            <p class="mb-6 text-xs text-chrome-500">{{ __('These trips name someone but have no amount, so nobody can be paid for them. Open the trip and press Assign car & driver (on a closed trip: What we pay for this trip), then answer what we pay. An amount moves the name up to the list. Nothing to pay takes the trip out of this group. A driver on a salary leaves this group when his pay type is set to Company on his page.') }}</p>
         @endif
 
         <p class="text-xs text-chrome-500">{{ __('A name leaves this list when its payment is saved with the proof.') }}</p>

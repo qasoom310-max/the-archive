@@ -157,12 +157,16 @@ final class MoneyOwed
      * Trips that name someone but carry no amount, so they cannot be paid yet.
      * Each row is one name with those trips, the oldest first.
      *
-     * - A company: a trip in its car with neither "What we pay them" nor a
-     *   commission typed. (A cost typed in the Commission box shows under that
-     *   driver and stays there.)
-     * - An outside driver: a trip given to a driver paid per trip with no
-     *   amount, the same trips the Outside drivers page flags.
+     * - A company: a trip in its car with no amount for it. On a trip saved
+     *   before the Assign box asked, a cost typed in the Commission box shows
+     *   under that driver and stays there.
+     * - A driver: a trip given to a driver paid per trip with no amount (the
+     *   trips the Outside drivers page flags), and a trip answered "not
+     *   agreed yet" for its driver, whatever his pay type.
      * - A person who brought the job: named on a trip with no commission.
+     *
+     * A trip answered "nothing to pay" in the Assign box is not here: nobody
+     * is waiting for it ({@see LimoLeg::PAY_ANSWERS}).
      *
      * @return list<Payee>
      */
@@ -176,8 +180,14 @@ final class MoneyOwed
         $groups = [];
         $notes = [];
         foreach ($this->outsideLegs($start, $now, $detail) as $leg) {
-            // Owed to the company, or (typed in the Commission box) to its driver.
-            if (self::fils($leg->outside_cost) > 0 || ($leg->driver_id !== null && self::fils($leg->driver_payment) > 0)) {
+            // Owed to the company (it is in the list), or answered "nothing
+            // to pay": either way nobody is left waiting for an amount.
+            if (self::fils($leg->outside_cost) > 0 || $leg->outside_cost_answer === LimoLeg::PAY_NOTHING) {
+                continue;
+            }
+            // Never asked (a trip from before the question), with the cost
+            // typed in the Commission box: it shows under that driver.
+            if ($leg->outside_cost_answer === null && $leg->driver_id !== null && self::fils($leg->driver_payment) > 0) {
                 continue;
             }
             // An amount typed for a driver with no driver chosen names nobody:
@@ -193,14 +203,25 @@ final class MoneyOwed
             $rows[] = $this->blockedRow(LimoPayout::PAYEE_COMPANY, $key, $names[$key] ?? trim((string) $legs[0]->outside_company), '', $legs, $now, $notes);
         }
 
-        // Outside drivers.
-        $drivers = LimoDriver::query()->where('pay_type', LimoDriver::PAY_TYPE_COMMISSION)->get()->keyBy('id');
-        if ($drivers->isNotEmpty()) {
-            $legs = $this->bookingLegs($start, $detail)
-                ->whereIn('driver_id', $drivers->keys()->all())
-                ->whereNull('driver_payment')
-                ->get()
-                ->filter(static fn (LimoLeg $leg): bool => $leg->start_at !== null && $leg->start_at->lte($now));
+        // Drivers: one paid per trip with no amount on the trip, and anyone
+        // whose amount for the trip was answered "not agreed yet". (A driver
+        // answered "nothing to pay" is owed nothing, whatever his pay type
+        // became since.)
+        $perTrip = LimoDriver::query()->where('pay_type', LimoDriver::PAY_TYPE_COMMISSION)->pluck('id')->all();
+        $legs = $this->bookingLegs($start, $detail)
+            ->whereNotNull('driver_id')
+            ->whereNull('driver_payment')
+            ->where(static function (Builder $q) use ($perTrip): void {
+                $q->where('driver_pay_answer', LimoLeg::PAY_NOT_AGREED);
+                if ($perTrip !== []) {
+                    $q->orWhereIn('driver_id', $perTrip);
+                }
+            })
+            ->get()
+            ->filter(static fn (LimoLeg $leg): bool => $leg->driver_pay_answer !== LimoLeg::PAY_NOTHING
+                && $leg->start_at !== null && $leg->start_at->lte($now));
+        if ($legs->isNotEmpty()) {
+            $drivers = LimoDriver::query()->whereKey($legs->pluck('driver_id')->unique()->all())->get()->keyBy('id');
             foreach ($legs->groupBy('driver_id') as $driverId => $mine) {
                 $driver = $drivers->get((int) $driverId);
                 if (! $driver instanceof LimoDriver) {

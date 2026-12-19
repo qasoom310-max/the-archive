@@ -5389,7 +5389,7 @@
     "Cannot be paid yet": "لا يمكن الدفع بعد",
     "no amount typed": "لم يُكتب مبلغ",
     "Fix": "أصلح",
-    "These trips name someone but have no amount, so nobody can be paid for them. Type the amount on the trip and the name moves up to the list. A driver on a salary leaves this group when his pay type is set to Company on his page.": "هذه الرحلات مسجَّل عليها اسم لكن بلا مبلغ، فلا يمكن الدفع عنها لأحد. اكتب المبلغ في الرحلة فينتقل الاسم إلى القائمة أعلاه. السائق الذي يتقاضى راتبًا يخرج من هذه المجموعة عند ضبط «طريقة الدفع» على «شركة» في صفحته.",
+    "These trips name someone but have no amount, so nobody can be paid for them. Open the trip and press Assign car & driver (on a closed trip: What we pay for this trip), then answer what we pay. An amount moves the name up to the list. Nothing to pay takes the trip out of this group. A driver on a salary leaves this group when his pay type is set to Company on his page.": "هذه الرحلات مسجَّل عليها اسم لكن بلا مبلغ، فلا يمكن الدفع عنها لأحد. افتح الرحلة واضغط «تعيين سيارة وسائق» (وفي الرحلة المغلقة: «ما ندفعه عن هذه الرحلة»)، ثم أجب عمّا ندفعه. المبلغ ينقل الاسم إلى القائمة أعلاه. و«لا شيء يُدفع» يُخرج الرحلة من هذه المجموعة. السائق الذي يتقاضى راتبًا يخرج من هذه المجموعة عند ضبط «طريقة الدفع» على «شركة» في صفحته.",
     "A name leaves this list when its payment is saved with the proof.": "يخرج الاسم من هذه القائمة عند حفظ دفعته مع الإثبات.",
     "Start clean: 1 name left to answer": "بداية نظيفة: بقي اسم واحد بلا إجابة",
     "Start clean: :count names left to answer": "بداية نظيفة: بقيت :count أسماء بلا إجابة",

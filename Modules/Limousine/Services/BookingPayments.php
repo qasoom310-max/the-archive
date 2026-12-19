@@ -38,6 +38,7 @@ final class BookingPayments
         ?string $note = null,
         ?string $batchId = null,
         ?CarbonInterface $on = null,
+        ?LimoInvoice $invoice = null,
     ): ?LimoReceipt {
         $amount = round($amount, 3);
 
@@ -45,7 +46,7 @@ final class BookingPayments
             return null;
         }
 
-        return DB::transaction(function () use ($booking, $amount, $method, $note, $batchId, $on): LimoReceipt {
+        return DB::transaction(function () use ($booking, $amount, $method, $note, $batchId, $on, $invoice): LimoReceipt {
             // Money lands on the advance — the same field a coupon and the
             // booking form use — so "paid" settles through one path.
             $booking->advance = round((float) $booking->advance + $amount, 3);
@@ -53,7 +54,7 @@ final class BookingPayments
             $booking->save();
             $booking->syncPaymentFromAdvance();
 
-            return $this->issueFor($booking->refresh(), $amount, $method, $note, $batchId, $on);
+            return $this->issueFor($booking->refresh(), $amount, $method, $note, $batchId, $on, $invoice);
         });
     }
 
@@ -71,6 +72,7 @@ final class BookingPayments
         string $method = 'cash',
         ?string $note = null,
         ?string $batchId = null,
+        ?CarbonInterface $on = null,
     ): ?LimoReceipt {
         $amount = round($amount, 3);
 
@@ -78,11 +80,11 @@ final class BookingPayments
             return null;
         }
 
-        return DB::transaction(function () use ($invoice, $amount, $method, $note, $batchId): LimoReceipt {
+        return DB::transaction(function () use ($invoice, $amount, $method, $note, $batchId, $on): LimoReceipt {
             $receipt = LimoReceipt::query()->create([
                 'invoice_id' => $invoice->id,
                 'customer_id' => $invoice->customer_id,
-                'date' => Carbon::today(),
+                'date' => $on?->copy()->startOfDay() ?? Carbon::today(),
                 'amount' => $amount,
                 'balance_after' => round(max(0.0, $invoice->balance() - $amount), 3),
                 'method' => $method,
@@ -111,6 +113,7 @@ final class BookingPayments
         ?string $note = null,
         ?string $batchId = null,
         ?CarbonInterface $on = null,
+        ?LimoInvoice $invoice = null,
     ): ?LimoReceipt {
         $amount = round($amount, 3);
 
@@ -122,12 +125,21 @@ final class BookingPayments
         // booking it belongs to and the invoice it settles. Without the invoice
         // side the document would sit there unpaid while the money was already
         // in the drawer.
-        $invoice = $booking->syncInvoice();
+        $own = $booking->syncInvoice();
+        // Money taken on a NAMED invoice goes on that invoice. A booking can
+        // carry more than one, and the first one found is not always the one
+        // the office opened. An invoice of another booking is never used.
+        $invoice = $invoice !== null && (int) $invoice->booking_id === (int) $booking->id && (int) $invoice->id !== (int) $own->id
+            ? ($invoice->fresh() ?? $own)
+            : $own;
 
         $receipt = LimoReceipt::query()->create([
             'booking_id' => $booking->id,
             'invoice_id' => $invoice->id,
-            'customer_id' => $booking->customer_id,
+            // The customer the INVOICE is billed to: a trip booked by an agent
+            // and billed to a company is the company's payment, and must show
+            // on the company's account, not the agent's.
+            'customer_id' => $invoice->customer_id ?? $booking->customer_id,
             // The day the money actually changed hands, which is not always the
             // day it is typed in: an office writing up Saturday's cash on Monday
             // would otherwise date every receipt Monday, and the customer's own

@@ -106,4 +106,42 @@ final class RentalOrderPaymentsTest extends TestCase
             ->assertSee('Coupon credit (not money)')
             ->assertSee('Huda');
     }
+
+    public function test_the_payment_date_chosen_on_the_order_dates_the_advance(): void
+    {
+        app(ModuleManager::class)->install('purchases');
+        $order = $this->order(0);
+        $paidOn = Carbon::now()->subDays(2)->toDateString();
+
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->assertSet('payment_date', Carbon::now()->toDateString())
+            ->assertSeeHtml('data-payment-date')
+            ->set('hired_time', '10:00')
+            ->set('advance_amount', '25')
+            ->set('payment_date', $paidOn)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $line = RentalOrderPayment::query()->where('order_id', $order->id)->firstOrFail();
+        $this->assertSame($paidOn, $line->date?->toDateString());
+        $this->assertSame(25.0, $line->amount);
+
+        // Counted on the day it was received, not the day it was typed.
+        $this->assertSame(25.0, RentalOrderPayment::moneyOn($paidOn));
+        $this->assertSame(0.0, RentalOrderPayment::moneyOn(Carbon::now()->toDateString()));
+    }
+
+    public function test_a_payment_date_after_today_is_refused(): void
+    {
+        $order = $this->order(0);
+
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->set('hired_time', '10:00')
+            ->set('advance_amount', '25')
+            ->set('payment_date', Carbon::now()->addDay()->toDateString())
+            ->call('save')
+            ->assertHasErrors('payment_date');
+
+        $this->assertSame(0, RentalOrderPayment::query()->count());
+    }
 }

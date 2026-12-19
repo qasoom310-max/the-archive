@@ -15,9 +15,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Limousine\Events\LimoPaymentLinkPaid;
 use Modules\Limousine\Models\LimoBooking;
+use Modules\Limousine\Models\LimoBulkInvoice;
 use Modules\Limousine\Models\LimoPaymentLink;
 use Modules\Limousine\Models\LimoPortalConfiguration;
 use Modules\Limousine\Services\BookingPayments;
+use Modules\Limousine\Services\BulkInvoices;
 use Modules\Limousine\Support\PortalSignature;
 use Modules\Limousine\Services\CustomerDocumentEmails;
 
@@ -95,6 +97,11 @@ final class PaymentCallbackController
                 $this->settleRentalOrder((int) $fresh->rental_order_id, (float) $fresh->amount, (string) ($data['transaction_ref'] ?? ''));
             }
 
+            $unallocated = null;
+            if ($fresh->bulk_invoice_id !== null) {
+                $unallocated = $this->settleBulkInvoice($fresh, trim((string) ($data['transaction_ref'] ?? '')));
+            }
+
             $booking = $fresh->booking_id !== null ? LimoBooking::query()->find($fresh->booking_id) : null;
             if ($booking !== null) {
                 $ref = trim((string) ($data['transaction_ref'] ?? ''));
@@ -116,6 +123,7 @@ final class PaymentCallbackController
                 'transaction_ref' => ($data['transaction_ref'] ?? null) !== null
                     ? (string) $data['transaction_ref'] : null,
                 'paid_at' => Carbon::now(),
+                'unallocated' => $unallocated,
             ])->save();
 
             $paidAmount = isset($data['amount']) && is_numeric($data['amount']) ? (float) $data['amount'] : null;
@@ -137,6 +145,45 @@ final class PaymentCallbackController
                 Log::warning('Payment-link paid listener failed', ['payment_link' => $link->id, 'error' => $e->getMessage()]);
             }
         }
+    }
+
+    /**
+     * A bulk invoice paid online: the money is shared over its invoices, the
+     * oldest first, each with its own receipt. Returns what no bill could take
+     * (null when everything landed), which is kept on the link and written in
+     * the activity log, so paid money is never left without a record.
+     */
+    private function settleBulkInvoice(LimoPaymentLink $link, string $ref): ?float
+    {
+        $amount = (float) $link->amount;
+        $bulk = LimoBulkInvoice::query()->find($link->bulk_invoice_id);
+        $note = $ref !== '' ? 'Paid online — ' . $ref : 'Paid online';
+
+        $left = $amount;
+        $label = 'BINV #' . (int) $link->bulk_invoice_id;
+        if ($bulk !== null) {
+            $label = (string) $bulk->reference;
+            $left = app(BulkInvoices::class)->receiveOnline($bulk, $amount, $note)['unallocated'];
+        }
+
+        app(ActivityLogger::class)->log(
+            'bulk_invoice_paid',
+            $label,
+            'Paid online ' . number_format($amount, 3, '.', '') . ' BHD' . ($ref !== '' ? ' (' . $ref . ')' : ''),
+        );
+
+        if ($left <= 0.0005) {
+            return null;
+        }
+
+        Log::warning('Bulk invoice paid online for more than was owed', ['payment_link' => $link->id, 'left' => $left]);
+        app(ActivityLogger::class)->log(
+            'bulk_invoice_overpaid',
+            $label,
+            'Paid online, but ' . number_format($left, 3, '.', '') . ' BHD could not go on any invoice (already paid). Refund it or keep it for the customer.',
+        );
+
+        return $left;
     }
 
     /**

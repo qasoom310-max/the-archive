@@ -10,6 +10,7 @@
         'paid' => ['bg-emerald-100 text-emerald-700', __('Paid')],
         'cancelled' => ['bg-chrome-200 text-chrome-600', __('Cancelled')],
     ];
+    $menuItem = 'flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-medium text-chrome-800 hover:bg-chrome-50';
     $btn = 'ms-1 inline-flex items-center justify-center rounded-lg border border-chrome-200 p-1.5 text-chrome-600 transition hover:bg-chrome-50';
 @endphp
 
@@ -53,7 +54,12 @@
                     <td class="px-4 py-2 text-end font-medium text-chrome-800">{{ $cancelled ? '—' : $money($bulk->total()) }}</td>
                     <td class="px-4 py-2 text-end text-emerald-700">{{ $cancelled ? '—' : $money($bulk->paid()) }}</td>
                     <td class="px-4 py-2 text-end text-chrome-700">{{ $cancelled ? '—' : $money($bulk->balance()) }}</td>
-                    <td class="px-4 py-2"><span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase {{ $cls }}">{{ $label }}</span></td>
+                    <td class="px-4 py-2">
+                        <span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase {{ $cls }}">{{ $label }}</span>
+                        @if (($bulkOverpaid[$bulk->id] ?? 0) > 0.0005)
+                            <span class="mt-1 block rounded border border-red-300 px-2 py-0.5 text-[11px] font-semibold text-red-600" data-bulk-overpaid>{{ __('Paid online twice: :amount to give back', ['amount' => $money((float) $bulkOverpaid[$bulk->id])]) }}</span>
+                        @endif
+                    </td>
                     <td class="px-4 py-2 text-xs">
                         @if ($cancelled)
                             —
@@ -71,18 +77,20 @@
                                title="{{ __('Download bulk invoice') }}" aria-label="{{ __('Download bulk invoice') }}" class="{{ $btn }}">
                                 <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 3a.75.75 0 0 1 .75.75v6.44l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06l1.72 1.72V3.75A.75.75 0 0 1 10 3ZM3.75 14a.75.75 0 0 1 .75.75v.75h11v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-1.5A.75.75 0 0 1 3.75 14Z"/></svg>
                             </a>
-                            @if ($bulk->balance() > 0)
-                                <button type="button" wire:click="openBulkPay({{ $bulk->id }})" data-bulk-pay-open
-                                        title="{{ __('Receive payment') }}" aria-label="{{ __('Receive payment') }}" class="{{ $btn }}">
-                                    <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M1 5.75C1 4.784 1.784 4 2.75 4h14.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 17.25 16H2.75A1.75 1.75 0 0 1 1 14.25v-8.5ZM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM4.5 8.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm13 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>
-                                </button>
-                            @endif
-                            @if ($canManage)
-                                <button type="button" wire:click="cancelBulk({{ $bulk->id }})"
-                                        wire:confirm="{{ __('Cancel this bulk invoice? Its invoices stay as they are and can go in a new bulk invoice.') }}"
-                                        title="{{ __('Cancel bulk invoice') }}" aria-label="{{ __('Cancel bulk invoice') }}" class="{{ $btn }} hover:text-red-600">
-                                    <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
-                                </button>
+                            @if ($bulk->balance() > 0 || $canManage)
+                                <x-dots-menu class="ms-1 align-middle">
+                                    @if ($bulk->balance() > 0)
+                                        <button type="button" @click="open = false" wire:click="openBulkPay({{ $bulk->id }})" class="{{ $menuItem }}" data-bulk-pay-open>{{ __('Receive payment') }}</button>
+                                        @if ($portalOn)
+                                            <button type="button" @click="open = false" wire:click="bulkPaymentLink({{ $bulk->id }})" class="{{ $menuItem }}" data-bulk-link-open>{{ __('Payment link for the customer') }}</button>
+                                        @endif
+                                    @endif
+                                    @if ($canManage)
+                                        <button type="button" @click="open = false" wire:click="cancelBulk({{ $bulk->id }})"
+                                                wire:confirm="{{ __('Cancel this bulk invoice? Its invoices stay as they are and can go in a new bulk invoice.') }}"
+                                                class="{{ $menuItem }} text-red-600">{{ __('Cancel bulk invoice') }}</button>
+                                    @endif
+                                </x-dots-menu>
                             @endif
                         @endunless
                     </td>

@@ -97,6 +97,12 @@ final class OrderForm extends Component
 
     public string $advance_amount = '0';
 
+    /**
+     * The day the money in a changed Advance was received (Y-m-d). Blank means
+     * today. It dates the payment line the order writes; it is not a column.
+     */
+    public string $payment_date = '';
+
     /** A limousine refund coupon being spent on this rental, if any. */
     public string $couponCode = '';
 
@@ -211,6 +217,7 @@ final class OrderForm extends Component
         $id = is_numeric($id) ? (int) $id : null;
 
         $this->guardAccess(Permission::Read);
+        $this->payment_date = now()->toDateString();
         if ($id !== null) {
             $order = RentalOrder::query()->find($id);
             if ($order !== null) {
@@ -318,6 +325,7 @@ final class OrderForm extends Component
             // Either service needs a location; otherwise the box is hidden and ignored.
             'delivery_location' => $this->delivery || $this->pickup ? ['required', 'string', 'max:255'] : ['nullable', 'string', 'max:255'],
             'advance_amount' => ['nullable', 'numeric', 'min:0'],
+            'payment_date' => ['nullable', 'date', 'before_or_equal:today'],
             'deposit' => ['nullable', 'numeric', 'min:0'],
             'payment_type' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
@@ -333,6 +341,7 @@ final class OrderForm extends Component
             'start_date.after_or_equal' => __('The pick-up date can’t be in the past. Only a person the owner allowed can use a past date.'),
             'order_date.after_or_equal' => __('The order date can’t be in the past. Only a person the owner allowed can use a past date.'),
             'end_date.after' => __('The return date must be after the pick-up date.'),
+            'payment_date.before_or_equal' => __('The payment date can’t be after today.'),
         ];
     }
 
@@ -506,6 +515,8 @@ final class OrderForm extends Component
         // Keep a location only while a drop-off or pick-up is on; clear it otherwise.
         $order->delivery_location = ($this->delivery || $this->pickup) ? $this->trimOrNull($this->delivery_location) : null;
         $order->advance_amount = $this->toFloat($this->advance_amount);
+        // The line the order writes for a changed Advance carries the day chosen.
+        $order->paymentDate = $this->payment_date !== '' ? Carbon::parse($this->payment_date)->toDateString() : null;
         $order->outside_cost = $this->toFloat($this->outside_cost);
         $order->deposit = $this->toFloat($this->deposit);
         $order->payment_type = $this->trimOrNull($this->payment_type);

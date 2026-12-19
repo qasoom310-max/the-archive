@@ -5329,5 +5329,13 @@
     "Choose the customer who paid.": "اختر العميل الذي دفع.",
     "Payment recorded on 1 order.": "سُجّلت الدفعة على طلب واحد.",
     "Payment recorded on :count orders.": "سُجّلت الدفعة على :count طلبات.",
-    "Only :amount was new money: the rest was already shown as received by older receipts.": "فقط :amount كان مبلغاً جديداً: الباقي كان مسجلاً كمستلم بإيصالات أقدم."
+    "Only :amount was new money: the rest was already shown as received by older receipts.": "فقط :amount كان مبلغاً جديداً: الباقي كان مسجلاً كمستلم بإيصالات أقدم.",
+    "Payment date": "تاريخ الدفع",
+    "The day the advance was received. Change it when the money came in on an earlier day.": "اليوم الذي استُلمت فيه الدفعة المقدمة. غيّره إذا وصل المبلغ في يوم سابق.",
+    "The payment date can’t be after today.": "تاريخ الدفع لا يمكن أن يكون بعد اليوم.",
+    "Payment link for the customer": "رابط دفع للعميل",
+    "Nothing is left to pay on this bulk invoice.": "لا يوجد مبلغ متبقٍ للدفع في هذه الفاتورة المجمعة.",
+    "The customer pays everything left on this bulk invoice with this one link. When it is paid, each invoice gets its receipt by itself.": "يدفع العميل كل المتبقي في هذه الفاتورة المجمعة بهذا الرابط الواحد. عند الدفع يصدر لكل فاتورة إيصالها تلقائياً.",
+    "Paid online twice: :amount to give back": "دُفع أونلاين مرتين: :amount يجب إرجاعه",
+    "That is more than what is left to pay on this invoice (:amount).": "هذا أكثر من المتبقي على هذه الفاتورة (:amount)."
 }

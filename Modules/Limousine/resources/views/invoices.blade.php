@@ -269,7 +269,7 @@
             <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeCollect()">
                 <h2 class="text-sm font-semibold text-chrome-800">{{ __('Receive payment') }}</h2>
                 <p class="mt-1 text-xs text-chrome-500">
-                    {{ $collecting->reference }} · {{ __('Balance') }}:
+                    {{ $collecting->reference }}@if ($collecting->customer) · <span class="font-medium text-chrome-700" data-collect-customer>{{ $collecting->customer->name }}</span>@endif · {{ __('Balance') }}:
                     <span class="font-semibold">{{ \App\Erp\Views\ValueFormat::money($collectBalance) }}</span>
                 </p>
 
@@ -278,6 +278,12 @@
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Amount') }}</label>
                         <input type="number" step="0.001" min="0" wire:model="collectAmount" class="o-input w-full">
                         @error('collectAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div data-collect-date>
+                        <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Date received') }}</label>
+                        <x-date-field wire:model="collectDate" class="o-input w-full" :max="now()->toDateString()" />
+                        <p class="mt-1 text-xs text-chrome-500">{{ __('The day the money was received.') }}</p>
+                        @error('collectDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Method') }}</label>
@@ -321,6 +327,12 @@
                         <input type="number" step="0.001" min="0" wire:model="collectAmount" class="o-input w-full">
                         @error('collectAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
+                    <div data-collect-date>
+                        <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Date received') }}</label>
+                        <x-date-field wire:model="collectDate" class="o-input w-full" :max="now()->toDateString()" />
+                        <p class="mt-1 text-xs text-chrome-500">{{ __('The day the money was received.') }}</p>
+                        @error('collectDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Method') }}</label>
                         <select wire:model="collectMethod" class="o-input w-full">
@@ -340,6 +352,35 @@
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeBulkPay" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
                     <button type="button" wire:click="saveBulkPay" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Receive payment') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- The payment link for a whole bulk invoice, ready to copy. --}}
+    @if ($bulkLinkUrl !== '')
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4"
+             x-on:keydown.escape.window="$wire.closeBulkLink()">
+            <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeBulkLink()" data-bulk-link>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Payment link') }}</h2>
+                <p class="mt-1 text-xs text-chrome-500">
+                    {{ $bulkLinkRef }} · {{ __('Amount') }}:
+                    <span class="font-semibold" dir="ltr">{{ \App\Erp\Views\ValueFormat::money($bulkLinkAmount) }}</span>
+                </p>
+                <p class="mt-2 rounded-lg bg-chrome-50 px-3 py-2 text-xs text-chrome-600">{{ __('The customer pays everything left on this bulk invoice with this one link. When it is paid, each invoice gets its receipt by itself.') }}</p>
+
+                <div x-data="{ copied: false }" class="mt-4 flex items-center gap-2">
+                    <input type="text" value="{{ $bulkLinkUrl }}" readonly onclick="this.select()" class="o-input w-full text-xs" dir="ltr" data-bulk-link-url>
+                    <button type="button"
+                            x-on:click="navigator.clipboard.writeText(@js($bulkLinkUrl)); copied = true; setTimeout(() => copied = false, 1500)"
+                            class="o-btn-primary shrink-0 text-sm">
+                        <span x-show="!copied">{{ __('Copy') }}</span>
+                        <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                    </button>
+                </div>
+
+                <div class="mt-5 flex justify-end">
+                    <button type="button" wire:click="closeBulkLink" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
                 </div>
             </div>
         </div>

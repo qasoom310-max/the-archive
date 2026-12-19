@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoBooking;
+use Modules\Limousine\Models\LimoBulkInvoice;
+use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoPaymentLink;
 use Modules\Limousine\Models\LimoPortalConfiguration;
@@ -47,7 +49,13 @@ final class ServiceOrderPortalClient
             return false;
         }
 
-        if ($link->rental_order_id !== null) {
+        if ($link->bulk_invoice_id !== null) {
+            $bulk = LimoBulkInvoice::query()->with('customer')->find($link->bulk_invoice_id);
+            if ($bulk === null) {
+                return false;
+            }
+            $payload = $this->bulkPayload($link, $bulk);
+        } elseif ($link->rental_order_id !== null) {
             $order = Schema::hasTable('rental_orders')
                 ? RentalOrder::query()->with(['customer', 'vehicle'])->find($link->rental_order_id)
                 : null;
@@ -270,6 +278,58 @@ final class ServiceOrderPortalClient
             'amount' => number_format((float) $link->amount, 3, '.', ''),
             'currency' => (string) $link->currency,
             'remark' => '',
+        ];
+    }
+
+    /**
+     * A bulk invoice: one link for everything still owed on it. The customer
+     * sees the bulk invoice number and, up to 50 (the portal's limit), each
+     * invoice in it with its date. With more than that the list is left out
+     * and the count is said in the remark, so the page never shows "1 of 50"
+     * for a bill of 80.
+     *
+     * @return array<string, mixed>
+     */
+    private function bulkPayload(LimoPaymentLink $link, LimoBulkInvoice $bulk): array
+    {
+        $customer = $bulk->customer;
+        $invoices = $bulk->invoices()->orderByRaw('COALESCE(service_date, issue_date)')->orderBy('id')->get();
+        $first = $invoices->first();
+        $day = static fn (?LimoInvoice $i): string => $i === null ? '' : (($i->service_date ?? $i->issue_date)?->format('Y-m-d') ?? '');
+
+        return [
+            'service' => 'limousine',
+            'erp_payment_id' => $link->id,
+            'erp_booking_id' => null,
+            'erp_leg_id' => null,
+            'ws' => $this->workspaceId(),
+            'confirmation_no' => (string) ($bulk->reference ?? ''),
+            'trips' => $invoices->count() <= 50
+                ? $invoices->map(static fn (LimoInvoice $i): array => [
+                    'ref' => (string) ($i->reference ?? ''),
+                    'date' => $day($i),
+                    'time' => '',
+                    'pickup' => '',
+                    'dropoff' => '',
+                    'vehicle' => '',
+                ])->values()->all()
+                : [],
+            'booking_no' => '',
+            'date' => now()->format('Y-m-d'),
+            'customer_name' => $customer !== null ? (string) $customer->name : '',
+            'telephone' => $customer !== null ? (string) ($customer->phone ?? '') : '',
+            'email' => $customer !== null ? (string) ($customer->serviceEmail() ?? '') : '',
+            'service_date' => $invoices->count() === 1 ? $day($first) : '',
+            'service_time' => '',
+            'vehicle' => '',
+            'flight_number' => '',
+            'pax_name' => '',
+            'pax_contact' => '',
+            'pickup' => '',
+            'dropoff' => '',
+            'amount' => number_format((float) $link->amount, 3, '.', ''),
+            'currency' => (string) $link->currency,
+            'remark' => $invoices->count() . ' invoices',
         ];
     }
 

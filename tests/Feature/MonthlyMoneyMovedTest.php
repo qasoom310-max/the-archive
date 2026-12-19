@@ -64,9 +64,11 @@ final class MonthlyMoneyMovedTest extends TestCase
         app(SettingManager::class)->flush();
         Carbon::setTestNow('2026-12-19 10:00:00');
 
-        // Limousine brings Rent A Car with it. No business type is chosen, so
-        // both read as on; the shop's tables are not here.
+        // Limousine brings Rent A Car with it; the shop's tables are not here.
+        // The business is a car business: with no type chosen the block only
+        // shows once a booking or an order exists (tested on its own below).
         app(ModuleManager::class)->install('limousine');
+        Setting::set('company.business_type', 'rental_limousine');
 
         $this->owner = User::factory()->create(['is_admin' => true, 'is_super_admin' => true]);
         $this->actingAs($this->owner);
@@ -826,6 +828,25 @@ final class MonthlyMoneyMovedTest extends TestCase
             ->assertDontSee('Monthly bills');
     }
 
+    public function test_a_database_with_no_business_type_shows_the_block_only_once_it_has_a_booking_or_an_order(): void
+    {
+        // The old settings: no type chosen, so every app reads as on. A shop
+        // in that state must not be shown the car lines.
+        Setting::set('company.business_type', '');
+        app(SettingManager::class)->flush();
+
+        $this->assertFalse(app(MonthlyMoneyMoved::class)->applies());
+        $this->assertNull($this->page()->viewData('moved'));
+
+        // Its first booking makes it a car business.
+        $this->booking();
+
+        $sections = app(MonthlyMoneyMoved::class)->sections();
+        $this->assertTrue($sections['limousine']);
+        $this->assertFalse($sections['rental']);
+        $this->assertNotNull($this->page()->viewData('moved'));
+    }
+
     public function test_a_car_business_sees_the_new_part_and_not_the_shops_cards(): void
     {
         app(ModuleManager::class)->install('pos');
@@ -855,8 +876,9 @@ final class MonthlyMoneyMovedTest extends TestCase
 
     public function test_a_database_that_runs_both_shows_both_and_says_shop_money_is_not_inside(): void
     {
-        // No business type chosen and the shop installed: everything is on.
+        // A business that runs a shop and cars together: everything is on.
         app(ModuleManager::class)->install('pos');
+        Setting::set('company.business_type', 'general');
 
         $page = $this->page();
         $page->assertOk();

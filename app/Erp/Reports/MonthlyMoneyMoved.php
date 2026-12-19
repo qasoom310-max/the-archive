@@ -98,17 +98,29 @@ final class MonthlyMoneyMoved
     /**
      * Which halves this database shows. The app must be on AND its tables
      * here: with no business type chosen every app reads as on, and the main
-     * database holds every module's tables.
+     * database holds every module's tables. So a database that never chose a
+     * type counts as a car business only once it holds a booking or an order;
+     * otherwise a shop on the old settings would be shown the car lines.
      *
      * @return array{limousine: bool, rental: bool, shop: bool}
      */
     public function sections(): array
     {
         return [
-            'limousine' => Features::moduleAllowed('limousine') && $this->has('limo_bookings'),
-            'rental' => Features::moduleAllowed('rental') && $this->has('rental_orders'),
+            'limousine' => Features::moduleAllowed('limousine') && $this->chosenOrUsed('limo_bookings'),
+            'rental' => Features::moduleAllowed('rental') && $this->chosenOrUsed('rental_orders'),
             'shop' => Features::moduleAllowed('pos') && $this->has('pos_orders'),
         ];
+    }
+
+    /** The app's table is here, and the business chose its type or has used the app. */
+    private function chosenOrUsed(string $table): bool
+    {
+        if (! $this->has($table)) {
+            return false;
+        }
+
+        return Features::configuredType() !== null || DB::table($table)->exists();
     }
 
     /** Whether this database runs cars at all (so the block belongs on its page). */

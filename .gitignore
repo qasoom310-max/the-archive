@@ -32,3 +32,6 @@ yarn-error.log
 
 # Written by the deploy: the commit that is live (App\Support\Release).
 /RELEASE
+
+# Written by scripts/ci-shard.php for one CI machine.
+/phpunit.shard.xml

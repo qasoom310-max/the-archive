@@ -5821,6 +5821,17 @@ Also: `RentalOrder::invoices()` was added (HasMany by `order_id`). Tests: `VatRe
   another process's workspace database mid-test. **A new test that writes
   files must go through `storage_path()` or a disk, never a hard-coded path,**
   or it will be shared between processes again.
+- **CI splits the tests over four machines (2026-12-19).** Measured on live runs: the
+  upload to Hostinger takes under a minute; the wait was the test job (PHPUnit 16 to 26 min
+  on a 2-CPU runner, PHPStan 2 to 3 min). `deploy.yml` now has three kinds of job that run
+  at the same time: `analyse` (PHPStan), `test` (a matrix of `TEST_PARTS` = 4 machines) and
+  then `deploy`, which needs all of them. `scripts/ci-shard.php <part> <parts>` writes
+  `phpunit.shard.xml` (git-ignored): `phpunit.xml` with its suites replaced by that part's
+  test files, largest first, dealt round-robin. `--check <parts>` (run in `analyse`) fails
+  when a file is not in exactly one part. Every test still runs on every push. To change
+  the number of machines, change the `part` list AND `TEST_PARTS`. Costs about a quarter
+  more Actions minutes (each machine repeats the ~1.5 min setup). Locally nothing changed:
+  `composer test:parallel` runs the whole suite.
 - **Module install atomicity:** `ModuleManager` wraps migrate+registry in a
   transaction. SQLite/PostgreSQL have transactional DDL so rollback is clean; **MySQL
   auto-commits DDL**, so a mid-install failure on MySQL can leave partial tables.

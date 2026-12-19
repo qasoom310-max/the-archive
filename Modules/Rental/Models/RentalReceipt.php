@@ -159,6 +159,7 @@ final class RentalReceipt extends Model implements DefinesIrModel
             $order->paymentKind = RentalOrderPayment::KIND_RECEIPT;
             $order->paymentMethod = $this->method;
             $order->paymentNote = 'Receipt '.(string) $this->reference;
+            $order->paymentDate = $this->date?->toDateString();
             $order->advance_amount = $target;
             $order->recalcTotals();
             $order->save();

@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine invoices: choose the date a payment was received",
+        "ar": "فواتير الليموزين: اختر تاريخ استلام الدفعة"
+    },
+    "points": {
+        "en": [
+            "Receive payment on an invoice now has a Date received box. It starts on today and can be changed to an earlier day.",
+            "The payment always goes on the invoice you opened, under the customer that invoice is billed to.",
+            "An amount larger than what is left on the invoice is refused."
+        ],
+        "ar": [
+            "«استلام دفعة» على الفاتورة فيه الآن خانة «تاريخ الاستلام». تبدأ بتاريخ اليوم ويمكن تغييرها إلى يوم سابق.",
+            "الدفعة تذهب دائماً إلى الفاتورة التي فتحتها، وتحت العميل الذي صدرت له تلك الفاتورة.",
+            "المبلغ الأكبر من المتبقي على الفاتورة يُرفض."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a payment taken from the Invoices page was always dated today. Money received last week and entered today showed as today's money on the receipt and in the daily summary.",
+            "Now the Receive payment box has a Date received field. Leave today, or pick the day the money really came in. A day after today is refused. The same field is on Receive payment for a bulk invoice and on the invoice's own page.",
+            "The box now shows the customer's name beside the invoice number, so you can see whose payment you are recording before you save.",
+            "Two faults were corrected. First, when a trip was booked under one customer (for example an agent) but its invoice was billed to another (the company), the receipt was filed under the customer on the booking. It is now filed under the customer on the invoice, so it shows on the right account.",
+            "Second, when one booking had more than one invoice, the payment could land on the booking's first invoice and not the one you opened. It now lands on the invoice you opened.",
+            "As before, saving the payment makes the receipt, lowers the invoice balance, changes its status to partial or paid, and updates the trip and the customer's balance by itself.",
+            "Receipts made before today are not changed. If you know of an old receipt that sits under the wrong customer, tell the owner."
+        ],
+        "ar": [
+            "سابقاً كانت الدفعة المأخوذة من صفحة الفواتير تُؤرَّخ دائماً بتاريخ اليوم. المبلغ المستلم الأسبوع الماضي والمُدخل اليوم كان يظهر كمبلغ اليوم في الإيصال وفي الملخص اليومي.",
+            "الآن نافذة «استلام دفعة» فيها خانة «تاريخ الاستلام». اترك اليوم، أو اختر اليوم الذي وصل فيه المبلغ فعلاً. اليوم الذي بعد اليوم يُرفض. الخانة نفسها موجودة في استلام دفعة الفاتورة المجمعة وفي صفحة الفاتورة نفسها.",
+            "النافذة تعرض الآن اسم العميل بجانب رقم الفاتورة، لترى دفعة من تسجّل قبل الحفظ.",
+            "صُحّح خطآن. الأول: عندما تُحجز الرحلة باسم عميل (مثلاً وكيل) وتصدر فاتورتها لعميل آخر (الشركة)، كان الإيصال يُسجَّل تحت عميل الحجز. الآن يُسجَّل تحت عميل الفاتورة، فيظهر في الحساب الصحيح.",
+            "الثاني: عندما يكون للحجز الواحد أكثر من فاتورة، كانت الدفعة قد تذهب إلى أول فاتورة للحجز وليس التي فتحتها. الآن تذهب إلى الفاتورة التي فتحتها.",
+            "كما كان، حفظ الدفعة ينشئ الإيصال، ويُنقص رصيد الفاتورة، ويغيّر حالتها إلى جزئي أو مدفوع، ويحدّث الرحلة ورصيد العميل تلقائياً.",
+            "الإيصالات المُنشأة قبل اليوم لم تتغير. إذا عرفت إيصالاً قديماً تحت عميل خاطئ، أخبر المالك."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices.",
+            "Find the invoice and press the Receive payment button in its Actions.",
+            "Check the customer name at the top of the box.",
+            "Type the Amount (the full balance is already filled in).",
+            "In Date received, leave today or pick the day the money came in.",
+            "Choose the Method, add a Note if needed, and press Receive payment."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الفواتير.",
+            "ابحث عن الفاتورة واضغط زر «استلام دفعة» في الإجراءات.",
+            "راجع اسم العميل أعلى النافذة.",
+            "اكتب المبلغ (الرصيد الكامل مكتوب مسبقاً).",
+            "في «تاريخ الاستلام» اترك اليوم أو اختر يوم وصول المبلغ.",
+            "اختر طريقة الدفع، أضف ملاحظة إن لزم، واضغط «استلام دفعة»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: no date and no customer name. After: the customer's name at the top and a Date received box.",
+                "ar": "قبل: لا تاريخ ولا اسم عميل. بعد: اسم العميل في الأعلى وخانة «تاريخ الاستلام»."
+            }
+        }
+    ]
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Livewire;
 
+use App\Erp\Activity\ActivityLogger;
 use App\Erp\Money\Currencies;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
@@ -17,12 +18,17 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Rental\Models\RentalInvoice;
 use Modules\Rental\Models\RentalReceipt;
+use Modules\Rental\Services\CustomerPayments;
 use Modules\Rental\Services\RentalDocumentEmails;
 
 /**
  * Bespoke receipt form: record a payment against an invoice. Reachable
  * standalone ("New receipt") or pre-filled from an invoice's "Record payment"
  * (the `?invoice=` query param). Saving recomputes the invoice's balance.
+ *
+ * A NEW receipt can instead be taken for a CUSTOMER (`mode` = customer): the
+ * amount is shared over every order of theirs that still owes, oldest first
+ * ({@see CustomerPayments}), one receipt per order.
  */
 #[Layout('components.layouts.app')]
 #[Title('Receipt')]
@@ -39,6 +45,15 @@ final class ReceiptForm extends Component
     /** The record being edited — server-set only; the browser must not repoint it. */
     #[Locked]
     public ?int $id = null;
+
+    public const MODE_INVOICE = 'invoice';
+
+    public const MODE_CUSTOMER = 'customer';
+
+    /** What a new receipt is taken against: one invoice, or all of a customer's orders. */
+    public string $mode = self::MODE_INVOICE;
+
+    public ?int $customer_id = null;
 
     public ?int $invoice_id = null;
 
@@ -81,6 +96,43 @@ final class ReceiptForm extends Component
         if ($preInvoice > 0) {
             $this->invoice_id = $preInvoice;
             $this->syncFromInvoice();
+
+            return;
+        }
+
+        $preCustomer = request()->integer('customer');
+        if ($preCustomer > 0) {
+            $this->mode = self::MODE_CUSTOMER;
+            $this->customer_id = $preCustomer;
+            $this->syncFromCustomer();
+        }
+    }
+
+    /** Only a new receipt can be for a customer; an existing one stays on its invoice. */
+    private function forCustomer(): bool
+    {
+        return $this->id === null && $this->mode === self::MODE_CUSTOMER;
+    }
+
+    public function updatedMode(): void
+    {
+        if (! in_array($this->mode, [self::MODE_INVOICE, self::MODE_CUSTOMER], true)) {
+            $this->mode = self::MODE_INVOICE;
+        }
+        $this->resetErrorBag();
+        $this->forCustomer() ? $this->syncFromCustomer() : $this->syncFromInvoice();
+    }
+
+    public function updatedCustomerId(): void
+    {
+        $this->syncFromCustomer();
+    }
+
+    /** Default the amount to everything the customer owes. */
+    private function syncFromCustomer(): void
+    {
+        if ($this->customer_id !== null) {
+            $this->amount = (string) app(CustomerPayments::class)->outstanding($this->customer_id);
         }
     }
 
@@ -115,18 +167,81 @@ final class ReceiptForm extends Component
     protected function rules(): array
     {
         return [
-            'invoice_id' => ['required', 'integer'],
-            'date' => ['required', 'date'],
+            'invoice_id' => $this->forCustomer() ? ['nullable', 'integer'] : ['required', 'integer'],
+            'customer_id' => $this->forCustomer() ? ['required', 'integer'] : ['nullable', 'integer'],
+            // The day the money was received: today or earlier, never ahead.
+            'date' => ['required', 'date', 'before_or_equal:today'],
             'amount' => ['required', 'numeric', 'min:0.001'],
             'method' => ['required', 'in:cash,card,benefit,transfer'],
             'notes' => ['nullable', 'string'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'date.before_or_equal' => __('The receipt date can’t be after today.'),
+            'customer_id.required' => __('Choose the customer who paid.'),
+        ];
+    }
+
+    /** One payment shared over the customer's owing orders, one receipt each. */
+    private function saveForCustomer(): void
+    {
+        $receipts = app(CustomerPayments::class)->receive(
+            (int) $this->customer_id,
+            (float) $this->amount,
+            Carbon::parse($this->date),
+            $this->method,
+            $this->notes !== '' ? $this->notes : null,
+        );
+
+        if ($receipts === []) {
+            $this->addError('customer_id', __('This customer owes nothing on any order.'));
+
+            return;
+        }
+
+        $emails = app(RentalDocumentEmails::class);
+        $counted = 0.0;
+        $refs = [];
+        foreach ($receipts as $receipt) {
+            $counted += (float) ($receipt->new_money ?? $receipt->amount);
+            $refs[] = (string) $receipt->reference;
+            $emails->paymentReceived((int) $receipt->id);
+        }
+
+        app(ActivityLogger::class)->log('created', 'Rental receipts', sprintf(
+            'Customer payment %s shared over %d order(s): %s',
+            Currencies::format((float) $this->amount),
+            count($receipts),
+            implode(', ', $refs),
+        ));
+
+        $message = count($receipts) === 1
+            ? __('Payment recorded on 1 order.')
+            : __('Payment recorded on :count orders.', ['count' => count($receipts)]);
+        if ($counted < (float) $this->amount - 0.0005) {
+            $message .= ' '.__('Only :amount was new money: the rest was already shown as received by older receipts.', ['amount' => Currencies::format($counted)]);
+        }
+
+        session()->flash('toast', $message);
+        $this->redirect('/app/rental/receipt', navigate: true);
+    }
+
     public function save(): void
     {
         $this->guardSave($this->id === null);
         $this->validateFocusing();
+
+        if ($this->forCustomer()) {
+            $this->saveForCustomer();
+
+            return;
+        }
 
         $invoice = RentalInvoice::query()->find($this->invoice_id);
         if ($invoice === null) {
@@ -203,6 +318,11 @@ final class ReceiptForm extends Component
                 ->get(),
             'selectedInvoice' => $invoice,
             'isEditing' => $this->id !== null,
+            'forCustomer' => $this->forCustomer(),
+            'customersOwing' => $this->forCustomer() ? app(CustomerPayments::class)->customersOwing() : [],
+            'plan' => $this->forCustomer() && $this->customer_id !== null
+                ? app(CustomerPayments::class)->plan($this->customer_id, is_numeric($this->amount) ? (float) $this->amount : 0.0)
+                : [],
         ]);
     }
 }

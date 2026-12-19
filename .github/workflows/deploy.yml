@@ -10,11 +10,18 @@ on:
     branches: [main]
   workflow_dispatch: # lets you trigger a manual deploy from the Actions tab
 
-# Avoid two deploys racing if you push twice quickly. The newer one wins;
-# the older one is cancelled before its rsync starts.
+# One run at a time for each branch.
+# - On a pull request a newer push cancels the older run: only tests run
+#   there, so nothing is lost.
+# - On main a newer push never cancels the run in front of it. That run may
+#   be in the middle of copying files or running migrations on the live
+#   site, and stopping it there would leave the site half updated. The newer
+#   run waits its turn instead, then tests and deploys everything up to its
+#   own commit. If a third push arrives while one is waiting, the waiting
+#   one is dropped: the third already contains it.
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # How many machines the tests are split over. Keep in step with the
@@ -35,6 +42,8 @@ jobs:
   analyse:
     name: PHPStan
     runs-on: ubuntu-latest
+    # A stuck job must not hold up the runs waiting behind it.
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +77,7 @@ jobs:
   test:
     name: PHPUnit (part ${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       # One failing part must not hide what the others would have said.
       fail-fast: false
@@ -171,6 +181,7 @@ jobs:
   deploy:
     name: Deploy to Hostinger (erp.wanaan-bh.com)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Every part of the tests AND PHPStan must be green.
     needs: [analyse, test]
     # Don't deploy on pull_request even if tests pass — only on main pushes

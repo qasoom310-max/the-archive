@@ -1,0 +1,69 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "One receipt can now pay all of a customer's rental orders",
+        "ar": "إيصال واحد يسدد الآن كل طلبات تأجير العميل"
+    },
+    "points": {
+        "en": [
+            "A new receipt can be taken for a customer: the amount is shared over all the orders they still owe on (unpaid orders, active orders and reservations), oldest first.",
+            "Each order's balance and payment status change by themselves the moment the receipt is saved.",
+            "The receipt date is the day the money was received. It can be today or an earlier day, never a later one."
+        ],
+        "ar": [
+            "يمكن أخذ إيصال جديد لعميل: يُوزَّع المبلغ على كل طلباته التي عليها مبلغ (الطلبات غير المدفوعة، النشطة، والحجوزات)، الأقدم أولاً.",
+            "رصيد كل طلب وحالة الدفع يتغيران تلقائياً لحظة حفظ الإيصال.",
+            "تاريخ الإيصال هو يوم استلام المبلغ. يمكن أن يكون اليوم أو يوماً سابقاً، وليس يوماً لاحقاً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a receipt had to be written against one invoice. A customer who paid one amount for several orders needed an invoice and a receipt made by hand for each order, and a reservation with no invoice could not take a receipt at all.",
+            "Now the New receipt screen asks what the payment is for: one invoice, as before, or a customer. When you choose a customer, the screen lists every order of theirs that still owes money, says whether it is an unpaid order, an active order or a reservation, and shows how the amount you type will be shared.",
+            "The oldest order is paid first, then the next. The table shows what each order owes, what this payment puts on it, and what is left. The last line is the customer's whole balance before and after.",
+            "When you save, the system makes one receipt for each order that took money, and raises the order's invoice if it had none. Each order's Received, Balance and payment status (unpaid, partial, paid) follow at once. Cancelled orders are never touched.",
+            "An amount larger than the customer owes is refused, because there is no order to put the rest on.",
+            "The Date box on the receipt is the day the money came in. The same day is written on the order's list of payments, and the daily summary counts the money on that day, once.",
+            "A receipt on one invoice works as it did: it still updates its order's balance and status by itself."
+        ],
+        "ar": [
+            "سابقاً كان الإيصال يُكتب مقابل فاتورة واحدة. العميل الذي يدفع مبلغاً واحداً عن عدة طلبات كان يحتاج فاتورة وإيصالاً يدوياً لكل طلب، والحجز الذي ليس له فاتورة لم يكن يقبل إيصالاً أصلاً.",
+            "الآن شاشة «إيصال جديد» تسأل عن الدفعة: مقابل فاتورة واحدة كما كان، أو مقابل عميل. عند اختيار عميل تعرض الشاشة كل طلباته التي عليها مبلغ، وتبيّن إن كان طلباً غير مدفوع أو نشطاً أو حجزاً، وكيف سيُوزَّع المبلغ الذي تكتبه.",
+            "يُسدَّد الطلب الأقدم أولاً ثم الذي يليه. الجدول يعرض المستحق على كل طلب، وما تضعه هذه الدفعة عليه، وما يتبقى. السطر الأخير هو رصيد العميل كاملاً قبل وبعد.",
+            "عند الحفظ ينشئ النظام إيصالاً لكل طلب أخذ مبلغاً، ويصدر فاتورة الطلب إن لم تكن له فاتورة. المستلم والرصيد وحالة الدفع (غير مدفوع، جزئي، مدفوع) لكل طلب تتبع فوراً. الطلبات الملغاة لا تُمس.",
+            "المبلغ الأكبر مما على العميل يُرفض، لأنه لا يوجد طلب يوضع عليه الباقي.",
+            "خانة التاريخ في الإيصال هي يوم وصول المبلغ. نفس اليوم يُكتب في قائمة دفعات الطلب، والملخص اليومي يحسب المبلغ في ذلك اليوم مرة واحدة.",
+            "الإيصال مقابل فاتورة واحدة يعمل كما كان: ما زال يحدّث رصيد طلبه وحالته تلقائياً."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Receipts, and press New receipt.",
+            "Under This payment is for, press A customer (all their orders).",
+            "Choose the customer. Only customers who owe money are in the list, each with the amount due.",
+            "Check the Date: change it if the money was received on an earlier day.",
+            "The Amount box is filled with everything the customer owes. Type a smaller amount if they paid part.",
+            "Read the table to see which orders the payment covers and what is left on each.",
+            "Choose the Method (cash, card, Benefit, bank transfer) and press Save payment."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم الإيصالات، واضغط «إيصال جديد».",
+            "تحت «هذه الدفعة مقابل» اضغط «عميل (كل طلباته)».",
+            "اختر العميل. تظهر في القائمة فقط العملاء الذين عليهم مبلغ، مع المبلغ المستحق لكل منهم.",
+            "راجع التاريخ: غيّره إذا استُلم المبلغ في يوم سابق.",
+            "خانة المبلغ تمتلئ بكل ما على العميل. اكتب مبلغاً أقل إذا دفع جزءاً.",
+            "اقرأ الجدول لترى أي الطلبات تغطيها الدفعة وما يتبقى على كل طلب.",
+            "اختر طريقة الدفع (نقد، بطاقة، بنفت، تحويل بنكي) واضغط «حفظ الدفعة»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: a receipt could only be written against one invoice. After: choose a customer and see the payment shared over their orders.",
+                "ar": "قبل: الإيصال كان يُكتب مقابل فاتورة واحدة فقط. بعد: اختر عميلاً وشاهد الدفعة موزعة على طلباته."
+            }
+        }
+    ]
+}

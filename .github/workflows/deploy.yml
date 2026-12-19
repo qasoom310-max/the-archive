@@ -144,7 +144,10 @@ jobs:
       - name: PHPUnit (this part, parallel)
         run: |
           php scripts/ci-shard.php ${{ matrix.part }} ${{ env.TEST_PARTS }}
-          php -d memory_limit=1G artisan test --parallel --configuration=phpunit.shard.xml
+          # Two workers, whatever the size of the machine. A bigger runner
+          # starts four by default, and four at once make Livewire screen
+          # tests fail at random ("Invalid Livewire snapshot structure").
+          php -d memory_limit=1G artisan test --parallel --processes=2 --configuration=phpunit.shard.xml
 
       # The WordPress border-offers plugin's own tests (the plugin is uploaded
       # to WordPress by hand, never deployed from here).

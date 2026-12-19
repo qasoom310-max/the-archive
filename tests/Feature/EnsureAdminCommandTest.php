@@ -19,12 +19,12 @@ final class EnsureAdminCommandTest extends TestCase
 
     public function test_it_creates_an_admin_login(): void
     {
-        $this->artisan('admin:ensure', ['email' => 'res@wanaan-bh.com', 'password' => 'H1234567h'])
+        $this->artisan('admin:ensure', ['email' => 'res@wanaan-bh.com', 'password' => 'Sample-pass-2468'])
             ->assertSuccessful();
 
         $user = User::query()->where('email', 'res@wanaan-bh.com')->sole();
         $this->assertTrue($user->is_admin);
-        $this->assertTrue(Hash::check('H1234567h', $user->password));
+        $this->assertTrue(Hash::check('Sample-pass-2468', $user->password));
     }
 
     public function test_it_resets_an_existing_users_password_and_promotes_to_admin(): void

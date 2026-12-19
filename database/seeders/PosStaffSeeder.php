@@ -9,12 +9,16 @@ use App\Models\Auth\ModelAccess;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Real POS cashier accounts: username-only (no email), scoped to the
  * "POS / User" group so they can operate the Point of Sale and nothing
  * else. Idempotent — keyed by name. Run manually, not part of the
  * default seed chain (these are real people, not demo fixtures).
+ *
+ * It holds no passwords and never changes the password of an account that
+ * already exists.
  */
 final class PosStaffSeeder extends Seeder
 {
@@ -25,12 +29,8 @@ final class PosStaffSeeder extends Seeder
             ['name' => 'POS / User', 'description' => 'Operate the Point of Sale'],
         );
 
-        /** @var list<array{name: string, password: string}> $staff */
-        $staff = [
-            ['name' => 'ramadan', 'password' => 'R1234567r'],
-            ['name' => 'faraj', 'password' => 'F1234567f'],
-            ['name' => 'osama', 'password' => 'O1234567o'],
-        ];
+        /** @var list<string> $staff */
+        $staff = ['ramadan', 'faraj', 'osama'];
 
         // Inventory data-entry role. Members can browse Inventory and
         // create stock moves, but every move they submit lands in Draft
@@ -43,22 +43,26 @@ final class PosStaffSeeder extends Seeder
             ['name' => 'Inventory / Data Entry', 'description' => 'Create inventory entries (admin approves)'],
         );
 
-        foreach ($staff as $person) {
-            $user = User::query()->updateOrCreate(
-                ['name' => $person['name']],
-                [
-                    'email' => null,
-                    'is_admin' => false,
-                    'password' => Hash::make($person['password']),
-                ],
-            );
+        foreach ($staff as $name) {
+            // No password is written in this file. This seeder runs on every
+            // upload, so a password kept here was put back over the one the
+            // cashier had chosen, each time. An account that exists keeps its
+            // own password; a new one starts with a random password that
+            // nobody knows, until an admin gives that person one.
+            $user = User::query()->firstOrNew(['name' => $name]);
+            if (! $user->exists) {
+                $user->password = Hash::make(Str::password(32));
+            }
+            $user->email = null;
+            $user->is_admin = false;
+            $user->save();
 
             $user->groups()->syncWithoutDetaching([$posGroup->id]);
 
             // Osama additionally gets the inventory data-entry group.
             // syncWithoutDetaching → idempotent (re-running the seeder
             // doesn't bump anyone else into the group).
-            if ($person['name'] === 'osama') {
+            if ($name === 'osama') {
                 $user->groups()->syncWithoutDetaching([$inventoryGroup->id]);
             } else {
                 // Defensive: if osama was renamed or this list changed,

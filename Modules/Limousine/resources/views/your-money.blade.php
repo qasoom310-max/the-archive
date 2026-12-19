@@ -419,6 +419,188 @@
 
     <p class="text-xs text-chrome-500" data-paying-note>{{ __('Paying someone who is waiting does not lower this figure. That money was already taken off.') }}</p>
 
+    {{-- The second answer: what the work of last week left, after what it cost. --}}
+    @php
+        $keptKnown = $kept['known'] && $kept['kept'] !== null;
+        $keptAbout = $kept['about'];
+        $keptRows = array_column($kept['rows'], null, 'key');
+        $shown = static fn (int $fils, bool $isAbout): string => $isAbout ? $about($fils) : $amount($fils);
+        $counted = \Modules\Limousine\Support\KeptLastWeek::COUNTED;
+        $failedRow = \Modules\Limousine\Support\KeptLastWeek::FAILED;
+        $companies = $kept['companies'];
+        $outside = $kept['drivers'];
+        $keptLabels = [
+            'companies' => __("Other companies' cars"),
+            'drivers' => __('Outside drivers and people who brought jobs'),
+            'bills' => __('Fuel, tolls and small bills'),
+            'salaries' => __('Salaries, one week'),
+            'monthly' => __('Rent, car payments, insurance, one week'),
+        ];
+        // Opened for the reader only where a trip is not counted at all.
+        $keptOpen = [
+            'companies' => $companies['unknown'] > 0,
+            'drivers' => $outside['unknown'] > 0 || $outside['agent_unknown'] > 0,
+            'bills' => false,
+            'salaries' => false,
+            'monthly' => false,
+        ];
+    @endphp
+    <div class="mt-8" data-kept data-kept-known="{{ $keptKnown ? '1' : '0' }}">
+        <h2 class="mb-2 text-base font-semibold text-chrome-900">{{ __('The business kept last week') }}</h2>
+
+        <div class="{{ $card }} mb-4 p-5" data-kept-figure>
+            <div class="text-xs font-semibold uppercase tracking-wide text-chrome-500" data-kept-week>{{ __(':from to :to', ['from' => $day($kept['from']), 'to' => $day($kept['to'])]) }}</div>
+            @if ($keptKnown)
+                @if ($kept['kept'] >= 0)
+                    <div class="mt-1 text-3xl font-bold tracking-tight text-chrome-900 sm:text-4xl" data-kept-amount>{{ $shown($kept['kept'], $keptAbout) }}</div>
+                    <p class="mt-2 text-sm font-medium text-chrome-900" data-kept-sentence>{{ __('From :income of trips, after all five costs.', ['income' => $amount($kept['income'])]) }}</p>
+                @else
+                    <div class="mt-1 text-3xl font-bold tracking-tight text-red-600 sm:text-4xl" data-kept-amount>{{ __('A loss of :amount', ['amount' => $shown(-$kept['kept'], $keptAbout)]) }}</div>
+                    <p class="mt-2 text-sm font-medium text-red-600" data-kept-sentence>{{ __('The trips brought :income. The work cost more than that.', ['income' => $amount($kept['income'])]) }}</p>
+                @endif
+                @if ($keptAbout)
+                    <p class="mt-2 text-xs text-amber-600" data-kept-about-note>{{ __('"About": some trips have no amount typed. The lines below show which.') }}</p>
+                @endif
+            @else
+                <div class="mt-1 text-3xl font-bold tracking-tight text-chrome-500 sm:text-4xl" data-kept-unknown>{{ __('Not known yet') }}</div>
+                <p class="mt-2 text-sm font-medium text-chrome-600" data-kept-counted>{{ __('Costs counted: :counted of :of.', ['counted' => $kept['counted'], 'of' => $kept['of']]) }}</p>
+                <p class="mt-2 text-xs text-chrome-500" data-kept-before>
+                    {{ $kept['before'] >= 0
+                        ? __('Before the costs not counted yet, :amount is left. That is too high to go by.', ['amount' => $amount($kept['before'])])
+                        : __('Even before the costs not counted yet, the week is :amount short.', ['amount' => $amount(-$kept['before'])]) }}
+                </p>
+            @endif
+            <p class="mt-2 text-xs text-chrome-500">{{ __('What the trips of that week brought, less what the work cost. Not what is in the bank.') }}</p>
+        </div>
+
+        <div class="{{ $card }} mb-2 divide-y divide-chrome-100" data-kept-why>
+            {{-- Trips done. --}}
+            <div x-data="{ open: false }" data-kept-line="income">
+                <button type="button" @click="open = ! open" :aria-expanded="open" class="{{ $row }}">
+                    <span class="{{ $sign }}"></span>
+                    <span class="min-w-0 flex-1 text-sm text-chrome-700">{{ __('Trips done last week: :count', ['count' => $kept['trips']]) }}</span>
+                    <span class="font-semibold text-chrome-900" data-line-amount>{{ $amount($kept['income']) }}</span>
+                    {!! $chevron !!}
+                </button>
+                <div x-show="open" x-cloak class="{{ $detail }}" data-line-detail>
+                    <p>{{ __('The price of the trips driven from Sunday to Saturday, paid or not, before VAT. Cancelled trips are left out.') }}</p>
+                </div>
+            </div>
+
+            {{-- The five costs. Every one is always a line, counted or not. --}}
+            @foreach ($keptLabels as $key => $label)
+                @php $keptRow = $keptRows[$key]; @endphp
+                <div x-data="{ open: {{ $keptOpen[$key] ? 'true' : 'false' }} }" data-kept-line="{{ $key }}" data-kept-state="{{ $keptRow['state'] }}">
+                    <button type="button" @click="open = ! open" :aria-expanded="open" class="{{ $row }}">
+                        <span class="{{ $sign }}">−</span>
+                        <span class="min-w-0 flex-1 text-sm text-chrome-700">{{ $label }}</span>
+                        @if ($keptRow['state'] === $counted && $keptRow['fils'] !== null)
+                            <span class="font-semibold text-chrome-900" data-line-amount>{{ $shown($keptRow['fils'], $keptRow['about']) }}</span>
+                        @elseif ($keptRow['state'] === $failedRow)
+                            <span class="{{ $pill }}" data-kept-failed>{{ __('Could not be read') }}</span>
+                        @else
+                            <span class="{{ $pill }}" data-kept-not-counted>{{ __('Not counted yet') }}</span>
+                        @endif
+                        {!! $chevron !!}
+                    </button>
+                    <div x-show="open" x-cloak class="{{ $detail }}" data-line-detail>
+                        @if ($key === 'companies')
+                            <p>{{ __("Trips in another company's car: :count", ['count' => $companies['trips']]) }}</p>
+                            @if ($companies['guessed'] > 0)
+                                <p>{{ __('No amount typed, counted at the usual amount: :count', ['count' => $companies['guessed']]) }}</p>
+                            @endif
+                            @if ($companies['unknown'] > 0)
+                                <p class="text-amber-600" data-kept-unknown-trips>{{ __('No amount typed and not counted: :count. There is no usual amount to go by yet.', ['count' => $companies['unknown']]) }}</p>
+                            @endif
+                            <a href="{{ url('/app/limousine/money_to_pay') }}" wire:navigate class="{{ $link }}">{{ __('Open Money to pay') }}</a>
+                        @elseif ($key === 'drivers')
+                            <div class="{{ $line }}">
+                                <span>{{ __('Drivers paid per trip') }}</span>
+                                <span class="font-medium text-chrome-700">{{ $amount($outside['driver_fils']) }}</span>
+                            </div>
+                            <div class="{{ $line }}">
+                                <span>{{ __('People who brought jobs') }}</span>
+                                <span class="font-medium text-chrome-700">{{ $amount($outside['agent_fils']) }}</span>
+                            </div>
+                            @if ($outside['guessed'] > 0)
+                                <p>{{ __('No amount typed, counted at the usual amount: :count', ['count' => $outside['guessed']]) }}</p>
+                            @endif
+                            @if ($outside['unknown'] > 0)
+                                <p class="text-amber-600" data-kept-unknown-trips>{{ __('No amount typed and not counted: :count. There is no usual amount to go by yet.', ['count' => $outside['unknown']]) }}</p>
+                            @endif
+                            @if ($outside['agent_unknown'] > 0)
+                                <p class="text-amber-600" data-kept-agent-unknown>{{ __('Jobs brought by someone with no commission typed: :count. Not counted. Type the amount, or 0, on Money to pay.', ['count' => $outside['agent_unknown']]) }}</p>
+                            @endif
+                            <a href="{{ url('/app/limousine/money_to_pay') }}" wire:navigate class="{{ $link }}">{{ __('Open Money to pay') }}</a>
+                        @elseif ($key === 'bills')
+                            @if ($keptRow['state'] === $counted)
+                                <div class="{{ $line }}">
+                                    <span>{{ __('Bills dated in that week') }}</span>
+                                    <span class="font-medium text-chrome-700">{{ $amount($kept['bills']['book']) }}</span>
+                                </div>
+                                @if ($kept['bills']['garage'] > 0)
+                                    <div class="{{ $line }}">
+                                        <span>{{ __('Garage jobs') }}</span>
+                                        <span class="font-medium text-chrome-700">{{ $amount($kept['bills']['garage']) }}</span>
+                                    </div>
+                                @endif
+                                @if ($kept['bills']['left_out'] > 0)
+                                    <p data-kept-left-out>{{ __('Left out here, because each has a line of its own (driver pay, commission, salaries, rent, insurance): :amount', ['amount' => $amount($kept['bills']['left_out'])]) }}</p>
+                                @endif
+                                <p>{{ __('Bills not handed in yet are not here.') }}</p>
+                            @else
+                                <p class="text-amber-600">{{ __('No bill has ever been written down on the Expenses page, so these costs cannot be taken off.') }}</p>
+                            @endif
+                            <a href="{{ url('/app/limousine/expense') }}" wire:navigate class="{{ $link }}">{{ __('Open the expenses') }}</a>
+                        @elseif ($key === 'salaries')
+                            @if ($keptRow['state'] === $counted && $kept['month']['salaries'] !== null)
+                                <div class="{{ $line }}">
+                                    <span>{{ __('A month of salaries') }}</span>
+                                    <span class="font-medium text-chrome-700">{{ $amount($kept['month']['salaries']) }}</span>
+                                </div>
+                                <p>{{ __("One week's share: the month, times 12, divided by 52.") }}</p>
+                            @elseif ($keptRow['state'] === $failedRow)
+                                <p class="text-red-600">{{ __('Something went wrong while reading it. Open this page again in a minute. If it stays, tell the person who looks after the system.') }}</p>
+                            @else
+                                <p class="text-amber-600">{{ __('No staff on Payroll and no monthly bill for salaries, so salaries cannot be taken off.') }}</p>
+                                <a href="{{ url('/hr/payroll') }}" wire:navigate class="{{ $link }}">{{ __('Add the staff') }}</a>
+                            @endif
+                        @else
+                            @if ($keptRow['state'] === $counted && $kept['month']['bills'] !== null)
+                                <div class="{{ $line }}">
+                                    <span>{{ __('A month of these bills') }}</span>
+                                    <span class="font-medium text-chrome-700">{{ $amount($kept['month']['bills']) }}</span>
+                                </div>
+                                <p>{{ __("One week's share: the month, times 12, divided by 52.") }}</p>
+                            @else
+                                <p class="text-amber-600">{{ __('No monthly bill is in the system yet, so they cannot be taken off.') }}</p>
+                                <a href="{{ url('/reports/profit') }}#monthly-bills" class="{{ $link }}">{{ __('Add the monthly bills') }}</a>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+
+            {{-- What is left. --}}
+            <div class="{{ $row }}" data-kept-line="kept">
+                <span class="{{ $sign }}">=</span>
+                <span class="min-w-0 flex-1 text-sm font-semibold text-chrome-900">{{ __('The business kept') }}</span>
+                @if ($keptKnown && $kept['kept'] >= 0)
+                    <span class="text-lg font-bold text-chrome-900" data-line-amount>{{ $shown($kept['kept'], $keptAbout) }}</span>
+                @elseif ($keptKnown)
+                    <span class="text-lg font-bold text-red-600" data-line-amount>{{ __('A loss of :amount', ['amount' => $shown(-$kept['kept'], $keptAbout)]) }}</span>
+                @else
+                    <span class="text-sm font-semibold text-chrome-500" data-line-unknown>{{ __('Not known yet') }}</span>
+                @endif
+                <span class="size-4 shrink-0"></span>
+            </div>
+        </div>
+
+        @if ($kept['rental'])
+            <p class="text-xs text-chrome-500" data-kept-rental-note>{{ __('Limousine trips only. Rent A Car is not in this figure.') }}</p>
+        @endif
+    </div>
+
     {{-- The bank amount (asked from the step above, or from its line). --}}
     @if ($typingBank)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeBank()">

@@ -341,6 +341,47 @@ final class MonthlyMoneyMoved
     }
 
     /**
+     * The bills and the garage jobs dated between two days (both included),
+     * by the same rules a month is read with. For a page that looks at a
+     * week: the owner's "The business kept last week".
+     *
+     * @return array{bills: array{amount: float|null, types: list<array{key: string, amount: float}>}, maintenance: float|null}
+     */
+    public function costsBetween(string $first, string $last): array
+    {
+        return [
+            'bills' => $this->sections()['limousine'] ? $this->bills($first, $last) : ['amount' => null, 'types' => []],
+            'maintenance' => $this->maintenance($first, $last),
+        ];
+    }
+
+    /**
+     * What one month costs in salaries and in monthly bills, paid or not: the
+     * sources behind "this month's ... not paid" in {@see asideToday()},
+     * before anything is marked paid. The part of the monthly bills filed as
+     * "Salaries" is given apart, so salaries can stand on one line.
+     *
+     * @return array{
+     *   salaries: array{amount: float|null, state: string},
+     *   bills: array{amount: float|null, salaries: float, state: string}
+     * }
+     */
+    public function usualMonth(string $period): array
+    {
+        $bills = ['amount' => null, 'salaries' => 0.0, 'state' => self::UNUSED];
+        if ($this->monthlyBillsInUse()) {
+            $active = static fn (): Builder => DB::table('expenses')->where('active', true);
+            $bills = [
+                'amount' => round((float) $active()->sum('amount'), 3),
+                'salaries' => round((float) $active()->where('category', 'salaries')->sum('amount'), 3),
+                'state' => self::COUNTED,
+            ];
+        }
+
+        return ['salaries' => $this->salariesFor($period, false), 'bills' => $bills];
+    }
+
+    /**
      * Paid to other companies for their cars in the month. The figure comes
      * from whoever holds that payment record ({@see OtherCompanyPayments}, the
      * one place to plug it in); with nobody there it is null and the page
@@ -974,8 +1015,7 @@ final class MonthlyMoneyMoved
      */
     private function monthlyBillsNotPaid(string $period): array
     {
-        if (! $this->has('expenses') || ! $this->has('expense_payments')
-            || (! DB::table('expenses')->exists() && ! DB::table('expense_payments')->exists())) {
+        if (! $this->monthlyBillsInUse()) {
             return ['amount' => null, 'state' => self::UNUSED];
         }
 
@@ -995,15 +1035,26 @@ final class MonthlyMoneyMoved
      */
     private function salariesNotPaid(string $period): array
     {
+        return $this->salariesFor($period, true);
+    }
+
+    /**
+     * What the Payroll page works out for the staff in work, for one month:
+     * everyone, or only those with no slip for the month yet.
+     *
+     * @return array{amount: float|null, state: string}
+     */
+    private function salariesFor(string $period, bool $onlyNotPaid): array
+    {
         if (! $this->has('employees') || ! $this->has('payslips') || ! DB::table('employees')->exists()) {
             return ['amount' => null, 'state' => self::UNUSED];
         }
 
         try {
-            $owed = 0.0;
+            $total = 0.0;
             foreach (Employee::query()->where('active', true)->get() as $employee) {
-                if ($employee->payslipForPeriod($period) === null) {
-                    $owed += $this->payroll->compute($employee, $period)['net'];
+                if (! $onlyNotPaid || $employee->payslipForPeriod($period) === null) {
+                    $total += $this->payroll->compute($employee, $period)['net'];
                 }
             }
         } catch (Throwable $e) {
@@ -1012,7 +1063,14 @@ final class MonthlyMoneyMoved
             return ['amount' => null, 'state' => self::FAILED];
         }
 
-        return ['amount' => round($owed, 3), 'state' => self::COUNTED];
+        return ['amount' => round($total, 3), 'state' => self::COUNTED];
+    }
+
+    /** The monthly bills list has ever been used here: a bill is on it, or one was marked paid. */
+    private function monthlyBillsInUse(): bool
+    {
+        return $this->has('expenses') && $this->has('expense_payments')
+            && (DB::table('expenses')->exists() || DB::table('expense_payments')->exists());
     }
 
     /** Trips of bookings only: quotations keep their trips in the same table. */

@@ -15,6 +15,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\Services\PayListWriter;
 use Modules\Limousine\Services\YourMoneyWriter;
+use Modules\Limousine\Support\KeptLastWeek;
 use Modules\Limousine\Support\MoneyOwed;
 use Modules\Limousine\Support\YourMoney;
 
@@ -22,7 +23,7 @@ use Modules\Limousine\Support\YourMoney;
  * Your money: what the owner may take out of the business today. One figure
  * ("Yours to spend today"), the five lines it is made of, and what is missing
  * while there is no figure yet. "May I spend ...?" answers for one amount and
- * saves nothing.
+ * saves nothing. Under it, the second answer: "The business kept last week".
  *
  * For the owner only, checked again in every action. The bank amount and the
  * safety money are typed here; everything else is read from the pages that
@@ -159,6 +160,7 @@ final class YourMoneyPage extends Component
             'picture' => $picture,
             // Against the page as it stands now, never a figure carried from the browser.
             'answer' => $this->asked !== null ? YourMoney::maySpend($picture, $this->asked) : null,
+            'kept' => app(KeptLastWeek::class)->read(),
         ]);
     }
 }

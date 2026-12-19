@@ -9,13 +9,13 @@
             "On Monday's pay list, Left after paying no longer reads too high after a payment is saved. Before, it went up by each payment until the bank amount was typed again.",
             "A new line, Less: paid since it was typed, shows what was written down as paid after the bank amount was typed. That amount is taken off the bank amount.",
             "Cash is not taken off, because it does not come out of the bank. Money that came in after the amount was typed is not added until it is typed again.",
-            "For the owner: a new page, Your money, opens from a button on Money to pay. Only the owner sees the button and the page."
+            "For the owner: a new page, Your money, opens from a button on Money to pay. It gives two answers: what can be spent today, and what the business kept last week. Only the owner sees the button and the page."
         ],
         "ar": [
             "في «قائمة دفع يوم الاثنين» لم يعد «الباقي بعد الدفع» يظهر أعلى من الحقيقة بعد حفظ دفعة. في السابق كان يرتفع بمقدار كل دفعة إلى أن يُكتب مبلغ البنك من جديد.",
             "سطر جديد، «يُطرح: ما دُفع منذ كتابته»، يعرض ما سُجّل كمدفوع بعد كتابة مبلغ البنك. هذا المبلغ يُطرح من مبلغ البنك.",
             "النقد لا يُطرح لأنه لا يخرج من البنك. والمال الذي دخل بعد كتابة المبلغ لا يُضاف حتى يُكتب من جديد.",
-            "للمالك: صفحة جديدة، «أموالك»، تُفتح من زر في «مبالغ علينا دفعها». المالك وحده يرى الزر والصفحة."
+            "للمالك: صفحة جديدة، «أموالك»، تُفتح من زر في «مبالغ علينا دفعها». فيها جوابان: المتاح للصرف اليوم، وما بقي للشركة الأسبوع الماضي. المالك وحده يرى الزر والصفحة."
         ]
     },
     "details": {
@@ -25,7 +25,7 @@
             "A payment made in cash is not taken off, because cash does not come out of the bank. A payment dated before that day is not taken off either: the bank's own figure already held it when it was read. A cancelled payment is put back.",
             "The system still cannot see the bank. Money that came in after the amount was typed is not added. To read the figure fresh, type the bank amount again. The new line then starts again from nothing.",
             "The pictures show the same list before and after, with made-up figures from the demo copy. One payment of 40.00 BD was saved after the bank amount was typed. Before, Left after paying read 1,070.00 BD. Now the page shows Less: paid since it was typed 40.00 BD, and Left after paying reads 1,030.00 BD.",
-            "For the owner there is also a new page, Your money, opened from a button at the top of Money to pay. It is the owner's alone: nobody else sees the button, and the page refuses everyone else."
+            "For the owner there is also a new page, Your money, opened from a button at the top of Money to pay. It gives two answers. Yours to spend today is what can be taken out now. The business kept last week is what the trips of the last full week, Sunday to Saturday, brought, less what that work cost. The page is the owner's alone: nobody else sees the button, and the page refuses everyone else."
         ],
         "ar": [
             "في السابق كانت الصفحة تستخدم مبلغ البنك كما كُتب تمامًا. عند حفظ دفعة كان الاسم يخرج من قائمة من ينتظرون، لكن مبلغ البنك المكتوب يبقى كما هو. فكان «الباقي بعد الدفع» يرتفع بمقدار ما دُفع للتو، كأن الدفع لشخص يزيد مال الشركة. ويبقى الرقم خاطئًا إلى أن يكتب أحد مبلغ البنك من جديد.",
@@ -33,7 +33,7 @@
             "الدفعة النقدية لا تُطرح لأن النقد لا يخرج من البنك. والدفعة التي تاريخها قبل ذلك اليوم لا تُطرح أيضًا: رقم البنك نفسه كان يشملها عند قراءته. والدفعة الملغاة تُعاد.",
             "النظام ما زال لا يرى البنك. المال الذي دخل بعد كتابة المبلغ لا يُضاف. لقراءة الرقم محدَّثًا اكتب مبلغ البنك من جديد، وعندها يبدأ السطر الجديد من الصفر.",
             "الصورتان تعرضان القائمة نفسها قبل التغيير وبعده، بأرقام غير حقيقية من النسخة التجريبية. حُفظت دفعة واحدة بمبلغ 40.00 د.ب بعد كتابة مبلغ البنك. في السابق كان «الباقي بعد الدفع» يظهر 1,070.00 د.ب. الآن تعرض الصفحة «يُطرح: ما دُفع منذ كتابته» 40.00 د.ب، ويظهر «الباقي بعد الدفع» 1,030.00 د.ب.",
-            "وللمالك صفحة جديدة أيضًا، «أموالك»، تُفتح من زر في أعلى «مبالغ علينا دفعها». هي للمالك وحده: لا يرى غيره الزر، والصفحة ترفض أي شخص آخر."
+            "وللمالك صفحة جديدة أيضًا، «أموالك»، تُفتح من زر في أعلى «مبالغ علينا دفعها». فيها جوابان. «المتاح لك للصرف اليوم» هو ما يمكن أخذه الآن. و«ما بقي للشركة الأسبوع الماضي» هو ما جلبته رحلات آخر أسبوع كامل، من الأحد إلى السبت، مطروحًا منه تكلفة ذلك العمل. الصفحة للمالك وحده: لا يرى غيره الزر، والصفحة ترفض أي شخص آخر."
         ]
     },
     "guide": {
@@ -43,7 +43,7 @@
             "Pay a name as before: press Pay, check the ticked trips, choose how it was paid and the day, add the proof and press Save payment.",
             "Open Monday's pay list again. A new line, Less: paid since it was typed, shows the payment, and Left after paying is lower by the same amount.",
             "If money came into the bank after the amount was typed, press Type it again and type the new amount. The page then reads everything fresh.",
-            "Owner: to open the new page, press Your money at the top of Money to pay."
+            "Owner: to open the new page, press Your money at the top of Money to pay. The second answer, The business kept last week, is under the first."
         ],
         "ar": [
             "افتح الليموزين، ثم «مبالغ علينا دفعها»، ثم اضغط «قائمة دفع يوم الاثنين».",
@@ -51,7 +51,7 @@
             "ادفع لاسم كما في السابق: اضغط «ادفع»، وراجع الرحلات التي عليها علامة، واختر كيف دُفع واليوم، وأضف الإثبات، ثم اضغط «حفظ الدفعة».",
             "افتح «قائمة دفع يوم الاثنين» من جديد. سطر جديد، «يُطرح: ما دُفع منذ كتابته»، يعرض الدفعة، و«الباقي بعد الدفع» أقل بالمبلغ نفسه.",
             "إذا دخل مال إلى البنك بعد كتابة المبلغ، اضغط «اكتبه من جديد» واكتب المبلغ الجديد. عندها تقرأ الصفحة كل شيء محدَّثًا.",
-            "المالك: لفتح الصفحة الجديدة اضغط «أموالك» في أعلى «مبالغ علينا دفعها»."
+            "المالك: لفتح الصفحة الجديدة اضغط «أموالك» في أعلى «مبالغ علينا دفعها». الجواب الثاني، «ما بقي للشركة الأسبوع الماضي»، تحت الأول."
         ]
     },
     "images": [

@@ -163,19 +163,36 @@ final class LimoDriverPaymentTest extends TestCase
         $this->assertNull($leg->fresh()?->driver_payment);
     }
 
-    public function test_the_box_is_always_shown_and_knows_the_usual_amounts(): void
+    /**
+     * Rewritten 2026-12-19 ("Who does this trip?"): the amount is no longer
+     * called "Commission", it is asked only for a driver who is paid for the
+     * trip, and the usual amount is filled in on the server when he is picked
+     * (it was a list handed to the browser).
+     */
+    public function test_the_question_is_asked_for_a_driver_paid_per_trip_and_brings_the_usual_amount(): void
     {
         $leg = $this->leg();
         $commission = $this->commissionDriver(15.0);
-        $this->companyDriver();
+        $company = $this->companyDriver();
 
-        $html = Livewire::test(Bookings::class)->call('openAssign', $leg->id)
-            ->assertViewHas('commissionDrivers', [(string) $commission->id => '15'])
+        $box = Livewire::test(Bookings::class)->call('openAssign', $leg->id);
+        $this->assertStringNotContainsString('data-driver-pay', $box->html());
+
+        $html = $box->set('assignDriver', (string) $commission->id)
+            ->assertSet('assignWho', 'driver')
+            ->assertSet('assignDriverPay', '15')
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_AMOUNT)
             ->html();
-
         $this->assertStringContainsString('data-driver-pay', $html);
-        $this->assertStringContainsString('Commission (BD)', $html);
-        $this->assertDoesNotMatchRegularExpression('/style="display: none"\s+data-driver-pay/', $html);
+        $this->assertStringContainsString('We pay Rashid for this trip (BD)', $html);
+        $this->assertStringNotContainsString('Commission', $html);
         $this->assertStringNotContainsString('x-show="Object.hasOwn(rates', $html);
+
+        // A driver on a salary is not asked about.
+        $html = $box->set('assignDriver', (string) $company->id)
+            ->assertSet('assignWho', 'own')
+            ->assertSet('assignDriverPay', '')
+            ->html();
+        $this->assertStringNotContainsString('data-driver-pay', $html);
     }
 }

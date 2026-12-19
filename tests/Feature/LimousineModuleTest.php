@@ -1276,7 +1276,11 @@ final class LimousineModuleTest extends TestCase
         Livewire::test(Bookings::class)
             ->call('openAssign', $leg->id)
             ->set('assignDriver', (string) $driver->id)
-            ->call('saveAssign');
+            ->call('saveAssign')
+            // Said in the box, which stays open with the driver still picked.
+            ->assertHasErrors('assignCar')
+            ->assertSet('assigningId', $leg->id)
+            ->assertSet('assignDriver', (string) $driver->id);
 
         // The driver is recorded, but no car means no trip.
         $fresh = $leg->fresh();

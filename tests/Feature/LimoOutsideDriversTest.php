@@ -113,6 +113,30 @@ final class LimoOutsideDriversTest extends TestCase
         $this->assertSame(8.0, $row['total']);
     }
 
+    /**
+     * "Not agreed yet" answered for a driver on a salary has no amount. The
+     * trip is listed with its amount missing, not left out of sight.
+     */
+    public function test_a_company_drivers_trip_still_to_be_agreed_is_listed_with_its_amount_missing(): void
+    {
+        $habib = $this->driver('Habib', LimoDriver::PAY_TYPE_COMPANY, null);
+        $open = $this->trip($habib, '2026-10-05 09:00', null);
+        $open->forceFill(['driver_pay_answer' => LimoLeg::PAY_NOT_AGREED])->save();
+        // "Nothing to pay" him for this one: it stays out, as before.
+        $this->trip($habib, '2026-10-06 09:00', null)->forceFill(['driver_pay_answer' => LimoLeg::PAY_NOTHING])->save();
+
+        $report = $this->report();
+
+        $this->assertCount(1, $report['drivers']);
+        $row = $report['drivers'][0];
+        $this->assertFalse($row['commission']);
+        $this->assertSame([$open->id], array_column($row['trips'], 'id'));
+        $this->assertNull($row['trips'][0]['amount']);
+        $this->assertSame(1, $row['missing']);
+        $this->assertSame(0.0, $row['total']);
+        $this->assertSame(1, $report['missing']);
+    }
+
     public function test_the_page_shows_each_driver_with_their_trips(): void
     {
         $rashid = $this->driver('Rashid');

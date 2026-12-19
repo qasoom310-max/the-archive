@@ -50,7 +50,8 @@ final class OutsideDriverPayments
             ->orderBy('id')
             ->get();
 
-        $paidDriverIds = $legs->whereNotNull('driver_payment')->pluck('driver_id')->map(static fn (mixed $id): int => (int) $id)->unique()->all();
+        $paidDriverIds = $legs->filter(static fn (LimoLeg $leg): bool => self::paidForTrip($leg))
+            ->pluck('driver_id')->map(static fn (mixed $id): int => (int) $id)->unique()->all();
 
         $drivers = LimoDriver::query()
             ->where(static function ($q) use ($paidDriverIds): void {
@@ -72,9 +73,10 @@ final class OutsideDriverPayments
 
             foreach ($byDriver->get($driver->id, collect()) as $leg) {
                 /** @var LimoLeg $leg */
-                // A company driver's trips only count where a commission was
-                // actually agreed; a commission driver's all count.
-                if (! $commission && $leg->driver_payment === null) {
+                // A company driver's trips only count where an amount was
+                // agreed, or is still to be agreed; a commission driver's all
+                // count.
+                if (! $commission && ! self::paidForTrip($leg)) {
                     continue;
                 }
                 $trips[] = $this->trip($leg);
@@ -103,6 +105,17 @@ final class OutsideDriverPayments
             'trips' => array_sum(array_map(static fn (array $r): int => count($r['trips']), $rows)),
             'missing' => array_sum(array_column($rows, 'missing')),
         ];
+    }
+
+    /**
+     * Whether a trip pays its driver whatever his record says: an amount is
+     * on it, or the Assign box was answered "Not agreed yet" for him. That
+     * second one has no amount, so the trip is listed with its amount missing
+     * instead of dropping out of sight.
+     */
+    private static function paidForTrip(LimoLeg $leg): bool
+    {
+        return $leg->driver_payment !== null || $leg->driver_pay_answer === LimoLeg::PAY_NOT_AGREED;
     }
 
     /**

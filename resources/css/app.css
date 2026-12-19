@@ -274,6 +274,12 @@
 .dark .text-primary-800 { color: rgb(var(--primary-400)); }
 .dark .bg-primary-50 { background-color: rgb(var(--primary-500) / 0.14); }
 .dark .hover\:bg-primary-50:hover { background-color: rgb(var(--primary-500) / 0.14); }
+/* A chosen pill (a hidden radio with a styled label beside it,
+   `peer-checked:bg-primary-50 peer-checked:text-primary-700`) is the same
+   tint and accent text under another class name, so it flips the same way.
+   Without this the chosen pill stayed a pale cream box on the dark surface. */
+.dark .peer:checked ~ .peer-checked\:bg-primary-50 { background-color: rgb(var(--primary-500) / 0.14); }
+.dark .peer:checked ~ .peer-checked\:text-primary-700 { color: rgb(var(--primary-300)); }
 
 /* ─── Semantic colours (status text + tinted banners/badges) ───────────────
    Status text (`text-emerald-700`, `text-red-600`, `text-amber-700`, …) is
@@ -836,6 +842,12 @@ html.ui-glass .g-main :is(.border-lime-100,.border-lime-200,.border-lime-300) { 
 html.ui-glass .g-main :is(.text-lime-600,.text-lime-700,.text-lime-800,.text-lime-900) { color: #bef264; }
 html.ui-glass .g-main :is(.bg-primary-50,.bg-primary-100) { background-color: rgba(245, 239, 26, 0.14); }
 html.ui-glass .g-main :is(.text-primary-600,.text-primary-700,.text-primary-800,.text-primary-900) { color: rgb(var(--primary-300)); }
+/* The chosen pill of a hidden-radio group (`peer-checked:*`): same tint and
+   accent text as the plain classes above. Left alone, the pale cream fill
+   stayed while the label went light grey, and the chosen answer could not be
+   read (Payment method on a booking, Who drives? in the Assign box). */
+html.ui-glass .g-main .peer:checked ~ .peer-checked\:bg-primary-50 { background-color: rgba(245, 239, 26, 0.14); }
+html.ui-glass .g-main .peer:checked ~ .peer-checked\:text-primary-700 { color: rgb(var(--primary-300)); }
 /* The yellow button keeps its dark label (Tailwind copies text utilities into it). */
 html.ui-glass .o-btn-primary.o-btn-primary,
 html.ui-glass .g-main .o-btn-primary.o-btn-primary { color: var(--btn-primary-fg); }

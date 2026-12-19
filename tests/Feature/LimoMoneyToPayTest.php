@@ -300,6 +300,55 @@ final class LimoMoneyToPayTest extends TestCase
             ->assertSee('Open the booking');
     }
 
+    /**
+     * The Assign box's answers ("Who does this trip?"): "not agreed yet" is a
+     * trip somebody still waits for an amount on; "nothing to pay" is nobody
+     * waiting at all.
+     */
+    public function test_cannot_be_paid_yet_follows_the_answers_given_in_the_assign_box(): void
+    {
+        $salaried = LimoDriver::query()->create(['name' => 'Driver Two', 'pay_type' => LimoDriver::PAY_TYPE_COMPANY]);
+
+        // Answered "nothing to pay": the company, a driver paid per trip, and
+        // the other company's own driver. Nobody waits for these.
+        $this->trip('2026-12-01 09:00:00', [
+            'car_id' => null, 'outside_company' => 'Company A', 'outside_cost' => 0, 'outside_cost_answer' => LimoLeg::PAY_NOTHING,
+            'driver_id' => $this->driver->id, 'driver' => 'Driver One', 'their_driver' => true,
+            'driver_payment' => 0, 'driver_pay_answer' => LimoLeg::PAY_NOTHING,
+        ]);
+        // A driver on a salary when it was answered, moved to per trip since.
+        $moved = LimoDriver::query()->create(['name' => 'Driver Three', 'pay_type' => LimoDriver::PAY_TYPE_COMMISSION, 'commission_amount' => 10]);
+        $this->trip('2026-12-02 09:00:00', ['driver_id' => $moved->id, 'driver' => 'Driver Three', 'driver_payment' => null, 'driver_pay_answer' => LimoLeg::PAY_NOTHING]);
+
+        // "Not agreed yet" with the company, while our driver has his amount:
+        // the company still waits, and the driver is owed.
+        $open = $this->trip('2026-12-03 09:00:00', [
+            'car_id' => null, 'outside_company' => 'Company B', 'outside_cost' => null, 'outside_cost_answer' => LimoLeg::PAY_NOT_AGREED,
+            'driver_id' => $this->driver->id, 'driver' => 'Driver One', 'their_driver' => false,
+            'driver_payment' => 12, 'driver_pay_answer' => LimoLeg::PAY_AMOUNT,
+        ]);
+        // "Not agreed yet" with a driver on a salary: he is not paid per
+        // trip, and the trip is in sight all the same.
+        $agree = $this->trip('2026-12-04 09:00:00', ['driver_id' => $salaried->id, 'driver' => 'Driver Two', 'driver_payment' => null, 'driver_pay_answer' => LimoLeg::PAY_NOT_AGREED]);
+        // A driver on a salary with nothing asked: nobody is waiting.
+        $this->trip('2026-12-05 09:00:00', ['driver_id' => $salaried->id, 'driver' => 'Driver Two']);
+
+        $money = app(MoneyOwed::class);
+        $blocked = $money->blocked(null, true);
+
+        $this->assertSame(['company:companyb', 'driver:' . $salaried->id], array_column($blocked, 'id'));
+        $this->assertSame([[$open->id], [$agree->id]], array_map(static fn (array $row): array => array_column($row['lines'], 'leg_id'), $blocked));
+
+        // Owed: the driver's 12 alone. A zero is not a debt.
+        $this->assertSame(['driver:' . $this->driver->id], array_column($money->waiting(), 'id'));
+        $this->assertSame(12.0, $money->waiting()[0]['amount']);
+
+        // Once the amount is agreed and typed, the company moves up to the list.
+        $open->forceFill(['outside_cost' => 45, 'outside_cost_answer' => LimoLeg::PAY_AMOUNT])->saveQuietly();
+        $this->assertSame(['driver:' . $salaried->id], array_column($money->blocked(), 'id'));
+        $this->assertSame(45.0, $this->waitingRow('company:companyb')['amount'] ?? null);
+    }
+
     // ── Paying ──────────────────────────────────────────────────────────────
 
     public function test_paying_some_trips_of_a_name_leaves_the_rest_on_the_list(): void

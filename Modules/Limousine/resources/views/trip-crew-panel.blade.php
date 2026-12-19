@@ -113,6 +113,12 @@
                         <button type="button" wire:click="openAssign({{ $leg->id }})" class="{{ $hasCar && $hasDriver ? $btn : 'o-btn-primary text-sm' }}" data-crew-assign>
                             {{ $hasCar && $hasDriver ? __('Change car & driver') : __('Assign car & driver') }}
                         </button>
+                    @elseif ($trip['mayCorrectPay'])
+                        {{-- A closed trip: the owner and the Accountant can
+                             still add or correct what we pay for it. --}}
+                        <button type="button" wire:click="openAssign({{ $leg->id }})" class="{{ $btn }}" data-crew-pay>
+                            {{ __('What we pay for this trip') }}
+                        </button>
                     @endif
                     @if ($trip['next'] !== null)
                         <button type="button" wire:click="advanceLeg({{ $leg->id }}, '{{ $trip['next'][0] }}')" wire:loading.attr="disabled"

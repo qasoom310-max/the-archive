@@ -118,10 +118,17 @@ final class LimoTakeDriverOffTest extends TestCase
     {
         $this->leg->forceFill(['car_id' => null, 'vehicle' => 'Lexus, white, 99887', 'outside_company' => 'Gulf Cars', 'outside_cost' => 20])->save();
 
-        Livewire::test(Bookings::class)
+        $box = Livewire::test(Bookings::class)
             ->call('openAssign', $this->leg->id)
             ->call('releaseAssignedDriver')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            // The company and what we pay them go with the car, so it is
+            // asked first, in the box (2026-12-19). Nothing has changed yet.
+            ->assertSet('assignAskSwitch', 'release');
+        $this->assertSame(LimoLeg::STATUS_ACTIVE, $this->leg->fresh()?->status);
+        $this->assertNotNull($this->leg->fresh()->outside_company);
+
+        $box->call('confirmSwitch')->assertHasNoErrors();
 
         $leg = $this->leg->fresh();
         $this->assertSame(LimoLeg::STATUS_QUEUE, $leg?->status);

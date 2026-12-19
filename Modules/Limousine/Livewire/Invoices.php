@@ -215,6 +215,7 @@ final class Invoices extends Component
         $this->collectAmount = (string) $bulks->payableBalance($bulk);
         $this->collectMethod = 'cash';
         $this->collectNote = '';
+        $this->collectDate = now()->toDateString();
         $this->resetErrorBag();
     }
 
@@ -235,12 +236,18 @@ final class Invoices extends Component
 
         $this->validate([
             'collectAmount' => ['required', 'numeric', 'min:0.001'],
+            'collectDate' => ['required', 'date', 'before_or_equal:today'],
             'collectMethod' => ['required', 'in:' . implode(',', array_column(LimoReceipt::methodOptions(), 'value'))],
             'collectNote' => ['nullable', 'string', 'max:255'],
+        ], [
+            'collectDate.before_or_equal' => __('A payment cannot be dated in the future.'),
+        ], [
+            'collectAmount' => __('Amount'),
+            'collectDate' => __('Date received'),
         ]);
 
         try {
-            $result = $bulks->pay($bulk, (float) $this->collectAmount, $this->collectMethod, $this->collectNote !== '' ? $this->collectNote : null);
+            $result = $bulks->pay($bulk, (float) $this->collectAmount, $this->collectMethod, $this->collectNote !== '' ? $this->collectNote : null, \Illuminate\Support\Carbon::parse($this->collectDate));
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->addError('collectAmount', (string) ($e->validator->errors()->first('bulk') ?: $e->getMessage()));
 
@@ -327,6 +334,9 @@ final class Invoices extends Component
 
     public string $collectNote = '';
 
+    /** The day the money was received (Y-m-d): today unless the office says otherwise. */
+    public string $collectDate = '';
+
     /**
      * Take money against a bill, with the whole balance offered.
      *
@@ -346,6 +356,7 @@ final class Invoices extends Component
         $this->collectAmount = (string) max(0.0, $invoice->balance());
         $this->collectMethod = 'cash';
         $this->collectNote = '';
+        $this->collectDate = now()->toDateString();
         $this->resetErrorBag();
     }
 
@@ -373,9 +384,23 @@ final class Invoices extends Component
 
         $this->validate([
             'collectAmount' => ['required', 'numeric', 'min:0.001'],
+            'collectDate' => ['required', 'date', 'before_or_equal:today'],
             'collectMethod' => ['required', 'in:' . implode(',', array_column(LimoReceipt::methodOptions(), 'value'))],
             'collectNote' => ['nullable', 'string', 'max:255'],
+        ], [
+            'collectDate.before_or_equal' => __('A payment cannot be dated in the future.'),
+        ], [
+            'collectAmount' => __('Amount'),
+            'collectDate' => __('Date received'),
         ]);
+
+        if (round((float) $this->collectAmount, 3) > max(0.0, $invoice->balance()) + 0.0005) {
+            $this->addError('collectAmount', __('That is more than what is left to pay on this invoice (:amount).', [
+                'amount' => \App\Erp\Views\ValueFormat::money(max(0.0, $invoice->balance())),
+            ]));
+
+            return;
+        }
 
         if ($invoice->isAwaitingTrip()) {
             $this->addError('collectAmount', __('Create the trip first — a receipt belongs to a job.'));
@@ -384,13 +409,14 @@ final class Invoices extends Component
         }
 
         $note = $this->collectNote !== '' ? $this->collectNote : null;
+        $on = \Illuminate\Support\Carbon::parse($this->collectDate);
         $booking = $invoice->booking;
 
         // A charge with no journey behind it (a late fee) is receipted against
         // the document alone.
         $receipt = $booking !== null
-            ? $payments->receive($booking, (float) $this->collectAmount, $this->collectMethod, $note)
-            : $payments->receiveForCharge($invoice, (float) $this->collectAmount, $this->collectMethod, $note);
+            ? $payments->receive($booking, (float) $this->collectAmount, $this->collectMethod, $note, null, $on, $invoice)
+            : $payments->receiveForCharge($invoice, (float) $this->collectAmount, $this->collectMethod, $note, null, $on);
         if ($receipt !== null) {
             app(CustomerDocumentEmails::class)->paymentReceived((int) $receipt->id);
         }

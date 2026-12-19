@@ -5236,5 +5236,6 @@
     "Payment link for the customer": "رابط دفع للعميل",
     "Nothing is left to pay on this bulk invoice.": "لا يوجد مبلغ متبقٍ للدفع في هذه الفاتورة المجمعة.",
     "The customer pays everything left on this bulk invoice with this one link. When it is paid, each invoice gets its receipt by itself.": "يدفع العميل كل المتبقي في هذه الفاتورة المجمعة بهذا الرابط الواحد. عند الدفع يصدر لكل فاتورة إيصالها تلقائياً.",
-    "Paid online twice: :amount to give back": "دُفع أونلاين مرتين: :amount يجب إرجاعه"
+    "Paid online twice: :amount to give back": "دُفع أونلاين مرتين: :amount يجب إرجاعه",
+    "That is more than what is left to pay on this invoice (:amount).": "هذا أكثر من المتبقي على هذه الفاتورة (:amount)."
 }

@@ -269,7 +269,7 @@
             <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeCollect()">
                 <h2 class="text-sm font-semibold text-chrome-800">{{ __('Receive payment') }}</h2>
                 <p class="mt-1 text-xs text-chrome-500">
-                    {{ $collecting->reference }} · {{ __('Balance') }}:
+                    {{ $collecting->reference }}@if ($collecting->customer) · <span class="font-medium text-chrome-700" data-collect-customer>{{ $collecting->customer->name }}</span>@endif · {{ __('Balance') }}:
                     <span class="font-semibold">{{ \App\Erp\Views\ValueFormat::money($collectBalance) }}</span>
                 </p>
 
@@ -278,6 +278,12 @@
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Amount') }}</label>
                         <input type="number" step="0.001" min="0" wire:model="collectAmount" class="o-input w-full">
                         @error('collectAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div data-collect-date>
+                        <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Date received') }}</label>
+                        <x-date-field wire:model="collectDate" class="o-input w-full" :max="now()->toDateString()" />
+                        <p class="mt-1 text-xs text-chrome-500">{{ __('The day the money was received.') }}</p>
+                        @error('collectDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Method') }}</label>
@@ -320,6 +326,12 @@
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Amount') }}</label>
                         <input type="number" step="0.001" min="0" wire:model="collectAmount" class="o-input w-full">
                         @error('collectAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div data-collect-date>
+                        <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Date received') }}</label>
+                        <x-date-field wire:model="collectDate" class="o-input w-full" :max="now()->toDateString()" />
+                        <p class="mt-1 text-xs text-chrome-500">{{ __('The day the money was received.') }}</p>
+                        @error('collectDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Method') }}</label>

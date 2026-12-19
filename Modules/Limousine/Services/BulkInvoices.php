@@ -103,7 +103,7 @@ final class BulkInvoices
      *
      * @return array{allocated: float, receipts: int, unallocated: float}
      */
-    public function pay(LimoBulkInvoice $bulk, float $amount, string $method = 'cash', ?string $note = null): array
+    public function pay(LimoBulkInvoice $bulk, float $amount, string $method = 'cash', ?string $note = null, ?\Carbon\CarbonInterface $on = null): array
     {
         if ($bulk->isCancelled()) {
             $this->refuse(__('This bulk invoice was cancelled.'));
@@ -117,7 +117,7 @@ final class BulkInvoices
         $label = (string) $bulk->reference;
         $note = $note !== null && trim($note) !== '' ? $label . ' · ' . trim($note) : $label;
 
-        return $this->payments->apply($this->payments->planOver($this->payable($bulk), $amount), $amount, $method, $note);
+        return $this->payments->apply($this->payments->planOver($this->payable($bulk), $amount), $amount, $method, $note, $on);
     }
 
     /**

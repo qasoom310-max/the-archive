@@ -5,7 +5,14 @@ name: Check how money owed is recorded (manual)
 # drivers paid by the trip, the Driver payments and Commissions pages, and
 # petty cash and expenses by type for the last eight weeks. Totals and counts
 # only: no driver, company, customer or staff name is printed. Writes nothing,
-# so it is safe to run as many times as needed. Check the run's log.
+# so it is safe to run as many times as needed.
+#
+# The report is business figures, so it is never printed in this log. It is
+# sealed with the REPORT_KEY secret and kept for one day as the file
+# "money-out-check". To read it, on a machine that holds the same key:
+#   gh run download <run id> -n money-out-check -D <an empty folder>
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+#     -pass file:<the key file> -in <that folder>/report.enc
 on:
   workflow_dispatch:
     inputs:
@@ -34,17 +41,42 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Run limo:money-out-check
+      - name: Run limo:money-out-check (sealed, never printed here)
         env:
           WS: ${{ inputs.workspace }}
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
         run: |
           set -euo pipefail
           case "$WS" in (*[!0-9]*) echo "workspace must be a number or blank"; exit 1;; esac
+          # No key, no report: without it the figures would have to be printed.
+          if [ -z "${REPORT_KEY:-}" ]; then
+            echo "REPORT_KEY is not set, so the report was not run."
+            exit 1
+          fi
           OPT=""
           if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
+          umask 077
+          CODE=0
+          # Everything the command says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT"
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            > report.txt 2>&1 || CODE=$?
+
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
+            -pass env:REPORT_KEY -in report.txt -out report.enc
+          echo "Sealed $(wc -l < report.txt) lines. The command ended with code $CODE."
+          rm -f report.txt
+          exit "$CODE"
+
+      - name: Keep the sealed report for one day
+        if: always() && hashFiles('report.enc') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: money-out-check
+          path: report.enc
+          if-no-files-found: error
+          retention-days: 1

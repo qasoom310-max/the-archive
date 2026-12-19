@@ -274,6 +274,18 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/petty_cash/{id}', PettyAdvancePage::class)
         ->whereNumber('id')->name('limousine.petty_cash.show');
 
+    // Money to pay: who is waiting for money from us, paying one name with its
+    // proof, and the one-time Start clean. The owner and the accountant only;
+    // every page and action checks that itself.
+    Route::get('/app/limousine/money_to_pay', \Modules\Limousine\Livewire\MoneyToPay::class)->name('limousine.money_to_pay.index');
+    Route::get('/app/limousine/money_to_pay/pay', \Modules\Limousine\Livewire\MoneyPay::class)->name('limousine.money_to_pay.pay');
+    Route::get('/app/limousine/money_to_pay/start-clean', \Modules\Limousine\Livewire\MoneyStartClean::class)->name('limousine.money_to_pay.start_clean');
+    // The photo or file of a transfer: posted straight here, kept on the private disk.
+    Route::post('/app/limousine/money_to_pay/proof', [\Modules\Limousine\Http\Controllers\PaymentProofController::class, 'store'])
+        ->middleware('throttle:30,1')->name('limousine.money_to_pay.proof.upload');
+    Route::get('/app/limousine/money_to_pay/payment/{payout}/proof', [\Modules\Limousine\Http\Controllers\PaymentProofController::class, 'show'])
+        ->whereNumber('payout')->name('limousine.money_to_pay.proof');
+
     Route::post('/app/limousine/expense/import', LimoExpenseImportController::class)->name('limousine.expense.import');
     Route::get('/app/limousine/expense', Expenses::class)->name('limousine.expense.index');
     Route::get('/app/limousine/expense/new', ExpenseForm::class)->name('limousine.expense.create');

@@ -111,9 +111,9 @@ final class AccountPayment
      *
      * @return array{allocated: float, receipts: int, unallocated: float}
      */
-    public function settle(LimoCustomer $customer, float $amount, string $method = 'cash', ?string $note = null): array
+    public function settle(LimoCustomer $customer, float $amount, string $method = 'cash', ?string $note = null, ?\Carbon\CarbonInterface $on = null): array
     {
-        return $this->apply($this->plan($customer, $amount), $amount, $method, $note);
+        return $this->apply($this->plan($customer, $amount), $amount, $method, $note, $on);
     }
 
     /**
@@ -122,13 +122,13 @@ final class AccountPayment
      * @param  list<array{invoice: LimoInvoice, amount: float, settles: bool}>  $plan
      * @return array{allocated: float, receipts: int, unallocated: float}
      */
-    public function apply(array $plan, float $amount, string $method = 'cash', ?string $note = null): array
+    public function apply(array $plan, float $amount, string $method = 'cash', ?string $note = null, ?\Carbon\CarbonInterface $on = null): array
     {
         // One lump, one confirmation: the slices share a batch id, and the
         // accountant's desk shows the batch rather than each receipt.
         $batchId = count($plan) > 1 ? 'PMB-' . strtolower((string) \Illuminate\Support\Str::ulid()) : null;
 
-        return DB::transaction(function () use ($plan, $amount, $method, $note, $batchId): array {
+        return DB::transaction(function () use ($plan, $amount, $method, $note, $batchId, $on): array {
             $allocated = 0.0;
             $receipts = 0;
 
@@ -139,9 +139,9 @@ final class AccountPayment
                 // A trip's bill settles through the booking, so the job reads as
                 // paid too; a standalone charge has only the document.
                 if ($booking !== null) {
-                    $this->payments->receive($booking, $slice['amount'], $method, $note, $batchId);
+                    $this->payments->receive($booking, $slice['amount'], $method, $note, $batchId, $on, $invoice);
                 } else {
-                    $this->payments->receiveForCharge($invoice, $slice['amount'], $method, $note, $batchId);
+                    $this->payments->receiveForCharge($invoice, $slice['amount'], $method, $note, $batchId, $on);
                 }
 
                 $allocated = round($allocated + $slice['amount'], 3);

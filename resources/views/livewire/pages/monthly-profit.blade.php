@@ -9,7 +9,11 @@
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-xl font-bold text-chrome-900">{{ __('Profit & Expenses') }}</h1>
-            <p class="text-sm text-chrome-500">{{ __('Real monthly profit: sales minus cost of goods sold minus your expenses.') }}</p>
+            @if ($showShop)
+                <p class="text-sm text-chrome-500">{{ __('Real monthly profit: sales minus cost of goods sold minus your expenses.') }}</p>
+            @else
+                <p class="text-sm text-chrome-500">{{ __('What came in, what went out and what is left, month by month.') }}</p>
+            @endif
         </div>
         <div>
             <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-chrome-500">{{ __('Month') }}</label>
@@ -19,6 +23,9 @@
 
     <p class="mb-3 text-sm font-medium text-chrome-600">{{ $monthLabel }}</p>
 
+    {{-- The shop's cards: wherever the shop is on, and in a database that runs
+         no cars (which sees this page as it always was). --}}
+    @if ($showShop)
     {{-- P&L cards --}}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5">
@@ -89,11 +96,17 @@
             </div>
         </div>
     @endif
+    @endif
+
+    {{-- Limousine / Rent A Car: the money that really came in and went out. --}}
+    @if ($moved !== null)
+        @include('livewire.pages.partials.money-moved')
+    @endif
 
     {{-- Recurring bills --}}
-    <div class="mt-6 rounded-xl bg-white shadow-sm ring-1 ring-chrome-900/5">
+    <div @if ($moved !== null) id="monthly-bills" @endif class="mt-6 rounded-xl bg-white shadow-sm ring-1 ring-chrome-900/5">
         <div class="flex items-center justify-between border-b border-chrome-200 px-4 py-3">
-            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Recurring expenses') }}</h2>
+            <h2 class="text-sm font-semibold text-chrome-800">{{ $moved !== null ? __('Monthly bills') : __('Recurring expenses') }}</h2>
             <button wire:click="openAddBill" class="o-btn-primary">
                 <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-3v3a1 1 0 1 1-2 0v-3H6a1 1 0 1 1 0-2h3V6a1 1 0 0 1 1-1Z"/></svg>
                 {{ __('Add bill') }}

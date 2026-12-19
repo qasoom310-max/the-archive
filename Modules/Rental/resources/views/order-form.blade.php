@@ -563,6 +563,12 @@
                         <label class="{{ $lbl }}">{{ __('Advance amount (BHD)') }}</label>
                         <input type="number" step="0.001" min="0" wire:model.live="advance_amount" class="o-input w-full">
                     </div>
+                    <div data-payment-date>
+                        <label class="{{ $lbl }}">{{ __('Payment date') }}</label>
+                        <x-date-field wire:model="payment_date" class="o-input w-full" :max="now()->toDateString()" />
+                        <p class="mt-1 text-xs text-chrome-400">{{ __('The day the advance was received. Change it when the money came in on an earlier day.') }}</p>
+                        @error('payment_date') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
                     <div>
                         <label class="{{ $lbl }}">{{ __('Deposit (BHD)') }}</label>
                         <input type="number" step="0.001" min="0" wire:model.live="deposit" class="o-input w-full">

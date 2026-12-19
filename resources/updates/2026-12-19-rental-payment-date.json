@@ -1,0 +1,61 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Rental orders: choose the date the advance was received",
+        "ar": "طلبات التأجير: اختر تاريخ استلام الدفعة المقدمة"
+    },
+    "points": {
+        "en": [
+            "Charges & payment on a rental order has a new Payment date box beside Advance amount.",
+            "When you change the advance, the payment is recorded on the date you chose, not only on the day you typed it.",
+            "The date can be today or an earlier day, never a later one."
+        ],
+        "ar": [
+            "قسم الرسوم والدفع في طلب التأجير فيه خانة جديدة «تاريخ الدفع» بجانب مبلغ الدفعة المقدمة.",
+            "عند تغيير الدفعة المقدمة تُسجَّل الدفعة في التاريخ الذي اخترته، وليس فقط في يوم كتابتها.",
+            "التاريخ يمكن أن يكون اليوم أو يوماً سابقاً، وليس يوماً لاحقاً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, every change to an order's advance was dated with the day it was typed. Money received on Thursday and entered on Saturday showed as Saturday's money in the order's list of payments and in the daily summary.",
+            "Now there is a Payment date box in Charges & payment. It starts on today. If the money came in on an earlier day, pick that day before you save.",
+            "The date you choose is written on the line under Payments received on the order, and the daily summary counts the money on that day.",
+            "The date belongs to the change you are saving now. It does not change the dates of payments already listed on the order.",
+            "A date after today is refused with a red message under the box."
+        ],
+        "ar": [
+            "سابقاً كان كل تغيير في الدفعة المقدمة يُؤرَّخ بيوم كتابته. المبلغ المستلم يوم الخميس والمُدخل يوم السبت كان يظهر كمبلغ السبت في قائمة دفعات الطلب وفي الملخص اليومي.",
+            "الآن توجد خانة «تاريخ الدفع» في قسم الرسوم والدفع. تبدأ بتاريخ اليوم. إذا وصل المبلغ في يوم سابق، اختر ذلك اليوم قبل الحفظ.",
+            "التاريخ الذي تختاره يُكتب في السطر تحت «الدفعات المستلمة» في الطلب، والملخص اليومي يحسب المبلغ في ذلك اليوم.",
+            "التاريخ يخص التغيير الذي تحفظه الآن. لا يغيّر تواريخ الدفعات المسجلة سابقاً في الطلب.",
+            "التاريخ بعد اليوم يُرفض برسالة حمراء تحت الخانة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders, and open the order.",
+            "Go down to Charges & payment.",
+            "Type the new total received in Advance amount.",
+            "In Payment date, leave today or pick the day the money was received.",
+            "Choose the Payment type and press Save."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم الطلبات، وافتح الطلب.",
+            "انزل إلى قسم الرسوم والدفع.",
+            "اكتب إجمالي المستلم الجديد في مبلغ الدفعة المقدمة.",
+            "في «تاريخ الدفع» اترك اليوم أو اختر يوم استلام المبلغ.",
+            "اختر طريقة الدفع واضغط «حفظ»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: no date beside the advance. After: a Payment date box next to Advance amount.",
+                "ar": "قبل: لا يوجد تاريخ بجانب الدفعة المقدمة. بعد: خانة «تاريخ الدفع» بجانب مبلغ الدفعة المقدمة."
+            }
+        }
+    ]
+}

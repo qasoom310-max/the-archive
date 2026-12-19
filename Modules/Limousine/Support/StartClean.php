@@ -13,11 +13,12 @@ use Modules\Limousine\Models\LimoStartCleanAnswer;
  * and which are answered.
  *
  * The list starts the moment the first name is settled ("all paid" or "still
- * waiting"). Money handed over before that day was never written down, so
- * every name with a trip from before it is asked once, about those trips
- * only. A trip driven after that day was recorded properly from the start: it
- * is never part of an answer and is paid from the list, with its proof. A
- * name whose open trips are all later than that day is not asked at all.
+ * waiting"), and that day is set once. Money handed over before it was never
+ * written down, so every name with a trip from before it is asked once, about
+ * those trips only. A trip driven after that day was recorded properly from
+ * the start: it is never part of an answer and is paid from the list, with
+ * its proof. A name whose open trips are all later than that day is not asked
+ * at all.
  *
  * "Not sure" does not settle a name: it stays in the queue, after the names
  * not asked yet.
@@ -31,13 +32,15 @@ final class StartClean
 
     /**
      * The day the list started: when the first name was settled. Null before
-     * that. An answer that was taken back does not count, so a first try that
-     * was set aside does not start the list by itself.
+     * that.
+     *
+     * Set once. An answer that was taken back later still marks the day: if
+     * setting the first answer aside moved it, every trip driven since could
+     * be closed by an answer, with no proof, and nobody would see it happen.
      */
     public static function startedAt(): ?Carbon
     {
         $first = LimoStartCleanAnswer::query()
-            ->whereNull('withdrawn_at')
             ->whereIn('answer', [LimoStartCleanAnswer::ALL_PAID, LimoStartCleanAnswer::STILL_WAITING])
             ->orderBy('id')
             ->first();

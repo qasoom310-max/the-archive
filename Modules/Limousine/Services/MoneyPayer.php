@@ -591,15 +591,20 @@ final class MoneyPayer
      * what the other saved. If it still cannot get in, the person is told to
      * try again in a moment, on the page, not shown an error page.
      *
+     * Public for the Driver payments page: cancelling a payment there cancels
+     * the row here with it (LimoDriverPayment's hook), and the two must be one
+     * saving.
+     *
      * @template T
      *
-     * @param \Closure(): T $work
+     * @param string $field the field of the page the "try again" message is shown under
+     * @param \Closure(): T $work reads what it changes afresh: it may be run more than once
      * @return T
      *
      * @throws ValidationException
      * @throws \PDOException any other refusal of the database, a trip already paid among them
      */
-    private function atOnce(string $field, \Closure $work): mixed
+    public function atOnce(string $field, \Closure $work): mixed
     {
         // Already inside a saving: that one is run again as a whole, so a
         // busy database is its to answer, not this part's.

@@ -1135,22 +1135,58 @@ final class LimoMoneyToPayTest extends TestCase
         $this->assertSame(65.0, $this->waitingRow('company:companya')['amount'] ?? null);
     }
 
-    public function test_a_first_answer_that_was_set_aside_does_not_start_the_list(): void
+    /**
+     * The day the list started is set once. If setting the first answer aside
+     * moved it, every trip driven since could be closed by an answer, with no
+     * proof.
+     */
+    public function test_setting_an_answer_aside_does_not_move_the_day_the_list_started(): void
     {
         $this->companyTrip('2026-12-01 09:00:00', 'Company A', 65);
         Livewire::test(MoneyStartClean::class)->set('answer', 'all_paid')->call('save')->assertHasNoErrors();
-        $this->assertNotNull(StartClean::startedAt());
+        $started = StartClean::startedAt();
+        $this->assertNotNull($started);
 
-        // A try-out, taken back by the owner.
-        Livewire::test(MoneyStartClean::class)->call('answerAgain', LimoStartCleanAnswer::query()->sole()->id)->assertHasNoErrors();
-        $this->assertNull(StartClean::startedAt());
-
-        // Days later the real Start clean begins: every name waiting then is asked, a recent trip included.
+        // Three days on: trips driven after the list started, by a name never answered and by the first one.
         Carbon::setTestNow(Carbon::parse('2026-12-22 12:00:00'));
         $this->companyTrip('2026-12-21 09:00:00', 'Company B', 30);
-        $pending = array_column(app(StartClean::class)->state()['pending'], 'id');
-        sort($pending);
-        $this->assertSame(['company:companya', 'company:companyb'], $pending);
+        $this->companyTrip('2026-12-21 10:00:00', 'Company A', 40);
+
+        // The owner sets the first answer, the only one, aside.
+        Livewire::withQueryParams([])->test(MoneyStartClean::class)
+            ->call('answerAgain', LimoStartCleanAnswer::query()->sole()->id)
+            ->assertHasNoErrors();
+        $this->assertNotNull(StartClean::startedAt());
+        $this->assertTrue($started->equalTo(StartClean::startedAt()));
+
+        // Only the old trip is asked about again; the trips driven since are not.
+        $pending = app(StartClean::class)->state()['pending'];
+        $this->assertSame(['company:companya'], array_column($pending, 'id'));
+        $this->assertSame(65.0, StartClean::before($pending[0], StartClean::startedAt())['amount'] ?? null);
+        try {
+            app(MoneyPayer::class)->answer($this->accountant, 'company', 'companyb', 'all_paid');
+            $this->fail('A trip driven after the list started was closed by an answer.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('answer', $e->errors());
+        }
+
+        Livewire::withQueryParams([])->test(MoneyStartClean::class)
+            ->assertSet('current', 'company:companya')
+            ->assertSet('seen', 65000)
+            ->assertSee('Another 40.00 BD is for trips after the list started.')
+            ->set('answer', 'all_paid')
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertSame(40.0, $this->waitingRow('company:companya')['amount'] ?? null);
+        $this->assertSame(30.0, $this->waitingRow('company:companyb')['amount'] ?? null);
+
+        // The other door: cancelling the "before the list started" row sets its answer aside too.
+        $row = LimoPayout::query()->whereNull('cancelled_at')->sole();
+        Livewire::test(MoneyToPay::class)->call('openCancel', $row->id)->set('cancelReason', 'Answered by mistake')->call('confirmCancel')->assertHasNoErrors();
+        $this->assertSame(0, LimoStartCleanAnswer::query()->whereNull('withdrawn_at')->count());
+        $this->assertTrue($started->equalTo(StartClean::startedAt()));
+        $this->assertSame(['company:companya'], array_column(app(StartClean::class)->state()['pending'], 'id'));
+        $this->assertSame(30.0, $this->waitingRow('company:companyb')['amount'] ?? null);
     }
 
     public function test_still_waiting_names_the_old_trips_it_covers_so_they_stay_paid(): void
@@ -1288,6 +1324,47 @@ final class LimoMoneyToPayTest extends TestCase
         $this->assertSame(93, $stops);
         $this->assertSame(0, LimoStartCleanAnswer::query()->count());
         $this->assertSame(1, LimoPayout::query()->count());
+    }
+
+    public function test_a_cancel_on_driver_payments_stopped_by_a_busy_database_cancels_nothing_and_can_be_pressed_again(): void
+    {
+        $this->driverTrip('2026-12-01 09:00:00', 20);
+        $who = 'driver:' . $this->driver->id;
+        $this->payPage($who)->call('attachProof', $this->proof())->call('save')->assertHasNoErrors();
+        $payout = LimoPayout::query()->sole();
+        $payment = LimoDriverPayment::query()->sole();
+
+        // The row on this page cannot be reached while its payment is being cancelled on the other.
+        $stops = 99;
+        LimoPayout::updating(static function () use (&$stops): void {
+            if ($stops > 0) {
+                $stops--;
+
+                throw new QueryException('sqlite', 'update "limo_payouts"', [], new \PDOException('SQLSTATE[HY000]: General error: 5 database is locked'));
+            }
+        });
+
+        $page = Livewire::test(DriverPayments::class)
+            ->call('openCancel', $payment->id)
+            ->set('cancelReason', 'Bank sent it back')
+            ->call('confirmCancel')
+            ->assertOk()
+            ->assertHasErrors(['cancelReason'])
+            ->assertSee('Someone else is saving for this name right now.');
+
+        // Tried three times, and neither page moved: the payment stands on both and the trip stays paid.
+        $this->assertSame(96, $stops);
+        $this->assertFalse($payment->refresh()->isCancelled());
+        $this->assertFalse($payout->refresh()->isCancelled());
+        $this->assertNull($this->waitingRow($who));
+
+        // The same press a moment later cancels both.
+        $stops = 0;
+        $page->call('confirmCancel')->assertHasNoErrors();
+        $this->assertTrue($payment->refresh()->isCancelled());
+        $this->assertSame('Bank sent it back', $payment->cancel_reason);
+        $this->assertTrue($payout->refresh()->isCancelled());
+        $this->assertSame(20.0, $this->waitingRow($who)['amount'] ?? null);
     }
 
     // ── Who may open it ─────────────────────────────────────────────────────

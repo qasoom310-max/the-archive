@@ -26,7 +26,7 @@
             "To pay, you tick the trips, choose how it was paid (bank transfer, Benefit or cash) and the day, and add the photo or the PDF of the transfer. Without the proof the payment is not saved. The proof is kept private: only the owner and the accountant can open it.",
             "Cash is only written as the way it was paid. The petty cash amount is not changed by this page.",
             "A driver paid here also shows on Driver payments, and a commission paid here shows as paid on Commissions, so the pages always agree. Those two pages still work as before.",
-            "Because payments before this page were not written down, the list first shows more than is really waiting. Start clean asks once for each name: all paid, still waiting an amount, or not sure. Nothing is deleted. The old trips are closed with one note. An answer covers only the trips from before the day the first name was answered. A trip driven after that day is paid from the list, with its proof. Only the owner can set an answer aside and answer again.",
+            "Because payments before this page were not written down, the list first shows more than is really waiting. Start clean asks once for each name: all paid, still waiting an amount, or not sure. Nothing is deleted. The old trips are closed with one note. An answer covers only the trips from before the day the first name was answered. That day is set once and does not move, even when an answer is set aside later. A trip driven after that day is paid from the list, with its proof. Only the owner can set an answer aside and answer again.",
             "A trip that was paid stays paid. If the company or the person on a trip is changed after the payment, the trip is not asked for a second time. To pay it to someone else, the owner cancels the wrong payment first. Then the trip is waiting again."
         ],
         "ar": [
@@ -36,7 +36,7 @@
             "للدفع تضع علامة على الرحلات، وتختار كيف دُفع (تحويل بنكي أو بنفت أو نقداً) واليوم، وتضيف صورة التحويل أو ملف PDF. بلا الإثبات لا تُحفظ الدفعة. والإثبات محفوظ بشكل خاص: لا يفتحه إلا المالك والمحاسب.",
             "«نقداً» تُكتب فقط كطريقة للدفع. مبلغ العهدة النقدية لا يتغير من هذه الصفحة.",
             "السائق الذي يُدفع له من هنا يظهر أيضاً في «دفعات السائقين»، والعمولة المدفوعة من هنا تظهر مدفوعة في «العمولات»، فالصفحات تتفق دائماً. وهاتان الصفحتان تعملان كما كانتا.",
-            "لأن الدفعات قبل هذه الصفحة لم تكن تُكتب، تعرض القائمة في البداية أكثر مما ينتظر فعلاً. «بداية نظيفة» تسأل مرة واحدة عن كل اسم: دُفع الكل، أو ما زال ينتظر مبلغاً، أو غير متأكد. لا شيء يُحذف. الرحلات القديمة تُغلق بملاحظة واحدة. الإجابة تخص فقط الرحلات التي كانت قبل يوم الإجابة عن أول اسم. والرحلة التي تمّت بعد ذلك اليوم تُدفع من القائمة مع إثباتها. والمالك وحده يستطيع وضع إجابة جانباً والإجابة من جديد.",
+            "لأن الدفعات قبل هذه الصفحة لم تكن تُكتب، تعرض القائمة في البداية أكثر مما ينتظر فعلاً. «بداية نظيفة» تسأل مرة واحدة عن كل اسم: دُفع الكل، أو ما زال ينتظر مبلغاً، أو غير متأكد. لا شيء يُحذف. الرحلات القديمة تُغلق بملاحظة واحدة. الإجابة تخص فقط الرحلات التي كانت قبل يوم الإجابة عن أول اسم. وذلك اليوم يُحدَّد مرة واحدة ولا يتغيّر، حتى لو وُضعت إجابة جانباً بعد ذلك. والرحلة التي تمّت بعد ذلك اليوم تُدفع من القائمة مع إثباتها. والمالك وحده يستطيع وضع إجابة جانباً والإجابة من جديد.",
             "الرحلة المدفوعة تبقى مدفوعة. إذا غُيّرت الشركة أو الشخص على الرحلة بعد الدفع، لا تُطلب الرحلة مرة ثانية. وللدفع لغيره، يلغي المالك الدفعة الخاطئة أولاً. عندها تعود الرحلة إلى الانتظار."
         ]
     },

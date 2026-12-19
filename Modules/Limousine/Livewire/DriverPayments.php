@@ -22,6 +22,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoDriverPayment;
+use Modules\Limousine\Services\MoneyPayer;
 use Modules\Limousine\Support\DriverBalances;
 
 /**
@@ -232,13 +233,30 @@ final class DriverPayments extends Component
 
         $this->validate(['cancelReason' => ['required', 'string', 'max:500']], ['cancelReason.required' => __('Say why the payment is cancelled.')]);
 
-        $payment->forceFill([
-            'cancelled_at' => Carbon::now(),
-            'cancelled_by_user_id' => $this->me()?->id,
-            'cancel_reason' => trim($this->cancelReason),
-        ])->save();
+        $reason = trim($this->cancelReason);
+        $by = $this->me()?->id;
 
-        $activity->logFor($payment, 'updated', __('Payment cancelled: :reason', ['reason' => trim($this->cancelReason)]));
+        // Together with the Money to pay row that wrote it (the payment's own
+        // hook cancels that one), or not at all. Stopped half-way, this page
+        // would say cancelled, that one paid, and nothing would be left to press.
+        $done = app(MoneyPayer::class)->atOnce('cancelReason', static function () use ($payment, $reason, $by): bool {
+            $row = LimoDriverPayment::query()->lockForUpdate()->find($payment->id);
+            if (! $row instanceof LimoDriverPayment || $row->isCancelled()) {
+                return false;
+            }
+
+            $row->forceFill([
+                'cancelled_at' => Carbon::now(),
+                'cancelled_by_user_id' => $by,
+                'cancel_reason' => $reason,
+            ])->save();
+
+            return true;
+        });
+
+        if ($done) {
+            $activity->logFor($payment, 'updated', __('Payment cancelled: :reason', ['reason' => $reason]));
+        }
         $this->cancellingId = null;
     }
 

@@ -820,6 +820,9 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
     /** A note for the next Advance change. Not a column. */
     public ?string $paymentNote = null;
 
+    /** The day the next Advance change was paid (Y-m-d), when not today: a receipt's own date. Not a column. */
+    public ?string $paymentDate = null;
+
     private static bool $logPayments = true;
 
     /**
@@ -866,7 +869,8 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
         $kind = $this->paymentKind;
         $method = $this->paymentMethod;
         $note = $this->paymentNote;
-        $this->paymentKind = $this->paymentMethod = $this->paymentNote = null;
+        $date = $this->paymentDate;
+        $this->paymentKind = $this->paymentMethod = $this->paymentNote = $this->paymentDate = null;
 
         if (! self::$logPayments || ! Schema::hasTable('rental_order_payments')) {
             return;
@@ -880,7 +884,7 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
         $user = Auth::user();
         RentalOrderPayment::query()->create([
             'order_id' => $this->id,
-            'date' => Carbon::today()->toDateString(),
+            'date' => $date ?? Carbon::today()->toDateString(),
             'amount' => $delta,
             'kind' => $kind ?? ($delta < 0 ? RentalOrderPayment::KIND_CORRECTION : RentalOrderPayment::KIND_PAYMENT),
             'method' => $method ?? $this->payment_type,

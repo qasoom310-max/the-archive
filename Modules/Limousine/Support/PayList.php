@@ -7,7 +7,6 @@ namespace Modules\Limousine\Support;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
-use Modules\Limousine\Models\LimoBankAmount;
 use Modules\Limousine\Models\LimoPayApproval;
 use Modules\Limousine\Models\LimoPayApprovalName;
 use Modules\Limousine\Models\LimoPayout;
@@ -37,15 +36,16 @@ use Modules\Limousine\Models\LimoPayWait;
  * name was owed at the yes, less what was paid to it since.
  *
  * What is in the bank is typed by a person, and is believed only on the day
- * it was typed. "Left after paying" is that amount less the first two groups.
- * It is not money free to spend: monthly bills, salaries and the petty cash
- * are not on this list.
+ * it was typed. "Left after paying" is that amount, less what was written
+ * down as paid since it was typed ({@see BankToday}), less the first two
+ * groups. It is not money free to spend: monthly bills, salaries and the
+ * petty cash are not on this list.
  *
  * @phpstan-import-type Payee from MoneyOwed
  * @phpstan-import-type Line from MoneyOwed
+ * @phpstan-import-type Bank from BankToday
  * @phpstan-type Wait array{id: int, until: Carbon, reason: string, by: string}
  * @phpstan-type Row array{id: string, kind: string, key: string, name: string, phone: string, amount: float, full: float, trips: int, since: Carbon|null, days: int|null, lines: list<Line>, yes_at: Carbon|null, yes_last: Carbon|null, wait: Wait|null}
- * @phpstan-type Bank array{amount: float, at: Carbon|null, by: string, today: bool}
  * @phpstan-type Picture array{pay_day: Carbon, pay_day_is_today: bool, bank: Bank|null, to_pay: list<Row>, approved: list<Row>, held: list<Row>, unanswered: list<Row>, to_pay_fils: int, to_pay_mark: string, approved_fils: int, held_fils: int, unanswered_fils: int, left: float|null, last_yes: LimoPayApproval|null}
  * @phpstan-type Yes array{at: Carbon|null, lines: array<string, array{left: int, full: int}>, ceiling: int}
  */
@@ -150,7 +150,7 @@ final class PayList
         $toPayFils = $sum($toPay);
         $approvedFils = $sum($approved);
 
-        $bank = $this->bank($now);
+        $bank = BankToday::read($now);
 
         $payDay = self::payDay($now);
 
@@ -167,9 +167,10 @@ final class PayList
             'approved_fils' => $approvedFils,
             'held_fils' => $sum($held),
             'unanswered_fils' => $sum($unanswered),
-            // Only against an amount typed today: an older one is not "in the bank today".
+            // Only against an amount typed today: an older one is not "in the
+            // bank today". What was paid since the typing has left the bank.
             'left' => $bank !== null && $bank['today']
-                ? MoneyOwed::bd(MoneyOwed::fils($bank['amount']) - $toPayFils - $approvedFils)
+                ? MoneyOwed::bd(MoneyOwed::fils($bank['now']) - $toPayFils - $approvedFils)
                 : null,
             'last_yes' => LimoPayApproval::query()->with('approvedBy:id,name')->orderByDesc('id')->first(),
         ];
@@ -281,24 +282,6 @@ final class PayList
         }
 
         return $unsettled;
-    }
-
-    /**
-     * @return Bank|null null: nobody has ever typed it
-     */
-    private function bank(Carbon $now): ?array
-    {
-        $bank = LimoBankAmount::newest();
-        if (! $bank instanceof LimoBankAmount) {
-            return null;
-        }
-
-        return [
-            'amount' => (float) $bank->amount,
-            'at' => $bank->created_at,
-            'by' => (string) ($bank->typedBy->name ?? ''),
-            'today' => $bank->isFromToday($now),
-        ];
     }
 
     /**

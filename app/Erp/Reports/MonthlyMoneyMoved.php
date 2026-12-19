@@ -281,18 +281,52 @@ final class MonthlyMoneyMoved
     public function owedToday(bool $withVat = true): array
     {
         $now = Carbon::now();
-        $period = $now->format('Y-m');
-        $sections = $this->sections();
 
         $rows = [];
-        $deposits = ['count' => 0, 'due_count' => 0, 'due' => 0.0];
-
-        if ($sections['limousine']) {
+        if ($this->sections()['limousine']) {
             $rows[] = ['key' => 'drivers'] + $this->owedToDrivers($now);
             $rows[] = ['key' => 'agents'] + $this->owedToAgents($now);
         }
 
-        if ($sections['rental']) {
+        $aside = $this->asideToday($withVat, $now);
+        $rows = [...$rows, ...$aside['rows']];
+
+        $rows[] = ['key' => 'other_companies'] + $this->owedToOtherCompanies();
+
+        return [
+            'as_of' => $now->toDateString(),
+            'period' => $aside['period'],
+            'with_vat' => $withVat,
+            'rows' => $rows,
+            'total' => $this->total($rows),
+            'deposits' => $aside['deposits'],
+            // The dates of each VAT row above, by the row's key.
+            'vat_periods' => $aside['vat_periods'],
+        ];
+    }
+
+    /**
+     * The part of {@see owedToday()} that is money to keep aside for what is
+     * coming: customers' deposits, VAT, and this month's bills and salaries.
+     * The names waiting for money are left out: the Money to pay page totals
+     * those, trip by trip. Read by the owner's "Your money" page, from the
+     * same sources as the block on this page, so the two cannot disagree.
+     *
+     * @return array{
+     *   period: string,
+     *   rows: list<OwedRow>,
+     *   deposits: array{count: int, due_count: int, due: float},
+     *   vat_periods: array<string, array{from: string, to: string, due_on: string}>
+     * }
+     */
+    public function asideToday(bool $withVat = true, ?Carbon $now = null): array
+    {
+        $now ??= Carbon::now();
+        $period = $now->format('Y-m');
+
+        $rows = [];
+        $deposits = ['count' => 0, 'due_count' => 0, 'due' => 0.0];
+        if ($this->sections()['rental']) {
             $held = $this->depositsToGiveBack($now);
             $deposits = $held['detail'];
             $rows[] = ['key' => 'deposits', 'amount' => $held['amount'], 'state' => $held['state']];
@@ -303,18 +337,7 @@ final class MonthlyMoneyMoved
         $rows[] = ['key' => 'monthly_bills'] + $this->monthlyBillsNotPaid($period);
         $rows[] = ['key' => 'salaries'] + $this->salariesNotPaid($period);
 
-        $rows[] = ['key' => 'other_companies'] + $this->owedToOtherCompanies();
-
-        return [
-            'as_of' => $now->toDateString(),
-            'period' => $period,
-            'with_vat' => $withVat,
-            'rows' => $rows,
-            'total' => $this->total($rows),
-            'deposits' => $deposits,
-            // The dates of each VAT row above, by the row's key.
-            'vat_periods' => $vat['periods'],
-        ];
+        return ['period' => $period, 'rows' => $rows, 'deposits' => $deposits, 'vat_periods' => $vat['periods']];
     }
 
     /**

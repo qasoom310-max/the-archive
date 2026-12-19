@@ -18,6 +18,7 @@ use Modules\Limousine\Services\MoneyPayer;
 use Modules\Limousine\Support\MoneyOwed;
 use Modules\Limousine\Support\PayList;
 use Modules\Limousine\Support\StartClean;
+use Modules\Limousine\Support\YourMoney;
 
 /**
  * Money to pay: one line for every name waiting for money from us (outside
@@ -233,6 +234,8 @@ final class MoneyToPay extends Component
 
         return view('limousine::money-to-pay', [
             'payListReady' => $payListReady,
+            // The owner's own page; nobody else is shown the way in.
+            'yourMoneyReady' => $user->isSuperAdmin() && YourMoney::tablesReady(),
             'marks' => $marks,
             'show' => $show,
             'tab' => $tab,

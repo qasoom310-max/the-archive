@@ -630,7 +630,8 @@ final class LimoPayListTest extends TestCase
         $picture = $this->picture();
         $this->assertSame(['driver:' . $this->driver->id, 'agent:' . $agent->id], self::ids($picture['approved']));
         $this->assertSame(55000, $picture['approved_fils']);
-        $this->assertSame(445.0, $picture['left']);
+        // The 105 left the bank with the payment: 500 − 105 − the 55 still to pay.
+        $this->assertSame(340.0, $picture['left']);
 
         $payout = LimoPayout::query()->sole();
         Livewire::test(MoneyToPay::class)->call('openCancel', $payout->id)->set('cancelReason', 'Sent to the wrong company')->call('confirmCancel')->assertHasNoErrors();
@@ -640,6 +641,93 @@ final class LimoPayListTest extends TestCase
         $this->assertContains('company:companya', self::ids($picture['approved']));
         $this->assertSame([], $picture['to_pay']);
         $this->assertSame(160000, $picture['approved_fils']);
+    }
+
+    public function test_left_after_paying_does_not_rise_when_a_payment_is_saved(): void
+    {
+        $this->threeNames();
+        $this->yes();
+        app(PayListWriter::class)->typeBank($this->owner, '500');
+        $this->assertSame(340.0, $this->picture()['left']);
+
+        // An hour later the accountant sends Company A its 105 from the bank.
+        Carbon::setTestNow(Carbon::parse('2026-12-19 13:00:00'));
+        $this->pay('company:companya');
+
+        $picture = $this->picture();
+        $this->assertSame(500.0, $picture['bank']['amount'] ?? null);
+        $this->assertSame(105.0, $picture['bank']['paid_since'] ?? null);
+        $this->assertSame(395.0, $picture['bank']['now'] ?? null);
+        $this->assertSame(340.0, $picture['left']);
+
+        Livewire::test(MoneyPayList::class)
+            ->assertSee('Less: paid since it was typed')
+            ->assertSee('105.00 BD')
+            ->assertSee('Payments, bills and petty cash written down after 12:00 today.')
+            ->assertSee('340.00 BD')
+            ->assertDontSee('445.00 BD');
+
+        // Typed again, the bank is read fresh: nothing comes off twice.
+        Carbon::setTestNow(Carbon::parse('2026-12-19 14:00:00'));
+        app(PayListWriter::class)->typeBank($this->owner, '395');
+        $picture = $this->picture();
+        $this->assertSame(0.0, $picture['bank']['paid_since'] ?? null);
+        $this->assertSame(340.0, $picture['left']);
+        Livewire::test(MoneyPayList::class)->assertDontSee('Less: paid since it was typed');
+    }
+
+    public function test_only_money_that_left_the_bank_since_the_typing_is_taken_off(): void
+    {
+        $agent = $this->threeNames();
+        $this->yes();
+        // Written down before the bank was read: already in its figure.
+        $before = \App\Models\ExpensePayment::query()->create(['name' => 'Office rent', 'period' => '2026-12', 'amount' => 70, 'paid_on' => '2026-12-19']);
+        $before->forceFill(['created_at' => '2026-12-19 09:00:00'])->saveQuietly();
+
+        Carbon::setTestNow(Carbon::parse('2026-12-19 12:00:00'));
+        app(PayListWriter::class)->typeBank($this->owner, '1000');
+        $since = static fn (): float => (float) (app(PayList::class)->picture()['bank']['paid_since'] ?? -1.0);
+        $this->assertSame(0.0, $since());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-19 13:00:00'));
+
+        // A driver paid on Money to pay writes a payment and a driver payment: the same 50, once.
+        $this->pay('driver:' . $this->driver->id);
+        $this->assertSame(1, LimoDriverPayment::query()->count());
+        $this->assertSame(50.0, $since());
+
+        // The person who brought a job, paid on Money to pay: the trip is stamped by that payment, counted once.
+        $this->pay('agent:' . $agent->id);
+        $this->assertSame(55.0, $since());
+
+        // Cash does not come out of the bank.
+        LimoDriverPayment::query()->create(['driver_id' => $this->driver->id, 'amount' => 11, 'paid_on' => '2026-12-19', 'method' => 'cash', 'recorded_by_user_id' => $this->owner->id]);
+        $this->assertSame(55.0, $since());
+
+        // A transfer written on the older Driver payments page does.
+        LimoDriverPayment::query()->create(['driver_id' => $this->driver->id, 'amount' => 12, 'paid_on' => '2026-12-19', 'method' => 'transfer', 'recorded_by_user_id' => $this->owner->id]);
+        $this->assertSame(67.0, $since());
+
+        // Commission marked paid on the older Commissions page keeps no "how": it is taken off.
+        $second = LimoAgent::query()->create(['name' => 'Agent Two']);
+        $this->trip('2026-12-18 09:00:00', ['agent_id' => $second->id, 'agent_commission' => 8]);
+        Livewire::test(Commissions::class)->call('markPaid', $second->id);
+        $this->assertNotNull(LimoLeg::query()->where('agent_id', $second->id)->sole()->agent_paid_at);
+        $this->assertSame(75.0, $since());
+
+        // A monthly bill marked paid today, and money put into the petty cash box.
+        \App\Models\ExpensePayment::query()->create(['name' => 'Electricity', 'period' => '2026-12', 'amount' => 30, 'paid_on' => '2026-12-19']);
+        \Modules\Limousine\Models\LimoPettyTopup::query()->create(['date' => '2026-12-19', 'amount' => 10]);
+        $this->assertSame(115.0, $since());
+
+        // Written down now for a payment made yesterday: the bank's own figure had it.
+        \App\Models\ExpensePayment::query()->create(['name' => 'Water', 'period' => '2026-11', 'amount' => 99, 'paid_on' => '2026-12-18']);
+        $this->assertSame(115.0, $since());
+
+        // A cancelled payment is back in the bank.
+        $payout = LimoPayout::query()->where('payee_kind', LimoPayout::PAYEE_DRIVER)->sole();
+        Livewire::test(MoneyToPay::class)->call('openCancel', $payout->id)->set('cancelReason', 'Sent twice')->call('confirmCancel')->assertHasNoErrors();
+        $this->assertSame(65.0, $since());
     }
 
     // ── Wait until a day ────────────────────────────────────────────────────

@@ -1,0 +1,69 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Profit & Expenses now shows the money of the limousine and rent a car work",
+        "ar": "صفحة الأرباح والمصروفات تعرض الآن مال عمل الليموزين وتأجير السيارات"
+    },
+    "points": {
+        "en": [
+            "For Limousine and Rent A Car, the Profit & Expenses page now shows the money that really came in each month, the money that really went out, and what is left.",
+            "Money out is listed line by line: drivers paid per trip, bills (fuel, tolls, parts, food, wash and the rest), car maintenance, salaries and monthly bills. Bills opens to show each type with its total.",
+            "A line that nobody writes down yet says \"not counted yet\" instead of 0, and the amount left says right beside it when it is too high because of that.",
+            "Two new boxes: \"Not counted yet\" lists what the figures leave out, and \"Still owed today, do not spend\" shows what is owed to drivers and to people who brought jobs, customers' deposits, VAT, and this month's unpaid bills and salaries.",
+            "Shops and cafés see their page exactly as before."
+        ],
+        "ar": [
+            "لليموزين وتأجير السيارات، صفحة الأرباح والمصروفات تعرض الآن المال الذي دخل فعلاً كل شهر، والمال الذي خرج فعلاً، وما تبقّى.",
+            "المال الخارج معروض بنداً بنداً: السائقون (الدفع بالرحلة)، الفواتير (وقود، رسوم طرق، قطع غيار، طعام، غسيل وغيرها)، صيانة السيارات، الرواتب والفواتير الشهرية. بند الفواتير يُفتح ليعرض كل نوع مع إجماليه.",
+            "البند الذي لا يسجّله أحد بعد يظهر «لم يُحسب بعد» بدلاً من 0، والمبلغ المتبقي يذكر بجانبه مباشرة أنه أعلى من الحقيقة بسبب ذلك.",
+            "صندوقان جديدان: «لم يُحسب بعد» يذكر ما لا تشمله الأرقام، و«مستحق علينا اليوم، لا تصرفه» يعرض المستحق للسائقين ولمن جلبوا لنا العمل، وتأمينات العملاء، وضريبة القيمة المضافة، وفواتير ورواتب هذا الشهر غير المدفوعة.",
+            "المحلات والمقاهي ترى صفحتها كما كانت تماماً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, this page counted shop sales, monthly bills marked paid and salaries marked paid, and nothing else. For a limousine and rent a car business that meant sales of 0 and a result that was only the bills with a minus in front: receipts, driver payments, fuel and garage bills were not on it at all.",
+            "Now, where Limousine or Rent A Car is switched on, the page has a new part built on money that really moved, counted on the day it moved. It does not use invoices and it does not use the value of trips.",
+            "Money that came in: Limousine receipts by their date, with the part Accounts has not confirmed yet shown in small print. For Rent A Car: the new money on each receipt plus the money typed on orders. Money typed on orders has a date only since 23 November 2026, so earlier months read too low, and the page says so on those months.",
+            "Money that went out: payments to drivers by the day they were paid; bills from Limousine Expenses and petty-cash bills by the date on the bill; Rent A Car garage jobs that are in progress or done; salaries and monthly bills marked paid for the month.",
+            "Petty-cash top-ups, cash given to a driver and cash handed back are never counted: that is cash changing hands, not a cost. A petty-cash bill that is already in Expenses is counted once, not twice.",
+            "Payments to other companies for their cars are not recorded anywhere yet, so that line says \"not counted yet\". Under it the page shows what the month's trips say: how many ran in another company's car, the cost typed on them, and how many have no amount typed.",
+            "A line never shows 0 when the truth is that nobody writes it down. If a book has never been used (no driver payment ever recorded, no staff on Payroll, no monthly bill set up), its line says \"not counted yet\" with one sentence saying which book is empty. A book that is in use but has nothing this month shows 0.",
+            "The page warns in plain words when the same money may sit in two places, for example \"Driver pay\" typed in Expenses while drivers are also paid on the Driver payments page. It only warns: nothing is taken off by guessing.",
+            "\"Still owed today, do not spend\" is as of today, not of the month chosen. In the month after a VAT period ends, the VAT of that period stays in the box until its payment day, because nothing records that it was paid. The VAT figures are shown only to the people who can open the VAT return.",
+            "Where the shop (point of sale) is on, its cards stay as they were. A business that runs both sees both. The new part says that shop sales and stock purchases are not inside it, and that salaries and monthly bills are taken off in both parts, so the two results must not be added together."
+        ],
+        "ar": [
+            "سابقاً كانت هذه الصفحة تحسب مبيعات المحل والفواتير الشهرية المحدَّدة كمدفوعة والرواتب المحدَّدة كمدفوعة فقط. لعمل الليموزين وتأجير السيارات كان ذلك يعني مبيعات 0 ونتيجة هي الفواتير بإشارة سالب فقط: سندات القبض ودفعات السائقين وفواتير الوقود والورشة لم تكن فيها أصلاً.",
+            "الآن، حيث يكون الليموزين أو تأجير السيارات مفعّلاً، في الصفحة جزء جديد مبني على المال الذي تحرّك فعلاً، محسوباً في اليوم الذي تحرّك فيه. لا يستخدم الفواتير ولا قيمة الرحلات.",
+            "المال الذي دخل: سندات قبض الليموزين بتاريخها، مع إظهار الجزء الذي لم تؤكده الحسابات بعد بخط صغير. ولتأجير السيارات: المال الجديد في كل سند قبض مع المبالغ المُدخلة على الطلبات. المبالغ المُدخلة على الطلبات لها تاريخ منذ 23 نوفمبر 2026 فقط، لذا تظهر الأشهر السابقة أقل من الحقيقة، والصفحة تذكر ذلك في تلك الأشهر.",
+            "المال الذي خرج: دفعات السائقين بيوم دفعها؛ فواتير مصروفات الليموزين وفواتير العهدة النقدية بتاريخ الفاتورة؛ أعمال ورشة تأجير السيارات التي هي قيد التنفيذ أو منجزة؛ الرواتب والفواتير الشهرية المحدَّدة كمدفوعة للشهر.",
+            "تعبئة العهدة النقدية والنقد المُعطى للسائق والنقد المُعاد منه لا تُحسب أبداً: هذا نقد ينتقل من يد إلى يد وليس تكلفة. وفاتورة العهدة الموجودة أصلاً في المصروفات تُحسب مرة واحدة لا مرتين.",
+            "المدفوعات للشركات الأخرى مقابل سياراتها لا تُسجَّل في أي مكان بعد، لذا يظهر ذلك البند «لم يُحسب بعد». وتحته تعرض الصفحة ما تقوله رحلات الشهر: كم رحلة تمّت بسيارة شركة أخرى، والتكلفة المُدخلة عليها، وكم رحلة بلا مبلغ مُدخل.",
+            "البند لا يظهر 0 أبداً إذا كانت الحقيقة أن لا أحد يسجّله. إذا لم يُستخدم السجل من قبل (لم تُسجَّل أي دفعة لسائق، لا موظفون في الرواتب، لا فاتورة شهرية مُضافة)، يظهر بنده «لم يُحسب بعد» مع جملة واحدة تقول أي سجل فارغ. والسجل المستخدم الذي ليس فيه شيء هذا الشهر يظهر 0.",
+            "الصفحة تنبّه بكلمات بسيطة عندما قد يكون المبلغ نفسه في مكانين، مثلاً «أجر السائق» مُدخل في المصروفات والسائقون تُدفع لهم أيضاً من صفحة دفعات السائقين. هي تنبّه فقط: لا يُخصم شيء بالتخمين.",
+            "«مستحق علينا اليوم، لا تصرفه» هو حتى اليوم، وليس للشهر المختار. وفي الشهر الذي يلي انتهاء فترة ضريبية تبقى ضريبة تلك الفترة في الصندوق حتى يوم دفعها، لأن لا شيء يسجّل أنها دُفعت. وأرقام ضريبة القيمة المضافة تظهر فقط لمن يستطيع فتح الإقرار الضريبي.",
+            "حيث يكون المحل (نقطة البيع) مفعّلاً تبقى بطاقاته كما كانت. والعمل الذي يشغّل الاثنين يرى الاثنين. والجزء الجديد يذكر أن مبيعات المحل ومشتريات المخزون ليست ضمنه، وأن الرواتب والفواتير الشهرية مخصومة في الجزأين، فلا تُجمع النتيجتان معاً."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Home. Under Reports & Team press Profit & Expenses.",
+            "Choose the month in the Month box at the top.",
+            "Read \"Money that came in this month\" and \"Money that went out this month\". Under Bills, press \"Show each type\" to see fuel, tolls, parts and the rest.",
+            "Read \"Left from this month's money\". If a yellow note beside it says \"This figure is too high\", the lines listed in the note are not taken off yet.",
+            "To make a line count: record driver payments in Limousine, Driver payments. Type bills in Limousine, Expenses. Press \"Open Payroll\" to add staff and mark salaries paid. In the Monthly bills list at the bottom of the page press \"Add bill\" for rent, electricity and the like, then \"Mark paid\" each month.",
+            "Read \"Not counted yet\" to see what the figures leave out.",
+            "Read \"Still owed today, do not spend\" before taking money out."
+        ],
+        "ar": [
+            "افتح الصفحة الرئيسية. تحت «التقارير والفريق» اضغط «الأرباح والمصروفات».",
+            "اختر الشهر من خانة «الشهر» في الأعلى.",
+            "اقرأ «المال الذي دخل هذا الشهر» و«المال الذي خرج هذا الشهر». تحت الفواتير اضغط «عرض كل نوع» لترى الوقود ورسوم الطرق وقطع الغيار وغيرها.",
+            "اقرأ «المتبقي من مال هذا الشهر». إذا ظهرت بجانبه ملاحظة صفراء تقول «هذا الرقم أعلى من الحقيقة»، فالبنود المذكورة في الملاحظة لم تُخصم بعد.",
+            "ليُحسب البند: سجّل دفعات السائقين في الليموزين ثم «دفعات السائقين». أدخل الفواتير في الليموزين ثم «المصروفات». اضغط «فتح صفحة الرواتب» لإضافة الموظفين وتحديد الرواتب كمدفوعة. وفي قائمة الفواتير الشهرية أسفل الصفحة اضغط «إضافة فاتورة» للإيجار والكهرباء وما شابه، ثم «تحديد كمدفوعة» كل شهر.",
+            "اقرأ «لم يُحسب بعد» لترى ما لا تشمله الأرقام.",
+            "اقرأ «مستحق علينا اليوم، لا تصرفه» قبل سحب أي مال."
+        ]
+    }
+}

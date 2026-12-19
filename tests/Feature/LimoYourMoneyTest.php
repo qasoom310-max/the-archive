@@ -28,6 +28,7 @@ use Modules\Limousine\Models\LimoBankAmount;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoDriver;
+use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPettyTopup;
@@ -35,6 +36,7 @@ use Modules\Limousine\Models\LimoSafetyMoney;
 use Modules\Limousine\Models\LimoStartCleanAnswer;
 use Modules\Limousine\Services\PayListWriter;
 use Modules\Limousine\Services\YourMoneyWriter;
+use Modules\Limousine\Support\KeptLastWeek;
 use Modules\Limousine\Support\YourMoney;
 use Tests\TestCase;
 
@@ -43,7 +45,11 @@ use Tests\TestCase;
  * missing while there is none, the five lines the figure is made of, and
  * "May I spend ...?". For the owner alone.
  *
+ * Under it the second answer, "The business kept last week": the trips of the
+ * last full week less five costs, and no figure while one cost is not counted.
+ *
  * @phpstan-import-type Picture from YourMoney
+ * @phpstan-import-type Kept from KeptLastWeek
  */
 final class LimoYourMoneyTest extends TestCase
 {
@@ -339,7 +345,8 @@ final class LimoYourMoneyTest extends TestCase
             ->assertSee('Safety money')
             ->assertSee('Not set: every dinar left over is shown as yours to spend.')
             ->assertSee('Paying someone who is waiting does not lower this figure. That money was already taken off.')
-            ->assertDontSee('Not known yet')
+            // The first answer has its figure (the second one, further down, has its own).
+            ->assertDontSeeHtml('data-spend-unknown')
             ->assertDontSeeHtml('data-missing');
     }
 
@@ -661,6 +668,225 @@ final class LimoYourMoneyTest extends TestCase
         Livewire::test(YourMoneyPage::class)->set('askAmount', '1')->call('ask')->assertSee('No. Nothing is yours to spend today.');
     }
 
+    // ── The business kept last week ─────────────────────────────────────────
+
+    /** @return Kept */
+    private function kept(): array
+    {
+        return app(KeptLastWeek::class)->read();
+    }
+
+    /** A bill on the Expenses page. */
+    private function expense(string $date, string $category, float $amount): LimoExpense
+    {
+        return LimoExpense::query()->create(['date' => $date, 'category' => $category, 'payee' => 'Shop One', 'net_amount' => $amount]);
+    }
+
+    /**
+     * @param  Kept  $kept
+     * @return array<string, int|null>
+     */
+    private function keptRows(array $kept): array
+    {
+        return array_column($kept['rows'], 'fils', 'key');
+    }
+
+    public function test_the_business_kept_last_week_is_the_trips_done_less_five_costs(): void
+    {
+        // Today is Saturday 19 December: last week ran from Sunday 6 to Saturday 12.
+        $agent = LimoAgent::query()->create(['name' => 'Agent One']);
+        $salaried = $this->salaried()->id;
+
+        // Four trips of 50 each before VAT.
+        $this->companyTrip('2026-12-06 00:30:00', 'Company A', 30);
+        $this->driverTrip('2026-12-08 09:00:00', 12);
+        $this->trip('2026-12-09 09:00:00', ['car_id' => 1, 'driver_id' => $salaried, 'agent_id' => $agent->id, 'agent_commission' => 5, 'agent_paid_at' => '2026-12-10 10:00:00']);
+        $this->trip('2026-12-12 23:30:00', ['car_id' => 1, 'driver_id' => $salaried, 'net_amount' => 55, 'vat' => 5]);
+        // Not last week: the day before it, the day after it, and a cancelled trip.
+        $this->companyTrip('2026-12-05 23:30:00', 'Company A', 99);
+        $this->driverTrip('2026-12-13 00:30:00', 99);
+        $this->companyTrip('2026-12-09 12:00:00', 'Company A', 99)->forceFill(['status' => LimoLeg::STATUS_CANCELLED])->saveQuietly();
+
+        // Bills of that week, and one of another week.
+        $this->expense('2026-12-08', 'fuel', 20);
+        $this->expense('2026-12-14', 'fuel', 99);
+        // A month: salaries 130 (30 a week), rent 52 (12 a week).
+        $this->bill('Salaries', 'salaries', 130, null);
+        $this->bill('Office rent', 'rent', 52, 25);
+
+        $kept = $this->kept();
+        $this->assertSame('2026-12-06 00:00:00', $kept['from']->toDateTimeString());
+        $this->assertSame('2026-12-12 23:59:59', $kept['to']->toDateTimeString());
+        $this->assertSame(4, $kept['trips']);
+        $this->assertSame(200000, $kept['income']);
+        $this->assertSame(['companies' => 30000, 'drivers' => 17000, 'bills' => 20000, 'salaries' => 30000, 'monthly' => 12000], $this->keptRows($kept));
+        $this->assertSame(5, $kept['counted']);
+        $this->assertTrue($kept['known']);
+        $this->assertFalse($kept['about']);
+        // 200 − 30 − 17 − 20 − 30 − 12.
+        $this->assertSame(91000, $kept['kept']);
+
+        Livewire::test(YourMoneyPage::class)
+            ->assertSee('The business kept last week')
+            ->assertSee('Sun 6 Dec to Sat 12 Dec')
+            ->assertSee('91.00 BD')
+            ->assertSee('From 200.00 BD of trips, after all five costs.')
+            ->assertSee('Trips done last week: 4')
+            ->assertSee("Other companies' cars")
+            ->assertSee('Outside drivers and people who brought jobs')
+            ->assertSee('Fuel, tolls and small bills')
+            ->assertSee('Salaries, one week')
+            ->assertSee('Rent, car payments, insurance, one week')
+            ->assertSeeHtml('data-kept-known="1"')
+            ->assertDontSeeHtml('data-kept-unknown')
+            ->assertDontSeeHtml('data-kept-not-counted')
+            ->assertDontSee('A loss of');
+    }
+
+    public function test_kept_has_no_figure_while_a_cost_is_not_counted(): void
+    {
+        $this->companyTrip('2026-12-07 09:00:00', 'Company A', 30);
+        $this->driverTrip('2026-12-08 09:00:00', 12);
+
+        // Nothing on the Expenses page ever, no monthly bill, no salary.
+        $kept = $this->kept();
+        $this->assertFalse($kept['known']);
+        $this->assertNull($kept['kept']);
+        $this->assertSame(2, $kept['counted']);
+        $this->assertSame(['companies' => 30000, 'drivers' => 12000, 'bills' => null, 'salaries' => null, 'monthly' => null], $this->keptRows($kept));
+        $this->assertSame(58000, $kept['before']);
+
+        Livewire::test(YourMoneyPage::class)
+            ->assertSeeHtml('data-kept-known="0"')
+            ->assertSeeHtml('data-kept-unknown')
+            ->assertSee('Costs counted: 2 of 5.')
+            ->assertSee('Before the costs not counted yet, 58.00 BD is left. That is too high to go by.')
+            ->assertSee('Not counted yet')
+            ->assertDontSee('after all five costs');
+
+        // The Expenses page is in use: a week with no bill is a true nothing.
+        $this->expense('2026-11-20', 'fuel', 40);
+        $this->assertSame(3, $this->kept()['counted']);
+        $this->assertSame(0, $this->keptRows($this->kept())['bills']);
+
+        // Rent is in: the monthly bills are counted, the salaries still are not.
+        $this->bill('Office rent', 'rent', 52, 25);
+        $kept = $this->kept();
+        $this->assertSame(4, $kept['counted']);
+        $this->assertSame(12000, $this->keptRows($kept)['monthly']);
+        $this->assertNull($this->keptRows($kept)['salaries']);
+        $this->assertFalse($kept['known']);
+        Livewire::test(YourMoneyPage::class)->assertSee('Costs counted: 4 of 5.')
+            ->assertSee('No staff on Payroll and no monthly bill for salaries, so salaries cannot be taken off.');
+
+        // Salaries too: now there is a figure. 100 − 42 − 0 − 30 − 12.
+        $this->bill('Salaries', 'salaries', 130, null);
+        $kept = $this->kept();
+        $this->assertTrue($kept['known']);
+        $this->assertSame(16000, $kept['kept']);
+    }
+
+    public function test_staff_on_payroll_count_as_the_salaries_of_a_week(): void
+    {
+        $this->driverTrip('2026-12-08 09:00:00', 12);
+        $this->expense('2026-11-20', 'fuel', 40);
+        $this->bill('Office rent', 'rent', 52, 25);
+        Employee::query()->create(['name' => 'Staff A', 'basic_salary' => 260, 'active' => true]);
+
+        $kept = $this->kept();
+        $this->assertTrue($kept['known']);
+        // 260 a month is 60 a week.
+        $this->assertSame(60000, $this->keptRows($kept)['salaries']);
+        $this->assertSame(260000, $kept['month']['salaries']);
+    }
+
+    public function test_a_trip_with_no_amount_counts_at_the_usual_amount_and_kept_reads_about(): void
+    {
+        $this->expense('2026-11-20', 'fuel', 40);
+        $this->bill('Salaries', 'salaries', 130, null);
+        $this->bill('Office rent', 'rent', 52, 25);
+
+        // Two trips with an amount: a company trip usually costs 50.
+        $this->companyTrip('2026-12-07 09:00:00', 'Company A', 40);
+        $this->companyTrip('2026-12-08 09:00:00', 'Company A', 60);
+        // Somebody is named and nothing is typed.
+        $this->companyTrip('2026-12-09 09:00:00', 'Company B', null);
+        $this->driverTrip('2026-12-10 09:00:00', null);
+        // Answered "nothing to pay": that is an answer, not a gap.
+        $this->companyTrip('2026-12-11 09:00:00', 'Company C', null)->forceFill(['outside_cost_answer' => LimoLeg::PAY_NOTHING])->saveQuietly();
+
+        $kept = $this->kept();
+        $rows = array_column($kept['rows'], null, 'key');
+        // 40 + 60 + the usual 50.
+        $this->assertSame(150000, $rows['companies']['fils']);
+        $this->assertTrue($rows['companies']['about']);
+        $this->assertSame(['trips' => 4, 'guessed' => 1, 'unknown' => 0], $kept['companies']);
+        // The driver's own amount for a trip.
+        $this->assertSame(20000, $rows['drivers']['fils']);
+        $this->assertTrue($rows['drivers']['about']);
+        $this->assertTrue($kept['known']);
+        $this->assertTrue($kept['about']);
+        // 250 − 150 − 20 − 0 − 30 − 12.
+        $this->assertSame(38000, $kept['kept']);
+
+        Livewire::test(YourMoneyPage::class)
+            ->assertSee('about 38.00 BD')
+            ->assertSee('about 150.00 BD')
+            ->assertSee('"About": some trips have no amount typed. The lines below show which.')
+            ->assertSee('No amount typed, counted at the usual amount: 1');
+    }
+
+    public function test_a_trip_with_nothing_to_go_by_is_said_and_never_shown_as_counted(): void
+    {
+        $this->expense('2026-11-20', 'fuel', 40);
+        $this->bill('Salaries', 'salaries', 130, null);
+        $this->bill('Office rent', 'rent', 52, 25);
+        $agent = LimoAgent::query()->create(['name' => 'Agent One']);
+
+        // No trip has ever carried an amount for another company.
+        $this->companyTrip('2026-12-09 09:00:00', 'Company B', null);
+        // Somebody brought the job and no commission was typed.
+        $this->trip('2026-12-10 09:00:00', ['car_id' => 1, 'driver_id' => $this->salaried()->id, 'agent_id' => $agent->id]);
+
+        $kept = $this->kept();
+        $this->assertSame(1, $kept['companies']['unknown']);
+        $this->assertSame(1, $kept['drivers']['agent_unknown']);
+        $this->assertSame(0, $this->keptRows($kept)['companies']);
+        $this->assertTrue($kept['about']);
+
+        Livewire::test(YourMoneyPage::class)
+            ->assertSee('about 58.00 BD')
+            ->assertSee('No amount typed and not counted: 1. There is no usual amount to go by yet.')
+            ->assertSee('Jobs brought by someone with no commission typed: 1. Not counted. Type the amount, or 0, on Money to pay.');
+    }
+
+    public function test_a_bill_with_a_line_of_its_own_is_not_counted_twice(): void
+    {
+        $this->driverTrip('2026-12-08 09:00:00', 12);
+        $this->bill('Salaries', 'salaries', 130, null);
+        $this->bill('Office rent', 'rent', 52, 25);
+
+        $this->expense('2026-12-08', 'fuel', 20);
+        $this->expense('2026-12-08', 'tolls', 3);
+        // Typed on the Expenses page as well: each has its own line here.
+        $this->expense('2026-12-08', 'driver_pay', 12);
+        $this->expense('2026-12-09', 'salaries', 130);
+        $this->expense('2026-12-09', 'rent', 52);
+        $this->expense('2026-12-10', 'insurance', 40);
+
+        $kept = $this->kept();
+        $this->assertSame(23000, $this->keptRows($kept)['bills']);
+        $this->assertSame(234000, $kept['bills']['left_out']);
+        // 50 − 0 − 12 − 23 − 30 − 12.
+        $this->assertSame(-27000, $kept['kept']);
+
+        Livewire::test(YourMoneyPage::class)
+            ->assertSee('Left out here, because each has a line of its own (driver pay, commission, salaries, rent, insurance): 234.00 BD')
+            ->assertSee('A loss of 27.00 BD')
+            ->assertSee('The trips brought 50.00 BD. The work cost more than that.')
+            ->assertDontSee('after all five costs');
+    }
+
     // ── Arabic, and a deploy that copies the code before it adds the table ──
 
     public function test_the_page_reads_in_arabic(): void
@@ -674,6 +900,9 @@ final class LimoYourMoneyTest extends TestCase
             ->assertSee(__('Your money'))
             ->assertSee(__('Yours to spend today'))
             ->assertSee(__('Put aside for trips ahead'))
+            ->assertSee(__('The business kept last week'))
+            ->assertSee(__('Fuel, tolls and small bills'))
+            ->assertDontSee('The business kept')
             ->assertDontSee('Yours to spend today')
             ->assertDontSee('Put aside for trips ahead')
             ->assertDontSee('People are waiting');

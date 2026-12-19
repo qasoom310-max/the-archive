@@ -475,56 +475,25 @@ final class YourMoney
         $noDriver = 0;
 
         foreach ($legs as $leg) {
+            $driver = $leg->driver_id !== null ? $drivers->get($leg->driver_id) : null;
+            $cost = TripCost::of($leg, $driver instanceof LimoDriver ? $driver : null, $usual);
+
             $typed = 0;
             $guessed = 0;
-            $unknown = false;
-
-            $pay = $leg->driver_id !== null ? MoneyOwed::fils($leg->driver_payment) : 0;
-
-            // The car.
-            if ($leg->hasOutsideCar()) {
-                $cost = MoneyOwed::fils($leg->outside_cost);
-                if ($cost > 0) {
-                    $typed += $cost;
-                } elseif ($leg->outside_cost_answer !== LimoLeg::PAY_NOTHING && ! ($leg->outside_cost_answer === null && $pay > 0)) {
-                    // Their car and no amount for it. (On a trip never asked,
-                    // an amount typed for the driver is that cost: Money to
-                    // pay reads it the same way.)
-                    if ($usual['company_cost'] !== null) {
-                        $guessed += MoneyOwed::fils($usual['company_cost']);
-                    } else {
-                        $unknown = true;
-                    }
+            foreach (['company', 'driver'] as $part) {
+                if ($cost[$part . '_state'] === TripCost::TYPED) {
+                    $typed += $cost[$part];
+                } elseif ($cost[$part . '_state'] === TripCost::GUESSED) {
+                    $guessed += $cost[$part];
                 }
-            } elseif ($leg->car_id === null) {
-                $noCar++;
             }
-
-            // The driver.
-            if ($leg->driver_id !== null) {
-                $driver = $drivers->get($leg->driver_id);
-                $perTrip = $driver instanceof LimoDriver && $driver->pay_type === LimoDriver::PAY_TYPE_COMMISSION;
-                if ($pay > 0) {
-                    $typed += $pay;
-                } elseif ($leg->driver_payment === null && $leg->driver_pay_answer !== LimoLeg::PAY_NOTHING
-                    && ($perTrip || $leg->driver_pay_answer === LimoLeg::PAY_NOT_AGREED)) {
-                    $own = $driver instanceof LimoDriver ? (float) ($driver->commission_amount ?? 0) : 0.0;
-                    $each = $own > 0 ? $own : $usual['driver_cost'];
-                    if ($each !== null) {
-                        $guessed += MoneyOwed::fils($each);
-                    } else {
-                        $unknown = true;
-                    }
-                }
-            } elseif (! ($leg->hasOutsideCar() && $leg->their_driver === true)) {
-                // Nobody drives it yet. (Their car with their own driver needs none of ours.)
-                $noDriver++;
+            // The person who brought the job, unless already paid: that money has left the bank.
+            if ($cost['agent_state'] === TripCost::TYPED && $leg->agent_paid_at === null) {
+                $typed += $cost['agent'];
             }
-
-            // The person who brought the job.
-            if ($leg->agent_id !== null && $leg->agent_paid_at === null) {
-                $typed += max(0, MoneyOwed::fils($leg->agent_commission));
-            }
+            $unknown = $cost['company_state'] === TripCost::UNKNOWN || $cost['driver_state'] === TripCost::UNKNOWN;
+            $noCar += $cost['no_car'] ? 1 : 0;
+            $noDriver += $cost['no_driver'] ? 1 : 0;
 
             $typedFils += $typed;
             $typedTrips += $typed > 0 ? 1 : 0;

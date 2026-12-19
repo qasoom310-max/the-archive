@@ -80,6 +80,13 @@ final class Invoices extends Component
     #[Locked]
     public ?int $payingBulkId = null;
 
+    /** The payment link just made for a bulk invoice, shown to copy. */
+    public string $bulkLinkUrl = '';
+
+    public string $bulkLinkRef = '';
+
+    public float $bulkLinkAmount = 0.0;
+
     protected function accessModelKey(): string
     {
         return 'limousine.invoice';
@@ -247,6 +254,35 @@ final class Invoices extends Component
             'reference' => (string) $bulk->reference,
             'count' => $result['receipts'],
         ]);
+    }
+
+    /**
+     * The link the customer pays the whole bulk invoice with. Made (or brought
+     * up to date) at the moment of the press, never ahead of time.
+     */
+    public function bulkPaymentLink(int $id, BulkInvoices $bulks): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->resetErrorBag('bulk');
+        $this->notice = '';
+
+        $bulk = LimoBulkInvoice::query()->find($id);
+        if ($bulk === null) {
+            return;
+        }
+
+        $link = $bulks->paymentLink($bulk, (int) Auth::id());
+
+        app(\App\Erp\Activity\ActivityLogger::class)->log('bulk_invoice_payment_link', (string) $bulk->reference);
+
+        $this->bulkLinkUrl = (string) $link->url;
+        $this->bulkLinkRef = (string) $bulk->reference;
+        $this->bulkLinkAmount = (float) $link->amount;
+    }
+
+    public function closeBulkLink(): void
+    {
+        $this->bulkLinkUrl = '';
     }
 
     /** Mark it as sent to the customer today, or take the mark off. */
@@ -444,6 +480,17 @@ final class Invoices extends Component
             'bulks' => $bulks,
             'bulkCount' => LimoBulkInvoice::query()->whereNull('cancelled_at')->count(),
             'payingBulk' => $payingBulk,
+            // Money that came in online after the bills were already paid.
+            'bulkOverpaid' => $bulks !== null && $bulks->isNotEmpty()
+                ? \Modules\Limousine\Models\LimoPaymentLink::query()
+                    ->whereIn('bulk_invoice_id', $bulks->pluck('id')->all())
+                    ->where('unallocated', '>', 0)
+                    ->selectRaw('bulk_invoice_id, SUM(unallocated) as left_over')
+                    ->groupBy('bulk_invoice_id')
+                    ->pluck('left_over', 'bulk_invoice_id')
+                    ->all()
+                : [],
+            'portalOn' => $onBulkTab && \Modules\Limousine\Models\LimoPortalConfiguration::current()->isConfigured(),
             'payingBulkBalance' => $payingBulk !== null ? app(BulkInvoices::class)->payableBalance($payingBulk) : 0.0,
             'shownBulk' => $shownBulk,
             'pickedBulked' => $pickedBulked,

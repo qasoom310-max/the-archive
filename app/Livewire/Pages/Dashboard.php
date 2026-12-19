@@ -7,11 +7,14 @@ namespace App\Livewire\Pages;
 use App\Erp\Business\Feature;
 use App\Erp\Business\Features;
 use App\Erp\Enums\ModuleState;
+use App\Erp\Security\AccessControl;
+use App\Erp\Security\Permission;
 use App\Models\Ir\IrModel;
 use App\Models\Ir\IrModule;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -47,6 +50,34 @@ final class Dashboard extends Component
     private function posReady(): bool
     {
         return Schema::hasTable('pos_orders') && Schema::hasTable('pos_products');
+    }
+
+    /**
+     * The money pages of the Limousine desk that get a button on Home (the
+     * owner's request, 2026-12-20): Money to pay and Petty cash. Each one is
+     * listed only for someone who may open it, and only where Limousine runs,
+     * so a button never leads to a page that refuses the person or is not
+     * there.
+     *
+     * @return list<string>
+     */
+    private function moneyPages(): array
+    {
+        $user = Auth::user();
+        if (! $user instanceof User || ! Features::moduleAllowed('limousine')) {
+            return [];
+        }
+
+        $access = app(AccessControl::class);
+        $pages = [];
+        if (Route::has('limousine.money_to_pay.index') && $access->allows($user, AccessControl::MONEY_TO_PAY_MODEL, Permission::Read)) {
+            $pages[] = 'money_to_pay';
+        }
+        if (Route::has('limousine.petty_cash.index') && $access->allows($user, 'limousine.petty_cash', Permission::Read)) {
+            $pages[] = 'petty_cash';
+        }
+
+        return $pages;
     }
 
     public function render(): View
@@ -112,6 +143,7 @@ final class Dashboard extends Component
             'seesReports' => ($u = Auth::user()) instanceof User && ($u->seesOwnerReports()
                 || array_filter(array_keys(User::REPORT_PAGES), static fn (string $p): bool => $u->seesReportPage($p)) !== []),
             'isSuperAdmin' => $this->isSuperAdmin(),
+            'moneyPages' => $this->moneyPages(),
             'dailySales' => $dailySales,
             'stockSummary' => $stockSummary,
             'reportPeriod' => $periodLabel,

@@ -2,6 +2,7 @@
     Money to pay: who is waiting for money from us (outside drivers, other
     companies, people who brought a job), longest waiting first. One next-step
     button per line (Pay); everything else sits under the three dots.
+    Both tabs can be narrowed to one section: Commissions, Drivers, Companies.
     Built from MoneyOwed, LimoPayout and StartClean.
 --}}
 @php
@@ -11,11 +12,13 @@
         'company' => __('Other company'),
         'agent' => __('Brought the job'),
     ];
+    // The sections, in the owner's order (2026-12-20). "Commissions" is the
+    // people who brought a job: the word the desk already uses for them.
     $chips = [
         'all' => __('All'),
-        'company' => __('Companies'),
+        'agent' => __('Commissions'),
         'driver' => __('Drivers'),
-        'agent' => __('Brought jobs'),
+        'company' => __('Companies'),
     ];
     $methodLabels = ['cash' => __('Cash'), 'transfer' => __('Bank transfer'), 'benefit' => __('Benefit')];
     $tripsLabel = static fn (int $n): string => $n === 1 ? __('1 trip') : __(':count trips', ['count' => $n]);
@@ -80,14 +83,20 @@
         <button type="button" wire:click="setTab('paid')" class="{{ $tabClass($tab === 'paid') }}" data-tab-paid>{{ __('Payments made') }}</button>
     </div>
 
+    {{-- The sections, on both tabs. The figure on each is what the open tab lists there: names waiting, or payments made. --}}
+    <div class="mb-4 flex flex-wrap gap-2" data-kind-chips>
+        @foreach ($chips as $value => $label)
+            <button type="button" wire:click="setShow('{{ $value }}')" class="{{ $chipClass($show === $value) }}" data-chip="{{ $value }}">
+                {{ $label }} <span class="ms-1 {{ $show === $value ? 'text-chrome-900' : 'text-chrome-400' }}" data-chip-count>{{ $counts[$value] ?? 0 }}</span>
+            </button>
+        @endforeach
+    </div>
+
     @if ($tab === 'waiting')
-        <div class="mb-4 flex flex-wrap gap-2" data-kind-chips>
-            @foreach ($chips as $value => $label)
-                <button type="button" wire:click="setShow('{{ $value }}')" class="{{ $chipClass($show === $value) }}" data-chip="{{ $value }}">
-                    {{ $label }} <span class="ms-1 {{ $show === $value ? 'text-chrome-900' : 'text-chrome-400' }}">{{ $counts[$value] ?? 0 }}</span>
-                </button>
-            @endforeach
-        </div>
+        {{-- What the chosen section alone is waiting for. --}}
+        @if ($show !== 'all' && count($rows) > 0)
+            <p class="mb-3 text-sm text-chrome-600" data-section-total>{{ __(':section: :amount waiting', ['section' => $chips[$show], 'amount' => $money($sectionTotal)]) }}</p>
+        @endif
 
         <div class="mb-6 divide-y divide-chrome-100 rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-waiting-list>
             @forelse ($rows as $row)
@@ -132,7 +141,8 @@
                     </div>
                 </div>
             @empty
-                <div class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('Nobody is waiting for money right now.') }}</div>
+                {{-- An empty section is not an empty list: say which one it is. --}}
+                <div class="px-4 py-10 text-center text-sm text-chrome-400" data-nobody>{{ $show !== 'all' && $names > 0 ? __('Nobody in this section is waiting for money.') : __('Nobody is waiting for money right now.') }}</div>
             @endforelse
         </div>
 
@@ -197,7 +207,7 @@
                     </div>
                 </div>
             @empty
-                <div class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No payments yet.') }}</div>
+                <div class="px-4 py-10 text-center text-sm text-chrome-400" data-no-payments>{{ $show !== 'all' && ($counts['all'] ?? 0) > 0 ? __('No payments in this section yet.') : __('No payments yet.') }}</div>
             @endforelse
         </div>
         <div class="mb-4">{{ $payments?->links('vendor.pagination.compact') }}</div>

@@ -6,6 +6,7 @@ namespace Modules\Limousine\Livewire;
 
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -25,7 +26,8 @@ use Modules\Limousine\Support\YourMoney;
  * drivers, other companies, people who brought a job), the one waiting
  * longest first. Trips that name someone but have no amount sit apart, as
  * "cannot be paid yet". A second tab lists every payment made, cancelled ones
- * included.
+ * included. Both tabs can be narrowed to one section: Commissions, Drivers or
+ * Companies.
  *
  * For the owner and the accountant only. That is checked again in every
  * action, not only when the page opens.
@@ -83,6 +85,8 @@ final class MoneyToPay extends Component
     {
         $this->guard();
         $this->show = in_array($show, self::SHOW, true) ? $show : 'all';
+        // "Payments made" is in pages: another section starts at its first page.
+        $this->resetPage();
     }
 
     public function setTab(string $tab): void
@@ -180,6 +184,28 @@ final class MoneyToPay extends Component
             ? $rows
             : array_values(array_filter($rows, static fn (array $row): bool => $row['kind'] === $show));
 
+        // "Payments made", narrowed to the same section. There the figure on
+        // each section is how many payments it lists, cancelled ones included.
+        $payments = null;
+        if ($tab === 'paid') {
+            $made = LimoPayout::query()->toBase()
+                ->selectRaw('payee_kind, count(*) as made')
+                ->groupBy('payee_kind')
+                ->pluck('made', 'payee_kind');
+            $counts = ['all' => 0];
+            foreach (LimoPayout::PAYEE_KINDS as $kind) {
+                $counts[$kind] = (int) ($made[$kind] ?? 0);
+                $counts['all'] += $counts[$kind];
+            }
+
+            $payments = LimoPayout::query()
+                ->with(['recordedBy:id,name', 'cancelledBy:id,name'])
+                ->withCount('trips')
+                ->when($show !== 'all', static fn (Builder $query): Builder => $query->where('payee_kind', $show))
+                ->orderByDesc('id')
+                ->paginate(25);
+        }
+
         // The trips panel: worked out again here, never carried from the browser.
         $trips = null;
         $parsed = $this->tripsOf !== '' ? MoneyOwed::parseId($this->tripsOf) : null;
@@ -232,6 +258,8 @@ final class MoneyToPay extends Component
             }
         }
 
+        $rows = $narrow($waiting);
+
         return view('limousine::money-to-pay', [
             'payListReady' => $payListReady,
             // The owner's own page; nobody else is shown the way in.
@@ -239,15 +267,15 @@ final class MoneyToPay extends Component
             'marks' => $marks,
             'show' => $show,
             'tab' => $tab,
-            'rows' => $narrow($waiting),
+            'rows' => $rows,
             'blocked' => $narrow($blocked),
             'counts' => $counts,
             'total' => round((float) array_sum(array_column($waiting, 'amount')), 3),
             'names' => count($waiting),
+            // What the chosen section alone is waiting for. The headline above stays the whole figure.
+            'sectionTotal' => round((float) array_sum(array_column($rows, 'amount')), 3),
             'trips' => $trips,
-            'payments' => $tab === 'paid'
-                ? LimoPayout::query()->with(['recordedBy:id,name', 'cancelledBy:id,name'])->withCount('trips')->orderByDesc('id')->paginate(25)
-                : null,
+            'payments' => $payments,
             'payout' => $this->payoutId !== null ? LimoPayout::query()->with(['trips.leg:id,legable_id,reference'])->find($this->payoutId) : null,
             'cancelling' => $this->cancellingId !== null ? LimoPayout::query()->find($this->cancellingId) : null,
             'isOwner' => $user->isSuperAdmin(),

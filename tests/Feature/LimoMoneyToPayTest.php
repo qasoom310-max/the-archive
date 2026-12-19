@@ -10,6 +10,7 @@ use App\Erp\Security\AccessControl;
 use App\Erp\Security\Permission;
 use App\Erp\Settings\Setting;
 use App\Erp\Settings\SettingManager;
+use App\Livewire\Pages\Dashboard;
 use App\Models\Ir\IrModule;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -1623,5 +1624,126 @@ final class LimoMoneyToPayTest extends TestCase
 
         auth()->logout();
         $this->get('/app/limousine/money_to_pay/payment/' . $payout->id . '/proof')->assertRedirect();
+    }
+
+    // ── Sections, and the buttons on Home ───────────────────────────────────
+
+    public function test_the_sections_narrow_both_tabs_and_each_shows_its_own_figure(): void
+    {
+        $agent = LimoAgent::query()->create(['name' => 'Agent One']);
+
+        $this->driverTrip('2026-12-10 09:00:00', 20);
+        $this->driverTrip('2026-12-12 09:00:00', 30);
+        $this->companyTrip('2026-12-05 09:00:00', 'Company A', 65);
+        $this->companyTrip('2026-12-06 09:00:00', 'Company B', 40);
+        $this->agentTrip('2026-12-17 09:00:00', $agent, 5);
+
+        // One company is paid, so "Payments made" has one payment, in Companies.
+        $this->payPage('company:companya')->call('attachProof', $this->proof())->call('save')->assertHasNoErrors();
+
+        $page = Livewire::test(MoneyToPay::class)
+            ->assertOk()
+            // The sections carry the desk's words, in the owner's order.
+            ->assertSeeInOrder(['data-chip="all"', 'data-chip="agent"', 'data-chip="driver"', 'data-chip="company"'], false)
+            ->assertSee('Commissions')
+            ->assertDontSee('Brought jobs')
+            ->assertViewHas('counts', ['all' => 3, 'driver' => 1, 'company' => 1, 'agent' => 1])
+            // All sections together: no line for one section.
+            ->assertDontSeeHtml('data-section-total');
+
+        $page->call('setShow', 'driver')
+            ->assertSee('Drivers: 50.00 BD waiting')
+            ->assertSee('Driver One')
+            ->assertDontSee('Company B')
+            // The headline stays the whole figure.
+            ->assertSee('95.00 BD');
+
+        $page->call('setShow', 'agent')
+            ->assertSee('Commissions: 5.00 BD waiting')
+            ->assertSee('Agent One')
+            ->assertDontSee('Driver One');
+
+        // "Payments made" keeps the chosen section, and counts payments instead of names.
+        $page->call('setTab', 'paid')
+            ->assertSeeHtml('data-kind-chips')
+            ->assertViewHas('counts', ['all' => 1, 'driver' => 0, 'company' => 1, 'agent' => 0])
+            ->assertDontSee('PAY/00001')
+            ->assertSee('No payments in this section yet.')
+            ->call('setShow', 'company')
+            ->assertSee('PAY/00001')
+            ->assertSee('Company A')
+            ->call('setShow', 'all')
+            ->assertSee('PAY/00001');
+
+        // A section with nobody waiting says so, without calling the whole list empty.
+        $this->payPage('agent:' . $agent->id)->call('attachProof', $this->proof('agent.jpg'))->call('save')->assertHasNoErrors();
+        Livewire::test(MoneyToPay::class)
+            ->call('setShow', 'agent')
+            ->assertSee('Nobody in this section is waiting for money.')
+            ->assertDontSeeHtml('data-section-total')
+            ->call('setTab', 'paid')
+            ->assertSee('PAY/00002')
+            ->assertDontSee('PAY/00001');
+
+        // A name of a section that does not exist is read as "All".
+        Livewire::test(MoneyToPay::class)->call('setShow', 'others')->assertSet('show', 'all');
+    }
+
+    public function test_choosing_a_section_goes_back_to_the_first_page_of_payments(): void
+    {
+        Livewire::test(MoneyToPay::class)
+            ->call('setTab', 'paid')
+            ->call('gotoPage', 2)
+            ->assertSet('paginators.page', 2)
+            ->call('setShow', 'company')
+            ->assertSet('paginators.page', 1);
+    }
+
+    public function test_home_has_a_button_to_money_to_pay_and_to_petty_cash_only_for_who_may_open_each(): void
+    {
+        $moneyTile = 'data-tile="/app/limousine/money_to_pay"';
+        $pettyTile = 'data-tile="/app/limousine/petty_cash"';
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        // The owner opens both, and they come first.
+        $this->actingAs($this->owner);
+        Livewire::test(Dashboard::class)
+            ->assertOk()
+            ->assertSeeInOrder([$moneyTile, $pettyTile, 'data-tile="/fares"'], false)
+            ->assertSee('Who we have to pay')
+            ->assertSee('Cash with drivers');
+
+        // An administrator who is not the accountant: Petty Cash, not Money to pay.
+        $this->actingAs($admin);
+        Livewire::test(Dashboard::class)->assertOk()->assertSeeHtml($pettyTile)->assertDontSeeHtml($moneyTile);
+
+        // The accountant with nothing else given: Money to pay alone, and the block shows for it.
+        $this->actingAs($this->accountant);
+        Livewire::test(Dashboard::class)
+            ->assertOk()
+            ->assertSeeHtml('data-owner-tiles')
+            ->assertSeeHtml($moneyTile)
+            ->assertDontSeeHtml($pettyTile)
+            ->assertDontSeeHtml('data-tile="/fares"');
+
+        // Somebody with neither page: no button, and no empty block.
+        $this->actingAs($this->staff);
+        Livewire::test(Dashboard::class)->assertOk()->assertDontSeeHtml('data-owner-tiles');
+
+        // Petty Cash given to the desk: its button follows, Money to pay does not.
+        $this->grantEveryone('limousine.petty_cash');
+        Livewire::test(Dashboard::class)->assertOk()->assertSeeHtml($pettyTile)->assertDontSeeHtml($moneyTile);
+        $this->actingAs($this->accountant);
+        Livewire::test(Dashboard::class)->assertOk()->assertSeeInOrder([$moneyTile, $pettyTile], false);
+
+        // Every button leads to a page that opens for that person.
+        $this->get('/app/limousine/money_to_pay')->assertOk();
+        $this->get('/app/limousine/petty_cash')->assertOk();
+
+        // In a business with no limousine desk the buttons are not there at all.
+        Setting::set('company.business_type', 'cafe');
+        app(SettingManager::class)->flush();
+        $this->actingAs($this->owner);
+        Livewire::test(Dashboard::class)->assertOk()->assertDontSeeHtml($moneyTile)->assertDontSeeHtml($pettyTile);
     }
 }

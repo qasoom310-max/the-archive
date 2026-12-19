@@ -165,8 +165,10 @@
     @endif
 
     {{-- Owner's reports & team — quick-access tiles. Someone given the reports
-         by name (not an admin) sees only the report tiles. --}}
-    @if ($isAdmin || $seesReports)
+         by name (not an admin) sees only the report tiles. The two money
+         pages (Money to pay, Petty Cash) come first, each for whoever may
+         open it, so the block also shows to someone who has only those. --}}
+    @if ($isAdmin || $seesReports || $moneyPages !== [])
         @php
             $ownerTiles = [
                 ['url' => '/fares', 'label' => __('Website fares'), 'sub' => __('Prices the website shows'),
@@ -217,6 +219,19 @@
                     ? (bool) $viewer?->seesReportPage($pageOf[$t['url']])
                     : ($ownerReports && in_array($t['url'], ['/app/limousine/outside-drivers', '/hr/payroll'], true))));
             }
+            // Money going out, first in the row (the owner's request, 2026-12-20).
+            // Added after the filter above: who sees each one is decided by the
+            // page's own rule (Dashboard::moneyPages()), not by the report pages.
+            $moneyTiles = [];
+            if (in_array('money_to_pay', $moneyPages, true)) {
+                $moneyTiles[] = ['url' => '/app/limousine/money_to_pay', 'label' => __('Money to pay'), 'sub' => __('Who we have to pay'),
+                    'icon' => 'M2.273 5.625A4.483 4.483 0 0 1 5.25 4.5h9.5c1.141 0 2.183.425 2.977 1.125A3 3 0 0 0 14.75 3h-9.5a3 3 0 0 0-2.977 2.625ZM2.273 8.625A4.483 4.483 0 0 1 5.25 7.5h9.5c1.141 0 2.183.425 2.977 1.125A3 3 0 0 0 14.75 6h-9.5a3 3 0 0 0-2.977 2.625ZM5.25 9a3 3 0 0 0-3 3v3a3 3 0 0 0 3 3h9.5a3 3 0 0 0 3-3v-3a3 3 0 0 0-3-3H13a1 1 0 0 0-1 1 2 2 0 1 1-4 0 1 1 0 0 0-1-1H5.25Z'];
+            }
+            if (in_array('petty_cash', $moneyPages, true)) {
+                $moneyTiles[] = ['url' => '/app/limousine/petty_cash', 'label' => __('Petty Cash'), 'sub' => __('Cash with drivers'),
+                    'icon' => 'M1 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4Zm12 4a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM4 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm13-1a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM1.75 14.5a.75.75 0 0 0 0 1.5c4.417 0 8.693.603 12.749 1.73 1.111.309 2.251-.512 2.251-1.696v-.784a.75.75 0 0 0-1.5 0v.784a.272.272 0 0 1-.35.25A49.043 49.043 0 0 0 1.75 14.5Z'];
+            }
+            $ownerTiles = [...$moneyTiles, ...$ownerTiles];
         @endphp
         <div class="mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/5" data-owner-tiles>
             <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-chrome-800">
@@ -227,7 +242,7 @@
             </h2>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($ownerTiles as $t)
-                    <a href="{{ url($t['url']) }}" wire:navigate
+                    <a href="{{ url($t['url']) }}" wire:navigate data-tile="{{ $t['url'] }}"
                         class="group flex items-center gap-3 rounded-xl border border-chrome-200 bg-white p-4 transition hover:border-primary-400 hover:bg-primary-50/40 hover:shadow-sm">
                         <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-400 text-chrome-900">
                             <svg class="size-5" viewBox="0 0 20 20" fill="currentColor"><path d="{{ $t['icon'] }}"/></svg>

@@ -5711,5 +5711,10 @@
     "A month of these bills": "هذه الفواتير في شهر واحد",
     "No monthly bill is in the system yet, so they cannot be taken off.": "لا توجد فاتورة شهرية في النظام بعد، فلا يمكن طرحها.",
     "The business kept": "ما بقي للشركة",
-    "Limousine trips only. Rent A Car is not in this figure.": "رحلات الليموزين فقط. تأجير السيارات ليس ضمن هذا الرقم."
+    "Limousine trips only. Rent A Car is not in this figure.": "رحلات الليموزين فقط. تأجير السيارات ليس ضمن هذا الرقم.",
+    "Who we have to pay": "لمن علينا أن ندفع",
+    "Cash with drivers": "النقد عند السائقين",
+    ":section: :amount waiting": ":section: :amount بانتظار الدفع",
+    "Nobody in this section is waiting for money.": "لا أحد في هذا القسم ينتظر مالًا.",
+    "No payments in this section yet.": "لا توجد مدفوعات في هذا القسم بعد."
 }

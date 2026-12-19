@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Limousine\Console;
 
 use App\Erp\Tenancy\WorkspaceManager;
+use App\Erp\Vat\VatReturn;
+use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -12,9 +14,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoDriver;
+use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoPettyAdvance;
+use Modules\Limousine\Models\LimoPettyMove;
+use Modules\Limousine\Services\PettyCash;
 use Modules\Limousine\Support\DriverBalances;
 use Modules\Limousine\Support\TripCommissions;
+use Modules\Rental\Models\RentalOrder;
+use Modules\Rental\Models\RentalOrderPayment;
 use stdClass;
 use Throwable;
 
@@ -35,6 +43,19 @@ use Throwable;
  *   paid" is being used.
  * - E and F. Petty cash and the Expenses page for the last eight weeks, by
  *   type.
+ * - G. Petty cash as its own page adds it up today: the office cash, what
+ *   the drivers hold, and the bills nobody has decided yet. These are the
+ *   figures to hold against a real count of the cash box.
+ * - H. Money received by week, counted the way the Daily Summary counts it.
+ * - I. Whether the bills that come back (rent, salaries) are anywhere in the
+ *   system: the Profit & Expenses page and Payroll.
+ * - J. Rent A Car: cars rented in from another company, and deposits held.
+ * - K. VAT for the running period and the one before, as the VAT return
+ *   page adds it up.
+ * - L. Limousine invoices not fully paid, by age.
+ *
+ * G to L each stand alone: one that cannot be worked out says so and the
+ * rest still print.
  *
  * Trips are counted the way the Driver payments page counts them: a booking's
  * trips, not cancelled, from the day the owner set on that page.
@@ -48,7 +69,7 @@ final class MoneyOutCheck extends Command
 
     protected $signature = 'limo:money-out-check {--workspace= : Only this workspace id}';
 
-    protected $description = 'Totals of what is recorded as owed and paid out for trips, petty cash and expenses. Read-only — changes nothing.';
+    protected $description = 'Totals of what is recorded as owed, paid out and received: trips, petty cash, expenses, bills that come back, Rent A Car, VAT and invoices. Read-only — changes nothing.';
 
     public function handle(WorkspaceManager $workspaces): int
     {
@@ -127,6 +148,43 @@ final class MoneyOutCheck extends Command
         $this->agentCommissions($now);
         $this->pettyCash($now);
         $this->expenses($now);
+
+        $this->section('G. Petty cash as its page adds it up today (all dates)', function (): void {
+            $this->pettyCashToday();
+        });
+        $this->section(sprintf('H. Money received, the last %d weeks, as the Daily Summary counts it', self::WEEKS), function () use ($now): void {
+            $this->moneyReceived($now);
+        });
+        $this->section('I. Bills that come back and salaries, on the Profit & Expenses and Payroll pages', function () use ($now): void {
+            $this->fixedBills($now);
+        });
+        $this->section('J. Rent A Car', function () use ($now): void {
+            $this->rentACar($now);
+        });
+        $this->section('K. VAT, as the VAT return page adds it up', function (): void {
+            $this->vat();
+        });
+        $this->section('L. Limousine invoices not fully paid (the "Outstanding" on the Reports page, all dates)', function () use ($now): void {
+            $this->unpaidInvoices($now);
+        });
+    }
+
+    /**
+     * One part of the report. A part that cannot be worked out in this
+     * database says so, and the parts after it still print.
+     *
+     * @param  Closure(): void  $body
+     */
+    private function section(string $title, Closure $body): void
+    {
+        $this->line('');
+        $this->line('  ' . $title);
+
+        try {
+            $body();
+        } catch (Throwable $e) {
+            $this->line('     could not be worked out here: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -269,6 +327,52 @@ final class MoneyOutCheck extends Command
                 && self::amount($leg->driver_payment) <= 0)->count();
 
             $this->line(sprintf('     trips given to a commission driver with NO amount: %d', $missing));
+
+            // A driver turns into a commission driver the first time an amount
+            // is typed for him, so a driver on salary can carry the mark. The
+            // share of his trips that have an amount tells the two apart.
+            $mostly = ['drivers' => 0, 'trips' => 0];
+            $rarely = ['drivers' => 0, 'trips' => 0];
+            $never = 0;
+
+            $theirs = $legs
+                ->filter(static fn (stdClass $leg): bool => $leg->driver_id !== null && in_array((int) $leg->driver_id, $commissionDrivers, true))
+                ->groupBy(static fn (stdClass $leg): int => (int) $leg->driver_id);
+
+            foreach ($theirs as $trips) {
+                $with = $trips->filter(static fn (stdClass $leg): bool => self::amount($leg->driver_payment) > 0)->count();
+                $without = $trips->count() - $with;
+
+                if ($with === 0) {
+                    $never++;
+                }
+
+                if ($without === 0) {
+                    continue;
+                }
+
+                if ($with * 2 >= $trips->count()) {
+                    $mostly['drivers']++;
+                    $mostly['trips'] += $without;
+                } else {
+                    $rarely['drivers']++;
+                    $rarely['trips'] += $without;
+                }
+            }
+
+            $this->line(sprintf(
+                '     of those: %d trips on %d drivers with an amount on at least half their trips | %d trips on %d drivers with an amount on fewer than half',
+                $mostly['trips'],
+                $mostly['drivers'],
+                $rarely['trips'],
+                $rarely['drivers'],
+            ));
+            $this->line(sprintf(
+                '     drivers marked as paid by the trip: %d | with trips since the start: %d | of them with no amount on any trip: %d',
+                count($commissionDrivers),
+                $theirs->count(),
+                $never,
+            ));
         }
 
         $noDriver = $legs->filter(static fn (stdClass $leg): bool => $leg->driver_id === null && self::amount($leg->driver_payment) > 0);
@@ -389,15 +493,374 @@ final class MoneyOutCheck extends Command
         $this->line('     (a petty cash bill that was scanned is in E and in F: the two are not to be added.)');
     }
 
+    private function pettyCashToday(): void
+    {
+        foreach (['limo_petty_topups', 'limo_petty_advances', 'limo_petty_lines', 'limo_petty_moves'] as $table) {
+            if (! Schema::hasTable($table)) {
+                $this->line('     not in this database, or not on the running account yet.');
+
+                return;
+            }
+        }
+
+        $petty = app(PettyCash::class);
+        $balances = $petty->driverBalances();
+        $holding = array_filter($balances, static fn (float $held): bool => $held > 0.0005);
+        $owedTo = array_filter($balances, static fn (float $held): bool => $held < -0.0005);
+        $over = array_filter($holding, static fn (float $held): bool => $held > PettyCash::DEFAULT_LIMIT);
+
+        $this->line(sprintf('     office cash: %s', self::bd($petty->floatBalance())));
+        $this->line(sprintf(
+            '     drivers hold now: %s in %d drivers | of them over %s: %d drivers holding %s | the most one driver holds: %s',
+            self::bd((float) array_sum($holding)),
+            count($holding),
+            self::bd(PettyCash::DEFAULT_LIMIT),
+            count($over),
+            self::bd((float) array_sum($over)),
+            self::bd($holding === [] ? 0.0 : (float) max($holding)),
+        ));
+        $this->line(sprintf('     we owe drivers: %s to %d drivers', self::bd(abs((float) array_sum($owedTo))), count($owedTo)));
+
+        $topups = DB::table('limo_petty_topups');
+        $advances = DB::table('limo_petty_advances');
+        $moves = DB::table('limo_petty_moves')->whereNull('voided_at');
+
+        $this->line(sprintf(
+            '     put into the float: %s in %d top-ups%s',
+            self::bd((float) (clone $topups)->sum('amount')),
+            (clone $topups)->count(),
+            self::since((clone $topups)->min('date'), 'the first on'),
+        ));
+        $this->line(sprintf(
+            '     given to drivers: %s in %d lots%s',
+            self::bd((float) (clone $advances)->sum('amount')),
+            (clone $advances)->count(),
+            self::since((clone $advances)->min('date'), 'the first on'),
+        ));
+        $this->line(sprintf(
+            '     bills: %s on %d bills | cash handed back: %s | not collected: %s',
+            self::bd((float) DB::table('limo_petty_lines')->sum('amount')),
+            DB::table('limo_petty_lines')->count(),
+            self::bd((float) (clone $moves)->where('kind', LimoPettyMove::KIND_RETURNED)->sum('amount')),
+            self::bd((float) (clone $moves)->where('kind', LimoPettyMove::KIND_WRITTEN_OFF)->sum('amount')),
+        ));
+
+        $open = (clone $advances)->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED);
+        $this->line(sprintf(
+            '     cash given and not settled yet: %d lots, %s%s',
+            (clone $open)->count(),
+            self::bd((float) (clone $open)->sum('amount')),
+            self::since((clone $open)->min('date'), 'the oldest from'),
+        ));
+
+        // Bills in Expenses under a driver's name that nobody has said were, or
+        // were not, paid from his cash. They lower no figure above until decided.
+        if (Schema::hasTable('limo_petty_closings')
+            && Schema::hasTable('limo_expenses')
+            && $this->hasColumns('limo_expenses', ['driver_id', 'petty_excluded_at'])
+            && Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+            $waiting = 0;
+            $waitingTotal = 0.0;
+
+            foreach (array_keys($balances) as $driverId) {
+                $bills = $petty->unlinkedExpensesForDriver((int) $driverId);
+                $waiting += $bills->count();
+                $waitingTotal += (float) $bills->sum('amount');
+            }
+
+            $this->line(sprintf("     drivers' bills waiting for a decision (on nobody's cash yet): %d bills, %s", $waiting, self::bd($waitingTotal)));
+        }
+
+        if ($this->hasColumns('limo_petty_advances', ['closing_id', 'shortfall', 'excess'])) {
+            $old = (clone $advances)->whereNull('closing_id');
+
+            $this->line(sprintf(
+                '     settled one by one before the running account (history only): short %s | over %s',
+                self::bd((float) (clone $old)->sum('shortfall')),
+                self::bd((float) (clone $old)->sum('excess')),
+            ));
+        }
+
+        if (Schema::hasTable('limo_petty_closings')) {
+            $closings = DB::table('limo_petty_closings')->whereNull('reversed_at');
+
+            $this->line(sprintf(
+                '     driver accounts closed: %d%s',
+                (clone $closings)->count(),
+                self::since((clone $closings)->max('closed_at'), 'the last on'),
+            ));
+        }
+    }
+
+    private function moneyReceived(Carbon $now): void
+    {
+        $from = self::from($now);
+        $confirmable = Schema::hasTable('limo_receipts') && Schema::hasColumn('limo_receipts', 'confirmed_at');
+
+        /** @var Collection<int, stdClass> $limo */
+        $limo = Schema::hasTable('limo_receipts')
+            ? DB::table('limo_receipts')
+                ->where('date', '>=', $from->toDateString())
+                ->get($confirmable ? ['date', 'amount', 'method', 'confirmed_at'] : ['date', 'amount', 'method'])
+            : new Collection;
+        $rental = $this->rentalMoney($from);
+
+        $confirmed = static fn (Collection $rows): Collection => $rows->filter(static fn (stdClass $row): bool => ($row->confirmed_at ?? null) !== null);
+        $cash = static fn (Collection $rows): Collection => $rows->filter(static fn (stdClass $row): bool => (string) $row->method === 'cash');
+
+        $figures = static fn (Collection $limoRows, Collection $rentalRows): array => [
+            self::bd(self::total($limoRows, 'amount')),
+            $confirmable ? self::bd(self::total($confirmed($limoRows), 'amount')) : 'not kept here',
+            self::bd(self::total($cash($limoRows), 'amount')),
+            self::bd(self::total($rentalRows, 'amount')),
+        ];
+
+        for ($week = 0; $week < self::WEEKS; $week++) {
+            $first = $from->copy()->addWeeks($week);
+            $last = $first->copy()->addDays(6);
+
+            $this->line(sprintf(
+                '     week of %s: limousine %s (confirmed %s, in cash %s) | Rent A Car %s',
+                $first->format('j-M'),
+                ...$figures(self::between($limo, $first, $last), self::between($rental, $first, $last)),
+            ));
+        }
+
+        $this->line(sprintf('     all %d weeks: limousine %s (confirmed %s, in cash %s) | Rent A Car %s', self::WEEKS, ...$figures($limo, $rental)));
+        $this->line('     (Rent A Car: money taken on an order carries a date only since 23-Nov-2026, so its earlier weeks read too low.)');
+
+        $this->line('     limousine, by how it was paid:');
+        $this->byType($limo, 'receipts', 'method');
+
+        if ($confirmable) {
+            $waiting = DB::table('limo_receipts')->whereNull('confirmed_at')->where('amount', '>', 0);
+
+            $this->line(sprintf(
+                '     limousine receipts not confirmed yet (all dates): %d, %s%s',
+                (clone $waiting)->count(),
+                self::bd((float) (clone $waiting)->sum('amount')),
+                self::since((clone $waiting)->min('date'), 'the oldest from'),
+            ));
+        }
+    }
+
+    /**
+     * Rent A Car money in, dated: what each receipt newly brought, plus the
+     * money taken on the orders themselves. The same rule as the Daily Summary,
+     * so one payment is never counted twice.
+     *
+     * @return Collection<int, stdClass>
+     */
+    private function rentalMoney(Carbon $from): Collection
+    {
+        /** @var Collection<int, stdClass> $rows */
+        $rows = new Collection;
+
+        if (Schema::hasTable('rental_receipts')) {
+            $counted = Schema::hasColumn('rental_receipts', 'new_money') ? 'COALESCE(new_money, amount)' : 'amount';
+
+            $rows = $rows->concat(
+                DB::table('rental_receipts')->where('date', '>=', $from->toDateString())->selectRaw('date, ' . $counted . ' as amount')->get(),
+            );
+        }
+
+        if (Schema::hasTable('rental_order_payments') && Schema::hasTable('rental_orders')) {
+            $rows = $rows->concat(
+                DB::table('rental_order_payments')
+                    ->whereIn('kind', RentalOrderPayment::MONEY_KINDS)
+                    ->where('date', '>=', $from->toDateString())
+                    ->whereIn('order_id', DB::table('rental_orders')->select('id'))
+                    ->get(['date', 'amount']),
+            );
+        }
+
+        return $rows->values();
+    }
+
+    private function fixedBills(Carbon $now): void
+    {
+        $months = [
+            $now->format('Y-m'),
+            $now->copy()->startOfMonth()->subMonth()->format('Y-m'),
+            $now->copy()->startOfMonth()->subMonths(2)->format('Y-m'),
+        ];
+
+        if (Schema::hasTable('expenses')) {
+            $inUse = DB::table('expenses')->where('active', true);
+
+            $this->line(sprintf(
+                '     bills set up: %d (%d in use), %s a month when all are paid',
+                DB::table('expenses')->count(),
+                (clone $inUse)->count(),
+                self::bd((float) (clone $inUse)->sum('amount')),
+            ));
+        } else {
+            $this->line('     bills that come back: not in this database.');
+        }
+
+        if (Schema::hasTable('expense_payments')) {
+            $paid = DB::table('expense_payments')->whereIn('period', $months);
+
+            $this->line(sprintf(
+                '     marked paid for %s to %s: %d times, %s',
+                $months[2],
+                $months[0],
+                (clone $paid)->count(),
+                self::bd((float) (clone $paid)->sum('amount')),
+            ));
+        }
+
+        if (Schema::hasTable('employees')) {
+            $inUse = DB::table('employees')->where('active', true);
+
+            $this->line(sprintf(
+                '     staff on Payroll: %d (%d in use), basic salaries %s a month',
+                DB::table('employees')->count(),
+                (clone $inUse)->count(),
+                self::bd((float) (clone $inUse)->sum('basic_salary')),
+            ));
+        } else {
+            $this->line('     Payroll: not in this database.');
+        }
+
+        if (Schema::hasTable('payslips')) {
+            $slips = DB::table('payslips')->whereIn('period', $months);
+
+            $this->line(sprintf(
+                '     salary slips for %s to %s: %d, %s',
+                $months[2],
+                $months[0],
+                (clone $slips)->count(),
+                self::bd((float) (clone $slips)->sum('net')),
+            ));
+        }
+    }
+
+    private function rentACar(Carbon $now): void
+    {
+        if (! Schema::hasTable('rental_orders')) {
+            $this->line('     not in this database.');
+
+            return;
+        }
+
+        if ($this->hasColumns('rental_orders', ['state', 'start_date', 'outside_cost'])) {
+            $start = DriverBalances::start();
+            $rentedIn = DB::table('rental_orders')
+                ->where('state', '!=', RentalOrder::STATE_CANCELLED)
+                ->where('start_date', '>=', $start->toDateString())
+                ->where('outside_cost', '>', 0)
+                ->get(['start_date', 'outside_cost']);
+            $started = $rentedIn->filter(static fn (stdClass $order): bool => substr((string) $order->start_date, 0, 10) <= $now->toDateString());
+
+            $this->line(sprintf(
+                '     cars rented in from another company, pick-up from %s: %d orders, their cost %s | already out or back: %d orders, %s | still ahead: %d orders, %s',
+                $start->format('j-M-Y'),
+                $rentedIn->count(),
+                self::bd(self::total($rentedIn, 'outside_cost')),
+                $started->count(),
+                self::bd(self::total($started, 'outside_cost')),
+                $rentedIn->count() - $started->count(),
+                self::bd(self::total($rentedIn, 'outside_cost') - self::total($started, 'outside_cost')),
+            ));
+            $this->line('     (that cost is kept on the order; there is no record of paying it.)');
+        }
+
+        if ($this->hasColumns('rental_orders', ['deposit', 'deposit_status', 'returned_at', 'state'])) {
+            // The same orders the "Deposits to refund" page lists.
+            $held = DB::table('rental_orders')
+                ->where('deposit', '>', 0)
+                ->where('deposit_status', RentalOrder::DEPOSIT_HELD)
+                ->where(static function ($query): void {
+                    $query->whereNotNull('returned_at')->orWhere('state', RentalOrder::STATE_ACTIVE);
+                })
+                ->get(['deposit', 'returned_at']);
+            $dueLine = $now->copy()->subDays(RentalOrder::DEPOSIT_HOLD_DAYS)->toDateString();
+            $due = $held->filter(static fn (stdClass $order): bool => $order->returned_at !== null && substr((string) $order->returned_at, 0, 10) <= $dueLine);
+
+            $this->line(sprintf(
+                '     deposits we hold to give back: %d orders, %s | of them already due back: %d orders, %s',
+                $held->count(),
+                self::bd(self::total($held, 'deposit')),
+                $due->count(),
+                self::bd(self::total($due, 'deposit')),
+            ));
+        }
+    }
+
+    private function vat(): void
+    {
+        $current = VatReturn::current();
+        $before = $current->quarter > 1
+            ? new VatReturn($current->year, $current->quarter - 1)
+            : new VatReturn($current->year - 1, 4);
+
+        foreach ([['this period, so far', $current, 'due'], ['the period before', $before, 'was due']] as [$label, $return, $due]) {
+            $report = $return->report();
+
+            $this->line(sprintf(
+                '     %s (%s to %s): on sales %s | on bills %s | VAT due %s, %s %s',
+                $label,
+                $return->from->format('j-M-Y'),
+                $return->to->format('j-M-Y'),
+                self::bd($report['totals']['sales_vat']),
+                self::bd($report['totals']['purchases_vat']),
+                self::bd($report['totals']['vat_due']),
+                $due,
+                $return->dueDate()->format('j-M-Y'),
+            ));
+
+            if ($return === $current) {
+                $this->line(sprintf('     points that page lists for the accountant to check, this period: %d', count($report['attention'])));
+            }
+        }
+
+        $this->line('     (before any correction or credit carried forward; VAT on purchases comes only from limousine expenses.)');
+    }
+
+    private function unpaidInvoices(Carbon $now): void
+    {
+        if (! Schema::hasTable('limo_invoices')) {
+            $this->line('     not in this database.');
+
+            return;
+        }
+
+        $invoices = DB::table('limo_invoices')->where('status', '!=', LimoInvoice::STATUS_PAID)->get(['issue_date', 'total', 'amount_paid']);
+        $left = static fn (Collection $rows): float => round(self::total($rows, 'total') - self::total($rows, 'amount_paid'), 3);
+        $day = static fn (stdClass $invoice): string => substr((string) $invoice->issue_date, 0, 10);
+        $month = $now->copy()->subDays(30)->toDateString();
+        $quarter = $now->copy()->subDays(90)->toDateString();
+
+        $undated = $invoices->filter(static fn (stdClass $invoice): bool => $day($invoice) === '');
+        $dated = $invoices->reject(static fn (stdClass $invoice): bool => $day($invoice) === '');
+        $recent = $dated->filter(static fn (stdClass $invoice): bool => $day($invoice) >= $month);
+        $middle = $dated->filter(static fn (stdClass $invoice): bool => $day($invoice) < $month && $day($invoice) >= $quarter);
+        $old = $dated->filter(static fn (stdClass $invoice): bool => $day($invoice) < $quarter);
+
+        $this->line(sprintf('     all of them: %s on %d invoices', self::bd($left($invoices)), $invoices->count()));
+        $this->line(sprintf(
+            '     issued in the last 30 days: %s (%d) | 31 to 90 days ago: %s (%d) | more than 90 days ago: %s (%d) | no date: %s (%d)',
+            self::bd($left($recent)),
+            $recent->count(),
+            self::bd($left($middle)),
+            $middle->count(),
+            self::bd($left($old)),
+            $old->count(),
+            self::bd($left($undated)),
+            $undated->count(),
+        ));
+    }
+
     /**
      * One line a type, the biggest first.
      *
      * @param  Collection<int, stdClass>  $rows
      */
-    private function byType(Collection $rows, string $unit): void
+    private function byType(Collection $rows, string $unit, string $column = 'category'): void
     {
         $types = $rows
-            ->groupBy(static fn (stdClass $row): string => trim((string) $row->category) !== '' ? trim((string) $row->category) : '(no type)')
+            ->groupBy(static fn (stdClass $row): string => trim((string) $row->{$column}) !== '' ? trim((string) $row->{$column}) : '(no type)')
             ->map(static fn (Collection $group): array => ['total' => self::total($group, 'amount'), 'count' => $group->count()])
             ->sortByDesc('total');
 
@@ -475,5 +938,13 @@ final class MoneyOutCheck extends Command
     private static function bd(float $amount): string
     {
         return number_format($amount, 3) . ' BD';
+    }
+
+    /** ", the first on 3-Nov-2026" for a stored date, or nothing when there is none. */
+    private static function since(mixed $date, string $words): string
+    {
+        return $date !== null && trim((string) $date) !== ''
+            ? ', ' . $words . ' ' . Carbon::parse((string) $date)->format('j-M-Y')
+            : '';
     }
 }

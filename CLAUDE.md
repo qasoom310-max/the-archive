@@ -6941,4 +6941,23 @@ prints totals and counts only, never a name:
 - Petty cash and the Expenses page by type for the last 8 weeks (a week starts on Sunday).
 Trips are counted from `DriverBalances::start()`, the way Driver payments counts them. Run on
 live from the manual workflow `.github/workflows/money-out-check.yml` (blank workspace = every
-database). Test: `LimoMoneyOutCheckTest` (4). No "What's new": nothing a user can see.
+database). Test: `LimoMoneyOutCheckTest` (11). No "What's new": nothing a user can see.
+
+**The same check, six more parts (2026-12-19).** Each stands alone (`section()`): one that cannot
+be worked out in a database says so and the rest still print.
+- Under C: the trips with no amount split by driver. A driver turns into a commission driver the
+  first time an amount is typed for him (`TripCrew::makeCommissionDriver()`), so a driver on
+  salary can carry the mark; drivers with an amount on fewer than half their trips are counted apart.
+- G. Petty cash as its page adds it up today, from the `PettyCash` service: office cash, what
+  drivers hold, what we owe them, cash not settled, and drivers' bills waiting for a decision.
+  These are the figures to hold against a real count of the cash box.
+- H. Money received by week, by the Daily Summary's rule (limousine receipts; Rent A Car = each
+  receipt's new money plus the money taken on orders, never both for one payment).
+- I. Whether the bills that come back and salaries are anywhere: the core `expenses` /
+  `expense_payments` (Profit & Expenses page) and `employees` / `payslips` (Payroll).
+- J. Rent A Car: `rental_orders.outside_cost` of cars rented in (no payment record exists for
+  it), and the deposits the "Deposits to refund" page lists.
+- K. VAT for the running quarter and the one before, from `VatReturn::report()`.
+- L. Limousine invoices not fully paid, by age of `issue_date`.
+It lives in the Limousine module but G to L read company-wide tables; it is a diagnostic, not a
+report anyone is shown.

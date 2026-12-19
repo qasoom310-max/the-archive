@@ -34,9 +34,26 @@
             : __('No payment to another company has ever been recorded here.'),
         'bills' => __('No bill has ever been typed in Limousine Expenses or on a petty cash.'),
         'maintenance' => __('No job in Rent A Car Maintenance has ever been marked in progress or done.'),
-        'salaries' => __('No staff are set up on Payroll.'),
-        'monthly_bills' => __('No monthly bill is set up in the list at the bottom of this page.'),
+        'salaries' => $moved['set_up']['salaries']
+            ? __('Staff are set up on Payroll, but no salary has ever been marked paid there.')
+            : __('No staff are set up on Payroll.'),
+        'monthly_bills' => $moved['set_up']['monthly_bills']
+            ? __('Bills are in the list at the bottom of this page, but none has ever been marked paid.')
+            : __('No monthly bill is set up in the list at the bottom of this page.'),
     ];
+
+    // Why a line has no figure. A month before the book's first record says
+    // so: "nothing ever recorded" would be untrue there.
+    $why = static function (string $key) use ($moved, $emptyBook): string {
+        $from = $moved['since'][$key] ?? null;
+        if ($from !== null && $moved['period'] < $from) {
+            return __('The first record here is from :month. Earlier months are not counted.', [
+                'month' => \Illuminate\Support\Carbon::parse($from . '-01')->isoFormat('MMMM YYYY'),
+            ]);
+        }
+
+        return $emptyBook[$key];
+    };
 
     $typeLabels = [
         'fuel' => __('Fuel'),
@@ -56,6 +73,18 @@
         'other' => __('Other'),
         'written_off' => __('Petty cash not collected from a driver'),
     ];
+
+    // A cost with no line of its own yet may still be typed as an ordinary
+    // bill. That part IS counted, inside Bills, and the page says so, or the
+    // reader would take it off twice.
+    $billsHold = [];
+    foreach (['drivers' => 'driver_pay', 'salaries' => 'salaries', 'monthly_bills' => 'rent'] as $lineKey => $typeKey) {
+        foreach ($moved['bill_types'] as $type) {
+            if ($type['key'] === $typeKey && $type['amount'] > 0.0005) {
+                $billsHold[$lineKey] = ['type' => $typeLabels[$typeKey], 'amount' => $type['amount']];
+            }
+        }
+    }
 
     $owedLabels = [
         'drivers' => __('Drivers, for trips already driven'),
@@ -97,7 +126,7 @@
         @endif
     </div>
 
-    <div class="grid gap-3 lg:grid-cols-2">
+    <div class="grid items-start gap-3 lg:grid-cols-2">
         {{-- Money that came in --}}
         <div class="{{ $card }}" data-money-in>
             <div class="border-b border-chrome-200 px-4 py-3">
@@ -116,7 +145,7 @@
                         </div>
 
                         @if ($line['amount'] === null)
-                            <p class="mt-1 text-xs text-chrome-500">{{ $emptyBook[$line['key']] }}</p>
+                            <p class="mt-1 text-xs text-chrome-500">{{ $why($line['key']) }}</p>
                         @elseif ($line['key'] === 'limousine')
                             @if ($moved['unconfirmed'] !== null && (abs($line['amount']) > 0.0005 || abs($moved['unconfirmed']) > 0.0005))
                                 <p class="mt-1 text-xs text-chrome-500" data-unconfirmed>
@@ -169,7 +198,10 @@
                         </div>
 
                         @if ($line['amount'] === null)
-                            <p class="mt-1 text-xs text-chrome-500">{{ $emptyBook[$line['key']] }}</p>
+                            <p class="mt-1 text-xs text-chrome-500">{{ $why($line['key']) }}</p>
+                            @isset($billsHold[$line['key']])
+                                <p class="mt-1 text-xs font-medium text-chrome-700" data-in-bills="{{ $line['key'] }}">{{ __(':amount typed as a bill under ":type" this month is counted in Bills above.', ['amount' => $inline($billsHold[$line['key']]['amount']), 'type' => $billsHold[$line['key']]['type']]) }}</p>
+                            @endisset
                         @endif
 
                         @switch($line['key'])
@@ -284,7 +316,7 @@
                         <p class="mt-1 text-xs text-amber-800">{{ __('Not taken off yet, because nobody writes it down here:') }}</p>
                         <ul class="mt-1 space-y-0.5 text-xs font-semibold text-amber-900">
                             @foreach ($moved['missing_out'] as $key)
-                                <li>• {{ $lineLabels[$key] }}</li>
+                                <li>• {{ $lineLabels[$key] }}@isset($billsHold[$key]) <span class="font-normal">{{ __('(:amount of it is counted in Bills)', ['amount' => $inline($billsHold[$key]['amount'])]) }}</span>@endisset</li>
                             @endforeach
                         </ul>
                     @endif
@@ -332,7 +364,7 @@
         </div>
     @endif
 
-    <div class="grid gap-3 lg:grid-cols-2">
+    <div class="grid items-start gap-3 lg:grid-cols-2">
         {{-- Not counted yet --}}
         <div class="{{ $card }}" data-not-counted>
             <div class="border-b border-chrome-200 px-4 py-3">
@@ -365,7 +397,7 @@
 
                 @foreach ($missing as $key)
                     <li data-missing="{{ $key }}">• <span class="font-semibold">{{ $lineLabels[$key] }}</span>
-                        <span class="block ps-3 text-xs text-chrome-500">{{ $emptyBook[$key] }}</span>
+                        <span class="block ps-3 text-xs text-chrome-500">{{ $why($key) }}</span>
                     </li>
                 @endforeach
 

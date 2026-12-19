@@ -28,7 +28,7 @@
             "Money that went out: payments to drivers by the day they were paid; bills from Limousine Expenses and petty-cash bills by the date on the bill; Rent A Car garage jobs that are in progress or done; salaries and monthly bills marked paid for the month.",
             "Petty-cash top-ups, cash given to a driver and cash handed back are never counted: that is cash changing hands, not a cost. A petty-cash bill that is already in Expenses is counted once, not twice.",
             "Payments to other companies for their cars are not recorded anywhere yet, so that line says \"not counted yet\". Under it the page shows what the month's trips say: how many ran in another company's car, the cost typed on them, and how many have no amount typed.",
-            "A line never shows 0 when the truth is that nobody writes it down. If a book has never been used (no driver payment ever recorded, no staff on Payroll, no monthly bill set up), its line says \"not counted yet\" with one sentence saying which book is empty. A book that is in use but has nothing this month shows 0.",
+            "A line never shows 0 when the truth is that nobody writes it down. If a book has never been used (no driver payment ever recorded, no salary ever marked paid, no monthly bill ever marked paid), its line says \"not counted yet\" with one sentence saying why. Staff or bills that are set up but never marked paid are also \"not counted yet\", and so is any month before the first payment was recorded in that book. A book that is in use but has nothing this month shows 0. If part of such a cost was typed as an ordinary bill (for example rent typed in Limousine Expenses), the line says that this part is already counted in Bills.",
             "The page warns in plain words when the same money may sit in two places, for example \"Driver pay\" typed in Expenses while drivers are also paid on the Driver payments page. It only warns: nothing is taken off by guessing.",
             "\"Still owed today, do not spend\" is as of today, not of the month chosen. In the month after a VAT period ends, the VAT of that period stays in the box until its payment day, because nothing records that it was paid. The VAT figures are shown only to the people who can open the VAT return.",
             "Where the shop (point of sale) is on, its cards stay as they were. A business that runs both sees both. The new part says that shop sales and stock purchases are not inside it, and that salaries and monthly bills are taken off in both parts, so the two results must not be added together."
@@ -40,7 +40,7 @@
             "المال الذي خرج: دفعات السائقين بيوم دفعها؛ فواتير مصروفات الليموزين وفواتير العهدة النقدية بتاريخ الفاتورة؛ أعمال ورشة تأجير السيارات التي هي قيد التنفيذ أو منجزة؛ الرواتب والفواتير الشهرية المحدَّدة كمدفوعة للشهر.",
             "تعبئة العهدة النقدية والنقد المُعطى للسائق والنقد المُعاد منه لا تُحسب أبداً: هذا نقد ينتقل من يد إلى يد وليس تكلفة. وفاتورة العهدة الموجودة أصلاً في المصروفات تُحسب مرة واحدة لا مرتين.",
             "المدفوعات للشركات الأخرى مقابل سياراتها لا تُسجَّل في أي مكان بعد، لذا يظهر ذلك البند «لم يُحسب بعد». وتحته تعرض الصفحة ما تقوله رحلات الشهر: كم رحلة تمّت بسيارة شركة أخرى، والتكلفة المُدخلة عليها، وكم رحلة بلا مبلغ مُدخل.",
-            "البند لا يظهر 0 أبداً إذا كانت الحقيقة أن لا أحد يسجّله. إذا لم يُستخدم السجل من قبل (لم تُسجَّل أي دفعة لسائق، لا موظفون في الرواتب، لا فاتورة شهرية مُضافة)، يظهر بنده «لم يُحسب بعد» مع جملة واحدة تقول أي سجل فارغ. والسجل المستخدم الذي ليس فيه شيء هذا الشهر يظهر 0.",
+            "البند لا يظهر 0 أبداً إذا كانت الحقيقة أن لا أحد يسجّله. إذا لم يُستخدم السجل من قبل (لم تُسجَّل أي دفعة لسائق، لم يُحدَّد أي راتب كمدفوع، لم تُحدَّد أي فاتورة شهرية كمدفوعة)، يظهر بنده «لم يُحسب بعد» مع جملة واحدة تقول السبب. والموظفون أو الفواتير المُضافة التي لم يُحدَّد منها شيء كمدفوع تظهر أيضاً «لم يُحسب بعد»، وكذلك أي شهر قبل أول دفعة سُجّلت في ذلك السجل. والسجل المستخدم الذي ليس فيه شيء هذا الشهر يظهر 0. وإذا أُدخل جزء من هذه التكلفة كفاتورة عادية (مثلاً إيجار أُدخل في مصروفات الليموزين)، يقول البند إن هذا الجزء محسوب ضمن الفواتير.",
             "الصفحة تنبّه بكلمات بسيطة عندما قد يكون المبلغ نفسه في مكانين، مثلاً «أجر السائق» مُدخل في المصروفات والسائقون تُدفع لهم أيضاً من صفحة دفعات السائقين. هي تنبّه فقط: لا يُخصم شيء بالتخمين.",
             "«مستحق علينا اليوم، لا تصرفه» هو حتى اليوم، وليس للشهر المختار. وفي الشهر الذي يلي انتهاء فترة ضريبية تبقى ضريبة تلك الفترة في الصندوق حتى يوم دفعها، لأن لا شيء يسجّل أنها دُفعت. وأرقام ضريبة القيمة المضافة تظهر فقط لمن يستطيع فتح الإقرار الضريبي.",
             "حيث يكون المحل (نقطة البيع) مفعّلاً تبقى بطاقاته كما كانت. والعمل الذي يشغّل الاثنين يرى الاثنين. والجزء الجديد يذكر أن مبيعات المحل ومشتريات المخزون ليست ضمنه، وأن الرواتب والفواتير الشهرية مخصومة في الجزأين، فلا تُجمع النتيجتان معاً."
@@ -65,5 +65,29 @@
             "اقرأ «لم يُحسب بعد» لترى ما لا تشمله الأرقام.",
             "اقرأ «مستحق علينا اليوم، لا تصرفه» قبل سحب أي مال."
         ]
-    }
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "in-out-after.png",
+            "caption": {
+                "en": "Before: only shop figures, all zero for a car business. After: what came in and what went out, line by line.",
+                "ar": "قبل: أرقام المحل فقط، وكلها صفر لعمل السيارات. بعد: ما دخل وما خرج، بنداً بنداً."
+            }
+        },
+        {
+            "after": "left-after.png",
+            "caption": {
+                "en": "What is left from the month, with a note beside it when a line is not counted yet.",
+                "ar": "المتبقي من مال الشهر، وبجانبه ملاحظة عندما يكون بند لم يُحسب بعد."
+            }
+        },
+        {
+            "after": "owed-after.png",
+            "caption": {
+                "en": "What the figures leave out, and what is still owed today.",
+                "ar": "ما لا تشمله الأرقام، وما هو مستحق علينا اليوم."
+            }
+        }
+    ]
 }

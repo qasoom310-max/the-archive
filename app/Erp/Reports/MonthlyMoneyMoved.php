@@ -151,7 +151,9 @@ final class MonthlyMoneyMoved
      *   refunds: array{count: int, amount: float}|null,
      *   paid_no_receipt: array{count: int, shortfall: float}|null,
      *   undated: array{in_count: int, in_amount: float, out_count: int, out_amount: float},
-     *   car_bills_have_no_page: bool
+     *   car_bills_have_no_page: bool,
+     *   since: array<string, string|null>,
+     *   set_up: array{salaries: bool, monthly_bills: bool}
      * }
      */
     public function forMonth(string $period): array
@@ -206,6 +208,21 @@ final class MonthlyMoneyMoved
         $out[] = ['key' => 'salaries', 'amount' => $this->salaries($period)];
         $out[] = ['key' => 'monthly_bills', 'amount' => $this->monthlyBills($period)];
 
+        // The first month each of these books has a record in. An earlier
+        // month was not written down here, so its line is "not counted yet"
+        // and never a 0: the money moved, only not through this book.
+        $since = [
+            'drivers' => $sections['limousine'] ? $this->firstDriverPaymentMonth() : null,
+            'salaries' => $this->firstPeriod('payslips'),
+            'monthly_bills' => $this->firstPeriod('expense_payments'),
+        ];
+        foreach ($out as $index => $line) {
+            $from = $since[$line['key']] ?? null;
+            if ($from !== null && $period < $from) {
+                $out[$index]['amount'] = null;
+            }
+        }
+
         $totalIn = $this->total($in);
         $totalOut = $this->total($out);
 
@@ -236,6 +253,13 @@ final class MonthlyMoneyMoved
             // Rent A Car has a book for garage jobs only: fuel and washing of
             // its cars have nowhere to be typed unless Limousine is also run.
             'car_bills_have_no_page' => $sections['rental'] && ! $sections['limousine'],
+            'since' => $since,
+            // Set up, but nothing in it was ever marked paid: the page says
+            // exactly that, instead of "nobody is set up".
+            'set_up' => [
+                'salaries' => $this->has('employees') && DB::table('employees')->exists(),
+                'monthly_bills' => $this->has('expenses') && DB::table('expenses')->exists(),
+            ],
         ];
     }
 
@@ -590,34 +614,55 @@ final class MonthlyMoneyMoved
         return round((float) $this->within($counted(), 'date', $first, $last)->sum('cost'), 3);
     }
 
-    /** Salary slips of the month (a slip exists only once the salary is marked paid). */
+    /**
+     * Salary slips of the month (a slip exists only once the salary is marked
+     * paid). With no slip ever, nobody marks salaries paid here, staff set up
+     * or not: salaries paid by hand would read as 0, so there is no figure.
+     */
     private function salaries(string $period): ?float
     {
-        if (! $this->has('payslips')) {
-            return null;
-        }
-
-        $staff = $this->has('employees') && DB::table('employees')->exists();
-        if (! $staff && ! DB::table('payslips')->exists()) {
+        if (! $this->has('payslips') || ! DB::table('payslips')->exists()) {
             return null;
         }
 
         return round((float) DB::table('payslips')->where('period', $period)->sum('net'), 3);
     }
 
-    /** Monthly bills marked paid for the month, as the table under the block reads them. */
+    /**
+     * Monthly bills marked paid for the month, as the table under the block
+     * reads them. No figure until one bill has ever been marked paid.
+     */
     private function monthlyBills(string $period): ?float
     {
-        if (! $this->has('expense_payments')) {
-            return null;
-        }
-
-        $setUp = $this->has('expenses') && DB::table('expenses')->exists();
-        if (! $setUp && ! DB::table('expense_payments')->exists()) {
+        if (! $this->has('expense_payments') || ! DB::table('expense_payments')->exists()) {
             return null;
         }
 
         return round((float) DB::table('expense_payments')->where('period', $period)->sum('amount'), 3);
+    }
+
+    /** The first month ('Y-m') a salary or a monthly bill was marked paid in; null when none ever was. */
+    private function firstPeriod(string $table): ?string
+    {
+        if (! $this->has($table)) {
+            return null;
+        }
+
+        $first = DB::table($table)->min('period');
+
+        return is_string($first) && strlen($first) >= 7 ? substr($first, 0, 7) : null;
+    }
+
+    /** The month of the first payment to a driver that was not cancelled; null when there is none. */
+    private function firstDriverPaymentMonth(): ?string
+    {
+        if (! $this->has('limo_driver_payments')) {
+            return null;
+        }
+
+        $first = DB::table('limo_driver_payments')->whereNull('cancelled_at')->min('paid_on');
+
+        return is_string($first) && strlen($first) >= 7 ? substr($first, 0, 7) : null;
     }
 
     /**

@@ -329,8 +329,10 @@ final class MonthlyMoneyMovedTest extends TestCase
         $this->row('limo_driver_payments', ['driver_id' => $driver->id, 'amount' => 10, 'paid_on' => '2026-11-10']);
         $this->expense('2026-11-10', 'fuel', 10);
         $this->row('rental_maintenance', ['date' => '2026-11-10', 'cost' => 20, 'status' => RentalMaintenance::STATUS_DONE]);
-        Employee::query()->create(['name' => 'Staff one', 'basic_salary' => 300]);
-        Expense::query()->create(['name' => 'Office rent', 'category' => 'rent', 'amount' => 400]);
+        $staff = Employee::query()->create(['name' => 'Staff one', 'basic_salary' => 300]);
+        $this->row('payslips', ['employee_id' => $staff->id, 'period' => '2026-11', 'net' => 300, 'paid_on' => '2026-11-28']);
+        $bill = Expense::query()->create(['name' => 'Office rent', 'category' => 'rent', 'amount' => 400]);
+        ExpensePayment::query()->create(['expense_id' => $bill->id, 'name' => 'Office rent', 'period' => '2026-11', 'amount' => 400, 'paid_on' => '2026-11-01']);
 
         $moved = $this->moved();
 
@@ -358,6 +360,71 @@ final class MonthlyMoneyMovedTest extends TestCase
         $this->assertStringContainsString('Without the lines not counted yet.', $this->section($html, 'data-total-out'));
         $this->assertStringContainsString($zero, $this->section($html, 'data-total-in'));
         $this->assertStringNotContainsString('Without the lines not counted yet.', $this->section($html, 'data-total-in'));
+    }
+
+    public function test_staff_and_bills_set_up_but_never_marked_paid_are_not_counted_yet(): void
+    {
+        // Set up, but salaries and rent are paid by hand and never marked
+        // paid here. A 0 would say nothing was paid and make "left" too high.
+        Employee::query()->create(['name' => 'Staff one', 'basic_salary' => 300]);
+        Expense::query()->create(['name' => 'Office rent', 'category' => 'rent', 'amount' => 400]);
+        $this->row('limo_receipts', ['date' => '2026-12-10', 'amount' => 50, 'confirmed_at' => '2026-12-10 12:00:00']);
+
+        $moved = $this->moved();
+
+        $this->assertNull($this->line($moved, 'salaries'));
+        $this->assertNull($this->line($moved, 'monthly_bills'));
+        $this->assertContains('salaries', $moved['missing_out']);
+        $this->assertContains('monthly_bills', $moved['missing_out']);
+
+        $html = $this->page()->html();
+        foreach (['salaries', 'monthly_bills'] as $key) {
+            $line = $this->part($html, 'data-line="' . $key . '"');
+            $this->assertStringContainsString('not counted yet', $line);
+            $this->assertStringNotContainsString(e(Currencies::format(0.0)), $line);
+        }
+        // The sentence says the book is set up and what is missing from it.
+        $this->assertStringContainsString('Staff are set up on Payroll, but no salary has ever been marked paid there.', $this->part($html, 'data-line="salaries"'));
+        $this->assertStringContainsString('Bills are in the list at the bottom of this page, but none has ever been marked paid.', $this->part($html, 'data-line="monthly_bills"'));
+        // Both are named beside "left", which is too high without them.
+        $caution = $this->section($html, 'data-left-caution');
+        $this->assertStringContainsString('Salaries', $caution);
+        $this->assertStringContainsString('Monthly bills', $caution);
+    }
+
+    public function test_a_month_before_a_book_was_first_used_is_not_counted_yet(): void
+    {
+        // Driver pay, salaries and monthly bills are first written down in
+        // December. November's were paid too, only not through these books.
+        $driver = $this->driver();
+        $this->row('limo_driver_payments', ['driver_id' => $driver->id, 'amount' => 10, 'paid_on' => '2026-12-05']);
+        $staff = Employee::query()->create(['name' => 'Staff one', 'basic_salary' => 300]);
+        $this->row('payslips', ['employee_id' => $staff->id, 'period' => '2026-12', 'net' => 300, 'paid_on' => '2026-12-28']);
+        $bill = Expense::query()->create(['name' => 'Office rent', 'category' => 'rent', 'amount' => 400]);
+        ExpensePayment::query()->create(['expense_id' => $bill->id, 'name' => 'Office rent', 'period' => '2026-12', 'amount' => 400, 'paid_on' => '2026-12-01']);
+
+        $november = $this->moved('2026-11');
+        foreach (['drivers', 'salaries', 'monthly_bills'] as $key) {
+            $this->assertNull($this->line($november, $key), "{$key} was not written down yet in November");
+            $this->assertContains($key, $november['missing_out']);
+        }
+
+        $html = $this->page('2026-11')->html();
+        foreach (['drivers', 'salaries', 'monthly_bills'] as $key) {
+            $line = $this->part($html, 'data-line="' . $key . '"');
+            $this->assertStringContainsString('not counted yet', $line);
+            $this->assertStringContainsString('The first record here is from December 2026. Earlier months are not counted.', $line);
+        }
+
+        // From the first month on, the figure; and a later empty month is a true zero.
+        $december = $this->moved('2026-12');
+        $this->assertSame(10.0, $this->line($december, 'drivers'));
+        $this->assertSame(300.0, $this->line($december, 'salaries'));
+        $this->assertSame(400.0, $this->line($december, 'monthly_bills'));
+        $january = $this->moved('2027-01');
+        foreach (['drivers', 'salaries', 'monthly_bills'] as $key) {
+            $this->assertSame(0.0, $this->line($january, $key));
+        }
     }
 
     public function test_left_is_what_came_in_less_what_went_out_and_says_beside_it_when_it_is_too_high(): void
@@ -398,10 +465,21 @@ final class MonthlyMoneyMovedTest extends TestCase
         $alone = $this->moved();
         $this->assertSame([], $alone['warnings']);
 
+        // ...and the page says that part IS counted, inside Bills, on each
+        // line that has no figure of its own and beside "left".
+        $html = $this->page()->html();
+        foreach (['drivers', 'salaries', 'monthly_bills'] as $key) {
+            $this->assertStringContainsString('data-in-bills="' . $key . '"', $this->part($html, 'data-line="' . $key . '"'));
+        }
+        $this->assertStringContainsString('typed as a bill under &quot;Salaries&quot; this month is counted in Bills above.', $this->part($html, 'data-line="salaries"'));
+        $this->assertStringContainsString('of it is counted in Bills)', $this->section($html, 'data-left-caution'));
+
         // Now each of the three has a line of its own with a figure.
         $this->row('limo_driver_payments', ['driver_id' => $this->driver()->id, 'amount' => 25, 'paid_on' => '2026-12-08']);
-        Employee::query()->create(['name' => 'Staff one', 'basic_salary' => 300]);
-        Expense::query()->create(['name' => 'Office rent', 'category' => 'rent', 'amount' => 400]);
+        $staff = Employee::query()->create(['name' => 'Staff one', 'basic_salary' => 300]);
+        $this->row('payslips', ['employee_id' => $staff->id, 'period' => '2026-11', 'net' => 300, 'paid_on' => '2026-11-28']);
+        $bill = Expense::query()->create(['name' => 'Office rent', 'category' => 'rent', 'amount' => 400]);
+        ExpensePayment::query()->create(['expense_id' => $bill->id, 'name' => 'Office rent', 'period' => '2026-11', 'amount' => 400, 'paid_on' => '2026-11-01']);
 
         $beside = $this->moved();
         $warnings = array_column($beside['warnings'], null, 'key');
@@ -410,6 +488,7 @@ final class MonthlyMoneyMovedTest extends TestCase
         $this->assertSame(['key' => 'driver_pay', 'bills' => 30.0, 'line' => 25.0], $warnings['driver_pay']);
         $this->assertSame(['key' => 'salaries', 'bills' => 200.0, 'line' => 0.0], $warnings['salaries']);
         $this->assertSame(['key' => 'rent', 'bills' => 400.0, 'line' => 0.0], $warnings['rent']);
+        $this->assertStringNotContainsString('data-in-bills', $this->page()->html());
 
         $this->page()
             ->assertSeeHtml('data-warning="driver_pay"')

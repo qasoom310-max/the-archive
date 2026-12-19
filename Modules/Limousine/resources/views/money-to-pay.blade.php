@@ -35,6 +35,9 @@
 <div class="mx-auto max-w-5xl p-4 sm:p-6" data-money-to-pay>
     <x-page-header :title="__('Money to pay')" :subtitle="__('Who is waiting for money from us, and for which trips.')" icon="wallet" accent="emerald">
         <x-slot:actions>
+            @if ($payListReady)
+                <a href="{{ url('/app/limousine/money_to_pay/pay-list') }}" wire:navigate class="o-btn-ghost text-sm ring-1 ring-chrome-200" data-open-pay-list>{{ __('Monday\'s pay list') }}</a>
+            @endif
             <x-dots-menu>
                 <a href="{{ url('/app/limousine/money_to_pay/start-clean') }}" wire:navigate @click="open = false" class="{{ $menuItem }}" data-open-start-clean>{{ __('Start clean') }}</a>
                 <a href="{{ url('/app/limousine/driver-payments') }}" wire:navigate @click="open = false" class="{{ $menuItem }}">{{ __('Driver payments') }}</a>
@@ -86,16 +89,37 @@
         <div class="mb-6 divide-y divide-chrome-100 rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-waiting-list>
             @forelse ($rows as $row)
                 <div wire:key="wait-{{ $row['id'] }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-waiting="{{ $row['id'] }}">
+                    @php $mark = $marks[$row['id']] ?? null; @endphp
                     <div class="min-w-0 flex-1">
                         <div class="truncate font-semibold text-chrome-900">{{ $row['name'] }}</div>
                         <div class="text-xs text-chrome-500">{{ $kinds[$row['kind']] ?? $row['kind'] }} · {{ $tripsLabel($row['trips']) }}</div>
+                        {{-- What Monday's pay list decided about this name. --}}
+                        @if ($mark !== null && $mark['until'] !== null)
+                            <div class="text-xs text-amber-600" data-mark-wait>{{ __('The owner asked to wait until :day', ['day' => $mark['until']->translatedFormat('D j M')]) }}</div>
+                        @elseif ($mark !== null && $mark['yes_at'] !== null)
+                            <div class="text-xs text-emerald-600" data-mark-yes>
+                                @php $yesDay = $mark['yes_at']->translatedFormat('D j M'); @endphp
+                                @if ($mark['in_parts'])
+                                    {{ $mark['yes'] < $row['amount']
+                                        ? __('The owner said yes to :amount, the first time on :day', ['amount' => $money($mark['yes']), 'day' => $yesDay])
+                                        : __('The owner said yes, the first time on :day', ['day' => $yesDay]) }}
+                                @else
+                                    {{ $mark['yes'] < $row['amount']
+                                        ? __('The owner said yes to :amount on :day', ['amount' => $money($mark['yes']), 'day' => $yesDay])
+                                        : __('The owner said yes on :day', ['day' => $yesDay]) }}
+                                @endif
+                            </div>
+                        @endif
                     </div>
                     <div class="text-end">
                         <div class="font-bold text-chrome-900" data-amount>{{ $money($row['amount']) }}</div>
                         <div class="text-xs text-chrome-500" data-since>@if ($row['since']){{ __('Waiting since :date', ['date' => $row['since']->format('j-M-Y')]) }} · @endif{{ $daysLabel($row['days']) }}</div>
                     </div>
                     <div class="flex items-center gap-2 print:hidden">
-                        <a href="{{ $payUrl($row['id']) }}" wire:navigate class="o-btn-primary px-3 py-1 text-xs" data-pay="{{ $row['id'] }}">{{ __('Pay') }}</a>
+                        {{-- A name asked to wait cannot be paid: no Pay button until its day. --}}
+                        @if ($mark === null || $mark['until'] === null)
+                            <a href="{{ $payUrl($row['id']) }}" wire:navigate class="o-btn-primary px-3 py-1 text-xs" data-pay="{{ $row['id'] }}">{{ __('Pay') }}</a>
+                        @endif
                         <x-dots-menu aria-label="{{ __('More for :name', ['name' => $row['name']]) }}">
                             <button type="button" @click="open = false" wire:click="showTrips(@js($row['id']))" class="{{ $menuItem }}" data-see-trips>{{ __('See the trips') }}</button>
                             @if (isset($cleanable[$row['id']]))
@@ -178,57 +202,8 @@
     @endif
 
     {{-- The trips of one name. --}}
-    @if ($trips !== null)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeTrips()">
-            <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeTrips()" data-trips-panel>
-                <h2 class="text-sm font-semibold text-chrome-800">{{ $trips['name'] }}</h2>
-                <p class="mt-1 text-xs text-chrome-500">
-                    {{ $kinds[$trips['kind']] ?? $trips['kind'] }} · {{ $tripsLabel($trips['trips']) }}
-                    @if (! $tripsBlocked) · {{ $money($trips['amount']) }} @else · {{ __('no amount typed') }} @endif
-                </p>
-                @if ($tripsBlocked)
-                    <p class="mt-3 rounded-lg border border-amber-400 px-3 py-2 text-xs text-amber-600">{{ __('Open each booking and type the amount on the trip. Then this name moves up to the list.') }}</p>
-                @endif
-
-                <div class="mt-4 divide-y divide-chrome-100">
-                    @foreach ($trips['lines'] as $line)
-                        <div class="flex flex-wrap items-start gap-x-4 gap-y-1 py-2 text-sm" wire:key="trip-{{ $line['id'] }}">
-                            <div class="min-w-0 flex-1">
-                                <div class="text-chrome-800">
-                                    @if ($line['date'] !== '') <span class="font-medium">{{ $line['date'] }}</span> · @endif
-                                    @if ($line['booking_id'] !== null && $line['reference'] !== '')
-                                        <a href="{{ url('/app/limousine/booking/' . $line['booking_id']) }}" wire:navigate class="font-medium text-primary-700 hover:underline">#{{ $line['reference'] }}</a> ·
-                                    @endif
-                                    {{ $line['route'] }}
-                                </div>
-                                @if ($line['customer'] !== '')
-                                    <div class="text-xs text-chrome-500">{{ $line['customer'] }}</div>
-                                @endif
-                                @if ($line['part'])
-                                    <div class="text-xs text-chrome-500">{{ __('Part of this trip is already paid. The trip is :amount in all.', ['amount' => $money($line['full'])]) }}</div>
-                                @endif
-                                @if ($line['note'] !== '')
-                                    <div class="text-xs text-amber-600">{{ $line['note'] }}</div>
-                                @endif
-                            </div>
-                            @if (! $tripsBlocked)
-                                <div class="font-semibold text-chrome-900">{{ $money($line['amount']) }}</div>
-                            @elseif ($line['booking_id'] !== null)
-                                <a href="{{ url('/app/limousine/booking/' . $line['booking_id']) }}" wire:navigate class="text-xs font-medium text-primary-700 hover:underline">{{ __('Open the booking') }}</a>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-
-                <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" wire:click="closeTrips" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
-                    @if (! $tripsBlocked)
-                        <a href="{{ $payUrl($trips['id']) }}" wire:navigate class="o-btn-primary text-sm">{{ __('Pay') }}</a>
-                    @endif
-                </div>
-            </div>
-        </div>
-    @endif
+    {{-- No Pay at the bottom for a name with no amount, or one the owner asked to wait with. --}}
+    @include('limousine::partials.money-trips-panel', ['showPay' => ! $tripsBlocked && ($trips === null || ($marks[$trips['id']]['until'] ?? null) === null)])
 
     {{-- The trips one payment paid. --}}
     @if ($payout !== null)

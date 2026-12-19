@@ -48,7 +48,7 @@ use Modules\Limousine\Models\LimoPayoutTrip;
  * Money is added up in thousandths of a dinar (whole numbers), not floats.
  *
  * @phpstan-type Line array{id: string, leg_id: int|null, at: Carbon|null, date: string, reference: string, booking_id: int|null, booking: string, customer: string, route: string, full: float, amount: float, part: bool, note: string}
- * @phpstan-type Payee array{id: string, kind: string, key: string, name: string, phone: string, amount: float, trips: int, since: Carbon|null, days: int|null, lines: list<Line>}
+ * @phpstan-type Payee array{id: string, kind: string, key: string, name: string, phone: string, amount: float, paid: float, trips: int, since: Carbon|null, days: int|null, lines: list<Line>}
  * @phpstan-type Due array{leg: LimoLeg, fils: int, note: string}
  */
 final class MoneyOwed
@@ -538,6 +538,9 @@ final class MoneyOwed
             'name' => $name,
             'phone' => $phone,
             'amount' => self::bd($total),
+            // Everything paid to the name so far (nothing for a commission,
+            // which has no running account).
+            'paid' => self::bd($paid),
             'trips' => count(array_filter($lines, static fn (array $line): bool => $line['leg_id'] !== null)),
             'since' => $since,
             'days' => self::daysSince($since, $now),
@@ -546,7 +549,7 @@ final class MoneyOwed
     }
 
     /** Whole calendar days since a trip: one driven late last night is "1 day", not "today". */
-    private static function daysSince(?Carbon $since, Carbon $now): ?int
+    public static function daysSince(?Carbon $since, Carbon $now): ?int
     {
         if ($since === null) {
             return null;
@@ -574,6 +577,7 @@ final class MoneyOwed
             'name' => $name,
             'phone' => $phone,
             'amount' => 0.0,
+            'paid' => 0.0,
             'trips' => count($lines),
             'since' => $since,
             'days' => self::daysSince($since, $now),

@@ -15,9 +15,11 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\Http\Controllers\PaymentProofController;
+use Modules\Limousine\Models\LimoPayApproval;
 use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Services\MoneyPayer;
 use Modules\Limousine\Support\MoneyOwed;
+use Modules\Limousine\Support\PayList;
 
 /**
  * Pay one name from the Money to pay list: tick the trips being paid (all
@@ -79,10 +81,44 @@ final class MoneyPay extends Component
         [$this->kind, $this->key] = $parsed;
         $this->paidOn = Carbon::today()->toDateString();
 
-        // Everything waiting is ticked to begin with.
+        // Everything waiting is ticked to begin with. Once the owner has said
+        // yes on Monday's pay list, only what that yes covers is: a trip that
+        // came after it is left for the next list, unless it is ticked here.
+        $covered = $this->yes()['lines'] ?? [];
         foreach (app(MoneyOwed::class)->find($this->kind, $this->key)['lines'] ?? [] as $line) {
-            $this->ticked[$line['id']] = true;
+            $this->ticked[$line['id']] = $covered === [] || isset($covered[$line['id']]);
         }
+    }
+
+    /**
+     * What the owner's yes on Monday's pay list covers for this name: the
+     * amount, the day, and each line with how much of it. Null: no yes stands.
+     *
+     * @return array{amount: float, at: Carbon|null, in_parts: bool, lines: array<string, float>}|null
+     */
+    private function yes(): ?array
+    {
+        if (! PayList::tablesReady()) {
+            return null;
+        }
+
+        $part = app(PayList::class)->part($this->kind, $this->key, PayList::APPROVED);
+        if ($part === null) {
+            return null;
+        }
+
+        $lines = [];
+        foreach ($part['lines'] as $line) {
+            $lines[$line['id']] = $line['amount'];
+        }
+
+        return [
+            'amount' => $part['amount'],
+            'at' => $part['yes_at'],
+            // The yes came on more than one day: the day shown is the first one.
+            'in_parts' => $part['yes_at'] !== null && $part['yes_last'] !== null && ! $part['yes_at']->isSameDay($part['yes_last']),
+            'lines' => $lines,
+        ];
     }
 
     /** The owner and the accountant, nobody else. */
@@ -215,11 +251,20 @@ final class MoneyPay extends Component
         }
         $this->seenFils = $total;
 
+        $yes = $this->yes();
+
         return view('limousine::money-pay', [
             'payee' => $payee,
             'total' => MoneyOwed::bd($total),
             'count' => $count,
             'methods' => LimoPayout::METHODS,
+            // Monday's pay list: the wait the owner asked for (no payment
+            // while it stands), and what his yes covers.
+            'wait' => PayList::waitFor($this->kind, $this->key),
+            'yes' => $yes,
+            // Said only once the pay list is in use: before the first yes
+            // ever, "no yes yet" would be on every name and mean nothing.
+            'noYesYet' => $yes === null && PayList::tablesReady() && LimoPayApproval::query()->exists(),
         ]);
     }
 }

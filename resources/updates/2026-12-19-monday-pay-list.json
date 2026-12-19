@@ -1,0 +1,120 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Monday's pay list: three figures and one yes from the owner",
+        "ar": "قائمة دفع يوم الاثنين: ثلاثة أرقام وموافقة واحدة من المالك"
+    },
+    "points": {
+        "en": [
+            "Limousine has a new page, Monday's pay list, for the owner and the accountant. It shows what is in the bank today, what is to be paid on Monday and what is left after paying.",
+            "The owner says yes once to everyone on the list. After the yes the accountant pays each name, with its proof.",
+            "The owner can ask one name to wait until a day, with a reason. That name cannot be paid on any page until its day.",
+            "The yes covers only what the owner saw. A trip added later, or an amount raised later, waits for the next yes."
+        ],
+        "ar": [
+            "في الليموزين صفحة جديدة، «قائمة دفع يوم الاثنين»، للمالك والمحاسب. تعرض ما في البنك اليوم، وما سيُدفع يوم الاثنين، وما يبقى بعد الدفع.",
+            "المالك يوافق مرة واحدة على كل من في القائمة. بعد الموافقة يدفع المحاسب لكل اسم مع إثباته.",
+            "يستطيع المالك أن يطلب انتظار اسم واحد حتى يوم محدد مع ذكر السبب. هذا الاسم لا يمكن الدفع له من أي صفحة حتى يأتي يومه.",
+            "الموافقة تشمل فقط ما رآه المالك. الرحلة التي أُضيفت بعدها، أو المبلغ الذي زاد بعدها، ينتظر الموافقة القادمة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, Money to pay showed who was waiting, and a name could be paid on any day. The owner had no one place to see how much would go out this week next to what the bank holds, and no way to say \"yes to all of these\" or \"not this one yet\".",
+            "Now Monday's pay list shows three figures at the top. In the bank today is typed by the owner or the accountant from the bank's own page, because the system cannot see the bank. It counts only on the day it was typed. The next day the page asks for it again. To pay is the total of the names waiting for the owner's yes. Left after paying is the bank amount less everything waiting for a yes and everything agreed but not paid yet.",
+            "The list holds the names on Money to pay only: outside drivers, other companies and people who brought a job. Rent, salaries, other monthly bills and the petty cash are not in it yet, so what is left is not all free to spend. The page says so under the figures.",
+            "The owner presses one button, Yes, pay all, and confirms. The names move down to Yes given, not paid yet, and each has a Pay button there. The page keeps who said yes, when, for how many names, how much, and what the bank amount was that day.",
+            "The yes is for exactly what was on the screen. If the list changed while the page was open, the yes is refused and the owner reads the list again. A trip driven after the yes, or an amount raised after it, is not covered. It shows as new and waits for the next yes.",
+            "To hold one name, the owner opens its three dots and chooses Wait until a day, with a reason. The day can be up to 90 days ahead. The name moves to Waiting until a day and cannot be paid: the Pay page refuses it, and so do Record payment on Driver payments and Mark paid on Commissions. Each shows the reason. On its day the name is back on the list by itself. The owner can end the wait earlier. Asking a name to wait takes back a yes already given to it.",
+            "Money to pay has a new Monday's pay list button, and under each name it shows what was decided: the owner said yes, or the owner asked to wait. The Pay page ticks only the trips the yes covers. A later trip is left unticked with a note.",
+            "The Pay button on Money to pay still works for a name the owner has not said yes to. The Pay page then says so in plain words. A name that Start clean has not answered yet is kept off the list, because part of what it shows may be paid already. The page says how many such names there are and has a Start clean button."
+        ],
+        "ar": [
+            "في السابق كانت «مبالغ علينا دفعها» تعرض من ينتظر، وكان يمكن الدفع لأي اسم في أي يوم. لم يكن للمالك مكان واحد يرى فيه كم سيخرج هذا الأسبوع بجانب ما في البنك، ولا طريقة ليقول «نعم لهؤلاء جميعاً» أو «ليس هذا الاسم الآن».",
+            "الآن تعرض «قائمة دفع يوم الاثنين» ثلاثة أرقام في الأعلى. «في البنك اليوم» يكتبه المالك أو المحاسب من صفحة البنك نفسها، لأن النظام لا يرى البنك. وهو يُحسب فقط في اليوم الذي كُتب فيه. في اليوم التالي تطلبه الصفحة من جديد. «للدفع» هو مجموع الأسماء التي تنتظر موافقة المالك. و«الباقي بعد الدفع» هو مبلغ البنك ناقص كل ما ينتظر الموافقة وكل ما تمت الموافقة عليه ولم يُدفع بعد.",
+            "القائمة فيها أسماء صفحة «مبالغ علينا دفعها» فقط: السائقون الخارجيون والشركات الأخرى ومن جاء بعمل. الإيجار والرواتب وباقي الفواتير الشهرية والعهدة النقدية ليست فيها بعد، لذلك الباقي ليس كله متاحاً للصرف. والصفحة تقول ذلك تحت الأرقام.",
+            "المالك يضغط زراً واحداً، «نعم، ادفع للجميع»، ثم يؤكد. تنتقل الأسماء إلى الأسفل تحت «تمت الموافقة ولم تُدفع بعد»، ولكل اسم هناك زر «ادفع». والصفحة تحفظ من وافق، ومتى، ولكم اسم، وكم المبلغ، وكم كان في البنك ذلك اليوم.",
+            "الموافقة هي على ما كان على الشاشة بالضبط. إذا تغيّرت القائمة والصفحة مفتوحة تُرفض الموافقة ويقرأ المالك القائمة من جديد. الرحلة التي تمّت بعد الموافقة، أو المبلغ الذي زاد بعدها، لا تشمله الموافقة. يظهر كجديد وينتظر الموافقة القادمة.",
+            "لتأجيل اسم واحد يفتح المالك النقاط الثلاث عنده ويختار «الانتظار حتى يوم محدد» مع ذكر السبب. اليوم يمكن أن يكون حتى 90 يوماً من الآن. ينتقل الاسم إلى «تنتظر حتى يوم محدد» ولا يمكن الدفع له: صفحة الدفع ترفضه، وكذلك «تسجيل دفعة» في «دفعات السائقين» و«تحديد كمدفوعة» في «العمولات». وكل منها يعرض السبب. في يومه يعود الاسم إلى القائمة من نفسه. ويستطيع المالك إنهاء الانتظار قبل ذلك. وطلب انتظار اسم يسحب موافقة سبق أن أُعطيت له.",
+            "في «مبالغ علينا دفعها» زر جديد، «قائمة دفع يوم الاثنين»، وتحت كل اسم يظهر ما تقرر: وافق المالك، أو طلب المالك الانتظار. وصفحة الدفع تضع علامة فقط على الرحلات التي تشملها الموافقة. الرحلة التي جاءت بعدها تبقى بلا علامة مع ملاحظة.",
+            "زر «ادفع» في «مبالغ علينا دفعها» ما زال يعمل لاسم لم يوافق عليه المالك. وصفحة الدفع تقول ذلك بكلام واضح. والاسم الذي لم تُجب عنه «بداية نظيفة» بعد يبقى خارج القائمة، لأن جزءاً مما يظهر له قد يكون مدفوعاً. والصفحة تقول كم اسماً كذلك وفيها زر «بداية نظيفة»."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Money to pay, then press Monday's pay list.",
+            "Accountant or owner: under In the bank today press Type it, type what the bank shows now for the business account and press Save. Do this on the day the owner reads the list.",
+            "Owner: read the three figures, then the names under Waiting for your yes. To see what a name is made of, press its three dots and choose See the trips.",
+            "To hold one name, press its three dots, choose Wait until a day, pick the day, type the reason and press Wait until that day.",
+            "Press Yes, pay all and confirm. The names move down to Yes given, not paid yet.",
+            "Accountant: under Yes given, not paid yet press Pay on a name. Pay it as before: check the ticked trips, choose how it was paid and the day, add the proof and press Save payment.",
+            "A trip that came after the yes is left unticked on the Pay page. Leave it as it is: it waits for the next list.",
+            "To end a wait early, the owner presses the three dots on the name under Waiting until a day and chooses Stop waiting, put it back on the list. The name then waits for a yes again.",
+            "If the page says some names are not on this list yet, press Start clean and answer for those names first."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم «مبالغ علينا دفعها»، ثم اضغط «قائمة دفع يوم الاثنين».",
+            "المحاسب أو المالك: تحت «في البنك اليوم» اضغط «اكتبه»، واكتب ما يظهره البنك الآن لحساب الشركة، ثم اضغط «حفظ». افعل ذلك في اليوم الذي يقرأ فيه المالك القائمة.",
+            "المالك: اقرأ الأرقام الثلاثة، ثم الأسماء تحت «بانتظار موافقتك». لترى مما يتكون مبلغ اسم، اضغط النقاط الثلاث عنده واختر «عرض الرحلات».",
+            "لتأجيل اسم واحد اضغط النقاط الثلاث عنده، واختر «الانتظار حتى يوم محدد»، وحدد اليوم، واكتب السبب، ثم اضغط «انتظر حتى ذلك اليوم».",
+            "اضغط «نعم، ادفع للجميع» ثم أكّد. تنتقل الأسماء إلى الأسفل تحت «تمت الموافقة ولم تُدفع بعد».",
+            "المحاسب: تحت «تمت الموافقة ولم تُدفع بعد» اضغط «ادفع» عند الاسم. ادفع كما في السابق: راجع الرحلات التي عليها علامة، واختر كيف دُفع واليوم، وأضف الإثبات، ثم اضغط «حفظ الدفعة».",
+            "الرحلة التي جاءت بعد الموافقة تبقى بلا علامة في صفحة الدفع. اتركها كما هي: تنتظر القائمة القادمة.",
+            "لإنهاء الانتظار قبل يومه يضغط المالك النقاط الثلاث عند الاسم تحت «تنتظر حتى يوم محدد» ويختار «أنهِ الانتظار وأعده إلى القائمة». بعدها ينتظر الاسم الموافقة من جديد.",
+            "إذا قالت الصفحة إن بعض الأسماء ليست في هذه القائمة بعد، اضغط «بداية نظيفة» وأجب عن تلك الأسماء أولاً."
+        ]
+    },
+    "images": [
+        {
+            "after": "pay-list-after.png",
+            "caption": {
+                "en": "Monday's pay list: the three figures, the names waiting for the yes, the names agreed and the name asked to wait.",
+                "ar": "قائمة دفع يوم الاثنين: الأرقام الثلاثة، والأسماء التي تنتظر الموافقة، والأسماء الموافَق عليها، والاسم المطلوب انتظاره."
+            }
+        },
+        {
+            "after": "menu-after.png",
+            "caption": {
+                "en": "The three dots on a name: See the trips and Wait until a day.",
+                "ar": "النقاط الثلاث على الاسم: «عرض الرحلات» و«الانتظار حتى يوم محدد»."
+            }
+        },
+        {
+            "after": "wait-after.png",
+            "caption": {
+                "en": "Wait until a day: the day and the reason.",
+                "ar": "الانتظار حتى يوم محدد: اليوم والسبب."
+            }
+        },
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "Money to pay: the new Monday's pay list button, and under each name what the owner decided.",
+                "ar": "«مبالغ علينا دفعها»: زر «قائمة دفع يوم الاثنين» الجديد، وتحت كل اسم ما قرره المالك."
+            }
+        },
+        {
+            "before": "pay-before.png",
+            "after": "pay-after.png",
+            "caption": {
+                "en": "The Pay page: only the trips the yes covers are ticked.",
+                "ar": "صفحة الدفع: العلامة فقط على الرحلات التي تشملها الموافقة."
+            }
+        },
+        {
+            "after": "pay-held-after.png",
+            "caption": {
+                "en": "A name asked to wait cannot be paid until its day.",
+                "ar": "الاسم المطلوب انتظاره لا يمكن الدفع له حتى يأتي يومه."
+            }
+        },
+        {
+            "after": "phone-after.png",
+            "caption": {
+                "en": "The list on a phone.",
+                "ar": "القائمة على الهاتف."
+            }
+        }
+    ]
+}

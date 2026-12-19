@@ -16,6 +16,7 @@ use Livewire\WithPagination;
 use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Services\MoneyPayer;
 use Modules\Limousine\Support\MoneyOwed;
+use Modules\Limousine\Support\PayList;
 use Modules\Limousine\Support\StartClean;
 
 /**
@@ -210,7 +211,29 @@ final class MoneyToPay extends Component
             }
         }
 
+        // What Monday's pay list decided about each name: the owner's yes
+        // (and for how much), or "wait until a day". Read from the same
+        // list, so the two pages cannot disagree.
+        $payListReady = PayList::tablesReady();
+        $marks = [];
+        if ($payListReady) {
+            $picture = app(PayList::class)->picture(null, $waiting);
+            foreach ($picture['approved'] as $row) {
+                $marks[$row['id']] = [
+                    'yes_at' => $row['yes_at'],
+                    'in_parts' => $row['yes_at'] !== null && $row['yes_last'] !== null && ! $row['yes_at']->isSameDay($row['yes_last']),
+                    'yes' => $row['amount'],
+                    'until' => null,
+                ];
+            }
+            foreach ($picture['held'] as $row) {
+                $marks[$row['id']] = ['yes_at' => null, 'in_parts' => false, 'yes' => 0.0, 'until' => $row['wait']['until'] ?? null];
+            }
+        }
+
         return view('limousine::money-to-pay', [
+            'payListReady' => $payListReady,
+            'marks' => $marks,
             'show' => $show,
             'tab' => $tab,
             'rows' => $narrow($waiting),

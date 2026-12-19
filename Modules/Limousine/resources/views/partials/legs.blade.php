@@ -356,12 +356,17 @@
 
             {{-- Who brought this job and the commission we pay them. Our cost:
                  it never touches the customer's price or papers. Once paid it
-                 is history and cannot be changed here. --}}
+                 is history and cannot be changed here.
+
+                 "Commission" means THIS and nothing else (the owner,
+                 2026-12-19): what a driver or another company is paid for the
+                 trip is asked in the Assign car & driver box, under their own
+                 name, and the heading and the note below say so. --}}
             @php $agentPaidOn = ($agentPaid ?? [])[(string) ($leg['id'] ?? '')] ?? null; @endphp
             <div class="mt-4 rounded-xl border border-chrome-200 p-3" wire:key="leg-{{ $i }}-commission" data-trip-commission
                  x-data="{ adding: false, name: '', phone: '' }">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-sm font-medium text-chrome-700">{{ __('Commission') }}</p>
+                    <p class="text-sm font-medium text-chrome-700">{{ __('Commission for the person who brought this job') }}</p>
                     @if ($agentPaidOn !== null)
                         <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800" data-commission-paid>{{ __('Paid :when', ['when' => $agentPaidOn]) }}</span>
                     @endif
@@ -394,7 +399,7 @@
                             x-on:click="$wire.addAgent({{ $i }}, name, phone); adding = false; name = ''; phone = ''">{{ __('Add and choose') }}</button>
                     </div>
                 @endif
-                <p class="mt-2 text-xs text-chrome-500">{{ __('What we pay the person who brought this job. It is not added to the customer\'s price.') }}</p>
+                <p class="mt-2 text-xs text-chrome-500">{{ __('What we pay the person who brought this job. It is not added to the customer\'s price.') }} {{ __('What we pay a driver or another company for the trip is not typed here: it is asked in Assign car & driver.') }}</p>
             </div>
 
             {{-- Chauffeur day-by-day schedule preview (auto-generated). The date

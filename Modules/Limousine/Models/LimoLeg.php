@@ -25,8 +25,11 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $status     queue|confirmed|active|completed|cancelled; null on quotation legs
  * @property string $service_type
  * @property int|null $car_id  Our fleet car; null when the trip runs in another company's car
- * @property string|null $outside_company  The company whose car runs the trip (our driver drives it)
- * @property float|null $outside_cost  What we pay that company for the car (BD)
+ * @property string|null $outside_company  The company (or person) whose car runs the trip, as text: what every older reader uses
+ * @property int|null $outside_company_id  The same company on the one list ({@see LimoOutsideCompany}); null on a trip saved before the list existed
+ * @property float|null $outside_cost  What we pay that company for the trip (BD)
+ * @property string|null $outside_cost_answer  The answer given for it: amount|not_agreed|nothing ({@see self::PAY_ANSWERS}); null = never asked (saved before 2026-12-19, or not another company's car)
+ * @property bool|null $their_driver  In another company's car: their driver drives (true), one of ours (false), not said (null)
  * @property int|null $driver_id  Logical ref to the shared rental_drivers table
  * @property string|null $driver  Driver name at assignment time
  * @property string|null $from_location
@@ -37,7 +40,8 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $to_location_url    Map pin for the drop-off
  * @property Carbon|null $start_at
  * @property float|null $hours
- * @property float|null $driver_payment  What a commission driver is paid for this trip (BD)
+ * @property float|null $driver_payment  What the driver is paid for this trip (BD)
+ * @property string|null $driver_pay_answer  The answer given for it: amount|not_agreed|nothing; null = never asked (saved before 2026-12-19, by the staff app, or no driver)
  * @property int|null $estimated_hours  Roughly how long the journey takes (1-12); informational, never priced
  * @property int $days
  * @property string|null $vehicle
@@ -106,6 +110,27 @@ final class LimoLeg extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    /**
+     * The three answers to "what do we pay for this trip?", kept beside each
+     * amount (`outside_cost_answer`, `driver_pay_answer`) so an empty amount
+     * is never left to be guessed at:
+     *
+     *   amount      the amount column holds it, above zero
+     *   not_agreed  somebody is owed an amount that is not known yet
+     *   nothing     the amount is zero and nobody is owed
+     *
+     * Null (no answer) is a trip nobody was asked about: saved before the
+     * question existed, or through a door that does not ask it.
+     */
+    public const PAY_AMOUNT = 'amount';
+
+    public const PAY_NOT_AGREED = 'not_agreed';
+
+    public const PAY_NOTHING = 'nothing';
+
+    /** @var list<string> */
+    public const PAY_ANSWERS = [self::PAY_AMOUNT, self::PAY_NOT_AGREED, self::PAY_NOTHING];
+
     /** The trip stages still to happen — what can still need a car and a driver. */
     public const OPEN_STATUSES = [self::STATUS_QUEUE, self::STATUS_CONFIRMED, self::STATUS_ACTIVE];
 
@@ -156,7 +181,7 @@ final class LimoLeg extends Model
     /** @var list<string> */
     protected $fillable = [
         'legable_type', 'legable_id', 'sequence', 'reference', 'status', 'service_type',
-        'car_id', 'outside_company', 'outside_cost', 'driver_id', 'driver', 'driver_payment', 'from_location', 'from_country', 'from_location_url', 'to_location', 'to_country', 'to_location_url', 'start_at', 'hours', 'estimated_hours', 'days', 'units', 'vehicle',
+        'car_id', 'outside_company', 'outside_company_id', 'outside_cost', 'outside_cost_answer', 'their_driver', 'driver_id', 'driver', 'driver_payment', 'driver_pay_answer', 'from_location', 'from_country', 'from_location_url', 'to_location', 'to_country', 'to_location_url', 'start_at', 'hours', 'estimated_hours', 'days', 'units', 'vehicle',
         'vehicle_details', 'rate', 'currency', 'quote_rate', 'exchange_rate', 'rate_basis', 'discount', 'vat', 'line_total', 'extras', 'extras_total', 'net_amount', 'final_amount', 'agent_id', 'agent_commission', 'notes',
         'signature_path', 'signed_at', 'signed_name', 'signed_ip', 'service_order_sent_at',
         'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount',
@@ -275,7 +300,9 @@ final class LimoLeg extends Model
             'legable_id' => 'integer',
             'sequence' => 'integer',
             'car_id' => 'integer',
+            'outside_company_id' => 'integer',
             'outside_cost' => 'float',
+            'their_driver' => 'boolean',
             'driver_id' => 'integer',
             'start_at' => 'datetime',
             'crew_notified_at' => 'datetime',
@@ -357,7 +384,7 @@ final class LimoLeg extends Model
         return $this->car_id !== null || $this->hasOutsideCar();
     }
 
-    /** Whether the trip runs in another company's car (driven by one of ours). */
+    /** Whether the trip runs in another company's car (driven by their driver or one of ours). */
     public function hasOutsideCar(): bool
     {
         return $this->car_id === null && trim((string) $this->outside_company) !== '';

@@ -1624,6 +1624,9 @@ final class Bookings extends Component
             'perPageOptions' => self::PER_PAGE_OPTIONS,
             ...$this->assignDialogData(),
             'canAssign' => $this->mayAccess(Permission::Write),
+            // A closed trip: what we pay for it stays open to the owner and
+            // the Accountant (the Assign dialog, money questions only).
+            'canCorrectPay' => $this->mayAccess(Permission::Write) && \Modules\Limousine\Support\TripLock::mayCorrect(Auth::user()),
             'customerEmailsOn' => app(\App\Erp\Mail\CustomerMailer::class)->enabled(),
             // Importing trips is a manager action, the same gate every other
             // CSV import in the app uses.

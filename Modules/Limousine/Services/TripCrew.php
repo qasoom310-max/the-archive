@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Modules\Limousine\Services;
 
 use App\Erp\Activity\ActivityLogger;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoOutsideCompany;
 use Modules\Limousine\Models\LimoTripRun;
+use Modules\Limousine\Support\TripLock;
 use Modules\Rental\Models\Vehicle;
 
 /**
@@ -24,6 +28,17 @@ use Modules\Rental\Models\Vehicle;
  * Taking the driver off an active trip he has not started puts it back in the
  * queue, so it waits there until a crew is named nearer the time (the time was
  * moved, or the plan changed). releaseDriver() takes the car off with him.
+ *
+ * "Who does this trip?" (the owner, 2026-12-19). The Assign box also asks what
+ * we pay for the trip, once per NAME: the other company when the car is
+ * theirs, the driver when he is paid for the trip. Each is answered with an
+ * amount, "not agreed yet" or "nothing to pay", and the answer is stored
+ * beside the amount ({@see LimoLeg::PAY_ANSWERS}), so an empty amount is never
+ * left to be guessed at. The other company's own driver is never asked about:
+ * their car with their driver is one amount, to the company.
+ *
+ * Saving is all or nothing: everything is checked first, and a refused save
+ * stores nothing at all.
  */
 final class TripCrew
 {
@@ -34,37 +49,49 @@ final class TripCrew
     }
 
     /**
-     * @param  string|null  $pay  the driver's commission for this trip, as typed ('' = none); null = the
+     * @param  string|null  $pay  what the driver is paid for this trip, as typed ('' = none); null = the
      *                           caller has no pay field (the staff app): the amount already agreed stays
      *                           while the driver does
      * @param  bool  $startRequested  "Start trip" was pressed: going out even before a driver is named
-     * @param  array{company: string, car: string, cost: string}|false|null  $outside  another company's car
-     *                           (our driver drives it); false = one of ours (clears any other company's car);
+     * @param  array{company: string, car: string, cost: string}|false|null  $outside  another company's car:
+     *                           the company (from the one list, added to it when new), the car as typed and
+     *                           what we pay them; false = one of ours (clears any other company's car);
      *                           null = the caller has no such choice (the staff app): a trip already in
      *                           another company's car keeps it unless a fleet car is picked
-     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost', string>, started: bool, released?: bool}
+     * @param  array{pay_driver: bool, company_answer: string, their_driver: bool|null, driver_answer: string, clear_confirmed: bool}|null  $box
+     *                           what the Assign box asked on top of the car and the driver: whether the
+     *                           driver is paid for this trip ("Our car, outside driver"), the answer for the
+     *                           company and for the driver, whose driver drives another company's car, and
+     *                           whether taking another company's car off was agreed to. Null = a caller
+     *                           that asks none of this (the staff app, a release): nothing more is required
+     *                           of it, and it records an answer only where it gives an amount
+     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost'|'their_driver'|'confirm', string>, started: bool, released?: bool}
      */
-    public function assign(LimoLeg $leg, ?int $carId, ?int $driverId, ?string $pay = '', bool $startRequested = false, array|false|null $outside = null): array
+    public function assign(LimoLeg $leg, ?int $carId, ?int $driverId, ?string $pay = '', bool $startRequested = false, array|false|null $outside = null, ?array $box = null): array
     {
         // A completed or cancelled trip is locked: no re-assigning, from the
         // list or the staff app, except by the owner or the Accountant.
-        if (\Modules\Limousine\Support\TripLock::blocks($leg, \Illuminate\Support\Facades\Auth::user(), fullOnly: true)) {
-            return ['errors' => ['driver' => \Modules\Limousine\Support\TripLock::message($leg)], 'started' => false];
+        if (TripLock::blocks($leg, Auth::user(), fullOnly: true)) {
+            return ['errors' => ['driver' => TripLock::message($leg)], 'started' => false];
         }
 
+        // Everything below is worked out first and stored last: a save that is
+        // refused, for any reason, leaves the trip exactly as it was.
         $crewBefore = $leg->crewKey();
         $driverBefore = $leg->driver_id;
+        $wasOutside = $leg->hasOutsideCar();
+        $errors = [];
 
+        // ── The car: one of ours, or another company's ──
+        $car = null;
+        $company = '';
+        $model = '';
         if (is_array($outside)) {
-            // Another company's car: no fleet car, the company and the car as
-            // typed, and what we pay them for it.
             $company = trim($outside['company']);
             $model = trim($outside['car']);
-            $cost = trim($outside['cost']);
-            $errors = [];
             if ($company === '') {
-                $errors['outside_company'] = __('Type the company whose car it is.');
-            } elseif (mb_strlen($company) > 150) {
+                $errors['outside_company'] = __('Pick the company whose car it is, or add it to the list.');
+            } elseif (mb_strlen($company) > LimoOutsideCompany::NAME_MAX) {
                 $errors['outside_company'] = __('Keep the company name under 150 characters.');
             }
             if ($model === '') {
@@ -72,65 +99,134 @@ final class TripCrew
             } elseif (mb_strlen($model) > 150) {
                 $errors['outside_car'] = __('Keep the car under 150 characters.');
             }
-            if ($cost !== '' && (! is_numeric($cost) || (float) $cost < 0 || (float) $cost > 100000)) {
-                $errors['outside_cost'] = __('Enter the cost as an amount in BD, or leave it blank.');
-            }
-            if ($errors !== []) {
-                return ['errors' => $errors, 'started' => false];
-            }
-
-            $leg->car_id = null;
-            $leg->vehicle = $model;
-            $leg->outside_company = $company;
-            $leg->outside_cost = $cost !== '' ? round((float) $cost, 3) : null;
         } else {
             $car = $carId !== null ? Vehicle::query()->find($carId) : null;
-            $keepOutside = $outside === null && $car === null && $leg->hasOutsideCar();
-            if (! $keepOutside) {
-                $leg->car_id = $car?->id;
-                $leg->vehicle = $car?->displayName();
-                $leg->outside_company = null;
-                $leg->outside_cost = null;
-            }
+        }
+        $keepsOutside = $outside === null && $car === null && $wasOutside;
+        $inOutside = is_array($outside) || $keepsOutside;
+
+        // Leaving another company's car wipes the company and what we pay
+        // them. The box asks first; whoever does it, it is written down.
+        $clearsOutside = $wasOutside && ! $inOutside;
+        if ($clearsOutside && $box !== null && ! $box['clear_confirmed']) {
+            $errors['confirm'] = __('Say first whether to take :company off this trip.', ['company' => trim((string) $leg->outside_company)]);
         }
 
+        // ── The driver ──
         $driver = $driverId !== null ? LimoDriver::query()->find($driverId) : null;
 
         // The licence is checked HERE as well as hidden from the picker: a
         // dropped option is a courtesy, not a rule, and a trip must not go out
         // behind an expired licence because somebody kept a stale page open.
         if ($driver !== null && ! $driver->canBeDispatched()) {
-            $leg->save();
-
-            return ['errors' => ['driver' => (string) $driver->dispatchBlockReason()], 'started' => false];
+            $errors['driver'] = (string) $driver->dispatchBlockReason();
         }
 
-        // The driver's commission for this trip, optional, agreed when the trip
-        // is given to them. An amount for a driver on the company's books makes
-        // them a commission driver on their record (the owner's rule), with this
-        // as their usual amount. No driver, no commission.
-        if ($pay === null) {
-            // Not asked (the staff app has no pay field): the amount agreed with
-            // this driver stands — and the driver's record is left as it is. A
-            // different driver starts with none; it was agreed with someone else.
-            if ($driver === null || $driver->id !== $leg->driver_id) {
-                $leg->driver_payment = null;
+        // In another company's car: their driver, or one of ours. It decides
+        // whether there is a second amount, so the box must say which.
+        $theirDriver = null;
+        if ($inOutside) {
+            if ($box !== null) {
+                $theirDriver = $box['their_driver'];
+                if ($driver !== null && $theirDriver === null) {
+                    $errors['their_driver'] = __('Say who drives: their driver or one of ours.');
+                }
+            } elseif ($keepsOutside) {
+                $theirDriver = $leg->their_driver;
             }
-        } elseif ($driver !== null && trim($pay) !== '') {
-            $pay = trim($pay);
-            if (! is_numeric($pay) || (float) $pay < 0 || (float) $pay > 100000) {
-                $leg->save();
-
-                return ['errors' => ['pay' => __('Enter the payment as an amount in BD, or leave it blank.')], 'started' => false];
-            }
-            $leg->driver_payment = round((float) $pay, 3);
-            $this->makeCommissionDriver($driver, (float) $leg->driver_payment);
-        } else {
-            $leg->driver_payment = null;
         }
 
-        $leg->driver_id = $driver?->id;
-        $leg->driver = $driver?->displayName();
+        // ── What we pay the other company ──
+        $cost = null;
+        $costAnswer = null;
+        if (is_array($outside)) {
+            if ($box !== null) {
+                $said = $this->payAnswer($box['company_answer'], $outside['cost'], $company !== '' ? $company : (string) __('the company'), true);
+                if ($said['error'] !== null) {
+                    $errors['outside_cost'] = $said['error'];
+                }
+                $cost = $said['amount'];
+                $costAnswer = $said['answer'];
+            } else {
+                // No question was put: the amount as given, and an answer only
+                // where there is one.
+                $typed = trim($outside['cost']);
+                if ($typed !== '' && (! is_numeric($typed) || (float) $typed < 0 || (float) $typed > 100000)) {
+                    $errors['outside_cost'] = __('Enter the cost as an amount in BD, or leave it blank.');
+                } elseif ($typed !== '') {
+                    $cost = round((float) $typed, 3);
+                    $costAnswer = $cost > 0 ? LimoLeg::PAY_AMOUNT : null;
+                }
+            }
+        }
+
+        // ── What we pay the driver ──
+        // An amount for a driver on the company's books makes them a commission
+        // driver on their record (the owner's rule), with this as their usual
+        // amount: makeCommissionDriver(). No driver, no amount.
+        $payment = null;
+        $payAnswer = null;
+        $convert = false;
+        // Whether the amount is what somebody said for THIS driver (or the one
+        // already agreed with him, kept). A stored amount that goes any other
+        // way is written in the activity log, below.
+        $paySaid = false;
+        if ($driver !== null) {
+            $perTrip = $driver->isCommissionDriver();
+            if ($box !== null) {
+                // (Whose driver he is comes first: until that is said, nobody
+                // knows whether he is ours to pay.)
+                if (! isset($errors['their_driver']) && self::asksDriverPay($driver, $inOutside, $theirDriver, $box['pay_driver'])) {
+                    $said = $this->payAnswer($box['driver_answer'], (string) $pay, (string) $driver->name, $perTrip);
+                    if ($said['error'] !== null) {
+                        $errors['pay'] = $said['error'];
+                    }
+                    $payment = $said['amount'];
+                    $payAnswer = $said['answer'];
+                    // Still not agreed with the same driver: what was added
+                    // for him after the trip (TripAdditions) stays on it.
+                    if (self::keepsAdded($leg, $driver, $payAnswer)) {
+                        $payment = $leg->driver_payment;
+                    }
+                    $convert = $payAnswer === LimoLeg::PAY_AMOUNT;
+                    $paySaid = true;
+                } else {
+                    // Not asked about: on a salary, or the other company's own
+                    // driver. Nothing is owed to him for this trip, and
+                    // whatever was typed for someone else is not his.
+                    $payAnswer = LimoLeg::PAY_NOTHING;
+                    $payment = $perTrip ? 0.0 : null;
+                }
+            } elseif ($pay === null) {
+                // Not asked (the staff app has no pay field): the amount agreed
+                // with this driver stands — and the driver's record is left as
+                // it is. A different driver starts with none; it was agreed
+                // with someone else.
+                if ($driver->id === $leg->driver_id) {
+                    $payment = $leg->driver_payment;
+                    $payAnswer = $leg->driver_pay_answer;
+                    $paySaid = true;
+                } elseif ($inOutside && $theirDriver === true) {
+                    // Still the other company's driver: still nothing to pay him.
+                    $payAnswer = LimoLeg::PAY_NOTHING;
+                    $payment = $perTrip ? 0.0 : null;
+                }
+            } elseif (trim($pay) !== '') {
+                $typed = trim($pay);
+                if (! is_numeric($typed) || (float) $typed < 0 || (float) $typed > 100000) {
+                    $errors['pay'] = __('Enter the payment as an amount in BD, or leave it blank.');
+                } else {
+                    $payment = round((float) $typed, 3);
+                    $payAnswer = $payment > 0 ? LimoLeg::PAY_AMOUNT : null;
+                    $convert = true;
+                    $paySaid = true;
+                }
+            }
+        }
+
+        if ($errors !== []) {
+            return ['errors' => $errors, 'started' => false];
+        }
 
         // The driver taken off an active trip he has not started: the trip
         // goes back to the queue, so it is no longer locked and is listed as
@@ -139,15 +235,11 @@ final class TripCrew
         $released = $driverBefore !== null && $driver === null
             && $leg->status === LimoLeg::STATUS_ACTIVE
             && ! self::started($leg);
-        if ($released) {
-            $leg->status = LimoLeg::STATUS_QUEUE;
-            $leg->crew_notified_at = null;
-            $leg->crew_notified_for = null;
-        }
+        $status = $released ? LimoLeg::STATUS_QUEUE : $leg->status;
 
         // Only from queue/confirmed: editing the driver on a leg that already
         // ran must not drag a completed or cancelled trip back to Active.
-        $dispatchable = in_array($leg->status, [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED], true);
+        $dispatchable = in_array($status, [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED], true);
         $started = false;
 
         // Either a driver was named (which is itself the act of dispatching) or
@@ -157,36 +249,126 @@ final class TripCrew
         if ($goingOut && $dispatchable) {
             // A trip needs a car and someone to drive it — both, or it does not
             // leave. Whichever is missing is said, so it can be picked there.
-            if (! $leg->hasCar()) {
-                $leg->save();
-
+            if (! $inOutside && $car === null) {
                 return ['errors' => ['car' => __('Pick the car — a trip cannot go out without one.')], 'started' => false];
             }
 
             if ($driver === null) {
-                $leg->save();
-
                 return ['errors' => ['driver' => __('Pick the driver — a trip cannot go out without one.')], 'started' => false];
             }
 
-            $leg->status = LimoLeg::STATUS_ACTIVE;
+            $status = LimoLeg::STATUS_ACTIVE;
             $started = true;
         }
 
-        $leg->save();
+        // What is about to be wiped, read before it goes: nothing that was
+        // on the trip disappears without a line in the activity log.
+        $companyWas = trim((string) $leg->outside_company) . ', we pay them: ' . self::payText($leg->outside_cost_answer, $leg->outside_cost);
+        $clearedCompany = $clearsOutside ? $companyWas : null;
+        $replacedCompany = is_array($outside) && $wasOutside
+            && LimoOutsideCompany::keyFor((string) $leg->outside_company) !== LimoOutsideCompany::keyFor($company)
+            ? $companyWas
+            : null;
 
-        if ($released) {
-            $this->activity->log(
-                'updated',
-                'Trip ' . (string) $leg->reference,
-                ($leg->hasCar() ? 'Driver' : 'Car and driver') . ' taken off; the trip is back in the queue.',
-            );
+        // The amount agreed with the driver who was on the trip: gone with
+        // him when he is taken off or replaced, and gone when he stays but
+        // nobody restated it (he is the other company's driver, or on a salary).
+        $droppedPay = null;
+        $hadPay = (float) ($leg->driver_payment ?? 0) > 0 || $leg->driver_pay_answer === LimoLeg::PAY_NOT_AGREED;
+        $sameDriver = $driver !== null && $driver->id === $driverBefore;
+        if ($hadPay && (! $sameDriver || ! $paySaid)) {
+            $droppedPay = match (true) {
+                $driver === null => 'Driver taken off. ',
+                ! $sameDriver => 'Driver changed. ',
+                default => '',
+            } . 'What we pay ' . self::bareName((string) $leg->driver) . ' was cleared: '
+                . self::payText($leg->driver_pay_answer, $leg->driver_payment) . '.'
+                . match (true) {
+                    ! $sameDriver => '',
+                    $theirDriver === true => " He is the other company's driver on this trip.",
+                    $box !== null => ' He is a driver on a salary.',
+                    default => ' No amount was given.',
+                };
         }
 
-        if (($started || $released) && $leg->legable instanceof LimoBooking) {
-            // The booking summarises its legs, so it follows them up.
-            $leg->legable->syncStatusFromLegs();
-        }
+        $leg->getConnection()->transaction(function () use (
+            $leg, $outside, $keepsOutside, $wasOutside, $car, $company, $model, $cost, $costAnswer, $theirDriver,
+            $driver, $payment, $payAnswer, $convert, $released, $started, $status,
+            $clearedCompany, $replacedCompany, $droppedPay,
+        ): void {
+            $subject = 'Trip ' . (string) $leg->reference;
+
+            if (is_array($outside)) {
+                // Another company's car: no fleet car, the company from the one
+                // list, the car as typed, and what we pay them for it.
+                $entry = $this->listedCompany($company);
+                $leg->car_id = null;
+                $leg->vehicle = $model;
+                // The same company keeps the name as it already reads on the
+                // trip: stored text is not rewritten, only linked.
+                if (! $wasOutside || LimoOutsideCompany::keyFor((string) $leg->outside_company) !== $entry->name_key) {
+                    $leg->outside_company = $entry->name;
+                }
+                $leg->outside_company_id = $entry->id;
+                $leg->outside_cost = $cost;
+                $leg->outside_cost_answer = $costAnswer;
+                $leg->their_driver = $theirDriver;
+            } elseif (! $keepsOutside) {
+                $leg->car_id = $car?->id;
+                $leg->vehicle = $car?->displayName();
+                $leg->outside_company = null;
+                $leg->outside_company_id = null;
+                $leg->outside_cost = null;
+                $leg->outside_cost_answer = null;
+                $leg->their_driver = null;
+            }
+
+            $leg->driver_id = $driver?->id;
+            $leg->driver = $driver?->displayName();
+            $leg->driver_payment = $payment;
+            $leg->driver_pay_answer = $payAnswer;
+
+            if ($released) {
+                $leg->crew_notified_at = null;
+                $leg->crew_notified_for = null;
+            }
+            $leg->status = $status;
+            $leg->save();
+
+            if ($convert && $driver !== null && $payment !== null) {
+                $this->makeCommissionDriver($driver, $payment);
+            }
+
+            if ($released) {
+                $this->activity->log(
+                    'updated',
+                    $subject,
+                    ($leg->hasCar() ? 'Driver' : 'Car and driver') . ' taken off; the trip is back in the queue.',
+                );
+            }
+            if ($clearedCompany !== null) {
+                $this->activity->log(
+                    'updated',
+                    $subject,
+                    "No longer in another company's car. Cleared with it: " . $clearedCompany . '.',
+                );
+            }
+            if ($replacedCompany !== null) {
+                $this->activity->log(
+                    'updated',
+                    $subject,
+                    'Other company changed to ' . trim((string) $leg->outside_company) . '. Was: ' . $replacedCompany . '.',
+                );
+            }
+            if ($droppedPay !== null) {
+                $this->activity->log('updated', $subject, $droppedPay);
+            }
+
+            if (($started || $released) && $leg->legable instanceof LimoBooking) {
+                // The booking summarises its legs, so it follows them up.
+                $leg->legable->syncStatusFromLegs();
+            }
+        });
 
         // The customer is emailed their driver and car the moment a trip has
         // both: once per pair, so a later change of car or driver sends the new
@@ -207,13 +389,160 @@ final class TripCrew
     /**
      * Take the car and the driver off a trip (our car or another company's).
      * On an active trip the driver has not started, it goes back to the queue
-     * (see assign()).
+     * (see assign()). Another company and what we pay them go with the car,
+     * and that is written in the activity log.
      *
-     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost', string>, started: bool, released?: bool}
+     * @return array{errors: array<'car'|'driver'|'pay'|'outside_company'|'outside_car'|'outside_cost'|'their_driver'|'confirm', string>, started: bool, released?: bool}
      */
     public function releaseDriver(LimoLeg $leg): array
     {
         return $this->assign($leg, null, null, '', false, false);
+    }
+
+    /**
+     * Whether the Assign box asks what this driver is paid for the trip.
+     *
+     * Never for the other company's own driver (their car with their driver
+     * is one amount, to the company). Always for a driver said to be paid for
+     * this trip ("Our car, outside driver"), and for one whose record says he
+     * is paid per trip. A driver on a salary is not asked about.
+     */
+    public static function asksDriverPay(?LimoDriver $driver, bool $outsideCar, ?bool $theirDriver, bool $payDriver): bool
+    {
+        if ($driver === null || ($outsideCar && $theirDriver === true)) {
+            return false;
+        }
+
+        return (! $outsideCar && $payDriver) || $driver->isCommissionDriver();
+    }
+
+    /**
+     * Add or correct what we pay for a LOCKED trip (completed more than two
+     * days ago, or cancelled): the owner and the Accountant only, and only the
+     * money. The car, the driver and the company stay as they are.
+     *
+     * One question per name on the trip: the other company when the car is
+     * theirs, and the driver unless he is the other company's own. Each takes
+     * one of the three answers. What changed is written in the activity log,
+     * which records who did it and when.
+     *
+     * @param  array{company_answer: string, cost: string, driver_answer: string, pay: string, reason?: string}  $answers
+     * @return array{errors: array<'driver'|'pay'|'outside_cost', string>, changed: bool}
+     */
+    public function correctPay(LimoLeg $leg, array $answers): array
+    {
+        $user = Auth::user();
+        if (! TripLock::mayCorrect($user)) {
+            return [
+                'errors' => ['driver' => __('Only the owner or the accountant can correct what we pay on a closed trip.')],
+                'changed' => false,
+            ];
+        }
+
+        // An open trip is changed in the Assign box, with all of its rules.
+        if (TripLock::of($leg) !== 'full') {
+            return [
+                'errors' => ['driver' => __('This trip is open again. Close this box and open it once more.')],
+                'changed' => false,
+            ];
+        }
+
+        $errors = [];
+        $changes = [];
+
+        $cost = $leg->outside_cost;
+        $costAnswer = $leg->outside_cost_answer;
+        if ($leg->hasOutsideCar()) {
+            $company = trim((string) $leg->outside_company);
+            $said = $this->payAnswer($answers['company_answer'], $answers['cost'], $company, true);
+            if ($said['error'] !== null) {
+                $errors['outside_cost'] = $said['error'];
+            } else {
+                $cost = $said['amount'];
+                $costAnswer = $said['answer'];
+                if (! self::samePay($leg->outside_cost_answer, $leg->outside_cost, $costAnswer, $cost)) {
+                    $changes[] = $company . ': ' . self::payText($costAnswer, $cost)
+                        . ' (was: ' . self::wasText($leg->outside_cost_answer, $leg->outside_cost) . ')';
+                }
+            }
+        }
+
+        $driver = self::payCorrectionDriver($leg);
+        $payment = $leg->driver_payment;
+        $payAnswer = $leg->driver_pay_answer;
+        $convert = false;
+        if ($driver !== null) {
+            $said = $this->payAnswer($answers['driver_answer'], $answers['pay'], (string) $driver->name, $driver->isCommissionDriver());
+            if ($said['error'] !== null) {
+                $errors['pay'] = $said['error'];
+            } else {
+                $payment = $said['amount'];
+                $payAnswer = $said['answer'];
+                if (self::keepsAdded($leg, $driver, $payAnswer)) {
+                    $payment = $leg->driver_payment;
+                }
+                if (! self::samePay($leg->driver_pay_answer, $leg->driver_payment, $payAnswer, $payment)) {
+                    $changes[] = (string) $driver->name . ': ' . self::payText($payAnswer, $payment)
+                        . ' (was: ' . self::wasText($leg->driver_pay_answer, $leg->driver_payment) . ')';
+                    $convert = $payAnswer === LimoLeg::PAY_AMOUNT;
+                }
+            }
+        }
+
+        if ($errors !== []) {
+            return ['errors' => $errors, 'changed' => false];
+        }
+        if ($changes === []) {
+            return ['errors' => [], 'changed' => false];
+        }
+
+        $reason = trim($answers['reason'] ?? '');
+        $by = $user instanceof User ? (string) $user->name : '';
+
+        $leg->getConnection()->transaction(function () use ($leg, $cost, $costAnswer, $driver, $payment, $payAnswer, $convert, $changes, $reason, $by): void {
+            if ($leg->hasOutsideCar()) {
+                $leg->outside_cost = $cost;
+                $leg->outside_cost_answer = $costAnswer;
+                // An answered trip is always on the list: the name it already
+                // carries is linked, never rewritten.
+                if ($leg->outside_company_id === null) {
+                    $leg->outside_company_id = $this->listedCompany((string) $leg->outside_company)->id;
+                }
+            }
+            if ($driver !== null) {
+                $leg->driver_payment = $payment;
+                $leg->driver_pay_answer = $payAnswer;
+            }
+            $leg->save();
+
+            if ($convert && $driver !== null && $payment !== null) {
+                $this->makeCommissionDriver($driver, $payment);
+            }
+
+            // The same line the booking page writes when a locked trip is
+            // corrected; the log itself records who and when.
+            $this->activity->log(
+                'booking_corrected',
+                'Trip ' . (string) $leg->reference,
+                'What we pay corrected on a locked trip by ' . $by . ': ' . implode('; ', $changes) . '.'
+                    . ($reason !== '' ? ' Reason: ' . mb_substr($reason, 0, 255) : ''),
+            );
+        });
+
+        return ['errors' => [], 'changed' => true];
+    }
+
+    /**
+     * The driver the locked-trip correction asks about: whoever is linked to
+     * the trip, unless the trip says he is the other company's own driver.
+     */
+    public static function payCorrectionDriver(LimoLeg $leg): ?LimoDriver
+    {
+        if ($leg->driver_id === null || ($leg->hasOutsideCar() && $leg->their_driver === true)) {
+            return null;
+        }
+
+        return LimoDriver::query()->find($leg->driver_id);
     }
 
     /** Whether the driver has pressed Start trip on his link for this trip. */
@@ -299,6 +628,129 @@ final class TripCrew
                 ? __('Now a commission driver (:amount BD), set when assigning a trip.', ['amount' => self::plainAmount($amount)])
                 : __('Usual commission set to :amount BD when assigning a trip.', ['amount' => self::plainAmount($amount)]),
         );
+    }
+
+    /**
+     * Add a company (or a person) to the one list the Assign box picks from.
+     * A name that is already there, whatever its capitals, spaces and dots,
+     * is found again rather than added twice.
+     *
+     * @return array{entry: LimoOutsideCompany|null, existed: bool, error: string|null}
+     */
+    public function addOutsideCompany(string $name): array
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return ['entry' => null, 'existed' => false, 'error' => (string) __('Type the name of the company or the person.')];
+        }
+        if (mb_strlen($name) > LimoOutsideCompany::NAME_MAX) {
+            return ['entry' => null, 'existed' => false, 'error' => (string) __('Keep the company name under 150 characters.')];
+        }
+
+        $entry = $this->listedCompany($name);
+
+        return ['entry' => $entry, 'existed' => ! $entry->wasRecentlyCreated, 'error' => null];
+    }
+
+    /** The list entry for a name, added (and written in the activity log) when it is new. */
+    private function listedCompany(string $name): LimoOutsideCompany
+    {
+        $entry = LimoOutsideCompany::resolve($name);
+        if ($entry->wasRecentlyCreated) {
+            $this->activity->log('created', 'Other company ' . $entry->name, 'Added to the list of other companies and people we pay for trips.');
+        }
+
+        return $entry;
+    }
+
+    /** "Driver One · 3xxxxxxx" → "Driver One": the name without the phone the snapshot carries. */
+    private static function bareName(string $driver): string
+    {
+        $name = trim(explode(' · ', $driver)[0]);
+
+        return $name !== '' ? $name : 'the driver';
+    }
+
+    /**
+     * "Not agreed yet" answered again for the driver the trip already has
+     * with that answer: an amount on it can only be what was added for him
+     * after the trip (TripAdditions), and that is not this answer's to wipe.
+     */
+    private static function keepsAdded(LimoLeg $leg, LimoDriver $driver, ?string $answer): bool
+    {
+        return $answer === LimoLeg::PAY_NOT_AGREED
+            && $leg->driver_pay_answer === LimoLeg::PAY_NOT_AGREED
+            && $leg->driver_id === $driver->id;
+    }
+
+    /**
+     * One "what we pay :name for this trip" answer, turned into what is stored.
+     *
+     * `nothing` stores zero, so the amount can be added up as it stands;
+     * except for a driver on a salary ($zeroWhenNothing false), who keeps an
+     * empty amount, as before: a figure there, even zero, would list him among
+     * the drivers paid per trip.
+     *
+     * @return array{amount: float|null, answer: string|null, error: string|null}
+     */
+    private function payAnswer(string $answer, string $typed, string $name, bool $zeroWhenNothing): array
+    {
+        if ($answer === LimoLeg::PAY_NOT_AGREED) {
+            return ['amount' => null, 'answer' => LimoLeg::PAY_NOT_AGREED, 'error' => null];
+        }
+
+        if ($answer === LimoLeg::PAY_NOTHING) {
+            return ['amount' => $zeroWhenNothing ? 0.0 : null, 'answer' => LimoLeg::PAY_NOTHING, 'error' => null];
+        }
+
+        if ($answer !== LimoLeg::PAY_AMOUNT) {
+            return ['amount' => null, 'answer' => null, 'error' => (string) __('Say what we pay :name for this trip: an amount, Not agreed yet, or Nothing to pay.', ['name' => $name])];
+        }
+
+        $typed = trim($typed);
+        $error = match (true) {
+            $typed === '' => (string) __('Type the amount we pay :name, or choose Not agreed yet or Nothing to pay.', ['name' => $name]),
+            ! is_numeric($typed) || (float) $typed < 0 || (float) $typed > 100000 => (string) __('Enter the amount as a number in BD.'),
+            round((float) $typed, 3) <= 0.0 => (string) __('0 is not an amount. If we pay nothing, choose Nothing to pay.'),
+            default => null,
+        };
+
+        return $error !== null
+            ? ['amount' => null, 'answer' => null, 'error' => $error]
+            : ['amount' => round((float) $typed, 3), 'answer' => LimoLeg::PAY_AMOUNT, 'error' => null];
+    }
+
+    /** Whether two stored "what we pay" states say the same thing. */
+    private static function samePay(?string $answerA, ?float $amountA, ?string $answerB, ?float $amountB): bool
+    {
+        if ($answerA !== $answerB) {
+            return false;
+        }
+
+        return ($amountA === null) === ($amountB === null)
+            && abs((float) ($amountA ?? 0) - (float) ($amountB ?? 0)) < 0.0005;
+    }
+
+    /** A stored "what we pay" state in plain words, for the activity log. */
+    private static function payText(?string $answer, ?float $amount): string
+    {
+        return match (true) {
+            $answer === LimoLeg::PAY_NOT_AGREED => 'not agreed yet'
+                . ($amount !== null && $amount > 0 ? ', with ' . self::plainAmount($amount) . ' BD added after the trip' : ''),
+            $answer === LimoLeg::PAY_NOTHING => 'nothing to pay',
+            $amount !== null => self::plainAmount($amount) . ' BD',
+            default => 'no amount entered',
+        };
+    }
+
+    /** The state a correction replaces: a trip nobody was asked about says so. */
+    private static function wasText(?string $answer, ?float $amount): string
+    {
+        if ($answer !== null) {
+            return self::payText($answer, $amount);
+        }
+
+        return $amount !== null ? 'no answer, ' . self::plainAmount($amount) . ' BD on the trip' : 'no answer';
     }
 
     /** "15.000" → "15", "12.500" → "12.5": what a person would have typed. */

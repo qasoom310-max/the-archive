@@ -1,0 +1,65 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The car and driver box now asks who does the trip, and what we pay",
+        "ar": "نافذة السيارة والسائق تسأل الآن من ينفّذ الرحلة وماذا ندفع"
+    },
+    "points": {
+        "en": [
+            "The Assign car & driver box now starts with one question, \"Who does this trip?\": Our car, our driver; Our car, outside driver; or Another company's car.",
+            "Another company (or a person) is picked from one list, with a button to add a new name on the spot. The name is no longer typed by hand each time.",
+            "What we pay has one box for each name, with the name written in its label. The trip cannot be saved until each one has an answer: an amount, Not agreed yet, or Nothing to pay.",
+            "Taking another company off a trip asks first, and what was cleared is written in the activity log. A closed trip can still have what we pay added or corrected, by the owner and the accountant only.",
+            "The word Commission now means only the commission of the person who brought the job."
+        ],
+        "ar": [
+            "نافذة «تعيين سيارة وسائق» تبدأ الآن بسؤال واحد «من ينفّذ هذه الرحلة؟»: سيارتنا وسائقنا، أو سيارتنا وسائق خارجي، أو سيارة شركة أخرى.",
+            "الشركة الأخرى (أو الشخص) تُختار من قائمة واحدة، مع زر لإضافة اسم جديد في الحال. لم يعد الاسم يُكتب باليد كل مرة.",
+            "ما ندفعه له خانة واحدة لكل اسم، والاسم مكتوب في عنوانها. لا تُحفظ الرحلة حتى يكون لكل خانة جواب: مبلغ، أو «لم يُتفق عليه بعد»، أو «لا شيء يُدفع».",
+            "إزالة شركة أخرى من الرحلة تسأل أولاً، وما تم مسحه يُكتب في سجل النشاط. والرحلة المغلقة يمكن إضافة ما ندفعه عنها أو تصحيحه، للمالك والمحاسب فقط.",
+            "كلمة «العمولة» تعني الآن فقط عمولة الشخص الذي جاء بالعمل."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, when a trip went in another company's car, its cost could be typed in two different boxes, or left empty. The company's name was typed by hand every time, so one company ended up with several spellings. A trip with nothing typed looked the same as a trip with nothing to pay, so nobody could tell which trips were still waiting for an amount.",
+            "Now the box first asks who does the trip, and each choice shows only what it needs. Our car with our driver on a salary asks nothing about money. An outside driver gets one question about what we pay him. Another company's car asks which company, who drives, and what we pay the company.",
+            "In another company's car with their own driver there is one amount only, to the company. With one of our drivers, the company's amount is asked, and the driver's amount too only if he is paid per trip. The amount for another company's car always starts empty. A driver's usual amount is filled in only on our own car.",
+            "An empty box is no longer an answer. Not agreed yet means we owe them and the amount will come later. Nothing to pay means nobody is owed anything for this trip. This is how the accounts will know which trips still wait for an amount.",
+            "Saving is all or nothing: if anything in the box is refused, nothing on the trip changes. Moving a trip from another company's car to our own car asks \"Take the company off this trip?\" first. When you say Yes and save, the company and the amount that were cleared are written in the activity log with your name.",
+            "A trip that was finished more than two days ago, or cancelled, used to be shut for everyone. Now the owner and the accountant see What we pay for this trip on it and can add or correct the amounts, and nothing else. The change is recorded with who made it and when. Trips saved before today are not changed: they keep what was typed, and the box asks its questions the next time someone saves them. In the booking form, the block is now called Commission for the person who brought this job."
+        ],
+        "ar": [
+            "سابقاً، عندما تذهب الرحلة بسيارة شركة أخرى، كانت تكلفتها تُكتب في خانتين مختلفتين، أو تُترك فارغة. واسم الشركة كان يُكتب باليد كل مرة، فصار للشركة الواحدة عدة أشكال من الاسم. والرحلة التي لم يُكتب لها شيء كانت تبدو مثل رحلة لا شيء يُدفع عنها، فلا أحد يعرف أي الرحلات ما زالت تنتظر مبلغاً.",
+            "الآن تسأل النافذة أولاً من ينفّذ الرحلة، وكل اختيار يعرض ما يحتاجه فقط. سيارتنا مع سائقنا صاحب الراتب: لا سؤال عن المال. السائق الخارجي: سؤال واحد عمّا ندفعه له. سيارة شركة أخرى: أي شركة، ومن يقود، وماذا ندفع للشركة.",
+            "في سيارة شركة أخرى مع سائقهم يوجد مبلغ واحد فقط، للشركة. ومع أحد سائقينا يُسأل عن مبلغ الشركة، وعن مبلغ السائق أيضاً فقط إذا كان يُدفع له عن كل رحلة. مبلغ سيارة الشركة الأخرى يبدأ فارغاً دائماً. والمبلغ المعتاد للسائق يُملأ فقط عندما تكون السيارة سيارتنا.",
+            "الخانة الفارغة لم تعد جواباً. «لم يُتفق عليه بعد» تعني أننا مدينون لهم والمبلغ سيأتي لاحقاً. «لا شيء يُدفع» تعني أن لا أحد له شيء عن هذه الرحلة. هكذا ستعرف الحسابات أي الرحلات ما زالت تنتظر مبلغاً.",
+            "الحفظ إما كله أو لا شيء: إذا رُفض أي شيء في النافذة فلا يتغير شيء في الرحلة. نقل الرحلة من سيارة شركة أخرى إلى سيارتنا يسأل أولاً «إزالة الشركة من هذه الرحلة؟». عند اختيار «نعم» ثم الحفظ، تُكتب الشركة والمبلغ اللذان تم مسحهما في سجل النشاط مع اسمك.",
+            "الرحلة التي انتهت قبل أكثر من يومين، أو الملغاة، كانت مغلقة على الجميع. الآن يرى المالك والمحاسب عليها «ما ندفعه عن هذه الرحلة» ويمكنهما إضافة المبالغ أو تصحيحها، ولا شيء غير ذلك. ويُسجَّل التغيير مع من قام به ومتى. الرحلات المحفوظة قبل اليوم لا تتغير: تبقى كما كُتبت، وتسأل النافذة أسئلتها عند حفظها في المرة القادمة. وفي نموذج الحجز صار اسم القسم «عمولة الشخص الذي جاء بهذا العمل»."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings. On the trip, press Assign car & driver (or open the trip and press it there).",
+            "Under \"Who does this trip?\" press one of the three choices.",
+            "For our car: pick the car and the driver. If the driver is paid per trip, the box moves to Our car, outside driver and asks what we pay him.",
+            "For Another company's car: pick the company under \"Which company?\". If it is not on the list, press New company or person, type the name and press Add and choose.",
+            "Type the car, its colour and plate, pick the driver, then answer \"Who drives?\": Their driver or Our driver.",
+            "For each \"We pay ... for this trip (BD)\" box, give one answer: type an amount, or choose Not agreed yet, or choose Nothing to pay.",
+            "Press Save. If an answer is missing, the box says which one, and nothing is saved until it is given.",
+            "To take another company off a trip, open the box and press Our car, our driver. Answer Yes or No to the question, then press Save.",
+            "Owner and accountant, on a closed trip: press What we pay for this trip (on the trip, or in the three-dot menu on the Completed tab), give the answer, write a reason if you wish, and press Save."
+        ],
+        "ar": [
+            "افتح ليموزين ثم الحجوزات. على الرحلة اضغط «تعيين سيارة وسائق» (أو افتح الرحلة واضغطه هناك).",
+            "تحت «من ينفّذ هذه الرحلة؟» اضغط واحداً من الاختيارات الثلاثة.",
+            "لسيارتنا: اختر السيارة والسائق. إذا كان السائق يُدفع له عن كل رحلة، تنتقل النافذة إلى «سيارتنا وسائق خارجي» وتسأل عمّا ندفعه له.",
+            "لاختيار «سيارة شركة أخرى»: اختر الشركة تحت «أي شركة؟». إذا لم تكن في القائمة، اضغط «شركة أو شخص جديد»، اكتب الاسم واضغط «أضف واختر».",
+            "اكتب السيارة ولونها ورقم لوحتها، واختر السائق، ثم أجب عن «من يقود؟»: «سائقهم» أو «سائقنا».",
+            "لكل خانة «ندفع إلى ... عن هذه الرحلة (د.ب)» أعطِ جواباً واحداً: اكتب مبلغاً، أو اختر «لم يُتفق عليه بعد»، أو اختر «لا شيء يُدفع».",
+            "اضغط «حفظ». إذا نقص جواب، تقول النافذة أي جواب، ولا يُحفظ شيء حتى يُعطى.",
+            "لإزالة شركة أخرى من رحلة، افتح النافذة واضغط «سيارتنا وسائقنا». أجب عن السؤال بـ«نعم» أو «لا»، ثم اضغط «حفظ».",
+            "للمالك والمحاسب، على رحلة مغلقة: اضغط «ما ندفعه عن هذه الرحلة» (على الرحلة، أو في قائمة النقاط الثلاث في تبويب «مكتملة»)، أعطِ الجواب، اكتب السبب إن أردت، واضغط «حفظ»."
+        ]
+    }
+}

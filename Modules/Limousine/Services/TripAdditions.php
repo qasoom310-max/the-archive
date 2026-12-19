@@ -140,6 +140,11 @@ final class TripAdditions
             }
             if ($addition->driver_extra !== null) {
                 $leg->driver_payment = round((float) ($leg->driver_payment ?? 0) + $addition->driver_extra, 3);
+                // "Nothing to pay" was the answer when the trip was given out;
+                // with this extra there is something to pay, so it no longer is.
+                if ($leg->driver_payment > 0 && $leg->driver_pay_answer === LimoLeg::PAY_NOTHING) {
+                    $leg->driver_pay_answer = LimoLeg::PAY_AMOUNT;
+                }
             }
             $leg->save();
 
@@ -209,6 +214,8 @@ final class TripAdditions
             $leg->driver = $driver?->displayName();
             $leg->driver_payment = $driver !== null && $data['driver_payment'] !== null && $data['driver_payment'] > 0
                 ? round($data['driver_payment'], 3) : null;
+            // An amount given here is the answer; none leaves it unasked.
+            $leg->driver_pay_answer = $leg->driver_payment !== null ? LimoLeg::PAY_AMOUNT : null;
             // Open to a fix for a day, like any trip just completed.
             $leg->completed_at = Carbon::now();
             $leg->save();

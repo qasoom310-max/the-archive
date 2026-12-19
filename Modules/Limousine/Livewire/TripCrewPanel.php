@@ -7,6 +7,7 @@ namespace Modules\Limousine\Livewire;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Modules\Limousine\Livewire\Concerns\AssignsTripCrew;
@@ -166,8 +167,11 @@ final class TripCrewPanel extends Component
         $drivers = LimoDriver::query()->whereIn('id', $legs->pluck('driver_id')->filter())->get(['id', 'name', 'phone'])->keyBy('id');
         $running = DriverTrip::runningLegs($legs->pluck('id')->map(static fn ($id): int => (int) $id)->all());
         $canWrite = $this->mayAccess(Permission::Write);
+        // A closed trip keeps its car and driver; what we pay for it stays
+        // open to the owner and the Accountant.
+        $canCorrectPay = $canWrite && TripLock::mayCorrect(Auth::user());
 
-        $trips = $legs->map(function (LimoLeg $leg) use ($booking, $rows, $sender, $drivers, $running, $canWrite): array {
+        $trips = $legs->map(function (LimoLeg $leg) use ($booking, $rows, $sender, $drivers, $running, $canWrite, $canCorrectPay): array {
             $leg->setRelation('legable', $booking);
             $row = $rows->row($leg);
             $closed = TripLock::of($leg) === 'full';
@@ -187,6 +191,7 @@ final class TripCrewPanel extends Component
                 'notLinked' => $leg->driverNotLinked(),
                 'running' => in_array((int) $leg->id, $running, true),
                 'mayAssign' => $canWrite && ! $closed,
+                'mayCorrectPay' => $canCorrectPay && $closed && ($leg->hasOutsideCar() || $leg->driver_id !== null),
                 'next' => $canWrite ? [
                     LimoLeg::STATUS_QUEUE => [LimoLeg::STATUS_CONFIRMED, __('Confirm')],
                     LimoLeg::STATUS_CONFIRMED => [LimoLeg::STATUS_ACTIVE, __('Start trip')],

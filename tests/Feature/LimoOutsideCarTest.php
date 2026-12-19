@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Erp\Modules\ModuleManager;
 use App\Erp\Settings\Setting;
 use App\Mail\CustomerDocumentMail;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Mail;
@@ -64,7 +65,9 @@ final class LimoOutsideCarTest extends TestCase
             ->set('assignOutsideCompany', 'Al Saif Transport')
             ->set('assignOutsideCar', 'GMC Yukon, black, 45213')
             ->set('assignOutsideCost', '35')
-            ->set('assignDriver', (string) $this->driver->id);
+            ->set('assignDriver', (string) $this->driver->id)
+            // "Who drives?" must be said once a driver is named (2026-12-19).
+            ->set('assignTheirDriver', 'ours');
     }
 
     public function test_another_companys_car_with_our_driver_is_saved_and_counts_as_crewed(): void
@@ -113,6 +116,9 @@ final class LimoOutsideCarTest extends TestCase
             ->assertSet('assignOutsideCar', 'GMC Yukon, black, 45213')
             ->assertSet('assignOutsideCost', '35')
             ->set('assignCarSource', 'own')
+            // Asked first, since 2026-12-19: nothing is cleared before the Yes.
+            ->assertSet('assignAskSwitch', 'own')
+            ->call('confirmSwitch')
             ->set('assignCar', (string) $car->id)
             ->call('saveAssign')
             ->assertHasNoErrors();
@@ -122,6 +128,8 @@ final class LimoOutsideCarTest extends TestCase
         $this->assertSame($car->id, $leg->car_id);
         $this->assertNull($leg->outside_company);
         $this->assertNull($leg->outside_cost);
+        // And what was cleared is written down.
+        $this->assertSame(1, ActivityLog::query()->where('description', 'like', "No longer in another company's car.%35 BD%")->count());
     }
 
     public function test_the_needs_car_and_driver_tab_no_longer_lists_it(): void

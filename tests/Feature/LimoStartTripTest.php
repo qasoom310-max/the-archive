@@ -116,17 +116,21 @@ final class LimoStartTripTest extends TestCase
     public function test_a_missing_driver_is_said_in_the_dialog_not_somewhere_else(): void
     {
         $leg = $this->leg();
+        $car = $this->car();
 
         Livewire::test(Bookings::class)
             ->call('advanceLeg', $leg->id, LimoLeg::STATUS_ACTIVE)
-            ->set('assignCar', (string) $this->car()->id)
+            ->set('assignCar', (string) $car->id)
             ->call('saveAssign')
             ->assertHasErrors('assignDriver')
-            // Still open, so the driver can be picked without starting over.
-            ->assertSet('assigningId', $leg->id);
+            // Still open, so the driver can be picked without starting over,
+            // with the car still picked on screen.
+            ->assertSet('assigningId', $leg->id)
+            ->assertSet('assignCar', (string) $car->id);
 
-        // The car was kept rather than thrown away with the attempt.
-        $this->assertNotNull($leg->fresh()?->car_id);
+        // A refused save stores nothing (all or nothing, 2026-12-19): the car
+        // goes onto the trip together with the driver, not ahead of him.
+        $this->assertNull($leg->fresh()?->car_id);
         $this->assertSame(LimoLeg::STATUS_CONFIRMED, $leg->fresh()?->status);
     }
 

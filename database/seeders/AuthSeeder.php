@@ -39,28 +39,6 @@ final class AuthSeeder extends Seeder
         );
         $admin->groups()->syncWithoutDetaching([$adminGroup->id]);
 
-        // Additional human admins — full superuser access, same level as
-        // admin@example.com. Email is real (not null) so the make-email-
-        // nullable migration's down() can roll back cleanly under
-        // DatabaseMigrations in tests. They can still sign in by username
-        // because the login form accepts email OR name.
-        /** @var list<array{name: string, email: string, password: string}> $extraAdmins */
-        $extraAdmins = [
-            ['name' => 'via',    'email' => 'via@example.com',    'password' => 'V1234567v'],
-            ['name' => 'hassan', 'email' => 'hassan@example.com', 'password' => 'H1234567h'],
-        ];
-        foreach ($extraAdmins as $a) {
-            $u = User::query()->updateOrCreate(
-                ['name' => $a['name']],
-                [
-                    'email' => $a['email'],
-                    'is_admin' => true,
-                    'password' => Hash::make($a['password']),
-                ],
-            );
-            $u->groups()->syncWithoutDetaching([$adminGroup->id]);
-        }
-
         $user = User::query()->updateOrCreate(
             ['email' => 'sales@example.com'],
             ['name' => 'Sales User', 'is_admin' => false, 'password' => Hash::make('password')],

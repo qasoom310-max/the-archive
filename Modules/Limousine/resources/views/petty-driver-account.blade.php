@@ -82,13 +82,13 @@
     {{-- 2. Bills in Expenses nobody decided yet. --}}
     @if ($waiting->isNotEmpty())
         <div class="mb-4 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-account-waiting>
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-chrome-100 px-5 py-3">
-                <div>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-chrome-100 px-5 py-3">
+                <div class="min-w-0 flex-1 basis-72">
                     <div class="text-sm font-semibold text-chrome-800">{{ trans_choice('{1} :count bill to decide|[2,*] :count bills to decide', $waiting->count(), ['count' => $waiting->count()]) }} · {{ $m((float) $waiting->sum('amount')) }}</div>
-                    <p class="text-xs text-chrome-500">{{ __('These bills are in Expenses under his name but not on his cash. A bill counts only when the office holds its original paper.') }}</p>
+                    <p class="text-xs text-chrome-500">{{ __('These bills are in Expenses under his name. Say for each one: was it paid from the cash we gave him, or did the office pay it? A bill counts only when the office holds its original paper.') }}</p>
                 </div>
                 @if ($canBills && $withPaper > 1)
-                    <button type="button" wire:click="addAllBills" wire:loading.attr="disabled" wire:confirm="{{ __('Put all :count bills with their paper on his cash?', ['count' => $withPaper]) }}" class="o-btn-primary text-xs" data-add-all-bills>{{ __('All :count with paper: from his cash', ['count' => $withPaper]) }}</button>
+                    <button type="button" wire:click="addAllBills" wire:loading.attr="disabled" wire:confirm="{{ __('All :count bills with their paper were paid from the cash we gave him?', ['count' => $withPaper]) }}" class="o-btn-primary shrink-0 text-xs" data-add-all-bills>{{ __('All :count with paper: paid from the cash we gave him', ['count' => $withPaper]) }}</button>
                 @endif
             </div>
             <table class="w-full min-w-[640px] text-sm">
@@ -104,12 +104,12 @@
                                 @if ($canBills)
                                     <div class="flex items-center justify-end gap-2">
                                         @if ($paper)
-                                            <button type="button" wire:click="countBill({{ $e->id }}, false)" wire:loading.attr="disabled" class="o-btn-primary text-xs" data-count-bill>{{ __('From his cash') }}</button>
+                                            <button type="button" wire:click="countBill({{ $e->id }}, false)" wire:loading.attr="disabled" class="o-btn-primary text-xs" data-count-bill>{{ __('Paid from the cash we gave him') }}</button>
                                         @else
-                                            <button type="button" wire:click="countBill({{ $e->id }}, true)" wire:loading.attr="disabled" wire:confirm="{{ __('You hold the original paper of this bill in your hand? It is recorded under your name.') }}" class="o-btn-primary text-xs" data-count-bill-paper>{{ __('I hold the paper: from his cash') }}</button>
+                                            <button type="button" wire:click="countBill({{ $e->id }}, true)" wire:loading.attr="disabled" wire:confirm="{{ __('You hold the original paper of this bill in your hand? It is recorded under your name.') }}" class="o-btn-primary text-xs" data-count-bill-paper>{{ __('I hold the paper: paid from the cash we gave him') }}</button>
                                         @endif
                                         <x-dots-menu>
-                                            <button type="button" @click="open = false" wire:click="excludeBill({{ $e->id }})" class="{{ $menuItem }}" data-exclude-bill>{{ __('The company paid it, not his cash') }}</button>
+                                            <button type="button" @click="open = false" wire:click="excludeBill({{ $e->id }})" class="{{ $menuItem }}" data-exclude-bill>{{ __('Not from the cash we gave him (the office paid it)') }}</button>
                                         </x-dots-menu>
                                     </div>
                                 @endif
@@ -118,6 +118,41 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+    @endif
+
+    {{-- 2b. Bills answered "not from the cash we gave him", and the way back from that answer. --}}
+    @if ($marked->isNotEmpty())
+        <div class="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-account-marked>
+            <div class="border-b border-chrome-100 px-5 py-3">
+                <div class="text-sm font-semibold text-chrome-800">{{ trans_choice('{1} :count bill marked: not from the cash we gave him|[2,*] :count bills marked: not from the cash we gave him', $marked->count(), ['count' => $marked->count()]) }} · {{ $m((float) $marked->sum('amount')) }}</div>
+                <p class="text-xs text-chrome-500">{{ __('The office paid these, so they do not come off what he holds. Marked by mistake? Press Put back: the bill returns to the bills to decide.') }}</p>
+            </div>
+            <div class="max-h-96 overflow-auto">
+                <table class="w-full min-w-[640px] text-sm">
+                    <tbody class="divide-y divide-chrome-50">
+                        @foreach ($marked as $e)
+                            @php
+                                $by = (string) $e->getAttribute('petty_excluded_by');
+                                $at = \Illuminate\Support\Carbon::parse((string) $e->getAttribute('petty_excluded_at'));
+                            @endphp
+                            <tr wire:key="marked-{{ $e->id }}" data-marked-bill="{{ $e->id }}">
+                                <td class="whitespace-nowrap px-5 py-2.5 text-chrome-600">{{ $e->date?->isoFormat('DD-MMM-YYYY') }}</td>
+                                <td class="px-3 py-2.5"><a href="{{ url('/app/limousine/expense/' . $e->id) }}" wire:navigate class="font-medium text-primary-700 hover:underline">{{ $e->reference }}</a> <span class="text-chrome-600">{{ $e->payee }}</span></td>
+                                <td class="px-3 py-2.5 text-xs text-chrome-500">{{ $by !== '' ? __('Marked by :name', ['name' => $by]) : __('Marked') }} · <bdi class="whitespace-nowrap">{{ $at->isoFormat('DD-MMM-YYYY') }}</bdi></td>
+                                <td class="px-3 py-2.5 text-end font-semibold text-chrome-900">{{ $m((float) $e->amount) }}</td>
+                                <td class="px-5 py-2.5 text-end">
+                                    @if (in_array($e->id, $putBack, true))
+                                        <button type="button" wire:click="putBackBill({{ $e->id }})" wire:loading.attr="disabled" class="o-btn-ghost text-xs" data-put-back>{{ __('Put back') }}</button>
+                                    @elseif ($canBills)
+                                        <span class="text-xs text-chrome-500" data-marked-not-yours>{{ $by !== '' ? __('Only :name or the owner can put it back', ['name' => $by]) : __('Only the owner can put it back') }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 

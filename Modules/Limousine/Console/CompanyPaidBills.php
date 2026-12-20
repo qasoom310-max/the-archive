@@ -20,18 +20,21 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The driver bills marked "The company paid it, not his cash", and the way
- * back when the mark was a mistake.
+ * The driver bills marked "Not from the cash we gave him (the office paid
+ * it)", and the way back for MANY of them at once when the mark was a mistake.
+ * Until 2026-12-20 that button read "The company paid it, not his cash".
  *
- * On a driver's petty cash page that mark takes the bill off the page for
- * good: nothing on any screen puts it back. Pressed for a whole month of a
- * driver's bills, it leaves him holding cash he already spent.
+ * Pressed for a whole month of a driver's bills, the mark leaves him holding
+ * cash he already spent. Since 2026-12-20 his petty cash page lists the marked
+ * bills, each with "Put back" (one bill at a time, back to undecided). This
+ * command is for the many-at-once case, and it goes one step further than Put
+ * back: it decides the bills.
  *
  * Without --from-his-cash this only lists the marked bills: which driver, who
  * marked them, when, and what his account would read. With it, every chosen
- * bill is recorded exactly as the page's "I hold the paper: from his cash"
- * records it, through the same service call, so the same rules hold. All the
- * chosen bills are changed, or none.
+ * bill is recorded exactly as the page's "I hold the paper: paid from the cash
+ * we gave him" records it, through the same service call, so the same rules
+ * hold. All the chosen bills are changed, or none.
  *
  * IT PRINTS NAMES AND AMOUNTS. On the live server run it only through its
  * sealed workflow (company-paid-bills.yml), never into a log anyone can read.
@@ -48,7 +51,7 @@ final class CompanyPaidBills extends Command
         {--said-by= : With --from-his-cash: the user id of who says the office holds the papers}
         {--expect= : With --from-his-cash: how many bills this must be. Another number changes nothing}';
 
-    protected $description = 'Lists the driver bills marked "the company paid it, not his cash". With --from-his-cash, records the chosen ones as paid from his cash instead. Prints names: sealed output only.';
+    protected $description = 'Lists the driver bills marked "not from the cash we gave him (the office paid it)". With --from-his-cash, records the chosen ones as paid from the cash we gave him instead. Prints names: sealed output only.';
 
     public function handle(WorkspaceManager $workspaces): int
     {
@@ -109,7 +112,7 @@ final class CompanyPaidBills extends Command
         }
 
         $this->line(sprintf('Server clock: %s (%s)', Carbon::now()->toDateTimeString(), (string) config('app.timezone')));
-        $this->line(sprintf('Bills marked "the company paid it, not his cash" and chosen here: %d, %s', $bills->count(), self::bd((float) $bills->sum('amount'))));
+        $this->line(sprintf('Bills marked "not from the cash we gave him" and chosen here: %d, %s', $bills->count(), self::bd((float) $bills->sum('amount'))));
         $this->line('');
         $this->groups($bills, $drivers);
 
@@ -266,7 +269,7 @@ final class CompanyPaidBills extends Command
                     );
                     $hadPaper = $bill->getAttribute('original_received_at') !== null;
 
-                    // The same call as the page's "I hold the paper: from his cash".
+                    // The same call as the page's "I hold the paper: paid from the cash we gave him".
                     if ($petty->countWaitingBill($bill, $saidBy, true) === null) {
                         $refused[] = $about . ' | ' . ($petty->filingAdvance($driverId) === null ? 'he was never given cash' : 'it could not be put on his cash');
 
@@ -296,7 +299,7 @@ final class CompanyPaidBills extends Command
         }
 
         $this->line('');
-        $this->line(sprintf('CHANGED: %d bills, %s, now count from his cash. The office holds the papers, said by %s.', count($done), self::bd((float) $bills->sum('amount')), $saidBy));
+        $this->line(sprintf('CHANGED: %d bills, %s, now count as paid from the cash we gave him. The office holds the papers, said by %s.', count($done), self::bd((float) $bills->sum('amount')), $saidBy));
         $this->line('');
         $this->line('EACH DRIVER: BEFORE AND AFTER');
         foreach ($before as $driverId => $holds) {

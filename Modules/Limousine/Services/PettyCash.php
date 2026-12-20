@@ -720,22 +720,18 @@ final class PettyCash
     }
 
     /**
-     * A driver's bills in Expenses that nobody has decided yet: not on his
-     * cash, and not answered "the company paid". Oldest first.
-     *
-     * They are read from one month before his first cash on the running
-     * account, and that start never moves forward: a bill left undecided
-     * stays listed through every closing until a person decides it. Cash
-     * settled the old way, before the running account, does not pull the
-     * start back, so bills of that time are not dug up again. A driver never
-     * given cash has nothing waiting.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection<int, LimoExpense>
+     * A driver's first cash on the running account. His page reads his bills
+     * in Expenses from one month before it, and that start never moves
+     * forward: a bill left undecided stays listed through every closing until
+     * a person decides it. Cash settled the old way, before the running
+     * account, does not pull the start back, so bills of that time are not
+     * dug up again. Null: he was never given cash, and no bill of his is read.
      */
-    public function unlinkedExpensesForDriver(int $driverId): \Illuminate\Database\Eloquent\Collection
+    private function firstRunningCash(int $driverId): ?LimoPettyAdvance
     {
         $closedAt = LimoPettyClosing::query()->where('driver_id', $driverId)->whereNull('reversed_at')->pluck('closed_at', 'id');
-        $first = LimoPettyAdvance::query()->where('driver_id', $driverId)->orderBy('date')->orderBy('id')->get()
+
+        return LimoPettyAdvance::query()->where('driver_id', $driverId)->orderBy('date')->orderBy('id')->get()
             ->first(static function (LimoPettyAdvance $a) use ($closedAt): bool {
                 if (! $a->isCleared()) {
                     return true;
@@ -745,12 +741,54 @@ final class PettyCash
 
                 return $at !== null && $a->settled_at !== null && $a->settled_at->greaterThanOrEqualTo($at);
             });
+    }
+
+    /**
+     * A driver's bills in Expenses that nobody has decided yet: not on his
+     * cash, and not answered "not from the cash we gave him". Oldest first,
+     * from the start {@see firstRunningCash()} gives. A driver never given
+     * cash has nothing waiting.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, LimoExpense>
+     */
+    public function unlinkedExpensesForDriver(int $driverId): \Illuminate\Database\Eloquent\Collection
+    {
+        $first = $this->firstRunningCash($driverId);
         if ($first === null) {
             return new \Illuminate\Database\Eloquent\Collection();
         }
 
         return $this->waitingQuery($driverId)
             ->when($first->date !== null, fn ($q) => $q->whereDate('date', '>=', $first->date->copy()->subMonth()->toDateString()))
+            ->limit(300)
+            ->get();
+    }
+
+    /**
+     * A driver's bills answered "not from the cash we gave him": by the
+     * three-dots action on his page, by "No" in Scan a bill, or by the owner
+     * taking a bill off his cash. The latest answer first.
+     *
+     * Read from the same start as the waiting bills, so the two lists never
+     * overlap and never lose a bill between them: a bill put back
+     * ({@see putBackExpense()}) leaves this list and shows up in that one.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, LimoExpense>
+     */
+    public function excludedExpensesForDriver(int $driverId): \Illuminate\Database\Eloquent\Collection
+    {
+        $first = $this->firstRunningCash($driverId);
+        if ($first === null) {
+            return new \Illuminate\Database\Eloquent\Collection();
+        }
+
+        return LimoExpense::query()
+            ->where('driver_id', $driverId)
+            ->whereNotNull('petty_excluded_at')
+            ->whereNotIn('id', LimoPettyLine::query()->whereNotNull('expense_id')->select('expense_id'))
+            ->when($first->date !== null, fn ($q) => $q->whereDate('date', '>=', $first->date->copy()->subMonth()->toDateString()))
+            ->orderByDesc('petty_excluded_at')
+            ->orderByDesc('id')
             ->limit(300)
             ->get();
     }
@@ -802,14 +840,40 @@ final class PettyCash
         return $added;
     }
 
-    /** "The company paid this one": it never counts on his cash and stops being asked about. */
-    public function excludeExpense(LimoExpense $expense, string $byName): void
+    /**
+     * "Not from the cash we gave him: the office paid this one". It never
+     * counts on his cash and stops being asked about, until somebody puts it
+     * back ({@see putBackExpense()}). A bill already answered keeps its first
+     * answer: who may put it back hangs on the name recorded here. False when
+     * nothing was marked: the bill is already answered, or already on his cash.
+     */
+    public function excludeExpense(LimoExpense $expense, string $byName): bool
     {
-        if (LimoPettyLine::query()->where('expense_id', $expense->id)->exists()) {
-            return;
+        if ($expense->getAttribute('petty_excluded_at') !== null
+            || LimoPettyLine::query()->where('expense_id', $expense->id)->exists()) {
+            return false;
         }
 
         $expense->forceFill(['petty_excluded_at' => Carbon::now(), 'petty_excluded_by' => $byName])->saveQuietly();
+
+        return true;
+    }
+
+    /**
+     * The way back from "not from the cash we gave him": the answer is
+     * withdrawn and the bill waits on his page to be decided again. Nothing is
+     * counted and nothing is said about its paper; no money moves. False when
+     * the bill does not carry that answer (the caller checks who is asking).
+     */
+    public function putBackExpense(LimoExpense $expense): bool
+    {
+        if ($expense->getAttribute('petty_excluded_at') === null) {
+            return false;
+        }
+
+        $expense->forceFill(['petty_excluded_at' => null, 'petty_excluded_by' => null])->saveQuietly();
+
+        return true;
     }
 
     /**

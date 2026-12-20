@@ -1,0 +1,63 @@
+{
+    "app": "system",
+    "title": {
+        "en": "On a phone, nothing sits on top of a pop-up window's Save button any more",
+        "ar": "على الهاتف، لم يعد شيء يغطي زر الحفظ في النافذة المنبثقة"
+    },
+    "points": {
+        "en": [
+            "On a phone, a pop-up window now covers the whole screen, the bottom bar and the Abdullah button included, so its Save and Close buttons can always be pressed.",
+            "A menu or a drop-down list that opens near the bottom of the screen also opens over the bottom bar and the Abdullah button, not under them."
+        ],
+        "ar": [
+            "على الهاتف، النافذة المنبثقة تغطي الآن الشاشة كلها، ومعها الشريط السفلي وزر عبدالله، فيمكن دائماً الضغط على زري الحفظ والإغلاق.",
+            "القائمة أو قائمة الاختيار التي تُفتح قرب أسفل الشاشة تُفتح الآن فوق الشريط السفلي وزر عبدالله، لا تحتهما."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, on a phone, the bottom bar and the Abdullah button were drawn on top of everything on the page, pop-up windows included. On 8 December room was left under one kind of pop-up window so its buttons could be scrolled clear. Assign car & driver was rebuilt on 19 December in another shape and lost that room: Close and Save went back under the bottom bar, the Abdullah button sat over the window, and the trip could not be saved from a phone.",
+            "Now a pop-up window is drawn over the bottom bar and the Abdullah button. While a window is open they are dimmed behind it like the rest of the page, and they come back when it closes. Nothing has to be scrolled to reach Save.",
+            "This no longer depends on how a window is built, so a window added or changed later behaves the same way. The same holds for a menu or a drop-down list opened near the bottom of the screen.",
+            "This is the Modern look, the one everyone has unless they chose another. In the Glass look the bottom bar still stays on top, so there every pop-up window, whatever its shape, leaves room below it and its buttons scroll clear of the bar. On a computer, and in the Classic look, nothing changes."
+        ],
+        "ar": [
+            "في السابق، على الهاتف، كان الشريط السفلي وزر عبدالله يُرسمان فوق كل شيء في الصفحة، ومنه النوافذ المنبثقة. في 8 ديسمبر تُركت مساحة تحت نوع واحد من النوافذ المنبثقة لتصعد أزراره فوق الشريط. ثم أُعيد بناء نافذة «تعيين سيارة وسائق» في 19 ديسمبر بشكل آخر ففقدت تلك المساحة: عاد زرا الإغلاق والحفظ تحت الشريط السفلي، وصار زر عبدالله فوق النافذة، ولم يعد ممكناً حفظ الرحلة من الهاتف.",
+            "الآن تُرسم النافذة المنبثقة فوق الشريط السفلي وزر عبدالله. ما دامت النافذة مفتوحة يظهران باهتين خلفها مثل باقي الصفحة، ويعودان عند إغلاقها. لا حاجة إلى النزول للوصول إلى زر الحفظ.",
+            "لم يعد هذا يعتمد على طريقة بناء النافذة، فأي نافذة تُضاف أو تُغيَّر لاحقاً تتصرف بالطريقة نفسها. وكذلك القائمة أو قائمة الاختيار التي تُفتح قرب أسفل الشاشة.",
+            "هذا في المظهر العصري، وهو مظهر الجميع ما لم يختاروا غيره. في المظهر الزجاجي يبقى الشريط السفلي في الأعلى، ولذلك تترك كل نافذة منبثقة هناك، مهما كان شكلها، مساحة تحتها فتصعد أزرارها فوق الشريط. على الكمبيوتر، وفي المظهر الكلاسيكي، لم يتغيّر شيء."
+        ]
+    },
+    "guide": {
+        "en": [
+            "On your phone, open Limousine, then Bookings.",
+            "Press the 3-dot menu on a trip, then Assign car & driver.",
+            "Choose who does the trip, the car and the driver, and answer the question about the pay if it shows.",
+            "Close and Save are at the bottom of the window with nothing over them. Press Save."
+        ],
+        "ar": [
+            "على هاتفك افتح الليموزين ثم الحجوزات.",
+            "اضغط قائمة النقاط الثلاث على الرحلة، ثم «تعيين سيارة وسائق».",
+            "اختر من ينفّذ الرحلة والسيارة والسائق، وأجب عن سؤال الأجر إن ظهر.",
+            "زرا الإغلاق والحفظ في أسفل النافذة ولا شيء فوقهما. اضغط حفظ."
+        ]
+    },
+    "images": [
+        {
+            "before": "assign-before.png",
+            "after": "assign-after.png",
+            "caption": {
+                "en": "Assign car & driver on a phone: before, Close and Save were under the bottom bar and the Abdullah button sat over the window; now the window covers both and Save can be pressed.",
+                "ar": "تعيين سيارة وسائق على الهاتف: في السابق كان زرا الإغلاق والحفظ تحت الشريط السفلي وزر عبدالله فوق النافذة؛ الآن تغطيهما النافذة ويمكن الضغط على حفظ."
+            }
+        },
+        {
+            "before": "assign-ar-before.png",
+            "after": "assign-ar-after.png",
+            "caption": {
+                "en": "The same window on an Arabic screen, before and after.",
+                "ar": "النافذة نفسها على الشاشة العربية، قبل وبعد."
+            }
+        }
+    ]
+}

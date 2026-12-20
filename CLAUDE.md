@@ -7028,3 +7028,39 @@ with `--from-his-cash --said-by=<user id> --expect=<count>` it records each chos
 them or none. Choose with `--driver=*`, `--marked-by=`, `--from=`, `--to=`. It prints names and
 amounts, so on live it runs only through the sealed workflow `company-paid-bills.yml`. Tests:
 `LimoPettyCashTest` (the list and Put back: 3), `LimoCompanyPaidBillsTest` (9).
+
+**IT Department tasks: one page for what the team needs from IT (shipped 2026-12-20).** Until
+then everybody sent IT requests in private messages. Now `/it-tasks` (`ItTaskList`) and
+`/it-tasks/{id}` (`ItTaskPage`), core screens for EVERYBODY signed in, with a box on the dashboard
+(`data-dashboard-it-tasks`, "New task" opens the form through `?new=1`) and an entry in ⌘K. The
+owner decided the shape: a task is a description plus up to 6 pictures (no title, no urgent
+tick); each person sees ONLY their own tasks; a row has one next-step button ("Start task", then
+"Done") and a three-dots menu (Reply, Done, Reject, Open again).
+
+- **The rules live in `App\Erp\ItTasks\ItDesk`**, and both screens press the same buttons through
+  the trait `ActsOnItTasks`. Statuses: `new` (shown as "Not started") → `active` → `done` or
+  `rejected` (a reason is required and shown to the sender); done/rejected can be opened again.
+  Every change goes through `move()`, which updates only while the task still stands where the
+  presser saw it, so two people pressing at once cannot both win. Nobody can delete a task.
+- **Who is IT is DATA, not code:** the owner (`isSuperAdmin()`) picks the people at the top of
+  the page (`it_task_handlers`, per database; a paused account is refused and does not count).
+  They and the owner see every task and may start, finish, reject or reopen; anyone who may see a
+  task may reply. An admin who is not picked sees only their own. While nobody is picked, new
+  tasks are announced to the owner. Staff names never go in the code.
+- **Pictures** are posted straight to `ItTaskPictureController` (not Livewire's temporary
+  uploads), kept on the PRIVATE `local` disk under `it-tasks/` and served only after the same
+  "may see this task" check; an unsent picture is shown only to its uploader, and is cleared on
+  that person's next upload once it is a day old. JPG, PNG and WebP only, and the type is read from the file itself (`getimagesize`), never
+  from its name. `resources/js/picture-upload.js` (`pictureUpload`) shrinks a big phone photo in
+  the browser before it goes up, and takes a pasted screenshot.
+- **"Not opened yet"** is one row per person in `it_task_reads`: whatever happens on a task
+  removes everybody else's row, opening the task puts yours back. The red "New" / "New answer"
+  labels, the dashboard count and the bell (`ItTaskBell`: tasks waiting to be started, something
+  new for IT, "IT answered you") all read `ItDesk::countsFor()`. The count sits in the alert's
+  description, never its title, so the phone pop-up fires when the number rises.
+- Known limits: the bell counts tasks, so a second reply on a task still unopened makes no second
+  pop-up; pictures are served full size (the list says only "2 pictures").
+- Core migration `2026_12_20_100001` (five `it_task*` tables), so it reaches every database on
+  deploy; every caller stays quiet where `ItDesk::ready()` is false. Tests: `ItTasksTest` (32).
+  In a browser test the three-dots panel is teleported to the end of the page, so find its items
+  by which one is visible, not inside the row.

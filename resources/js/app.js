@@ -21,6 +21,7 @@ import './app-install';
 import './release-check';
 import './redraw-on-return';
 import { clip, limoTrip } from './trip-copy';
+import { pictureUpload } from './picture-upload';
 
 /**
  * Bring the first field that failed validation into view and focus it.
@@ -127,6 +128,9 @@ function copyTableById(tableId, onDone) {
 }
 
 document.addEventListener('alpine:init', () => {
+    // Pictures on a form before it is sent (IT Department tasks): see picture-upload.js.
+    window.Alpine.data('pictureUpload', pictureUpload);
+
     /**
      * POS camera barcode scanner. Wired via `x-data="barcodeScanner($wire)"`
      * on the search-bar wrapper in the POS terminal. The scan icon opens a

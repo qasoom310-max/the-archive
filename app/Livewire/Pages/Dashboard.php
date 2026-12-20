@@ -148,6 +148,24 @@ final class Dashboard extends Component
             'stockSummary' => $stockSummary,
             'reportPeriod' => $periodLabel,
             'inventoryValue' => $inventoryValue,
+            'itTasks' => $this->itTasks(),
         ]);
+    }
+
+    /**
+     * The "IT Department tasks" button, shown to everybody signed in: what
+     * waits for this person there. Null on a database the tables have not
+     * reached yet, so the button is simply not drawn.
+     *
+     * @return array{waiting: int, news: int, answered: int}|null
+     */
+    private function itTasks(): ?array
+    {
+        $user = Auth::user();
+        if (! $user instanceof User || ! \App\Erp\ItTasks\ItDesk::ready()) {
+            return null;
+        }
+
+        return app(\App\Erp\ItTasks\ItDesk::class)->countsFor($user);
     }
 }

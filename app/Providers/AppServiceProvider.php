@@ -50,6 +50,12 @@ final class AppServiceProvider extends ServiceProvider
             static fn (\Illuminate\Contracts\Auth\Authenticatable $user): array => \App\Erp\Team\TeamBell::for($user),
         );
 
+        // IT Department tasks on the bell: tasks nobody started (for IT), and
+        // "IT answered you" for the person who asked.
+        $this->app->make(NotificationCenter::class)->register(
+            static fn (\Illuminate\Contracts\Auth\Authenticatable $user): array => \App\Erp\ItTasks\ItTaskBell::for($user),
+        );
+
         // Configure Spatie's translation fallback so a model with a
         // value only in one locale still renders cleanly in the other.
         // Default: try the configured fallback locale; if that's missing

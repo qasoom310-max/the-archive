@@ -334,7 +334,7 @@ final class CustomerEmailSettings extends Component
                 [['Agreement no.', 'RO/01677'], ['Car', 'Nissan Sunny 2024'], ['Pick-up date', '05-11-2026'], ['Return date', '12-11-2026'], ['Paid', '20.00 BD']],
                 null, null,
             ],
-            'coupon' => [
+            'coupon', 'coupon_gift' => [
                 ['code' => 'WAN-7K2Q9', 'value' => '45.00 BD', 'valid_until' => '05-May-2027'],
                 [],
                 ['title' => 'WAN-7K2Q9', 'lines' => ['Value remaining: 45.00 BD', 'Valid until 05-May-2027']],
@@ -369,7 +369,7 @@ final class CustomerEmailSettings extends Component
             'quotation' => ['quotation-QT-01695.pdf'],
             'invoice' => ['invoice-INV-01932.pdf', 'receipt-RCP-26056.pdf'],
             'receipt' => ['receipt-RCP-26056.pdf', 'invoice-INV-01932.pdf'],
-            'coupon' => ['coupon-WAN-7K2Q9.pdf'],
+            'coupon', 'coupon_gift' => ['coupon-WAN-7K2Q9.pdf'],
             'trip_cancelled' => ['coupon-CPN-0042.pdf'],
             'agreement' => ['agreement-ro01677.pdf'],
             default => [],

@@ -654,6 +654,7 @@ final class BookingForm extends Component
 
         $error = match (true) {
             $coupon === null => CouponRedeemer::ERROR_NOT_FOUND,
+            $coupon->isVoided() => CouponRedeemer::ERROR_VOID,
             $coupon->isExpired() => CouponRedeemer::ERROR_EXPIRED,
             $coupon->remaining() <= 0.001 => CouponRedeemer::ERROR_EMPTY,
             default => null,

@@ -9,7 +9,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>{{ __('Refund coupon') }} {{ $code }}</title>
+    <title>{{ $gift ? __('Coupon') : __('Refund coupon') }} {{ $code }}</title>
     <x-pdf-styles />
     <style>
         @page { margin: 30px 34px 60px; }
@@ -28,7 +28,8 @@
             @endif
         </td>
         <td class="doc-title-block">
-            <div class="doc-title">{{ __('Refund coupon') }}</div>
+            {{-- A coupon the owner gave refunds nothing, so it is not called a refund. --}}
+            <div class="doc-title">{{ $gift ? __('Coupon') : __('Refund coupon') }}</div>
             <div class="doc-ref">{{ __('Issued') }}: <b>{{ $issuedOn }}</b></div>
             <div class="doc-sub">{{ __('Valid until') }}: {{ $expiresOn }}</div>
         </td>
@@ -39,8 +40,10 @@
 <div class="doc-figure-box">
     <div class="doc-figure-label">{{ __('COUPON CODE') }}</div>
     <div class="code">{{ $code }}</div>
-    <div style="margin-top:8px" class="{{ $expired || $remaining <= 0 ? 'owed' : '' }}">
-        @if ($expired)
+    <div style="margin-top:8px" class="{{ $voided || $expired || $remaining <= 0 ? 'owed' : '' }}">
+        @if ($voided)
+            {{ __('TAKEN BACK — this coupon can no longer be used.') }}
+        @elseif ($expired)
             {{ __('EXPIRED — this coupon can no longer be used.') }}
         @elseif ($remaining <= 0)
             {{ __('FULLY USED — nothing remains on this coupon.') }}

@@ -913,21 +913,103 @@ final class LimoPettyCashTest extends TestCase
             ->assertHasErrors('lineCategory');
     }
 
-    /** The month report: what was closed this month by category and by driver; no salary list. */
-    public function test_the_month_report_lists_what_was_closed(): void
+    /** One month, every driver side by side, by the date of each movement. */
+    public function test_the_month_table_shows_every_driver_by_the_date_of_the_movement(): void
     {
         $this->asAccountant();
-        $advance = $this->issued(amount: 100);
-        $advance->lines()->create(['date' => now()->format('Y-m-d'), 'category' => 'Fuel', 'amount' => 84]);
-        $this->petty()->close((int) $advance->driver_id, 'Amal');
+        $petty = $this->petty();
+        $petty->topUp(1000, '2026-08-01', null, 'Qassim');
+        $hasan = $this->driver('Hasan');
+        $sohail = $this->driver('Sohail');
+        $idle = $this->driver('Idle');
+        $petty->setLimit($hasan->id, 500, 'Qassim');
+
+        // Hasan: 40 in September, then 371 in October with one bill and 5 back.
+        $petty->issue($hasan, 40, '2026-09-20', null, 'Mohmd');
+        $october = $petty->issue($hasan, 371, '2026-10-07', null, 'Mohmd');
+        $this->assertNotNull($october);
+        $october->lines()->create(['date' => '2026-10-09', 'category' => 'Fuel', 'amount' => 84]);
+        $petty->recordReturn($hasan->id, 5, '2026-10-30', null, 'Amal');
+        // Closed in December: the month table still files it under October.
+        $petty->close($hasan->id, 'Amal');
+        // Sohail: only November.
+        $petty->issue($sohail, 30, '2026-11-02', null, 'Mohmd');
+
+        $month = $petty->monthByDriver(Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31'));
+
+        $this->assertCount(1, $month['rows']);
+        $row = $month['rows'][0];
+        $this->assertSame('Hasan', $row['name']);
+        $this->assertSame(40.0, $row['opening']);
+        $this->assertSame(371.0, $row['given']);
+        $this->assertSame(84.0, $row['bills']);
+        $this->assertSame(5.0, $row['returned']);
+        $this->assertSame(322.0, $row['closing']);
+        $this->assertSame(['Fuel' => 84.0], $month['by_category']);
+        // The end of the last month is what he holds today.
+        $now = $petty->monthByDriver(now()->startOfMonth(), now()->endOfMonth());
+        $this->assertSame($petty->driverAccount($hasan->id)['holds'], collect($now['rows'])->firstWhere('driver_id', $hasan->id)['closing'] ?? null);
+        $this->assertNull(collect($now['rows'])->firstWhere('driver_id', $idle->id));
 
         Livewire::test(PettyCash::class)
             ->set('tab', 'report')
-            ->set('month', now()->format('Y-m'))
-            ->assertSee('Hassan')
-            ->assertSee('84.00')
-            ->assertDontSee('Salary deductions this month')
+            ->set('month', '2026-10')
+            ->assertSeeHtml('data-month-by-driver')
+            ->assertSee('Hasan')
+            ->assertSee('371.00')
+            ->assertSee('322.00')
+            ->assertDontSee('Sohail')
             ->assertDontSee('From salary');
+    }
+
+    /** Cash recorded on a second spelling of the same driver goes to the right one. */
+    public function test_cash_on_the_wrong_driver_is_moved_to_the_right_one(): void
+    {
+        $this->asOwner();
+        $petty = $this->petty();
+        $petty->topUp(1000, '2026-10-01', null, 'Qassim');
+        $right = $this->driver('Hasan Makhlooq');
+        $wrong = $this->driver('Hassan Makhlooq');
+        $petty->setLimit($right->id, 500, 'Qassim');
+        $petty->issue($right, 371, '2026-10-07', null, 'Mohmd');
+        $first = $petty->issue($wrong, 10, '2026-10-04', null, 'Mohmd');
+        $second = $petty->issue($wrong, 10, '2026-10-05', null, 'Mohmd');
+        $withBill = $petty->issue($wrong, 7, '2026-10-06', null, 'Mohmd');
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $this->assertNotNull($withBill);
+        $withBill->lines()->create(['date' => '2026-10-06', 'category' => 'Fuel', 'amount' => 3]);
+        // Both were closed before anyone noticed.
+        $petty->close($right->id, 'Amal');
+        $closing = $petty->close($wrong->id, 'Amal');
+        $this->assertNotNull($closing);
+
+        $this->assertNull($petty->moveAdvance($first, $right->id, 'Qassim'));
+        // Cash with a bill on it stays where it is.
+        $this->assertNotNull($petty->moveAdvance($withBill, $right->id, 'Qassim'));
+
+        $this->assertSame(381.0, $petty->driverAccount($right->id)['holds']);
+        $this->assertSame(14.0, $petty->driverAccount($wrong->id)['holds']);
+        $this->assertSame(381.0, $petty->monthByDriver(Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31'))['rows'][0]['given']);
+        // It is open on the right driver, so his next closing takes it.
+        $plan = $petty->closingPlan($right->id);
+        $this->assertSame(10.0, $plan['given']);
+        $this->assertSame(371.0, $plan['opening']);
+        $this->assertStringContainsString((string) $first->reference, (string) $closing->refresh()->notes);
+        $this->assertBooksAddUp();
+
+        // The command: a wrong --from stops it, the right one moves the rest.
+        $this->app->make(\Illuminate\Contracts\Console\Kernel::class)->registerCommand(new \Modules\Limousine\Console\MovePettyCash());
+        $this->artisan('limo:move-petty-cash', ['--cash' => [(string) $second->reference], '--from' => (string) $right->id, '--to' => (string) $wrong->id, '--change' => true, '--said-by' => (string) auth()->id()])
+            ->assertFailed();
+        $this->artisan('limo:move-petty-cash', ['--cash' => [(string) $second->reference], '--from' => (string) $wrong->id, '--to' => (string) $right->id])
+            ->assertSuccessful();
+        $this->assertSame(381.0, $petty->driverAccount($right->id)['holds']);
+        $this->artisan('limo:move-petty-cash', ['--cash' => [(string) $second->reference], '--from' => (string) $wrong->id, '--to' => (string) $right->id, '--change' => true, '--said-by' => (string) auth()->id()])
+            ->assertSuccessful();
+        $this->assertSame(391.0, $petty->driverAccount($right->id)['holds']);
+        $this->assertSame(4.0, $petty->driverAccount($wrong->id)['holds']);
+        $this->assertBooksAddUp();
     }
 
     /** A month opens on everything before it, so opening + in − out = closing. */

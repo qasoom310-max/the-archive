@@ -205,41 +205,19 @@ final class PettyCash extends Component
     }
 
     /**
-     * The month's story: what was spent by category and by driver, and what
-     * the settlements decided about salaries.
+     * One month, every driver side by side, by the date of each movement:
+     * carried in, cash given, bills, cash returned, not collected, and what
+     * he held at the end of the month. Plus the month's bills by category.
      *
      * @return array<string, mixed>
      */
-    private function report(): array
+    private function report(PettyCashService $petty): array
     {
-        $from = Carbon::parse($this->month . '-01')->startOfMonth();
-        $to = (clone $from)->endOfMonth();
+        $from = preg_match('/^\d{4}-\d{2}$/', $this->month) === 1
+            ? Carbon::parse($this->month . '-01')->startOfMonth()
+            : now()->startOfMonth();
 
-        $cleared = LimoPettyAdvance::query()
-            ->with(['driver:id,name', 'lines'])
-            ->where('status', LimoPettyAdvance::STATUS_CLEARED)
-            ->whereBetween('settled_at', [$from, $to])
-            ->orderBy('settled_at')
-            ->get();
-
-        $byCategory = [];
-        foreach ($cleared as $advance) {
-            foreach ($advance->lines as $line) {
-                $byCategory[$line->category] = round(($byCategory[$line->category] ?? 0.0) + $line->amount, 3);
-            }
-        }
-
-        $byDriver = $cleared->groupBy('driver_id')->map(fn ($group) => [
-            'name' => (string) ($group->first()?->driver->name ?? '—'),
-            'issued' => round((float) $group->sum('amount'), 3),
-            'receipts' => round((float) $group->sum('receipts_total'), 3),
-                    ])->values();
-
-        return [
-            'byCategory' => $byCategory,
-            'byDriver' => $byDriver,
-            'spent' => round((float) $cleared->sum('receipts_total'), 3),
-        ];
+        return $petty->monthByDriver($from, (clone $from)->endOfMonth()) + ['month' => $from->format('Y-m')];
     }
 
     /** Step the float statement a month back or forward (from "all", this month). */
@@ -313,7 +291,7 @@ final class PettyCash extends Component
             'openCount' => $groups?->count() ?? 0,
             'drivers' => LimoDriver::query()->where('active', true)->orderBy('name')->get(['id', 'name']),
             'canManage' => PettyCashService::mayManage(Auth::user()),
-            'report' => $this->tab === 'report' ? $this->report() : null,
+            'report' => $this->tab === 'report' ? $this->report($petty) : null,
             'statement' => $this->tab === 'float' ? $this->floatStatement($petty) : null,
             // Drivers who were ever given petty cash.
             'statementDrivers' => $this->tab === 'driver'

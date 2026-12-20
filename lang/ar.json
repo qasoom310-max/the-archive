@@ -5774,5 +5774,10 @@
     "Invoice or trip number...": "رقم الفاتورة أو الرحلة...",
     "This customer has no other invoices to add.": "لا توجد فواتير أخرى لهذا العميل لإضافتها.",
     "Showing the newest 100. Search to find an older one.": "تُعرض أحدث 100 فاتورة. ابحث للعثور على فاتورة أقدم.",
-    "Add to bulk invoice": "إضافة إلى الفاتورة المجمعة"
+    "Add to bulk invoice": "إضافة إلى الفاتورة المجمعة",
+    "Month, all drivers": "الشهر، كل السائقين",
+    "Every driver for this month, by the date of the cash or bill. Press a name for his lines with the EXP numbers.": "كل السائقين لهذا الشهر، حسب تاريخ النقد أو الفاتورة. اضغط على الاسم لعرض حركاته مع أرقام EXP.",
+    "Holds at month end": "بيده نهاية الشهر",
+    "No petty cash in this month.": "لا توجد عهدة نقدية في هذا الشهر.",
+    "Bills of the month by category": "فواتير الشهر حسب الفئة"
 }

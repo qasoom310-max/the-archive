@@ -1,0 +1,70 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Bulk invoices: add invoices to an existing bulk invoice",
+        "ar": "الفواتير المجمعة: إضافة فواتير إلى فاتورة مجمعة موجودة"
+    },
+    "points": {
+        "en": [
+            "The three-dots menu of a bulk invoice has a new item, Add invoices, under Receive payment.",
+            "It lists the same customer's invoices that are not in any bulk invoice. Tick the ones to add and press Add to bulk invoice.",
+            "You can search the list by invoice number or trip number.",
+            "There is no need to cancel the bulk invoice and make a new one to add a missed invoice."
+        ],
+        "ar": [
+            "في قائمة النقاط الثلاث للفاتورة المجمعة عنصر جديد، «إضافة فواتير»، تحت «استلام دفعة».",
+            "يعرض فواتير العميل نفسه غير الموجودة في أي فاتورة مجمعة. حدّد ما تريد إضافته واضغط «إضافة إلى الفاتورة المجمعة».",
+            "يمكن البحث في القائمة برقم الفاتورة أو رقم الرحلة.",
+            "لا حاجة إلى إلغاء الفاتورة المجمعة وإنشاء واحدة جديدة لإضافة فاتورة فاتتك."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a bulk invoice could not be changed after it was saved. If an invoice was missed, the bulk invoice had to be cancelled by a manager and made again.",
+            "Now anyone who can change invoices can add more. Only invoices of the same customer are offered, and only those that are in no bulk invoice, because an invoice can be in one bulk invoice at most. The list shows the newest 100; search to find an older one.",
+            "The total, paid and balance of the bulk invoice follow at once, and so does the downloaded bulk invoice. Its number and its date stay the same.",
+            "If a payment link was already sent to the customer for this bulk invoice, press Create payment link again after adding, so the link asks for the new amount. Each addition is written in the activity log with the invoice numbers.",
+            "The pictures show a made-up bulk invoice from the demo copy."
+        ],
+        "ar": [
+            "في السابق لم يكن ممكناً تغيير الفاتورة المجمعة بعد حفظها. إذا فاتت فاتورة كان على المدير إلغاء الفاتورة المجمعة ثم إنشاؤها من جديد.",
+            "الآن كل من يستطيع تعديل الفواتير يستطيع إضافة المزيد. تُعرض فواتير العميل نفسه فقط، وغير الموجودة في أي فاتورة مجمعة، لأن الفاتورة تكون في فاتورة مجمعة واحدة على الأكثر. تعرض القائمة أحدث 100 فاتورة؛ ابحث للعثور على فاتورة أقدم.",
+            "إجمالي الفاتورة المجمعة والمدفوع والرصيد تتغير فوراً، وكذلك الملف المنزَّل. رقمها وتاريخها لا يتغيران.",
+            "إذا أُرسل رابط دفع للعميل لهذه الفاتورة المجمعة من قبل، اضغط «إنشاء رابط دفع» مرة أخرى بعد الإضافة ليطلب الرابط المبلغ الجديد. كل إضافة تُكتب في سجل النشاط مع أرقام الفواتير.",
+            "الصور تعرض فاتورة مجمعة وهمية من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices, then the Bulk invoices tab.",
+            "On the bulk invoice, press the three dots at the end of the row.",
+            "Choose Add invoices.",
+            "Tick every invoice to add. Type an invoice or trip number in the search box to find one.",
+            "Press Add to bulk invoice. A line at the top of the page says which invoices were added."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الفواتير، ثم تبويب الفواتير المجمعة.",
+            "في صف الفاتورة المجمعة اضغط النقاط الثلاث في آخر الصف.",
+            "اختر «إضافة فواتير».",
+            "حدّد كل فاتورة تريد إضافتها. اكتب رقم الفاتورة أو الرحلة في خانة البحث للعثور على واحدة.",
+            "اضغط «إضافة إلى الفاتورة المجمعة». يظهر سطر أعلى الصفحة يذكر الفواتير التي أُضيفت."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The three-dots menu of a bulk invoice. After: Add invoices sits under Receive payment.",
+                "ar": "قائمة النقاط الثلاث لفاتورة مجمعة. بعد: «إضافة فواتير» تحت «استلام دفعة»."
+            }
+        },
+        {
+            "after": "dialog.png",
+            "caption": {
+                "en": "The new box: the customer's free invoices, with a search box.",
+                "ar": "النافذة الجديدة: فواتير العميل المتاحة مع خانة بحث."
+            }
+        }
+    ]
+}

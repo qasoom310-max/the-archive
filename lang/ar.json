@@ -5766,5 +5766,13 @@
     ":count invoice(s) removed from :reference: :list": "أُزيلت :count فاتورة من :reference: :list",
     "Tick the invoices to take out of this bulk invoice. They are not deleted: they stay in the Invoices list with any money already received, and can go in another bulk invoice.": "حدّد الفواتير المراد إخراجها من هذه الفاتورة المجمعة. لا تُحذف: تبقى في قائمة الفواتير مع أي مبلغ استُلم عليها، ويمكن وضعها في فاتورة مجمعة أخرى.",
     "If a payment link was already sent for this bulk invoice, press Create payment link again afterwards so it asks for the new amount.": "إذا أُرسل رابط دفع لهذه الفاتورة المجمعة من قبل، اضغط «إنشاء رابط دفع» مرة أخرى بعد الإزالة ليطلب المبلغ الجديد.",
-    "Remove from bulk invoice": "إزالة من الفاتورة المجمعة"
+    "Remove from bulk invoice": "إزالة من الفاتورة المجمعة",
+    "Add invoices": "إضافة فواتير",
+    "Tick the invoices to add first.": "حدّد أولاً الفواتير المراد إضافتها.",
+    ":count invoice(s) added to :reference: :list": "أُضيفت :count فاتورة إلى :reference: :list",
+    "These are this customer's invoices that are not in any bulk invoice. Tick the ones to add to this bulk invoice.": "هذه فواتير هذا العميل غير الموجودة في أي فاتورة مجمعة. حدّد ما تريد إضافته إلى هذه الفاتورة المجمعة.",
+    "Invoice or trip number...": "رقم الفاتورة أو الرحلة...",
+    "This customer has no other invoices to add.": "لا توجد فواتير أخرى لهذا العميل لإضافتها.",
+    "Showing the newest 100. Search to find an older one.": "تُعرض أحدث 100 فاتورة. ابحث للعثور على فاتورة أقدم.",
+    "Add to bulk invoice": "إضافة إلى الفاتورة المجمعة"
 }

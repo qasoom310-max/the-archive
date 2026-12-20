@@ -226,6 +226,78 @@ final class BulkInvoices
     }
 
     /**
+     * The invoices that can still be added to a bulk invoice: the same
+     * customer's invoices that are in no bulk invoice, newest work first.
+     * `$search` narrows by invoice number or trip number.
+     *
+     * @return Collection<int, LimoInvoice>
+     */
+    public function addable(LimoBulkInvoice $bulk, string $search = '', int $limit = 100): Collection
+    {
+        $term = trim($search);
+
+        return LimoInvoice::query()
+            ->where('customer_id', $bulk->customer_id)
+            ->whereNull('bulk_invoice_id')
+            ->when($term !== '', static function ($q) use ($term): void {
+                $like = '%' . $term . '%';
+                $q->where(static function ($w) use ($like): void {
+                    $w->where('reference', 'like', $like)
+                        ->orWhereHas('booking.legs', static fn ($l) => $l->where('reference', 'like', $like));
+                });
+            })
+            ->orderByRaw('COALESCE(service_date, issue_date) DESC')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Put more invoices in an existing bulk invoice. Same rules as making
+     * one: the bulk invoice's customer only, and only invoices that are in no
+     * bulk invoice. Claimed with the same race-safe write as create().
+     *
+     * @param  list<int>  $invoiceIds
+     * @return list<string> the references added
+     */
+    public function add(LimoBulkInvoice $bulk, array $invoiceIds): array
+    {
+        if ($bulk->isCancelled()) {
+            $this->refuse(__('This bulk invoice was cancelled.'));
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $invoiceIds), static fn (int $id): bool => $id > 0)));
+        $invoices = LimoInvoice::query()->whereIn('id', $ids)->get(['id', 'reference', 'customer_id', 'bulk_invoice_id']);
+
+        if ($invoices->isEmpty()) {
+            $this->refuse(__('Tick the invoices to add first.'));
+        }
+        if ($invoices->contains(static fn (LimoInvoice $i): bool => (int) $i->customer_id !== (int) $bulk->customer_id)) {
+            $this->refuse(__('A bulk invoice is for one customer. Tick invoices of one customer only.'));
+        }
+
+        $taken = $invoices->filter(static fn (LimoInvoice $i): bool => $i->bulk_invoice_id !== null);
+        if ($taken->isNotEmpty()) {
+            $this->refuse(__('Already in another bulk invoice: :list', [
+                'list' => $taken->pluck('reference')->take(10)->implode(', '),
+            ]));
+        }
+
+        DB::transaction(function () use ($bulk, $invoices): void {
+            $claimed = LimoInvoice::query()
+                ->whereIn('id', $invoices->modelKeys())
+                ->whereNull('bulk_invoice_id')
+                ->update(['bulk_invoice_id' => $bulk->id]);
+
+            if ($claimed !== $invoices->count()) {
+                $this->refuse(__('One of these invoices was just put in another bulk invoice. Refresh and try again.'));
+            }
+        });
+
+        return array_values($invoices->pluck('reference')->map(static fn ($r): string => (string) $r)->all());
+    }
+
+    /**
      * Take some invoices out of a bulk invoice. They become ordinary invoices
      * again (free to go in another bulk invoice); money already received on
      * them stays where it is. At least one invoice must stay: emptying a bulk

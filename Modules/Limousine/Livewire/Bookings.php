@@ -1617,6 +1617,7 @@ final class Bookings extends Component
             'unpaidCount' => $rows->unpaidCount($monthFrom, $monthTo),
             // Counted from now whatever month the other tabs show.
             'needsCrewCount' => $rows->needsCrewCount(),
+            'queueCount' => $rows->queueCount($monthFrom, $monthTo),
             'now' => Carbon::now(),
             // "October 2026" over the tabs when their counts are one month's.
             'countsMonth' => $month?->isoFormat('MMMM YYYY'),

@@ -69,6 +69,8 @@ final class LimoBookingsMonthTest extends TestCase
 
     public function test_opening_a_tab_from_a_day_page_shows_that_month(): void
     {
+        // Queue lists only trips still to come, so stand at the start of the month.
+        \Illuminate\Support\Carbon::setTestNow('2026-10-01 00:00:00');
         $page = Livewire::withQueryParams(['tab' => 'all', 'from' => '2026-10-18', 'to' => '2026-10-18'])
             ->test(Bookings::class)
             ->call('openTab', 'all')
@@ -81,6 +83,7 @@ final class LimoBookingsMonthTest extends TestCase
 
         $page->call('openTab', 'queue');
         $this->assertCount(2, $page->viewData('legs')->items());
+        \Illuminate\Support\Carbon::setTestNow();
     }
 
     public function test_a_month_page_steps_a_month_at_a_time(): void

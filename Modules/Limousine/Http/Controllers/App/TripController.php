@@ -46,6 +46,8 @@ final class TripController
             default => [LimoQueueRows::TAB_NEEDS_CREW, '', ''],
         };
 
+        // A phone lists what needs a crew now, not every trip missed since October.
+        $this->rows->everyPastTrip = false;
         $legs = $this->rows->query($tab, $from, $to, '', 'from_date', 'asc')->limit(200)->get();
 
         return $this->fresh([

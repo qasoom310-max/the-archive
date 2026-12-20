@@ -260,8 +260,8 @@
             // Trips due within a day (or just past) with no car or no driver:
             // the customer is promised both 12 hours before pick-up.
             'needs_crew' => __('Needs car & driver'),
+            // Today and later, not gone out yet. No Confirmed tab: it is not a step any more.
             'queue' => __('Queue'),
-            'confirmed' => __('Confirmed'),
             'active' => __('Active'),
             'completed' => __('Completed'),
             // Not a stage a trip is at — money still to collect, whatever stage
@@ -278,6 +278,7 @@
             @php $n = match ($key) {
                 'unpaid' => $unpaidCount,
                 'needs_crew' => $needsCrewCount,
+                'queue' => $queueCount,
                 // What the All tab lists: every status but cancelled.
                 'all' => (int) $counts->except('cancelled')->sum(),
                 default => (int) $counts->get($key, 0),
@@ -638,7 +639,8 @@
                             'cancelled' => 'bg-red-100 text-red-700',
                         ][$row['status']] ?? 'bg-chrome-200 text-chrome-700';
                         $next = [
-                            'queue' => ['confirmed', __('Confirm')],
+                            // One press: a waiting trip goes out (the box asks for the car and driver if missing).
+                            'queue' => ['active', __('Start trip')],
                             'confirmed' => ['active', __('Start trip')],
                             'active' => ['completed', __('Complete')],
                         ][$row['status']] ?? null;

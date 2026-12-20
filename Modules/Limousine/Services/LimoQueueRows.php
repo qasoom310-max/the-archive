@@ -71,6 +71,12 @@ final class LimoQueueRows
      */
     public const TAB_NEEDS_CREW = 'needs_crew';
 
+    /**
+     * Needs car & driver reaches back to every past trip (the office's list and
+     * its exports). The staff app switches it off: a phone shows the last day.
+     */
+    public bool $everyPastTrip = true;
+
     /** The two kinds of customer the Unpaid list can be narrowed to. */
     public const KIND_COMPANY = 'company';
 
@@ -117,8 +123,17 @@ final class LimoQueueRows
 
         $this->applySort($query, $sort, $dir);
 
+        // Queue is what is still to come: today's trips and later ones that
+        // have not gone out. A trip whose day passed without being started is
+        // not "queued" any more: it stays under All, and under Needs car &
+        // driver while it has none. "Confirmed" is no longer a step (the owner,
+        // 2026-12-20: it only added a press and held 349 old trips nobody
+        // looked at); trips still carrying it are treated as waiting.
+        if ($tab === LimoLeg::STATUS_QUEUE) {
+            $this->onlyQueued($query);
+        }
+
         if (in_array($tab, [
-            LimoLeg::STATUS_QUEUE,
             LimoLeg::STATUS_CONFIRMED,
             LimoLeg::STATUS_ACTIVE,
             LimoLeg::STATUS_COMPLETED,
@@ -420,8 +435,41 @@ final class LimoQueueRows
 
         $query
             ->whereIn($legs . '.status', LimoLeg::OPEN_STATUSES)
-            ->whereBetween($legs . '.start_at', [$now->copy()->subDay(), $now->copy()->addHours(LimoLeg::CREW_PROMISE_HOURS * 2)])
+            ->where($legs . '.start_at', '<=', $now->copy()->addHours(LimoLeg::CREW_PROMISE_HOURS * 2))
+            // The office list keeps EVERY past trip nobody put a car and driver
+            // on (a trip that was missed must not drop off after a day); the
+            // staff app keeps to the last day.
+            ->when(! $this->everyPastTrip, static fn (Builder $q) => $q->where($legs . '.start_at', '>=', $now->copy()->subDay()))
             ->where(static fn (Builder $q) => LimoLeg::whereMissingCrew($q, $legs . '.'));
+    }
+
+    /**
+     * Waiting and still to come: not gone out yet, picking up today or later.
+     *
+     * @param  Builder<LimoLeg>  $query
+     */
+    private function onlyQueued(Builder $query): void
+    {
+        $legs = $this->table(LimoLeg::class);
+
+        $query
+            ->whereIn($legs . '.status', [LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CONFIRMED])
+            ->where($legs . '.start_at', '>=', now()->startOfDay());
+    }
+
+    /** How many trips the Queue tab lists, between two pick-up dates when given. */
+    public function queueCount(string $from = '', string $to = ''): int
+    {
+        $query = LimoLeg::query()->whereMorphedTo('legable', LimoBooking::class);
+        $this->onlyQueued($query);
+        if ($from !== '') {
+            $query->whereDate('start_at', '>=', $from);
+        }
+        if ($to !== '') {
+            $query->whereDate('start_at', '<=', $to);
+        }
+
+        return $query->count();
     }
 
     /** How many trips are waiting for a car or a driver — that tab's badge. */

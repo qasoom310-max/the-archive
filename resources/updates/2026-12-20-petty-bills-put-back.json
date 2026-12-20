@@ -1,0 +1,70 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Driver's petty cash: clearer button names, and a way to put a bill back",
+        "ar": "عهدة السائق: أسماء أوضح للأزرار، وطريقة لإرجاع الفاتورة"
+    },
+    "points": {
+        "en": [
+            "On a driver's petty cash page the buttons on his waiting bills have new names: \"Paid from the cash we gave him\" and, in the three-dots menu, \"Not from the cash we gave him (the office paid it)\".",
+            "A bill marked \"Not from the cash we gave him\" no longer disappears. It stays on his page in a new list, with who marked it and when.",
+            "Each bill in that list has a \"Put back\" button. It returns the bill to the bills to decide, so a wrong press is undone in one press."
+        ],
+        "ar": [
+            "في صفحة عهدة السائق تغيّرت أسماء الأزرار على فواتيره التي تنتظر القرار: «مدفوعة من النقد الذي أعطيناه له»، وفي قائمة النقاط الثلاث «ليست من النقد الذي أعطيناه له (دفعها المكتب)».",
+            "الفاتورة المسجّلة «ليست من النقد الذي أعطيناه له» لم تعد تختفي. تبقى في صفحته في قائمة جديدة، مع اسم من سجّلها والتاريخ.",
+            "لكل فاتورة في تلك القائمة زر «إرجاع». يعيد الفاتورة إلى الفواتير التي تنتظر القرار، فيُصحَّح الضغط الخاطئ بضغطة واحدة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the two choices on a waiting bill were named \"From his cash\" and \"The company paid it, not his cash\". The cash a driver holds is the company's money, so the two names could be read the wrong way round.",
+            "The second choice also had no way back. The bill left the page at once, no screen listed it, and nothing could undo the press. A bill marked by mistake stopped coming off what the driver holds, so his figure was too high and nobody could see why.",
+            "Now the names say where the money came from: the cash we gave him, or the office. The rule about the paper has not changed: a bill counts only when the office holds its original paper.",
+            "A marked bill now stays on the page, in a list under the bills to decide. \"Put back\" only returns the bill to the bills to decide. It does not count the bill and it says nothing about its paper. You then decide the bill again.",
+            "\"Put back\" is for the person who marked the bill, and for the owner. Everybody else sees the bill in the list, without the button. Bills answered \"No, not from petty cash\" in Scan a bill, and bills the owner took off a driver's cash, are in the same list."
+        ],
+        "ar": [
+            "سابقًا كان اسما الخيارين على الفاتورة التي تنتظر القرار «من عهدته» و«دفعتها الشركة، ليست من عهدته». النقد الذي مع السائق هو مال الشركة، فكان يمكن قراءة الاسمين بالعكس.",
+            "والخيار الثاني لم يكن له طريق رجوع. كانت الفاتورة تغادر الصفحة فورًا، ولا تعرضها أي شاشة، ولا شيء يلغي الضغطة. الفاتورة المسجّلة بالخطأ لم تعد تُخصم مما مع السائق، فيظهر رقمه أعلى من الصحيح ولا يعرف أحد السبب.",
+            "الآن تقول الأسماء من أين جاء المال: من النقد الذي أعطيناه له، أو من المكتب. قاعدة الأصل الورقي لم تتغيّر: الفاتورة تُحسب فقط عندما يكون أصلها الورقي عند المكتب.",
+            "الفاتورة المسجّلة تبقى الآن في الصفحة، في قائمة تحت الفواتير التي تنتظر القرار. زر «إرجاع» يعيد الفاتورة إلى الفواتير التي تنتظر القرار فقط. لا يحسب الفاتورة ولا يقول شيئًا عن أصلها الورقي. بعدها تقرّر الفاتورة من جديد.",
+            "زر «إرجاع» لمن سجّل الفاتورة، وللمالك. الآخرون يرون الفاتورة في القائمة بدون الزر. الفواتير التي أُجيب عنها «لا، ليست من العهدة النقدية» في «مسح فاتورة»، والفواتير التي رفعها المالك من عهدة سائق، موجودة في القائمة نفسها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press a driver's name.",
+            "Under \"bills to decide\", look at each bill. If he paid it from the cash we gave him and the office holds its paper, press \"Paid from the cash we gave him\". If the paper is in your hand now, press \"I hold the paper: paid from the cash we gave him\" and confirm.",
+            "If the office paid the bill itself, press the three dots on its row, then \"Not from the cash we gave him (the office paid it)\".",
+            "The bill moves to the list \"bills marked: not from the cash we gave him\", just below.",
+            "Pressed it by mistake? Find the bill in that list and press \"Put back\". The bill returns to \"bills to decide\".",
+            "Decide the bill again with the right button."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، ثم اضغط اسم السائق.",
+            "تحت «فواتير تنتظر القرار» انظر إلى كل فاتورة. إذا دفعها من النقد الذي أعطيناه له وأصلها الورقي عند المكتب فاضغط «مدفوعة من النقد الذي أعطيناه له». وإذا كان الأصل بيدك الآن فاضغط «الأصل بيدي: مدفوعة من النقد الذي أعطيناه له» ثم أكّد.",
+            "إذا كان المكتب هو من دفع الفاتورة فاضغط النقاط الثلاث في صفّها، ثم «ليست من النقد الذي أعطيناه له (دفعها المكتب)».",
+            "تنتقل الفاتورة إلى قائمة «فواتير مسجّلة: ليست من النقد الذي أعطيناه له» في الأسفل مباشرة.",
+            "ضغطت بالخطأ؟ ابحث عن الفاتورة في تلك القائمة واضغط «إرجاع». تعود الفاتورة إلى «فواتير تنتظر القرار».",
+            "قرّر الفاتورة من جديد بالزر الصحيح."
+        ]
+    },
+    "images": [
+        {
+            "before": "menu-before.png",
+            "after": "menu-after.png",
+            "caption": {
+                "en": "A driver's waiting bills with the three-dots menu open. After: the new names.",
+                "ar": "فواتير سائق تنتظر القرار وقائمة النقاط الثلاث مفتوحة. بعد: الأسماء الجديدة."
+            }
+        },
+        {
+            "after": "put-back-after.png",
+            "caption": {
+                "en": "The new list under the bills to decide: the marked bill, who marked it, and the Put back button.",
+                "ar": "القائمة الجديدة تحت الفواتير التي تنتظر القرار: الفاتورة المسجّلة، ومن سجّلها، وزر «إرجاع»."
+            }
+        }
+    ]
+}

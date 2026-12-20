@@ -19,14 +19,15 @@ use Modules\Limousine\Services\PettyCash;
 use Tests\TestCase;
 
 /**
- * limo:company-paid-bills, the way back from "The company paid it, not his
- * cash" on a driver's bills.
+ * limo:company-paid-bills, the way back for many bills at once from "Not
+ * from the cash we gave him (the office paid it)" on a driver's bills (the
+ * button read "The company paid it, not his cash" until 2026-12-20).
  *
- * On the driver's page that mark takes a bill off the page for good. Pressed
- * by mistake for a month of bills, it leaves the driver holding cash he has
- * already spent. The command lists the marked bills and, when asked, records
- * the chosen ones as the page's "I hold the paper: from his cash" does: all
- * of the chosen bills, or none.
+ * Pressed by mistake for a month of bills, that mark leaves the driver holding
+ * cash he has already spent. The command lists the marked bills and, when
+ * asked, records the chosen ones as the page's "I hold the paper: paid from
+ * the cash we gave him" does: all of the chosen bills, or none. One bill at a
+ * time is put back on his page itself: see LimoPettyCashTest.
  */
 final class LimoCompanyPaidBillsTest extends TestCase
 {
@@ -86,7 +87,7 @@ final class LimoCompanyPaidBillsTest extends TestCase
         return LimoExpense::query()->findOrFail($expense->id);
     }
 
-    /** "The company paid it, not his cash", pressed by somebody at some time. */
+    /** "Not from the cash we gave him (the office paid it)", pressed by somebody at some time. */
     private function mark(LimoExpense $bill, string $by = 'Accountant A', string $at = '2026-12-20 11:35:00'): void
     {
         Carbon::setTestNow($at);
@@ -156,7 +157,7 @@ final class LimoCompanyPaidBillsTest extends TestCase
         }
 
         $this->artisan('limo:company-paid-bills', ['--from-his-cash' => true, '--said-by' => (string) $this->owner->id, '--expect' => '3'])
-            ->expectsOutputToContain('CHANGED: 3 bills, 77.000, now count from his cash. The office holds the papers, said by Owner O.')
+            ->expectsOutputToContain('CHANGED: 3 bills, 77.000, now count as paid from the cash we gave him. The office holds the papers, said by Owner O.')
             ->expectsOutputToContain('driver ' . $one->id . ' Driver One | before: he holds 100.000 | 2 bills (65.000) | after: he holds 35.000')
             ->expectsOutputToContain('was marked 2026-12-20 11:35:00 by Accountant A | paper: recorded now, said by Owner O')
             ->expectsOutputToContain('paper: already on file')

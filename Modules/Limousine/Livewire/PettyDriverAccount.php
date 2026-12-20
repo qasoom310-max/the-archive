@@ -29,6 +29,7 @@ use Modules\Limousine\Services\PettyCash as PettyCashService;
  * Who does what:
  *  - give cash, change his limit: whoever runs the desk ({@see PettyCashService::mayManage()});
  *  - bills, cash returned, close: the accountant ({@see PettyCashService::mayConfirm()});
+ *  - put back a bill marked "not from the cash we gave him": whoever marked it, or the owner;
  *  - not collected, undo a closing, remove a bill, void an entry: the owner only.
  */
 #[Layout('components.layouts.app')]
@@ -171,38 +172,65 @@ final class PettyDriverAccount extends Component
         abort_unless(PettyCashService::mayConfirm(Auth::user()), 403);
     }
 
-    /** His waiting bill, or null when it is not his or not waiting any more. */
+    /** A bill of this driver, or null when it is not his. The service refuses one that is not waiting any more. */
     private function waitingBill(int $expenseId): ?LimoExpense
     {
         return LimoExpense::query()->whereKey($expenseId)->where('driver_id', $this->driverId)->first();
     }
 
-    /** This waiting bill was paid from his cash. `$paper`: "I hold the paper" said now. */
+    /** This waiting bill was paid from the cash we gave him. `$paper`: "I hold the paper" said now. */
     public function countBill(int $expenseId, bool $paper, PettyCashService $petty): void
     {
         $this->guardBills();
         $expense = $this->waitingBill($expenseId);
         $this->notice = $expense !== null && $petty->countWaitingBill($expense, $this->me(), $paper) !== null
-            ? __('Bill :reference is on his cash.', ['reference' => (string) $expense->reference])
+            ? __('Bill :reference now counts as paid from the cash we gave him.', ['reference' => (string) $expense->reference])
             : __('That bill could not be added. The office must hold its original paper.');
     }
 
-    /** The company paid this one: it is not from his cash. */
+    /** The office paid this one: it is not from the cash we gave him. It stays listed, with a way back. */
     public function excludeBill(int $expenseId, PettyCashService $petty): void
     {
         $this->guardBills();
         $expense = $this->waitingBill($expenseId);
-        if ($expense !== null) {
-            $petty->excludeExpense($expense, $this->me());
-            $this->notice = __('Bill :reference is marked as paid by the company, not from his cash.', ['reference' => (string) $expense->reference]);
+        $this->notice = $expense !== null && $petty->excludeExpense($expense, $this->me())
+            ? __('Bill :reference is marked: not from the cash we gave him. Pressed by mistake? Press Put back in the list below.', ['reference' => (string) $expense->reference])
+            : __('That bill is not waiting to be decided any more.');
+    }
+
+    /**
+     * Who may take "not from the cash we gave him" back: whoever said it, or
+     * the owner. So a slip is undone by the person who made it, and a bill the
+     * owner took off his cash is not put back behind the owner's back.
+     */
+    private function mayPutBack(LimoExpense $expense): bool
+    {
+        $by = (string) $expense->getAttribute('petty_excluded_by');
+
+        return self::isOwner() || ($by !== '' && $by === $this->me());
+    }
+
+    /** The way back: the bill is not marked any more and waits to be decided again. Nothing is counted. */
+    public function putBackBill(int $expenseId, PettyCashService $petty): void
+    {
+        $this->guardBills();
+        $expense = $this->waitingBill($expenseId);
+        if ($expense === null || $expense->getAttribute('petty_excluded_at') === null) {
+            $this->notice = __('That bill is not in this list any more.');
+
+            return;
         }
+        abort_unless($this->mayPutBack($expense), 403);
+
+        $petty->putBackExpense($expense);
+        $this->notice = __('Bill :reference is back with the bills to decide.', ['reference' => (string) $expense->reference]);
     }
 
     /** Every waiting bill whose paper the office holds, in one press. */
     public function addAllBills(PettyCashService $petty): void
     {
         $this->guardBills();
-        $this->notice = __('Bills added to his cash: :count', ['count' => $petty->addDriverBills($this->driverId, $this->me())]);
+        $this->notice = __('Bills now counted as paid from the cash we gave him: :count', ['count' => $petty->addDriverBills($this->driverId, $this->me())]);
     }
 
     /** The owner takes an open bill off his cash; with `$andExpense` the bill is deleted too. */
@@ -247,6 +275,8 @@ final class PettyDriverAccount extends Component
         $driver = LimoDriver::query()->findOrFail($this->driverId);
         $write = $this->mayAccess(Permission::Write);
         $last = $petty->lastClosing($this->driverId);
+        $canBills = $write && PettyCashService::mayConfirm(Auth::user());
+        $marked = $petty->excludedExpensesForDriver($this->driverId);
 
         return view('limousine::petty-driver-account', [
             'driver' => $driver,
@@ -254,11 +284,14 @@ final class PettyDriverAccount extends Component
             'officeCash' => $petty->floatBalance(),
             'plan' => $petty->closingPlan($this->driverId),
             'waiting' => $petty->unlinkedExpensesForDriver($this->driverId),
+            'marked' => $marked,
+            // The marked bills this person may put back (the others are shown without the button).
+            'putBack' => $canBills ? $marked->filter(fn (LimoExpense $e): bool => $this->mayPutBack($e))->modelKeys() : [],
             'open' => $petty->openItems($this->driverId),
             'closings' => LimoPettyClosing::query()->where('driver_id', $this->driverId)->orderByDesc('id')->limit(50)->get(),
             'lastClosingId' => $last?->id,
             'canGive' => $write && PettyCashService::mayManage(Auth::user()),
-            'canBills' => $write && PettyCashService::mayConfirm(Auth::user()),
+            'canBills' => $canBills,
             'isOwner' => $write && self::isOwner(),
         ]);
     }

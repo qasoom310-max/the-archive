@@ -485,6 +485,8 @@ final class LimoExpenseScanTest extends TestCase
         $second = LimoExpense::query()->orderByDesc('id')->firstOrFail();
         $this->assertNotNull($second->getAttribute('petty_excluded_at'));
         $this->assertSame(1, $advance->lines()->count());
+        // That "No" is not lost from sight: his page lists the bill, with the way back.
+        $this->assertSame([$second->id], $petty->excludedExpensesForDriver($driver->id)->modelKeys());
     }
 
     /** Scanned in the office: the person scanning holds the original, and it is recorded for the audit. */

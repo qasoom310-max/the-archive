@@ -1,12 +1,14 @@
-name: Driver bills marked "the company paid it" (manual)
+name: Driver bills marked "the office paid it" (manual)
 
 # Runs `php artisan limo:company-paid-bills` on the live server.
 #
-# A driver's petty cash page has no way back from "The company paid it, not
-# his cash": the bill leaves the page. This lists the bills that carry the
-# mark (which driver, who marked them, when) and, with "change" ticked,
-# records the chosen ones as "I hold the paper: from his cash" instead. All of
-# the chosen bills are changed, or none.
+# A driver's petty cash page lists his bills marked "Not from the cash we gave
+# him (the office paid it)" with "Put back", one bill at a time (until
+# 2026-12-20 the button read "The company paid it, not his cash" and had no way
+# back). This is for many bills at once: it lists the bills that carry the mark
+# (which driver, who marked them, when) and, with "change" ticked, records the
+# chosen ones as "I hold the paper: paid from the cash we gave him" instead.
+# All of the chosen bills are changed, or none.
 #
 # Run it first WITHOUT "change" and read the report. Then run it again with
 # the same choices, "change" ticked, who says the office holds the papers, and
@@ -43,7 +45,7 @@ on:
         required: false
         default: ''
       change:
-        description: 'Change them: each chosen bill counts from his cash, paper held'
+        description: 'Change them: each chosen bill counts as paid from the cash we gave him, paper held'
         type: boolean
         required: true
         default: false

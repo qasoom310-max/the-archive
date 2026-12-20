@@ -317,7 +317,7 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame(80.0, $petty->outstanding());
 
         // "I hold the paper": recorded under the accountant's name, and it counts.
-        $page->call('countBill', $typed->id, true)->assertSee('is on his cash');
+        $page->call('countBill', $typed->id, true)->assertSee('now counts as paid from the cash we gave him');
         $this->assertSame(68.0, $petty->outstanding());
         $this->assertSame('Amal', $typed->fresh()?->original_received_by);
 
@@ -336,7 +336,7 @@ final class LimoPettyCashTest extends TestCase
         $this->assertBooksAddUp();
     }
 
-    /** "The company paid it" is remembered: the bill is never swept onto his cash. */
+    /** "Not from the cash we gave him (the office paid it)" is remembered: the bill is never swept onto his cash. */
     public function test_a_bill_the_company_paid_never_lands_on_his_cash(): void
     {
         $this->asAccountant();
@@ -350,7 +350,7 @@ final class LimoPettyCashTest extends TestCase
         Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
             ->assertSeeHtml('data-add-all-bills')
             ->call('excludeBill', $company->id)
-            ->assertSee('paid by the company')
+            ->assertSee('is marked: not from the cash we gave him')
             ->assertDontSeeHtml('data-waiting-bill="' . $company->id . '"')
             ->call('addAllBills');
 
@@ -362,6 +362,186 @@ final class LimoPettyCashTest extends TestCase
         $again = LimoExpense::query()->findOrFail($company->id);
         $again->forceFill(['notes' => 'edited'])->save();
         $this->assertSame(42.0, $petty->driverAccount($sam->id)['holds']);
+    }
+
+    /**
+     * The way back (the owner, 2026-12-20, after a month of bills was marked
+     * by a slip with nothing on screen to undo it): a marked bill stays listed
+     * with who marked it, and "Put back" makes it undecided again. Nothing
+     * counts and no paper is claimed by putting it back.
+     */
+    public function test_a_bill_marked_by_mistake_is_listed_and_can_be_put_back(): void
+    {
+        $accountant = $this->asAccountant();
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-09-01', null, 'Owner');
+        $petty->issue($sam, 50, '2026-09-02', null, 'Desk');
+        $slip = $this->bill($sam, 20);
+        $this->bill($sam, 8, paper: false);
+
+        $page = Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSee('Paid from the cash we gave him')
+            ->assertSee('I hold the paper: paid from the cash we gave him')
+            ->assertSee('Not from the cash we gave him (the office paid it)')
+            ->assertDontSeeHtml('data-account-marked')
+            ->call('excludeBill', $slip->id)
+            ->assertSee('Press Put back in the list below')
+            ->assertDontSeeHtml('data-waiting-bill="' . $slip->id . '"')
+            ->assertSeeHtml('data-marked-bill="' . $slip->id . '"')
+            ->assertSee('1 bill marked: not from the cash we gave him')
+            ->assertSee('Marked by ' . $accountant->name)
+            ->assertSeeHtml('data-put-back');
+
+        $this->assertSame([$slip->id], $petty->excludedExpensesForDriver($sam->id)->modelKeys());
+        $this->assertSame(50.0, $petty->driverAccount($sam->id)['holds']);
+
+        $page->call('putBackBill', $slip->id)
+            ->assertSee('is back with the bills to decide')
+            ->assertSeeHtml('data-waiting-bill="' . $slip->id . '"')
+            ->assertDontSeeHtml('data-account-marked');
+
+        $back = $slip->fresh();
+        $this->assertNotNull($back);
+        $this->assertNull($back->getAttribute('petty_excluded_at'));
+        $this->assertNull($back->getAttribute('petty_excluded_by'));
+        $this->assertSame(0, LimoPettyLine::query()->count());
+        $this->assertSame(50.0, $petty->driverAccount($sam->id)['holds']);
+        $this->assertCount(2, $petty->unlinkedExpensesForDriver($sam->id));
+        $this->assertCount(0, $petty->excludedExpensesForDriver($sam->id));
+
+        // Decided again, the right way this time.
+        $page->call('countBill', $slip->id, false)->assertSee('now counts as paid from the cash we gave him');
+        $this->assertSame(30.0, $petty->driverAccount($sam->id)['holds']);
+
+        // A press on a bill that is not marked any more changes nothing.
+        $page->call('putBackBill', $slip->id)->assertSee('not in this list any more');
+        // Nor does the menu action on a bill already on his cash: it is not marked, and the page does not say it is.
+        $page->call('excludeBill', $slip->id)->assertSee('is not waiting to be decided any more');
+        $this->assertNull($slip->fresh()?->getAttribute('petty_excluded_at'));
+        $this->assertSame(30.0, $petty->driverAccount($sam->id)['holds']);
+        $this->assertSame(1, LimoPettyLine::query()->count());
+        $this->assertBooksAddUp();
+    }
+
+    /** Who puts a bill back: whoever marked it, or the owner. A bill the owner took off his cash stays the owner's call. */
+    public function test_only_who_marked_a_bill_or_the_owner_puts_it_back(): void
+    {
+        $owner = $this->asOwner();
+        $sam = $this->driver('Sam');
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-09-01', null, 'Owner');
+        $advance = $petty->issue($sam, 50, '2026-09-02', null, 'Desk');
+        $this->assertNotNull($advance);
+        $taken = $this->bill($sam, 20);
+        $line = $petty->addExpenseAsReceipt($advance, $taken);
+        $this->assertNotNull($line);
+
+        // The owner takes a bill off his cash: it is listed under the owner's name.
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->call('removeBill', $line->id, false)
+            ->assertSeeHtml('data-marked-bill="' . $taken->id . '"')
+            ->assertSee('Marked by ' . $owner->name)
+            ->assertSeeHtml('data-put-back');
+        $this->assertSame(50.0, $petty->driverAccount($sam->id)['holds']);
+
+        // The accountant sees it without the button, and is refused.
+        $this->asAccountant();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSeeHtml('data-marked-bill="' . $taken->id . '"')
+            ->assertDontSeeHtml('data-put-back')
+            ->assertSee('Only ' . $owner->name . ' or the owner can put it back')
+            ->call('putBackBill', $taken->id)
+            ->assertForbidden();
+        $this->assertSame($owner->name, $taken->fresh()?->getAttribute('petty_excluded_by'));
+
+        // Pressing the menu action on it again does not put her name on the owner's mark, and says so.
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->call('excludeBill', $taken->id)
+            ->assertSee('is not waiting to be decided any more')
+            ->assertDontSee('Press Put back in the list below');
+        $this->assertSame($owner->name, $taken->fresh()?->getAttribute('petty_excluded_by'));
+
+        // Her own mark she takes back herself.
+        $hers = $this->bill($sam, 8);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->call('excludeBill', $hers->id)
+            ->assertSeeHtml('data-put-back')
+            ->call('putBackBill', $hers->id)
+            ->assertSee('is back with the bills to decide');
+        $this->assertNull($hers->fresh()?->getAttribute('petty_excluded_at'));
+
+        // The desk without the accountant's power decides no bills, so it puts none back.
+        $this->asManager();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSeeHtml('data-marked-bill="' . $taken->id . '"')
+            ->assertDontSeeHtml('data-put-back')
+            ->assertDontSeeHtml('data-marked-not-yours')
+            ->call('putBackBill', $taken->id)
+            ->assertForbidden();
+        $this->assertNotNull($taken->fresh()?->getAttribute('petty_excluded_at'));
+
+        // The owner puts it back: it waits to be decided, nothing counted.
+        $this->actingAs($owner);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->call('putBackBill', $taken->id)
+            ->assertSee('is back with the bills to decide')
+            ->assertSeeHtml('data-waiting-bill="' . $taken->id . '"');
+        $this->assertNull($taken->fresh()?->getAttribute('petty_excluded_at'));
+        $this->assertSame(50.0, $petty->driverAccount($sam->id)['holds']);
+        $this->assertBooksAddUp();
+    }
+
+    /** The marked list is the driver's own bills of the period his page reads, the latest mark first. */
+    public function test_the_marked_list_holds_only_his_bills_of_the_period_his_page_reads(): void
+    {
+        $this->asAccountant();
+        $sam = $this->driver('Sam');
+        $other = $this->driver('Other');
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-09-01', null, 'Owner');
+        $petty->issue($sam, 50, '2026-09-02', null, 'Desk');
+        $petty->issue($other, 50, '2026-09-02', null, 'Desk');
+
+        $first = $this->bill($sam, 5);
+        $second = $this->bill($sam, 6);
+        $old = $this->bill($sam, 7, date: '2026-07-15');
+        $others = $this->bill($other, 9);
+
+        try {
+            Carbon::setTestNow('2026-09-10 10:00:00');
+            $petty->excludeExpense($first, 'Accountant A');
+            $petty->excludeExpense($old, 'Accountant A');
+            $petty->excludeExpense($others, 'Accountant A');
+            Carbon::setTestNow('2026-09-10 11:00:00');
+            $petty->excludeExpense($second, 'Accountant A');
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        // The latest mark first. The bill from before the period is in neither list, as before.
+        $this->assertSame([$second->id, $first->id], $petty->excludedExpensesForDriver($sam->id)->modelKeys());
+        $this->assertCount(0, $petty->unlinkedExpensesForDriver($sam->id));
+        $this->assertSame([$others->id], $petty->excludedExpensesForDriver($other->id)->modelKeys());
+        // A driver never given cash has no list.
+        $new = $this->driver('New');
+        $petty->excludeExpense($this->bill($new, 3), 'Accountant A');
+        $this->assertCount(0, $petty->excludedExpensesForDriver($new->id));
+
+        // From Sam's page another driver's bill is not shown and cannot be put back.
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSee('2 bills marked: not from the cash we gave him')
+            ->assertDontSeeHtml('data-marked-bill="' . $others->id . '"')
+            ->call('putBackBill', $others->id)
+            ->assertSee('not in this list any more');
+        $this->assertNotNull($others->fresh()?->getAttribute('petty_excluded_at'));
+
+        // A bill on his cash is never in the list, whatever its mark says.
+        $advance = $petty->filingAdvance($sam->id);
+        $this->assertNotNull($advance);
+        $this->assertNotNull($petty->addExpenseAsReceipt($advance, $first));
+        $this->assertSame([$second->id], $petty->excludedExpensesForDriver($sam->id)->modelKeys());
+        $this->assertFalse($petty->putBackExpense(LimoExpense::query()->findOrFail($first->id)));
     }
 
     /**

@@ -6998,18 +6998,33 @@ name in FSI…PDI (or `<bdi>`), as `money-moved.blade.php` does, or it reads bac
 Not done yet (waits for the owner): the older Driver payments and Commissions pages keep their own
 Pay and Mark paid buttons. Tests: `LimoMoneyHistoryTest` (15).
 
-**"The company paid it, not his cash" has no way back on screen (found 2026-12-20).** On a
-driver's petty cash page (`PettyDriverAccount`) that menu action sets
-`limo_expenses.petty_excluded_at` / `petty_excluded_by` and the bill leaves the page for good:
-nothing lists the marked bills and nothing puts one back, so a wrong press cannot be undone by
-the desk. It was pressed for whole months of bills instead of "I hold the paper: from his cash".
-The two labels can also be read the wrong way round: petty cash IS company money, so "the company
-paid it" sounds right for a bill paid from it, and "his cash" sounds like the driver's own money.
-Until the page gets an undo and clearer labels (the owner decides), the way back is
+**"Not from the cash we gave him": marked bills are listed, with Put back (2026-12-20).** On a
+driver's petty cash page (`PettyDriverAccount`) the three-dots action on a waiting bill sets
+`limo_expenses.petty_excluded_at` / `petty_excluded_by`. Until 2026-12-20 it read "The company
+paid it, not his cash", the bill left the page for good and nothing could undo the press. It was
+pressed for whole months of bills instead of "I hold the paper: from his cash". The old labels
+could be read the wrong way round: petty cash IS company money, so "the company paid it" sounds
+right for a bill paid from it, and "his cash" sounds like the driver's own money. Now:
+
+- **The names (the owner chose them; do not reword without him):** "Paid from the cash we gave
+  him", "I hold the paper: paid from the cash we gave him", and in the menu "Not from the cash we
+  gave him (the office paid it)".
+- **The marked list** (`data-account-marked`, under the bills to decide):
+  `PettyCash::excludedExpensesForDriver()` reads the SAME period as the waiting list (both start
+  from `firstRunningCash()`), so a bill of that period is in one list or the other and never lost
+  between them. The mark has three sources and all of them show here: that menu action, "No, not
+  from petty cash" in Scan a bill, and the owner's "Take it off his cash".
+- **Put back** (`putBackBill` → `PettyCash::putBackExpense()`) only clears the mark: the bill
+  waits to be decided again, nothing is counted and no paper is claimed. Who may: whoever marked
+  it (the name in `petty_excluded_by`) or the owner, so a bill the owner took off a driver's cash
+  is not put back behind his back. `excludeExpense()` never re-stamps a bill that is already
+  marked, or a second press would take the mark, and the right to put it back, over.
+
+For MANY bills at once, and to decide them instead of only un-marking them, the way is still
 `php artisan limo:company-paid-bills` (`Modules\Limousine\Console\CompanyPaidBills`): with no
 options it lists the marked bills (driver, who marked, when, and what his account would read);
 with `--from-his-cash --said-by=<user id> --expect=<count>` it records each chosen bill through
 `PettyCash::countWaitingBill(..., paperInHand: true)`, the same call as the page's button, all of
 them or none. Choose with `--driver=*`, `--marked-by=`, `--from=`, `--to=`. It prints names and
 amounts, so on live it runs only through the sealed workflow `company-paid-bills.yml`. Tests:
-`LimoCompanyPaidBillsTest` (9).
+`LimoPettyCashTest` (the list and Put back: 3), `LimoCompanyPaidBillsTest` (9).

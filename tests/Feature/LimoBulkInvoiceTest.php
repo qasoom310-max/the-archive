@@ -292,4 +292,67 @@ final class LimoBulkInvoiceTest extends TestCase
 
         $this->assertSame($bulk->id, $a->fresh()->bulk_invoice_id);
     }
+
+    public function test_more_invoices_are_added_to_an_existing_bulk_invoice(): void
+    {
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $c = $this->trip($customer, 25, '2026-06-14');
+        $bulk = app(BulkInvoices::class)->create([$a->id]);
+        $stranger = $this->trip($this->customer('Other Co'), 10, '2026-06-15');
+
+        $page = Livewire::test(Invoices::class)->set('tab', 'bulk')
+            ->assertSeeHtml('data-bulk-add-open')
+            ->call('openBulkAdd', $bulk->id)
+            ->assertSee($b->reference)
+            ->assertSee($c->reference)
+            ->assertDontSee($stranger->reference);
+
+        // Searching narrows the list to the invoice typed.
+        $page->set('addSearch', (string) $c->reference)
+            ->assertSeeHtml('lbulk-add-' . $c->id)
+            ->assertDontSeeHtml('lbulk-add-' . $b->id);
+
+        $page->set('addSearch', '')
+            ->set('addPicked', [(string) $b->id, (string) $c->id])
+            ->call('saveBulkAdd')
+            ->assertHasNoErrors()
+            ->assertSet('addingBulkId', null);
+
+        $this->assertSame(3, LimoInvoice::query()->where('bulk_invoice_id', $bulk->id)->count());
+        $this->assertEqualsWithDelta(125.0, $bulk->fresh()->total(), 0.001);
+    }
+
+    public function test_adding_refuses_other_customers_and_invoices_already_in_a_bulk_invoice(): void
+    {
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $bulk = app(BulkInvoices::class)->create([$a->id]);
+        $otherBulk = app(BulkInvoices::class)->create([$b->id]);
+        $stranger = $this->trip($this->customer('Other Co'), 10, '2026-06-15');
+
+        $page = Livewire::test(Invoices::class)->set('tab', 'bulk')->call('openBulkAdd', $bulk->id);
+
+        $page->call('saveBulkAdd')->assertHasErrors('addPicked');
+        $page->set('addPicked', [$stranger->id])->call('saveBulkAdd')->assertHasErrors('addPicked');
+        $page->set('addPicked', [$b->id])->call('saveBulkAdd')->assertHasErrors('addPicked');
+
+        $this->assertNull($stranger->fresh()->bulk_invoice_id);
+        $this->assertSame($otherBulk->id, $b->fresh()->bulk_invoice_id);
+        $this->assertSame(1, LimoInvoice::query()->where('bulk_invoice_id', $bulk->id)->count());
+    }
+
+    public function test_a_cancelled_bulk_invoice_takes_no_more_invoices(): void
+    {
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $bulk = app(BulkInvoices::class)->create([$a->id]);
+        app(BulkInvoices::class)->cancel($bulk);
+
+        $this->expectException(ValidationException::class);
+        app(BulkInvoices::class)->add($bulk->fresh(), [$b->id]);
+    }
 }

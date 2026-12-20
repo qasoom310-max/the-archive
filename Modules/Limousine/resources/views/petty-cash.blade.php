@@ -55,7 +55,7 @@
         </div>
     </div>
 
-    @php $tabs = ['open' => __('Drivers'), 'cleared' => __('Every cash given'), 'driver' => __('Driver statement'), 'float' => __('Office cash history'), 'report' => __('Report')]; @endphp
+    @php $tabs = ['open' => __('Drivers'), 'cleared' => __('Every cash given'), 'driver' => __('Driver statement'), 'float' => __('Office cash history'), 'report' => __('Month, all drivers')]; @endphp
     <div class="mb-4 flex flex-wrap items-center gap-1 border-b border-chrome-200">
         @foreach ($tabs as $key => $label)
             <button wire:click="$set('tab', '{{ $key }}')"
@@ -292,68 +292,80 @@
             </table>
         </div>
     @elseif ($tab === 'report')
-        @php $catTotal = array_sum($report['byCategory']); @endphp
-        <div class="mb-4 flex items-end gap-3">
+        @php
+            $m = static fn (float $v): string => \App\Erp\Views\ValueFormat::money($v);
+            $dash = static fn (float $v): string => abs($v) < 0.0005 ? '—' : \App\Erp\Views\ValueFormat::money($v);
+            $t = $report['totals'];
+        @endphp
+        <div class="mb-3 flex flex-wrap items-end gap-3">
             <div>
                 <label class="mb-1 block text-xs font-medium text-chrome-500">{{ __('Month') }}</label>
                 <input type="month" wire:model.live="month" class="o-input text-sm">
             </div>
-            <span class="pb-2 text-sm text-chrome-500">{{ __('Spent') }}: <span class="font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($report['spent']) }}</span></span>
+            <p class="pb-2 text-xs text-chrome-500">{{ __('Every driver for this month, by the date of the cash or bill. Press a name for his lines with the EXP numbers.') }}</p>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]">
-                <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('By category') }}</h2>
-                @if ($report['byCategory'] === [])
-                    <p class="text-sm text-chrome-400">{{ __('Nothing closed this month.') }}</p>
-                @else
-                    <ul class="divide-y divide-chrome-100 text-sm">
-                        @foreach ($report['byCategory'] as $cat => $sum)
-                            <li class="flex items-center justify-between py-2">
-                                <span class="text-chrome-700">{{ $cat }}</span>
-                                <span class="font-semibold text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($sum) }}</span>
-                            </li>
-                        @endforeach
-                        <li class="flex items-center justify-between py-2 font-bold text-chrome-900">
-                            <span>{{ __('Total') }}</span>
-                            <span>{{ \App\Erp\Views\ValueFormat::money($catTotal) }}</span>
+        <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]" data-month-by-driver>
+            <table class="w-full min-w-[860px] divide-y divide-chrome-100 text-sm">
+                <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-500">
+                    <tr>
+                        <th class="px-4 py-2 text-start">{{ __('Driver') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('Carried from before') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('Cash given') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('His bills') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('Cash returned') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('Not collected') }}</th>
+                        <th class="px-4 py-2 text-end">{{ __('Holds at month end') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-chrome-50">
+                    @forelse ($report['rows'] as $row)
+                        <tr class="hover:bg-chrome-50" data-month-row="{{ $row['driver_id'] }}">
+                            <td class="px-4 py-2">
+                                <a href="{{ url('/app/limousine/petty_cash') }}?tab=driver&driver={{ $row['driver_id'] }}&smonth={{ $report['month'] }}" wire:navigate class="font-medium text-primary-700 hover:underline">{{ $row['name'] }}</a>
+                            </td>
+                            <td class="px-4 py-2 text-end text-chrome-600" dir="ltr">{{ $dash($row['opening']) }}</td>
+                            <td class="px-4 py-2 text-end font-medium text-chrome-800" dir="ltr">{{ $dash($row['given']) }}@if ($row['given_count'] > 0)<span class="ms-1 text-[11px] font-normal text-chrome-400">×{{ $row['given_count'] }}</span>@endif</td>
+                            <td class="px-4 py-2 text-end text-chrome-700" dir="ltr">{{ $dash($row['bills']) }}@if ($row['bills_count'] > 0)<span class="ms-1 text-[11px] text-chrome-400">×{{ $row['bills_count'] }}</span>@endif</td>
+                            <td class="px-4 py-2 text-end text-chrome-700" dir="ltr">{{ $dash($row['returned']) }}</td>
+                            <td class="px-4 py-2 text-end text-chrome-700" dir="ltr">{{ $dash($row['written_off']) }}</td>
+                            <td class="px-4 py-2 text-end font-semibold {{ $row['closing'] < -0.0005 ? 'text-red-600' : 'text-chrome-900' }}" dir="ltr">
+                                {{ $row['closing'] < -0.0005 ? __('We owe him :amount', ['amount' => $m(abs($row['closing']))]) : $m($row['closing']) }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No petty cash in this month.') }}</td></tr>
+                    @endforelse
+                </tbody>
+                @if ($report['rows'] !== [])
+                    <tfoot class="border-t-2 border-chrome-200 text-sm font-bold text-chrome-900">
+                        <tr data-month-total>
+                            <td class="px-4 py-2">{{ __('Total') }}</td>
+                            <td class="px-4 py-2 text-end" dir="ltr">{{ $m($t['opening']) }}</td>
+                            <td class="px-4 py-2 text-end" dir="ltr">{{ $m($t['given']) }}</td>
+                            <td class="px-4 py-2 text-end" dir="ltr">{{ $m($t['bills']) }}</td>
+                            <td class="px-4 py-2 text-end" dir="ltr">{{ $m($t['returned']) }}</td>
+                            <td class="px-4 py-2 text-end" dir="ltr">{{ $m($t['written_off']) }}</td>
+                            <td class="px-4 py-2 text-end" dir="ltr">{{ $m($t['closing']) }}</td>
+                        </tr>
+                    </tfoot>
+                @endif
+            </table>
+        </div>
+
+        @if ($report['by_category'] !== [])
+            <div class="mt-6 max-w-md rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]">
+                <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('Bills of the month by category') }}</h2>
+                <ul class="divide-y divide-chrome-100 text-sm">
+                    @foreach ($report['by_category'] as $cat => $sum)
+                        <li class="flex items-center justify-between py-2">
+                            <span class="text-chrome-700">{{ $cat }}</span>
+                            <span class="font-semibold text-chrome-800" dir="ltr">{{ $m($sum) }}</span>
                         </li>
-                    </ul>
-                @endif
+                    @endforeach
+                </ul>
             </div>
-
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-chrome-900/[0.06]">
-                <h2 class="mb-3 text-sm font-semibold text-chrome-800">{{ __('By driver') }}</h2>
-                @if ($report['byDriver']->isEmpty())
-                    <p class="text-sm text-chrome-400">{{ __('Nothing closed this month.') }}</p>
-                @else
-                    <table class="w-full text-sm">
-                        <thead class="text-xs font-semibold uppercase tracking-wide text-chrome-500">
-                            <tr>
-                                <th class="py-1 text-start">{{ __('Driver') }}</th>
-                                <th class="py-1 text-end">{{ __('Given') }}</th>
-                                <th class="py-1 text-end">{{ __('Receipts') }}</th>
-
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-chrome-50">
-                            @foreach ($report['byDriver'] as $row)
-                                <tr>
-                                    <td class="py-1.5 text-chrome-700">{{ $row['name'] }}</td>
-                                    <td class="py-1.5 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($row['issued']) }}</td>
-                                    <td class="py-1.5 text-end text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($row['receipts']) }}</td>
-
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @endif
-            </div>
-        </div>
-
-        {{-- No "salary deductions" list: a driver's petty cash difference is
-             never taken from his pay (the owner's decision, 2026-10-27). The
-             Short column above only records it. --}}
+        @endif
     @elseif ($tab === 'open')
         @php
             $m = static fn (float $v): string => \App\Erp\Views\ValueFormat::money($v);

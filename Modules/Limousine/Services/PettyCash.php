@@ -438,6 +438,144 @@ final class PettyCash
         return true;
     }
 
+    /**
+     * One month, every driver side by side: what he carried in, the cash
+     * given, his bills, cash returned and not collected IN that month (by the
+     * date of each movement, not by when it was closed), and what he held at
+     * the end of it. Drivers with nothing in the month and nothing carried
+     * are left out.
+     *
+     * @return array{rows: list<array{driver_id: int, name: string, opening: float, given: float, given_count: int, bills: float, bills_count: int, returned: float, written_off: float, closing: float}>, totals: array{opening: float, given: float, bills: float, returned: float, written_off: float, closing: float}, by_category: array<string, float>}
+     */
+    public function monthByDriver(Carbon $from, Carbon $to): array
+    {
+        $fromDay = $from->toDateString();
+        $toDay = $to->toDateString();
+        $blank = ['opening' => 0.0, 'given' => 0.0, 'given_count' => 0, 'bills' => 0.0, 'bills_count' => 0, 'returned' => 0.0, 'written_off' => 0.0];
+        /** @var array<int, array{opening: float, given: float, given_count: int, bills: float, bills_count: int, returned: float, written_off: float}> $per */
+        $per = [];
+        /** @var array<string, float> $byCategory */
+        $byCategory = [];
+        /** @var array<int, int> $driverOf */
+        $driverOf = [];
+
+        foreach (LimoPettyAdvance::query()->get(['id', 'driver_id', 'date', 'amount']) as $a) {
+            $driverId = (int) $a->driver_id;
+            $driverOf[(int) $a->id] = $driverId;
+            $day = $a->date?->toDateString() ?? '';
+            if ($day > $toDay) {
+                continue;
+            }
+            $per[$driverId] ??= $blank;
+            if ($day < $fromDay) {
+                $per[$driverId]['opening'] += (float) $a->amount;
+            } else {
+                $per[$driverId]['given'] += (float) $a->amount;
+                $per[$driverId]['given_count']++;
+            }
+        }
+
+        foreach (LimoPettyLine::query()->get(['id', 'advance_id', 'date', 'amount', 'category']) as $l) {
+            $driverId = $driverOf[(int) $l->advance_id] ?? null;
+            $day = $l->date?->toDateString() ?? '';
+            if ($driverId === null || $day > $toDay) {
+                continue;
+            }
+            $per[$driverId] ??= $blank;
+            if ($day < $fromDay) {
+                $per[$driverId]['opening'] -= (float) $l->amount;
+            } else {
+                $per[$driverId]['bills'] += (float) $l->amount;
+                $per[$driverId]['bills_count']++;
+                $byCategory[(string) $l->category] = round(($byCategory[(string) $l->category] ?? 0.0) + (float) $l->amount, 3);
+            }
+        }
+
+        foreach (LimoPettyMove::query()->whereNull('voided_at')->get(['driver_id', 'kind', 'date', 'amount']) as $m) {
+            $driverId = (int) $m->driver_id;
+            $day = $m->date?->toDateString() ?? '';
+            if ($day > $toDay) {
+                continue;
+            }
+            $per[$driverId] ??= $blank;
+            if ($day < $fromDay) {
+                $per[$driverId]['opening'] -= (float) $m->amount;
+            } else {
+                $per[$driverId][$m->kind === LimoPettyMove::KIND_RETURNED ? 'returned' : 'written_off'] += (float) $m->amount;
+            }
+        }
+
+        $names = LimoDriver::query()->whereIn('id', array_keys($per) === [] ? [0] : array_keys($per))->pluck('name', 'id');
+        $rows = [];
+        $totals = ['opening' => 0.0, 'given' => 0.0, 'bills' => 0.0, 'returned' => 0.0, 'written_off' => 0.0, 'closing' => 0.0];
+        foreach ($per as $driverId => $r) {
+            $closing = round($r['opening'] + $r['given'] - $r['bills'] - $r['returned'] - $r['written_off'], 3);
+            $moved = $r['given_count'] + $r['bills_count'] > 0 || $r['returned'] > 0.0005 || $r['written_off'] > 0.0005;
+            if (! $moved && abs($r['opening']) < 0.0005) {
+                continue;
+            }
+            $row = ['driver_id' => $driverId, 'name' => trim((string) ($names[$driverId] ?? '—')),
+                'opening' => round($r['opening'], 3), 'given' => round($r['given'], 3), 'given_count' => $r['given_count'],
+                'bills' => round($r['bills'], 3), 'bills_count' => $r['bills_count'],
+                'returned' => round($r['returned'], 3), 'written_off' => round($r['written_off'], 3), 'closing' => $closing];
+            $rows[] = $row;
+            foreach (array_keys($totals) as $key) {
+                $totals[$key] = round($totals[$key] + $row[$key], 3);
+            }
+        }
+        usort($rows, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+        arsort($byCategory);
+
+        return ['rows' => $rows, 'totals' => $totals, 'by_category' => $byCategory];
+    }
+
+    /**
+     * Cash that was recorded on the wrong driver (the same man entered twice
+     * under two spellings) goes to the right one. Only cash with no bills on
+     * it: bills are decided on the driver's own page. It leaves any closing
+     * it was in and shows as open on the new driver, so his next closing
+     * takes it; the old closing gets a note saying what left it. Returns why
+     * it was refused, or null when moved.
+     */
+    public function moveAdvance(LimoPettyAdvance $advance, int $toDriverId, string $byName): ?string
+    {
+        return DB::transaction(function () use ($advance, $toDriverId, $byName): ?string {
+            $fromDriverId = (int) $advance->driver_id;
+            foreach ([min($fromDriverId, $toDriverId), max($fromDriverId, $toDriverId)] as $id) {
+                $this->lockDriver($id);
+            }
+            $advance->refresh();
+
+            if ($fromDriverId === $toDriverId) {
+                return 'It is already on this driver.';
+            }
+            if (! LimoDriver::query()->whereKey($toDriverId)->exists()) {
+                return 'There is no driver ' . $toDriverId . '.';
+            }
+            if ($advance->lines()->exists()) {
+                return (string) $advance->reference . ' has bills on it, so it cannot be moved.';
+            }
+
+            if ($advance->closing_id !== null) {
+                $closing = LimoPettyClosing::query()->find($advance->closing_id);
+                if ($closing !== null) {
+                    $note = sprintf('%s (%s) moved to driver %d by %s on %s.', (string) $advance->reference,
+                        number_format((float) $advance->amount, 3, '.', ''), $toDriverId, $byName, Carbon::now()->toDateString());
+                    $closing->forceFill(['notes' => trim((string) $closing->notes . ' ' . $note)])->save();
+                }
+            }
+
+            // Cash a closing had cleared opens again; cash cleared the old way
+            // (before closings) keeps its record as it is.
+            $reopen = $advance->closing_id !== null && $advance->isCleared()
+                ? ['status' => LimoPettyAdvance::STATUS_CONFIRMED, 'settled_at' => null, 'settled_by' => null, 'receipts_total' => 0]
+                : [];
+            $advance->forceFill(['driver_id' => $toDriverId, 'closing_id' => null] + $reopen)->save();
+
+            return null;
+        });
+    }
+
     /** The driver's latest closing still standing. */
     public function lastClosing(int $driverId): ?LimoPettyClosing
     {

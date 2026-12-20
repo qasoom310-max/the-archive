@@ -80,6 +80,16 @@ final class Invoices extends Component
     #[Locked]
     public ?int $payingBulkId = null;
 
+    /** "Add invoices" dialog for a bulk invoice, or null. */
+    #[Locked]
+    public ?int $addingBulkId = null;
+
+    /** @var list<int|string> the invoices ticked to put in it */
+    public array $addPicked = [];
+
+    /** Narrows the list in the "Add invoices" dialog. */
+    public string $addSearch = '';
+
     /** "Remove invoices" dialog for a bulk invoice, or null. */
     #[Locked]
     public ?int $removingBulkId = null;
@@ -297,6 +307,64 @@ final class Invoices extends Component
     public function closeBulkLink(): void
     {
         $this->bulkLinkUrl = '';
+    }
+
+    /** Open the customer's free invoices, to put some in this bulk invoice. */
+    public function openBulkAdd(int $id): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->resetErrorBag('addPicked');
+
+        $bulk = LimoBulkInvoice::query()->find($id);
+        if ($bulk === null || $bulk->isCancelled()) {
+            return;
+        }
+
+        $this->addingBulkId = $bulk->id;
+        $this->addPicked = [];
+        $this->addSearch = '';
+    }
+
+    public function closeBulkAdd(): void
+    {
+        $this->addingBulkId = null;
+        $this->addPicked = [];
+        $this->addSearch = '';
+    }
+
+    /** Put the ticked invoices in the bulk invoice. */
+    public function saveBulkAdd(BulkInvoices $bulks): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->resetErrorBag('addPicked');
+
+        $bulk = $this->addingBulkId !== null ? LimoBulkInvoice::query()->find($this->addingBulkId) : null;
+        if ($bulk === null) {
+            $this->closeBulkAdd();
+
+            return;
+        }
+
+        try {
+            $added = $bulks->add($bulk, array_map('intval', $this->addPicked));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->addError('addPicked', (string) ($e->validator->errors()->first('bulk') ?: $e->getMessage()));
+
+            return;
+        }
+
+        app(\App\Erp\Activity\ActivityLogger::class)->log(
+            'bulk_invoice_invoices_added',
+            (string) $bulk->reference,
+            implode(', ', $added),
+        );
+
+        $this->closeBulkAdd();
+        $this->notice = __(':count invoice(s) added to :reference: :list', [
+            'count' => count($added),
+            'reference' => (string) $bulk->reference,
+            'list' => implode(', ', array_slice($added, 0, 10)),
+        ]);
     }
 
     /** Open the list of a bulk invoice's invoices, to take some out. */
@@ -548,6 +616,8 @@ final class Invoices extends Component
         $customerIds = $picked->pluck('customer_id')->unique()->values();
         $user = Auth::user();
 
+        $addingBulk = $this->addingBulkId !== null ? LimoBulkInvoice::query()->with('customer:id,name')->find($this->addingBulkId) : null;
+
         return view('limousine::invoices', [
             'canManage' => $user instanceof User && $user->canApproveMaintenance(),
             'canRemove' => $this->mayAccess(Permission::Write),
@@ -570,6 +640,8 @@ final class Invoices extends Component
             'bulks' => $bulks,
             'bulkCount' => LimoBulkInvoice::query()->whereNull('cancelled_at')->count(),
             'payingBulk' => $payingBulk,
+            'addingBulk' => $addingBulk,
+            'addable' => $addingBulk !== null ? app(BulkInvoices::class)->addable($addingBulk, $this->addSearch) : collect(),
             'removingBulk' => $this->removingBulkId !== null
                 ? LimoBulkInvoice::query()->with(['customer:id,name', 'invoices' => static fn ($q) => $q->orderByRaw('COALESCE(service_date, issue_date)')->orderBy('id')])->find($this->removingBulkId)
                 : null,

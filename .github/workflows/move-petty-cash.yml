@@ -1,0 +1,114 @@
+name: Move petty cash to the right driver (manual)
+
+# Runs `php artisan limo:move-petty-cash` on the live server: petty cash that
+# was recorded on the wrong driver (one man entered twice under two
+# spellings) goes to the right one. Only cash with no bills on it.
+#
+# Run it first WITHOUT "change" and read the report. Then run it again with
+# the same values, "change" ticked and who decided it.
+#
+# The report names drivers and carries amounts, so it is never printed in
+# this log. It is sealed with the REPORT_KEY secret and kept for one day as
+# the file "move-petty-cash". To read it, on a machine that holds the key:
+#   gh run download <run id> -n move-petty-cash -D <an empty folder>
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+#     -pass file:<the key file> -in <that folder>/report.enc
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: 'Workspace id (7 = the limousine database)'
+        required: true
+        default: '7'
+      cash:
+        description: 'The cash to move, comma separated, like PC/00003,PC/00005'
+        required: true
+      from:
+        description: 'The driver id it is on now'
+        required: true
+      to:
+        description: 'The driver id it goes to'
+        required: true
+      change:
+        description: 'Move it (left off: only say what would happen)'
+        type: boolean
+        required: true
+        default: false
+      said_by:
+        description: 'With "change": the user id of who decided it'
+        required: false
+        default: ''
+
+concurrency:
+  group: move-petty-cash
+  cancel-in-progress: false
+
+jobs:
+  move:
+    name: Run on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run limo:move-petty-cash (sealed, never printed here)
+        env:
+          WS: ${{ inputs.workspace }}
+          CASH: ${{ inputs.cash }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          CHANGE: ${{ inputs.change }}
+          SAID_BY: ${{ inputs.said_by }}
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          set -euo pipefail
+
+          # Every value is checked before it goes anywhere near the server.
+          number() { case "$2" in (''|*[!0-9]*) echo "$1 must be a number"; exit 1;; esac; }
+          number workspace "$WS"
+          number from "$FROM"
+          number to "$TO"
+          case "$CASH" in (''|*[!A-Za-z0-9/,-]*) echo "cash must be numbers like PC/00003 with commas between them"; exit 1;; esac
+          if [ "$CHANGE" = "true" ]; then number said_by "$SAID_BY"; fi
+          # No key, no report: without it the names would have to be printed.
+          if [ -z "${REPORT_KEY:-}" ]; then
+            echo "REPORT_KEY is not set, so nothing was run."
+            exit 1
+          fi
+
+          OPT="--workspace=$WS --from=$FROM --to=$TO"
+          for ref in $(printf '%s' "$CASH" | tr ',' ' '); do OPT="$OPT --cash=$ref"; done
+          if [ "$CHANGE" = "true" ]; then OPT="$OPT --change --said-by=$SAID_BY"; fi
+
+          umask 077
+          CODE=0
+          # Everything the command says, errors included, goes into the file.
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:move-petty-cash $OPT" \
+            > report.txt 2>&1 || CODE=$?
+
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
+            -pass env:REPORT_KEY -in report.txt -out report.enc
+          echo "Sealed $(wc -l < report.txt) lines. The command ended with code $CODE."
+          rm -f report.txt
+          exit "$CODE"
+
+      - name: Keep the sealed report for one day
+        if: always() && hashFiles('report.enc') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: move-petty-cash
+          path: report.enc
+          if-no-files-found: error
+          retention-days: 1

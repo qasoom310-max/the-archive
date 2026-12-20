@@ -1,7 +1,7 @@
 @php $money = fn ($v) => \App\Erp\Views\ValueFormat::money($v); @endphp
 
 <div class="mx-auto w-full max-w-6xl p-4 sm:p-6">
-    <x-page-header :title="__('Refund coupons')" :subtitle="__('Credit from cancelled trips, or given by the owner, spendable on future bookings.')" icon="ticket" accent="indigo">
+    <x-page-header :title="__('Coupons')" :subtitle="__('Credit from cancelled trips, or given by the owner, spendable on future bookings.')" icon="ticket" accent="indigo">
         <x-slot:actions>
             <a href="{{ url('/app/limousine/booking') }}" wire:navigate class="o-btn-ghost">{{ __('Bookings') }}</a>
             {{-- The owner only: a coupon for a customer of his choice, with no trip behind it. --}}

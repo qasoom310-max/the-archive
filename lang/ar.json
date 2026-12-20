@@ -5916,5 +5916,8 @@
     "e.g. apology for a late car": "مثال: اعتذار عن تأخر السيارة",
     "Gift coupon": "قسيمة هدية",
     "Sent with a coupon the owner gave from the Coupons page (Give a coupon). No trip was cancelled for it.": "يُرسل مع قسيمة أعطاها المالك من صفحة القسائم (إعطاء قسيمة). لم تُلغَ رحلة من أجلها.",
-    "left of :issued": "متبقٍّ من :issued"
+    "left of :issued": "متبقٍّ من :issued",
+    "Coupons": "القسائم",
+    "Vouchers a customer can spend on a booking": "قسائم يستخدمها العميل في حجز",
+    "Taken back on": "تاريخ السحب"
 }

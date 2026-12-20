@@ -58,7 +58,7 @@ Route::middleware('guest')->group(function (): void {
 // log: it is the only record of what was refused and from which screen.
 Route::get('/page-token', function (\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse {
     if ($request->filled('why')) {
-        \Illuminate\Support\Facades\Log::info('Page renewed after a refusal', [
+        \Illuminate\Support\Facades\Log::warning('Page renewed after a refusal', [
             'why' => substr((string) $request->query('why'), 0, 10),
             'went' => substr((string) $request->query('went'), 0, 120),
             'from' => (string) parse_url((string) $request->headers->get('referer', ''), PHP_URL_PATH),

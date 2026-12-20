@@ -1,0 +1,88 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Rent A Car: the customer can pay the deposit, and it shows on the invoice and receipt",
+        "ar": "تأجير السيارات: يستطيع العميل دفع التأمين، ويظهر في الفاتورة والإيصال"
+    },
+    "points": {
+        "en": [
+            "A payment link can now carry the refundable deposit on top of the rental. The customer pays both in one go, for example the rental plus the deposit.",
+            "The deposit is kept apart from the rental money. It is never counted as income and it is still refunded or cut the usual way.",
+            "A new \"Deposit received\" button on the order records a deposit paid at the counter, with the method and the date.",
+            "Until the deposit comes in, the order shows a red \"Not received\" instead of \"Held\".",
+            "The invoice and the receipt show the deposit on its own line under the total, with no VAT, and the total received including the deposit."
+        ],
+        "ar": [
+            "يمكن الآن أن يحمل رابط الدفع التأمين المسترد فوق مبلغ الإيجار. يدفع العميل الاثنين مرة واحدة، مثلًا الإيجار ومعه التأمين.",
+            "التأمين يبقى منفصلًا عن مال الإيجار. لا يُحسب دخلًا أبدًا، ويُسترد أو يُخصم منه بالطريقة المعتادة.",
+            "زر جديد «تم استلام التأمين» في الطلب يسجّل التأمين المدفوع في المكتب، مع طريقة الدفع والتاريخ.",
+            "إلى أن يصل التأمين يُظهر الطلب «لم يُستلم» باللون الأحمر بدل «محتجز».",
+            "تُظهر الفاتورة والإيصال التأمين في سطر خاص تحت الإجمالي، بدون ضريبة، ومعه إجمالي المستلم شاملًا التأمين."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the payment link could only charge what was left of the rental. There was no way to ask the customer to pay the deposit online, so it had to be taken by hand and nothing on the system said it had been paid.",
+            "The order showed the deposit as \"Held\" from the start, even when the customer had not handed it over yet. The invoice and the receipt did not mention the deposit at all, so the customer had no paper showing they paid it.",
+            "Now, when you create a payment link for an order with a deposit, the box \"Add the refundable deposit\" is ticked for you. The link shows the rental, the deposit and what the customer pays. When the customer pays, the rental part goes to the order's payments and the deposit part is recorded as the deposit received.",
+            "If the rental is already paid, you can still send a link for the deposit alone. Untick the box to leave the deposit off the link.",
+            "If the customer pays the deposit at the counter, press \"Deposit received\" on the order and pick the method and the date. The red \"Not received\" changes to the date and the method.",
+            "The deposit is not rental income and carries no VAT, so the invoice total does not change. The deposit is shown under the total: \"Security deposit (refundable, no VAT)\", then \"Deposit received\" or \"Not received yet\", then the total received including the deposit. The receipt lists the deposit under the rental, on the first receipt of the order only, so it is never claimed twice.",
+            "A deposit recorded by mistake can be taken back by an accountant or the owner, with the \"Recorded by mistake?\" link. Orders already handed over or closed are treated as having received their deposit. The invoice and receipt changes have no pictures here."
+        ],
+        "ar": [
+            "سابقًا كان رابط الدفع يطلب فقط ما تبقى من الإيجار. لم تكن هناك طريقة لطلب التأمين من العميل عبر الإنترنت، فكان يُستلم يدويًا ولا يوجد في النظام ما يقول إنه دُفع.",
+            "كان الطلب يُظهر التأمين «محتجز» من البداية، حتى لو لم يسلّمه العميل بعد. ولم تذكر الفاتورة ولا الإيصال التأمين أبدًا، فلم يكن عند العميل ورقة تثبت أنه دفعه.",
+            "الآن، عند إنشاء رابط دفع لطلب فيه تأمين، يكون مربع «أضف التأمين المسترد» محددًا تلقائيًا. يُظهر الرابط الإيجار والتأمين وما يدفعه العميل. عندما يدفع العميل يذهب جزء الإيجار إلى مدفوعات الطلب، ويُسجَّل جزء التأمين على أنه التأمين المستلم.",
+            "إذا كان الإيجار مدفوعًا بالكامل، يمكنك إرسال رابط للتأمين وحده. أزل التحديد من المربع لترك التأمين خارج الرابط.",
+            "إذا دفع العميل التأمين في المكتب، اضغط «تم استلام التأمين» في الطلب واختر طريقة الدفع والتاريخ. تتحول «لم يُستلم» الحمراء إلى التاريخ وطريقة الدفع.",
+            "التأمين ليس دخل إيجار ولا ضريبة عليه، فلا يتغير إجمالي الفاتورة. يظهر التأمين تحت الإجمالي: «مبلغ التأمين (مسترد، بدون ضريبة)»، ثم «تم استلام التأمين» أو «لم يُستلم بعد»، ثم «إجمالي المستلم مع التأمين». ويُدرج الإيصال التأمين تحت الإيجار، في أول إيصال للطلب فقط، حتى لا يُحسب مرتين.",
+            "التأمين المسجّل بالخطأ يمكن أن يلغيه المحاسب أو المالك، من رابط «سُجّل بالخطأ؟». الطلبات التي سُلّمت سيارتها أو أُغلقت تُعامل على أن تأمينها مستلم. تغييرات الفاتورة والإيصال ليس لها صور هنا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders.",
+            "On the order's row press the three dots, then the payment link button.",
+            "Check that \"Add the refundable deposit\" is ticked. The box under it shows the rental, the deposit and what the customer pays.",
+            "Create the link and send it to the customer as usual. When they pay, the deposit is recorded by itself.",
+            "If the customer pays the deposit at the counter instead, open the order and press \"Deposit received\" in the deposit box.",
+            "Check the amount, choose the method (cash, card, Benefit or bank transfer) and the date, then press \"Record deposit\".",
+            "Print the invoice or the receipt: the deposit is on its own line under the total."
+        ],
+        "ar": [
+            "افتح تأجير السيارات، ثم الطلبات.",
+            "في صف الطلب اضغط النقاط الثلاث، ثم زر رابط الدفع.",
+            "تأكد أن «أضف التأمين المسترد» محدد. يُظهر المربع تحته الإيجار والتأمين وما يدفعه العميل.",
+            "أنشئ الرابط وأرسله إلى العميل كالمعتاد. عندما يدفع يُسجَّل التأمين تلقائيًا.",
+            "إذا دفع العميل التأمين في المكتب بدلًا من ذلك، افتح الطلب واضغط «تم استلام التأمين» في مربع التأمين.",
+            "تحقق من المبلغ، واختر طريقة الدفع (نقدًا أو بطاقة أو بنفت أو تحويل بنكي) والتاريخ، ثم اضغط «سجّل التأمين».",
+            "اطبع الفاتورة أو الإيصال: التأمين في سطر خاص تحت الإجمالي."
+        ]
+    },
+    "images": [
+        {
+            "before": "order-before.png",
+            "after": "order-after.png",
+            "caption": {
+                "en": "The deposit box on an order. After: \"Not received\" in red and the new \"Deposit received\" button.",
+                "ar": "مربع التأمين في الطلب. بعد: «لم يُستلم» بالأحمر وزر «تم استلام التأمين» الجديد."
+            }
+        },
+        {
+            "before": "link-before.png",
+            "after": "link-after.png",
+            "caption": {
+                "en": "Creating a payment link. After: the deposit is added, and the customer pays the rental plus the deposit.",
+                "ar": "إنشاء رابط دفع. بعد: التأمين مضاف، ويدفع العميل الإيجار ومعه التأمين."
+            }
+        },
+        {
+            "after": "receive-after.png",
+            "caption": {
+                "en": "Recording a deposit paid at the counter: amount, method and date.",
+                "ar": "تسجيل تأمين مدفوع في المكتب: المبلغ وطريقة الدفع والتاريخ."
+            }
+        }
+    ]
+}

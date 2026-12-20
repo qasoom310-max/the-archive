@@ -141,6 +141,14 @@
                 <td>{{ $method }}</td>
                 <td class="num">{{ \App\Erp\Views\ValueFormat::money($amount) }}</td>
             </tr>
+            @if ($depositReceived > 0)
+                <tr>
+                    <td>{{ $depositDate !== '' ? $depositDate : $date }}</td>
+                    <td>{{ __('Security deposit (refundable, no VAT)') }}</td>
+                    <td>{{ $depositMethod }}</td>
+                    <td class="num">{{ \App\Erp\Views\ValueFormat::money($depositReceived) }}</td>
+                </tr>
+            @endif
         </tbody>
     </table>
 
@@ -166,16 +174,35 @@
                             </tr>
                         @endif
                     @endif
-                    <tr class="final">
-                        <td class="k">{{ __('Amount received') }}</td>
-                        <td class="v">{{ \App\Erp\Views\ValueFormat::money($amount) }}</td>
-                    </tr>
+                    @if ($depositReceived > 0)
+                        <tr>
+                            <td class="k">{{ __('Amount received') }}</td>
+                            <td class="v">{{ \App\Erp\Views\ValueFormat::money($amount) }}</td>
+                        </tr>
+                        <tr>
+                            <td class="k">{{ __('Security deposit (refundable, no VAT)') }}</td>
+                            <td class="v">{{ \App\Erp\Views\ValueFormat::money($depositReceived) }}</td>
+                        </tr>
+                        <tr class="final">
+                            <td class="k">{{ __('Total received') }}</td>
+                            <td class="v">{{ \App\Erp\Views\ValueFormat::money($amount + $depositReceived) }}</td>
+                        </tr>
+                    @else
+                        <tr class="final">
+                            <td class="k">{{ __('Amount received') }}</td>
+                            <td class="v">{{ \App\Erp\Views\ValueFormat::money($amount) }}</td>
+                        </tr>
+                    @endif
                 </table>
             </td>
         </tr>
     </table>
 
-    <x-currency-note :amount="$amount" :amount-label="__('Amount received')" :vat="$showBreakdown ? $vatAmount : null" />
+    @if ($depositReceived > 0)
+        <x-currency-note :amount="$amount + $depositReceived" :amount-label="__('Total received')" :vat="$showBreakdown ? $vatAmount : null" />
+    @else
+        <x-currency-note :amount="$amount" :amount-label="__('Amount received')" :vat="$showBreakdown ? $vatAmount : null" />
+    @endif
 
     @if ($notes !== '')
         <p class="doc-note"><b>{{ __('Remarks') }}:</b> {{ $notes }}</p>

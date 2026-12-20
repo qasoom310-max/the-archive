@@ -28,6 +28,7 @@ use Modules\Rental\Models\Branch;
 use Modules\Rental\Models\Driver;
 use Modules\Rental\Models\RentalCustomer;
 use Modules\Rental\Models\RentalOrder;
+use Modules\Rental\Models\RentalReceipt;
 use Modules\Rental\Models\Vehicle;
 use Modules\Rental\Services\RentalDocumentEmails;
 
@@ -194,6 +195,15 @@ final class OrderForm extends Component
 
     /** @var array<int, string> Uploaded evidence-photo paths (direct upload). */
     public array $depositPhotoPaths = [];
+
+    /** "Deposit received" window: the counter records the deposit handed over. */
+    public bool $showDepositReceive = false;
+
+    public string $depositReceiveAmount = '';
+
+    public string $depositReceiveMethod = 'cash';
+
+    public string $depositReceiveDate = '';
 
     /** Inline "New customer" modal (shared transport customer). */
     public bool $addingCustomer = false;
@@ -1074,6 +1084,90 @@ final class OrderForm extends Component
         }
     }
 
+    /** Open the "Deposit received" window, filled with what is still to collect. */
+    public function openDepositReceive(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $order = $this->id !== null ? RentalOrder::query()->find($this->id) : null;
+        if ($order === null || $order->depositOutstanding() <= 0.0005) {
+            return;
+        }
+
+        $this->resetValidation();
+        $this->depositReceiveAmount = number_format($order->depositOutstanding(), 3, '.', '');
+        $this->depositReceiveMethod = 'cash';
+        $this->depositReceiveDate = Carbon::now()->toDateString();
+        $this->showDepositReceive = true;
+    }
+
+    public function closeDepositReceive(): void
+    {
+        $this->showDepositReceive = false;
+    }
+
+    /**
+     * Record the deposit the customer handed over at the counter. It is kept
+     * apart from the advance (not income), so the balance does not move.
+     */
+    public function confirmDepositReceive(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $order = $this->id !== null ? RentalOrder::query()->find($this->id) : null;
+        if ($order === null) {
+            return;
+        }
+
+        $outstanding = $order->depositOutstanding();
+        if ($outstanding <= 0.0005) {
+            $this->showDepositReceive = false;
+
+            return;
+        }
+
+        $methods = array_column(RentalReceipt::methodOptions(), 'value');
+        $this->validateFocusing([
+            'depositReceiveAmount' => ['required', 'numeric', 'gt:0', 'max:' . $outstanding],
+            'depositReceiveMethod' => ['required', 'in:' . implode(',', $methods)],
+            'depositReceiveDate' => ['required', 'date', 'before_or_equal:today'],
+        ], [
+            'depositReceiveAmount.max' => __('Only :amount of the deposit is still to collect.', ['amount' => ValueFormat::money($outstanding)]),
+        ], [
+            'depositReceiveAmount' => __('Amount'),
+            'depositReceiveMethod' => __('Method'),
+            'depositReceiveDate' => __('Date'),
+        ]);
+
+        $taken = $order->receiveDeposit(
+            $this->toFloat($this->depositReceiveAmount),
+            $this->depositReceiveMethod,
+            Auth::id() !== null ? (int) Auth::id() : null,
+            Carbon::parse($this->depositReceiveDate)->setTimeFrom(Carbon::now()),
+        );
+        $order->save();
+        app(ActivityLogger::class)->logFor($order, 'deposit_received');
+
+        $this->showDepositReceive = false;
+        session()->flash('toast', __('Deposit of :amount recorded as received.', ['amount' => ValueFormat::money($taken)]));
+    }
+
+    /** Take back a deposit recorded by mistake (accountant / super-admin, while it is held). */
+    public function undoDepositReceive(): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless($this->canConfirmPayments(), 403);
+
+        $this->withOrder(function (RentalOrder $o): void {
+            if ($o->deposit_status !== RentalOrder::DEPOSIT_HELD || $o->depositReceivedAmount() <= 0.0) {
+                return;
+            }
+            $o->clearDepositReceived();
+            $o->save();
+            app(ActivityLogger::class)->logFor($o, 'deposit_received_undone');
+        });
+    }
+
     /** Record the deposit outcome — refund / deduct part / forfeit — with reason + photos. */
     public function confirmDeposit(): void
     {
@@ -1296,6 +1390,8 @@ final class OrderForm extends Component
                 ? (string) (\Modules\Limousine\Models\LimoPaymentLink::query()->whereKey($websiteRequest->payment_link_id)->value('url') ?? '')
                 : '',
             'canConfirmPayment' => $this->canConfirmPayments(),
+            'canWriteOrder' => $this->mayAccess(Permission::Write),
+            'depositMethods' => RentalReceipt::methodOptions(),
             'canBackdate' => $this->canBackdate(),
             'previewDays' => $preview->days,
             'previewUnits' => $preview->billableUnits(),

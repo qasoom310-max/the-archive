@@ -112,7 +112,7 @@
                                 </svg>
                                 {{ __('Agreement (PDF)') }}
                             </a>
-                            @if ($canPayLink && $savedOrder->state !== 'cancelled' && $savedOrder->balance > 0.0005)
+                            @if ($canPayLink && $savedOrder->state !== 'cancelled' && ($savedOrder->balance > 0.0005 || $this->depositToCollect($savedOrder) > 0.0005))
                                 <button type="button" @click="open = false" wire:click="openPaymentLink({{ $savedOrder->id }})" class="{{ $sItem }}" data-banner-pay-link>
                                     <svg class="{{ $sIcon }}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/></svg>
                                     {{ __('Create payment link') }}
@@ -360,7 +360,7 @@
                                                 <span class="min-w-0 truncate">{{ __('Open receipt') }} <span class="text-chrome-400">{{ $receipt['reference'] }} · {{ \App\Erp\Money\Currencies::format($receipt['amount']) }}</span></span>
                                             </a>
                                         @endforeach
-                                        @if ($canPayLink && $order->state !== 'cancelled' && $order->balance > 0.0005)
+                                        @if ($canPayLink && $order->state !== 'cancelled' && ($order->balance > 0.0005 || $this->depositToCollect($order) > 0.0005))
                                             <button type="button" @click="open = false" wire:click="openPaymentLink({{ $order->id }})" class="{{ $item }}" data-pay-link>
                                                 <svg class="{{ $icon }}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/></svg>
                                                 {{ __('Create payment link') }}
@@ -427,11 +427,35 @@
 
                         <label class="text-sm font-medium text-chrome-700">{{ __('Amount to charge') }} *</label>
                         <div class="mt-1 flex items-center gap-2">
-                            <input type="number" step="0.001" min="0" wire:model="paymentAmount" class="o-input w-full" dir="ltr">
+                            <input type="number" step="0.001" min="0" wire:model.live.debounce.400ms="paymentAmount" class="o-input w-full" dir="ltr">
                             <span class="text-sm text-chrome-500">{{ __('BHD') }}</span>
                         </div>
                         <p class="mt-1 text-[11px] text-chrome-400">{{ __('Pre-filled with the balance. Pick 25% or 50% for a deposit, or type any amount.') }}</p>
                         @error('paymentAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                        {{-- The refundable security deposit, kept apart from the rental money. --}}
+                        @php
+                            $payOrder = $this->paymentOrder();
+                            $linkDeposit = $payOrder !== null ? $this->depositToCollect($payOrder) : 0.0;
+                        @endphp
+                        @if ($linkDeposit > 0.0005)
+                            <label class="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl bg-amber-50 px-3 py-2.5 ring-1 ring-amber-200" data-pay-link-deposit>
+                                <input type="checkbox" wire:model.live="paymentWithDeposit" class="mt-0.5 rounded text-primary-600">
+                                <span class="text-sm text-chrome-800">
+                                    <span class="font-medium">{{ __('Add the refundable deposit') }}</span>
+                                    <span class="font-semibold" dir="ltr">{{ \App\Erp\Views\ValueFormat::money($linkDeposit) }}</span>
+                                    <span class="mt-0.5 block text-[11px] text-chrome-500">{{ __('Recorded as the deposit received, not as rental money. It is given back after the car is returned.') }}</span>
+                                </span>
+                            </label>
+                            @if ($paymentWithDeposit)
+                                @php $rentalPart = is_numeric($paymentAmount) ? max(0.0, (float) $paymentAmount) : 0.0; @endphp
+                                <dl class="mt-3 space-y-1 text-sm" data-pay-link-total>
+                                    <div class="flex justify-between text-chrome-500"><dt>{{ __('Rental') }}</dt><dd dir="ltr">{{ \App\Erp\Views\ValueFormat::money($rentalPart) }}</dd></div>
+                                    <div class="flex justify-between text-chrome-500"><dt>{{ __('Deposit (refundable)') }}</dt><dd dir="ltr">+ {{ \App\Erp\Views\ValueFormat::money($linkDeposit) }}</dd></div>
+                                    <div class="flex justify-between border-t border-chrome-200 pt-1 font-semibold text-chrome-900"><dt>{{ __('Customer pays') }}</dt><dd dir="ltr">{{ \App\Erp\Views\ValueFormat::money($rentalPart + $linkDeposit) }}</dd></div>
+                                </dl>
+                            @endif
+                        @endif
                     @else
                         <p class="mb-2 text-sm text-emerald-700">{{ __('Link created. Send it to the customer:') }}</p>
                         <div x-data="{ copied: false }" class="flex items-center gap-2">

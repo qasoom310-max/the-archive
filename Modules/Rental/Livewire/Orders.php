@@ -237,6 +237,13 @@ final class Orders extends Component
     /** The generated public link, shown to copy to the customer. */
     public string $paymentLinkUrl = '';
 
+    /**
+     * Add the refundable deposit still to collect on top of the amount. It is
+     * kept apart when paid (recorded as deposit received, never as rental
+     * income), so the amount box stays the rental money only.
+     */
+    public bool $paymentWithDeposit = false;
+
     /** The quick shares offered, as a percent of the order total. */
     public const PAYMENT_SHARES = [25, 50, 100];
 
@@ -251,14 +258,33 @@ final class Orders extends Component
             && LimoPortalConfiguration::current()->isConfigured();
     }
 
-    /** An order that can still be paid online: not cancelled, something owed. */
+    /** An order that can still be paid online: not cancelled, rental money or deposit owed. */
     private function payableOrder(?int $id): ?RentalOrder
     {
         $order = $id !== null ? RentalOrder::query()->find($id) : null;
 
-        return $order !== null && $order->state !== RentalOrder::STATE_CANCELLED && $order->balance > 0.0005
+        return $order !== null && $order->state !== RentalOrder::STATE_CANCELLED
+            && ($order->balance > 0.0005 || $this->depositToCollect($order) > 0.0005)
             ? $order
             : null;
+    }
+
+    /** The deposit a link may still collect (0 before the deposit columns exist). */
+    public function depositToCollect(RentalOrder $order): float
+    {
+        return $this->depositLinksSupported() ? $order->depositOutstanding() : 0.0;
+    }
+
+    private function depositLinksSupported(): bool
+    {
+        return Schema::hasColumn('limo_payment_links', 'deposit_amount')
+            && Schema::hasColumn('rental_orders', 'deposit_received');
+    }
+
+    /** The order the payment-link dialog is open for (the view reads its deposit). */
+    public function paymentOrder(): ?RentalOrder
+    {
+        return $this->payableOrder($this->paymentOrderId);
     }
 
     /** Email the agreement PDF to the order's customer, once (as on the order page). */
@@ -293,7 +319,10 @@ final class Orders extends Component
         $this->resetValidation();
         $this->paymentOrderId = $order->id;
         $this->paymentLinkUrl = '';
-        $this->paymentAmount = number_format($order->balance, 3, '.', '');
+        $this->paymentAmount = number_format(max(0.0, $order->balance), 3, '.', '');
+        // Ticked whenever there is a deposit still to collect: the customer
+        // pays the rental and the deposit in one go.
+        $this->paymentWithDeposit = $this->depositToCollect($order) > 0.0005;
     }
 
     /**
@@ -305,7 +334,8 @@ final class Orders extends Component
     public function paymentShares(): array
     {
         $order = $this->payableOrder($this->paymentOrderId);
-        if ($order === null) {
+        // Nothing of the rental left to pay (only the deposit): no shares.
+        if ($order === null || $order->balance <= 0.0005) {
             return [];
         }
 
@@ -332,6 +362,7 @@ final class Orders extends Component
         $this->paymentOrderId = null;
         $this->paymentAmount = '';
         $this->paymentLinkUrl = '';
+        $this->paymentWithDeposit = false;
     }
 
     /**
@@ -359,11 +390,16 @@ final class Orders extends Component
         // The balance shown at 2 decimals, typed back, is the balance.
         $typed = trim(str_replace(',', '', $this->paymentAmount));
         if (is_numeric($typed) && abs((float) $typed - $order->balance) < 0.005) {
-            $this->paymentAmount = number_format($order->balance, 3, '.', '');
+            $this->paymentAmount = number_format(max(0.0, $order->balance), 3, '.', '');
         }
 
+        $deposit = $this->paymentWithDeposit ? $this->depositToCollect($order) : 0.0;
+        $balance = round(max(0.0, $order->balance), 3);
+
         $this->validate([
-            'paymentAmount' => ['required', 'numeric', 'min:0.001', 'max:' . max(0.001, round($order->balance, 3))],
+            // With the deposit on the link, the rental part may be nothing
+            // (already paid, or only the deposit is being collected now).
+            'paymentAmount' => ['required', 'numeric', $deposit > 0.0 ? 'min:0' : 'min:0.001', 'max:' . max($deposit > 0.0 ? 0.0 : 0.001, $balance)],
         ], [
             'paymentAmount.max' => __('That is more than the :amount still owed on this order.', [
                 'amount' => \App\Erp\Views\ValueFormat::money($order->balance),
@@ -372,12 +408,23 @@ final class Orders extends Component
             'paymentAmount' => __('Amount'),
         ]);
 
-        $link = LimoPaymentLink::query()->create([
+        $rental = round((float) $this->paymentAmount, 3);
+        if ($rental + $deposit <= 0.0) {
+            $this->addError('paymentAmount', __('Type an amount to charge.'));
+
+            return;
+        }
+
+        $link = new LimoPaymentLink([
             'rental_order_id' => $order->id,
-            'amount' => round((float) $this->paymentAmount, 3),
+            'amount' => round($rental + $deposit, 3),
             'currency' => 'BHD',
             'created_by_user_id' => Auth::id(),
         ]);
+        if ($deposit > 0.0) {
+            $link->setAttribute('deposit_amount', $deposit);
+        }
+        $link->save();
 
         if (! app(ServiceOrderPortalClient::class)->push($link)) {
             $link->delete();
@@ -390,7 +437,8 @@ final class Orders extends Component
         app(ActivityLogger::class)->log(
             'updated',
             __('Order :ref', ['ref' => (string) $order->reference]),
-            'Payment link for ' . number_format((float) $link->amount, 3, '.', '') . ' BHD',
+            'Payment link for ' . number_format((float) $link->amount, 3, '.', '') . ' BHD'
+                . ($deposit > 0.0 ? ' (incl. refundable deposit ' . number_format($deposit, 3, '.', '') . ' BHD)' : ''),
         );
 
         $this->paymentLinkUrl = (string) $link->refresh()->url;

@@ -49,6 +49,7 @@ final class RentalReceiptPdf
             'period' => $this->period($order),
             'amount' => $amount,
             ...$this->breakdown($order, $amount),
+            ...$this->deposit($receipt, $order),
             'notes' => (string) ($receipt->notes ?? ''),
             'companyName' => (string) Setting::get('company.name', 'OpenERP'),
             'companyPhone' => (string) Setting::get('company.phone', ''),
@@ -122,6 +123,36 @@ final class RentalReceiptPdf
             'vatRate' => round((float) $order->vat_rate, 2),
             'vatAmount' => $vatAmount,
             'extra' => $extra,
+        ];
+    }
+
+    /**
+     * The refundable security deposit the customer handed over, printed as
+     * its own line (no VAT, not rental money). Only on the order's FIRST
+     * receipt, so two receipts for one order never both claim it.
+     *
+     * @return array{depositReceived: float, depositDate: string, depositMethod: string}
+     */
+    private function deposit(RentalReceipt $receipt, ?RentalOrder $order): array
+    {
+        $none = ['depositReceived' => 0.0, 'depositDate' => '', 'depositMethod' => ''];
+        if ($order === null || $order->depositReceivedAmount() <= 0.0) {
+            return $none;
+        }
+
+        $firstId = RentalReceipt::query()
+            ->whereIn('invoice_id', \Modules\Rental\Models\RentalInvoice::query()->where('order_id', $order->id)->select('id'))
+            ->min('id');
+        if ((int) $firstId !== (int) $receipt->id) {
+            return $none;
+        }
+
+        $method = (string) ($order->deposit_received_method ?? '');
+
+        return [
+            'depositReceived' => $order->depositReceivedAmount(),
+            'depositDate' => $order->deposit_received_at?->format('j-M-Y') ?? '',
+            'depositMethod' => $method !== '' ? \App\Erp\Views\ValueFormat::paymentMethod($method) : '',
         ];
     }
 

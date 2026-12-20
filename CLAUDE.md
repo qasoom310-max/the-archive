@@ -4020,7 +4020,7 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
     - The customer is emailed a Pay button, and staff see a WhatsApp click-to-send link.
   - **Decline** with a reason. It cancels the draft (when nothing was paid) and emails the customer politely in their language.
 - **Paid:** the existing portal callback credits the order's advance. Then `RentalServiceProvider` listens for `LimoPaymentLinkPaid`; `markPaid()` sets the request `paid` and emails "Booking confirmed" with the tax invoice (`createInvoice()` + `RentalInvoicePdf`).
-- **The deposit is never collected online.** A payment link credits the order's advance, which the reports count as rental money, so a deposit taken through it would read as revenue. The deposit is taken at handover, and the emails say so.
+- **This website flow does not collect the deposit online.** Its link is for the balance only; the deposit is taken at handover, and the emails say so. (Superseded elsewhere on 2026-12-20: Orders → payment link CAN now carry the deposit, kept apart from the advance in `deposit_received` — see "Rental deposit: paid by link or at the counter". This flow was left unchanged because its customer emails promise "deposit at handover".)
 - **Settings** (Rent Car Fares → Website settings): booking mode (`request`; `instant` is shown but refused: "not available yet"), office email list, and reminder list.
 - **What is left for Instant mode:** take payment before confirmation (a Tap link straight from the request), hold the car (a draft order with a vehicle) during payment, and release it on timeout.
 - **Owner configures:**
@@ -7112,3 +7112,32 @@ each database in turn. Now the IT tables of the MAIN database are the only ones 
 - Tests: `ItTasksOneListTest` (11: a second company database, its manager, pictures through
   real requests, the bell, the pop-ups, two clocks, the copy and the Main step of the
   migration).
+
+**Rental deposit: paid by link or at the counter (shipped 2026-12-20).** The refundable
+security deposit can now be paid through Orders → payment link or recorded at the counter, and
+prints on the invoice and receipt. It is kept apart from the rental money everywhere:
+
+- **Storage:** `rental_orders.deposit_received` / `deposit_received_at` / `deposit_received_method`
+  / `deposit_received_by_user_id` (Rental migration `2026_12_20_900081`; the backfill marks orders
+  already active/closed, or whose deposit is no longer held, as received). It is NOT the
+  `advance_amount` (the advance is rental income in the reports; the deposit never is).
+  `RentalOrder::{depositReceivedAmount, depositOutstanding, depositIsReceived, receiveDeposit
+  (caps at what is outstanding, does not save), clearDepositReceived}`. `depositPending()`,
+  `resolveDeposit()` and the refunds page are unchanged.
+- **Payment link:** `limo_payment_links.deposit_amount` (Limousine migration `2026_12_20_950105`)
+  holds the deposit part of `amount`. `Orders` ticks "Add the refundable deposit"
+  (`paymentWithDeposit`) when `depositToCollect() > 0`; a deposit-only link works on a paid order.
+  `PaymentCallbackController::settleRentalOrder()` splits the payment: the deposit part goes to
+  `receiveDeposit(..., 'online')`, the rest to the advance. Online rental payments still write no
+  receipt (unchanged).
+- **Counter:** "Deposit received" on the order (`OrderForm::openDepositReceive /
+  confirmDepositReceive`, Write on `rental.order`; method from `RentalReceipt::methodOptions()`).
+  Undo (`undoDepositReceive`) is accountant / super-admin only (`canConfirmPayments()`), while the
+  deposit is still held. Activity: `deposit_received` / `deposit_received_undone`. While held and
+  not in, the badge reads "Not received" / "Part received" instead of "Held".
+- **Documents:** the invoice total is unchanged (no VAT on the deposit); `invoice-body` adds a
+  second table under Balance due. The receipt shows the deposit only on the order's FIRST receipt
+  (lowest id across its invoices), so it is never claimed twice.
+- **Not done:** the website-request link (above) still excludes the deposit; the refunds page
+  does not flag a held deposit that was never recorded as received.
+- Tests: `tests/Feature/RentalDepositCollectionTest.php` (9).

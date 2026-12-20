@@ -174,17 +174,42 @@
                 'partial' => __('Partially refunded'),
                 'forfeited' => __('Non-refundable'),
             ][$savedOrder->deposit_status] ?? __('Held');
+            // Still held but not (all) handed over yet: say so, instead of "Held".
+            $depOutstanding = $savedOrder->depositOutstanding();
+            $depReceived = $savedOrder->depositReceivedAmount();
+            if ($savedOrder->deposit_status === 'held' && $depOutstanding > 0.0005) {
+                $depBadge = 'bg-red-100 text-red-700';
+                $depLabel = $depReceived > 0 ? __('Part received') : __('Not received');
+            }
+            $depMethodLabel = $savedOrder->deposit_received_method
+                ? (collect($depositMethods)->firstWhere('value', $savedOrder->deposit_received_method)['label'] ?? ucfirst((string) $savedOrder->deposit_received_method))
+                : null;
         @endphp
-        <div class="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5">
+        <div class="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5" data-deposit-box>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2.5">
                     <h3 class="text-sm font-semibold text-chrome-800">{{ __('Security deposit') }}</h3>
                     <span class="text-sm font-medium text-chrome-700">{{ ValueFormat::money($savedOrder->deposit) }}</span>
-                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide {{ $depBadge }}">{{ $depLabel }}</span>
+                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide {{ $depBadge }}" data-deposit-badge>{{ $depLabel }}</span>
+                    @if ($depReceived > 0 && $savedOrder->deposit_received_at)
+                        <span class="text-[11px] text-emerald-700" data-deposit-received-line>
+                            {{ __('Received :amount on :date', ['amount' => ValueFormat::money($depReceived), 'date' => $savedOrder->deposit_received_at->format('Y-m-d')]) }}{{ $depMethodLabel ? ' · ' . __($depMethodLabel) : '' }}
+                        </span>
+                    @endif
                     @if ($savedOrder->depositPending() && $savedOrder->depositHoldUntil())
                         <span class="text-[11px] text-chrome-400">{{ __('Refundable from') }} {{ $savedOrder->depositHoldUntil()->format('Y-m-d') }}</span>
                     @endif
                 </div>
+                @if ($canWriteOrder && $depOutstanding > 0.0005 && $savedOrder->state !== 'cancelled')
+                    <div class="text-end">
+                        <button type="button" wire:click="openDepositReceive" class="o-btn-primary text-sm" data-deposit-receive>{{ __('Deposit received') }}</button>
+                        <p class="mt-1 text-[11px] text-chrome-400">{{ __('Paid at the counter? Record it here. A payment link records it by itself.') }}</p>
+                    </div>
+                @elseif ($canConfirmPayment && $depReceived > 0 && $savedOrder->deposit_status === 'held')
+                    <button type="button" wire:click="undoDepositReceive"
+                            wire:confirm="{{ __('Take back the deposit recorded as received? Use this only if it was recorded by mistake.') }}"
+                            class="text-[11px] text-chrome-400 underline hover:text-chrome-600" data-deposit-receive-undo>{{ __('Recorded by mistake?') }}</button>
+                @endif
                 @if ($savedOrder->depositPending())
                     @if ($canConfirmPayment)
                         @if ($savedOrder->depositHoldElapsed())
@@ -783,6 +808,15 @@
                             <div class="flex justify-between"><dt class="text-chrome-500">{{ __('Advance') }}</dt><dd class="text-chrome-600">− {{ ValueFormat::money((float) ($advance_amount === '' ? '0' : $advance_amount)) }}</dd></div>
                             <div class="flex items-center justify-between rounded-lg bg-primary-50 px-3 py-2"><dt class="font-semibold text-primary-800">{{ __('Balance') }}</dt><dd class="text-base font-bold text-primary-700">{{ ValueFormat::money($previewBalance) }}</dd></div>
                             <div class="flex justify-between pt-1 text-xs"><dt class="text-chrome-400">{{ __('Deposit (refundable)') }}</dt><dd class="text-chrome-500">{{ ValueFormat::money((float) ($deposit === '' ? '0' : $deposit)) }}</dd></div>
+                            @if ($savedOrder && $savedOrder->deposit > 0 && $savedOrder->deposit_status === 'held')
+                                <div class="flex justify-end text-[11px]" data-summary-deposit-state>
+                                    @if ($savedOrder->depositOutstanding() > 0.0005)
+                                        <span class="text-red-600">{{ $savedOrder->depositReceivedAmount() > 0 ? __('Part received') : __('Not received') }}</span>
+                                    @else
+                                        <span class="text-emerald-700">{{ __('Received') }}</span>
+                                    @endif
+                                </div>
+                            @endif
                         </dl>
 
                         @if ($locked)
@@ -996,6 +1030,42 @@
                     <div class="flex justify-end gap-2 pt-1">
                         <button type="button" wire:click="closeReturn" class="text-sm text-chrome-500 hover:text-chrome-700">{{ __('Cancel') }}</button>
                         <button type="submit" class="o-btn-primary">{{ __('Confirm & return') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    {{-- ─────────────── Deposit received (counter) ─────────────── --}}
+    @if ($showDepositReceive)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4" x-data x-on:keydown.escape.window="$wire.closeDepositReceive()" data-deposit-receive-modal>
+            <div class="absolute inset-0 bg-chrome-900/40" wire:click="closeDepositReceive"></div>
+            <div class="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+                <h3 class="mb-1 text-sm font-semibold text-chrome-800">{{ __('Deposit received') }}</h3>
+                <p class="mb-3 text-xs text-chrome-500">{{ __('The refundable deposit the customer handed over. It is kept apart from the rental money and is not counted as income.') }}</p>
+                <form wire:submit.prevent="confirmDepositReceive" class="space-y-3">
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-chrome-600">{{ __('Amount') }}</label>
+                        <input type="number" step="0.001" min="0" wire:model="depositReceiveAmount" class="o-input w-full" dir="ltr">
+                        @error('depositReceiveAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-chrome-600">{{ __('Method') }}</label>
+                        <select wire:model="depositReceiveMethod" class="o-input w-full">
+                            @foreach ($depositMethods as $m)
+                                <option value="{{ $m['value'] }}">{{ __($m['label']) }}</option>
+                            @endforeach
+                        </select>
+                        @error('depositReceiveMethod') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-chrome-600">{{ __('Date') }}</label>
+                        <input type="date" wire:model="depositReceiveDate" max="{{ now()->toDateString() }}" class="o-input w-full">
+                        @error('depositReceiveDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" wire:click="closeDepositReceive" class="text-sm text-chrome-500 hover:text-chrome-700">{{ __('Cancel') }}</button>
+                        <button type="submit" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Record deposit') }}</button>
                     </div>
                 </form>
             </div>

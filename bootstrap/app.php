@@ -69,7 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // there. One line each; null lets the usual page be shown.
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
             if (in_array($e->getStatusCode(), [405, 419], true)) {
-                \Illuminate\Support\Facades\Log::info('Page refused: ' . $e->getStatusCode(), [
+                \Illuminate\Support\Facades\Log::warning('Page refused: ' . $e->getStatusCode(), [
                     'method' => $request->method(),
                     'path' => $request->path(),
                     'from' => (string) parse_url((string) $request->headers->get('referer', ''), PHP_URL_PATH),

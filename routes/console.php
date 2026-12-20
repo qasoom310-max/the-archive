@@ -236,7 +236,8 @@ Schedule::call(function (): void {
 // The app-store reviewers' made-up business (staff-app:review-demo): its trips
 // dated from now again and put back as they started, so a reviewer always finds
 // trips waiting for a car and driver. A no-op until the demo has been created.
-Schedule::command('staff-app:review-demo --refresh')->cron('0 */4 * * *')->name('staff-app-review-demo')->withoutOverlapping(30);
+// In-process for the same reason as the nightly backup below (no proc_open on the host).
+Schedule::call(static fn () => \Illuminate\Support\Facades\Artisan::call('staff-app:review-demo', ['--refresh' => true]))->cron('0 */4 * * *')->name('staff-app-review-demo')->withoutOverlapping(30);
 
 // Automated daily sales + stock PDF report. The cafe trades noon → 6 AM, so
 // this fires at 6:10 AM (in the company timezone) and emails the report for the
@@ -294,7 +295,13 @@ Schedule::call(function (): void {
 // past the 14-day retention window. Restorable from the Activity Log. Fires just
 // after midnight. Runs in-process, so withoutOverlapping() is safe. Depends on
 // the same hPanel schedule:run cron as the other daily tasks.
-Schedule::command('backups:run')
+//
+// Schedule::call, NOT Schedule::command: a scheduled COMMAND is started as a
+// separate process (proc_open), which the host has switched off since
+// 2026-10-02. Every scheduled command failed from that day, once a run, with
+// only a line in the log: no nightly backup was taken for 80 days before this
+// was noticed (2026-12-20). A call runs inside the scheduler itself.
+Schedule::call(static fn () => \Illuminate\Support\Facades\Artisan::call('backups:run'))
     ->dailyAt('00:05')->name('backup-databases')->withoutOverlapping();
 
 // Pop-up notifications: every minute, for every database, send each person's

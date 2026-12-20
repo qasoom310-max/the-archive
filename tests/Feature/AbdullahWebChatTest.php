@@ -68,6 +68,11 @@ final class AbdullahWebChatTest extends TestCase
         LimoPortalConfiguration::query()->create(['portal_url' => 'https://wanaan-bh.com', 'shared_secret' => self::SECRET, 'enabled' => true]);
         AssistantConfiguration::query()->create(['ai_api_key' => 'sk-test', 'ai_model' => 'claude-opus-5', 'enabled' => true]);
         Setting::set('abdullah.web.enabled', true);
+        // These are the daytime rules: a sale waits for a person. At night
+        // Abdullah approves his own sale (AbdullahNightApprovalTest), so
+        // with the night rule left on these tests failed whenever they ran
+        // between midnight and 6 on the test clock, and stopped the upload.
+        Setting::set('abdullah.web.night_approval', false);
 
         $this->brain = new WebScriptedBrain();
         $this->app->instance(Brain::class, $this->brain);

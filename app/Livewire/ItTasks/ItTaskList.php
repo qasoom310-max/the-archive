@@ -20,9 +20,12 @@ use Livewire\WithPagination;
 /**
  * "IT Department tasks" (owner, 2026-12-20): everybody sends IT what they need
  * here, with pictures, instead of a private message; the tasks are the rows IT
- * works through. A person sees only the tasks they sent; the people chosen as
+ * works through. A person sees only the tasks they sent; the people picked as
  * IT and the owner see them all, with one next-step button per row (Start,
  * then Done) and the rest under the three dots.
+ *
+ * It is ONE list for every company database: the same rows whichever database
+ * the reader is in, each labelled with the company it came from.
  */
 #[Layout('components.layouts.app')]
 #[Title('IT Department tasks')]
@@ -106,9 +109,12 @@ final class ItTaskList extends Component
 
     public function addHandler(): void
     {
-        abort_unless($this->me()->isSuperAdmin(), 403);
+        // Whoever is picked sees the tasks of EVERY company, so only the owner
+        // of everything picks: never the top manager of one company.
+        abort_unless(app(ItDesk::class)->isOwner($this->me()), 403);
 
-        $user = ctype_digit($this->newHandler) ? User::query()->find((int) $this->newHandler) : null;
+        // People are picked by their account on Main, where every sign-in lives.
+        $user = ctype_digit($this->newHandler) ? User::on(ItDesk::connection())->find((int) $this->newHandler) : null;
         if (! $user instanceof User || $user->isPaused()) {
             $this->addError('newHandler', (string) __('Choose a person from the list.'));
 
@@ -123,7 +129,7 @@ final class ItTaskList extends Component
 
     public function removeHandler(int $userId): void
     {
-        abort_unless($this->me()->isSuperAdmin(), 403);
+        abort_unless(app(ItDesk::class)->isOwner($this->me()), 403);
 
         app(ItDesk::class)->removeHandler($userId);
         $this->notice = (string) __('Taken off the people who handle IT tasks.');
@@ -133,9 +139,11 @@ final class ItTaskList extends Component
     {
         $me = $this->me();
         $seesAll = $desk->seesAll($me);
-        $isOwner = $me->isSuperAdmin();
+        $isOwner = $desk->isOwner($me);
 
-        $base = static fn (): Builder => $seesAll ? ItTask::query() : ItTask::query()->where('user_id', $me->id);
+        // Worked out once, then copied for each count and for the page of rows.
+        $visible = $desk->visibleTo($me);
+        $base = static fn (): Builder => clone $visible;
 
         // Tasks with something this person has not opened yet. They stay in the
         // first tab whatever their status, so a reply on a finished task, or a
@@ -168,8 +176,12 @@ final class ItTaskList extends Component
         $showHandlerBox = $isOwner && ($handlers->isEmpty() || $this->choosingHandlers);
 
         return view('livewire.it-tasks.list', [
-            'me' => $me,
-            'seesAll' => $seesAll,
+            'myId' => $desk->idOf($me),
+            // Who gets the buttons: IT and the owner on every row, a company's
+            // top manager on that company's rows.
+            'actsEverywhere' => $seesAll,
+            'actsInCompany' => $seesAll ? null : $desk->companyManagedBy($me),
+            'showCompany' => $seesAll && $desk->severalCompanies(),
             'isOwner' => $isOwner,
             'tasks' => $query->with('requester')->withCount('files')->paginate(self::PER_PAGE),
             'counts' => $counts,
@@ -177,8 +189,7 @@ final class ItTaskList extends Component
             'handlers' => $handlers,
             'showHandlerBox' => $showHandlerBox,
             'people' => $showHandlerBox
-                ? User::query()->whereNotIn('id', $handlers->modelKeys())->orderBy('name')->get()
-                    ->reject(static fn (User $user): bool => $user->isPaused())->values()
+                ? $desk->people()->reject(static fn (User $user): bool => $handlers->contains('id', $user->id))->values()
                 : new Collection(),
             'uploader' => ItTaskPage::uploaderConfig(),
         ]);

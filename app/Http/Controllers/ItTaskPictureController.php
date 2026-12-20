@@ -62,7 +62,7 @@ final class ItTaskPictureController extends Controller
         $task = $record->task;
         if ($task === null) {
             // Not sent yet: it is nobody's business but the person adding it.
-            abort_unless($record->user_id === $user->id, 403);
+            abort_unless($record->user_id > 0 && $record->user_id === $desk->idOf($user), 403);
         } else {
             abort_unless($desk->maySee($user, $task), 403);
         }

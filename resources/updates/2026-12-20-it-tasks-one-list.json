@@ -1,0 +1,72 @@
+{
+    "app": "system",
+    "title": {
+        "en": "IT Department tasks: one list for every company",
+        "ar": "مهام قسم تقنية المعلومات: قائمة واحدة لكل الشركات"
+    },
+    "points": {
+        "en": [
+            "\"IT Department tasks\" is now one list for every company database. IT sees the tasks of all the companies in one place, without switching database.",
+            "Each task shows the company it came from, next to the name of the person who sent it.",
+            "Nothing changes for the team: you send a task from the database you work in, and you still see only your own tasks.",
+            "The owner chooses who handles IT tasks once, and it counts for every company."
+        ],
+        "ar": [
+            "صفحة «مهام قسم تقنية المعلومات» أصبحت قائمة واحدة لكل قواعد بيانات الشركات. قسم التقنية يرى مهام كل الشركات في مكان واحد، دون تبديل قاعدة البيانات.",
+            "كل مهمة تعرض اسم الشركة التي جاءت منها، بجانب اسم من أرسلها.",
+            "لا يتغير شيء على الفريق: ترسل المهمة من قاعدة البيانات التي تعمل فيها، وما زلت ترى مهامك أنت فقط.",
+            "المالك يختار من يتولى مهام قسم التقنية مرة واحدة، ويسري ذلك على كل الشركات."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, each company database had its own IT list. The person who handles IT tasks had to open each database in turn to see what was waiting there, and had to be chosen in each one.",
+            "Now there is one list. A task sent from any company goes to it, and its row shows the company's name. The tasks already sent in each company were moved into the one list, with their replies and pictures. Nothing was removed.",
+            "The people who handle IT tasks, and the owner, see every company's tasks from whichever database they are in. Everybody else still sees only the tasks they sent.",
+            "A company's own top manager sees that company's tasks only, never another company's. Only the owner chooses who handles IT tasks.",
+            "The bell and the pop-up on the phone count every company's tasks for IT. One task gives one pop-up, not one for each database.",
+            "The time shown on a task is correct from whichever company you open it."
+        ],
+        "ar": [
+            "سابقًا كان لكل قاعدة بيانات شركة قائمتها الخاصة. كان على من يتولى مهام قسم التقنية أن يفتح كل قاعدة بيانات واحدة بعد الأخرى ليرى ما ينتظر فيها، وكان يجب اختياره في كل واحدة منها.",
+            "الآن توجد قائمة واحدة. المهمة المرسلة من أي شركة تذهب إليها، وصفّها يعرض اسم الشركة. المهام التي أُرسلت سابقًا في كل شركة نُقلت إلى القائمة الواحدة مع ردودها وصورها. لم يُحذف شيء.",
+            "من يتولون مهام قسم التقنية، والمالك، يرون مهام كل الشركات من أي قاعدة بيانات يكونون فيها. وكل شخص آخر ما زال يرى المهام التي أرسلها فقط.",
+            "المدير الأعلى للشركة يرى مهام شركته فقط، ولا يرى مهام شركة أخرى. والمالك وحده يختار من يتولى مهام قسم التقنية.",
+            "الجرس والإشعار على الهاتف يحسبان مهام كل الشركات لقسم التقنية. المهمة الواحدة تعطي إشعارًا واحدًا، لا إشعارًا لكل قاعدة بيانات.",
+            "الوقت المعروض على المهمة صحيح من أي شركة تفتحها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "For IT: open \"IT Department tasks\" from the dashboard, in any database. The list shows the tasks of every company.",
+            "For IT: the small label next to the sender's name is the company the task came from.",
+            "For IT: work as before with \"Start task\", \"Reply\", \"Done\" and \"Reject\". You do not need to switch database.",
+            "For the team: nothing new. Press \"New task\" on the dashboard and send it. IT knows which company you sent it from.",
+            "For the owner: if the top of the page asks \"Who handles IT tasks?\", choose the person and press \"Add\". You do this once, for all companies."
+        ],
+        "ar": [
+            "لقسم التقنية: افتح «مهام قسم تقنية المعلومات» من لوحة التحكم، في أي قاعدة بيانات. القائمة تعرض مهام كل الشركات.",
+            "لقسم التقنية: العلامة الصغيرة بجانب اسم المرسل هي الشركة التي جاءت منها المهمة.",
+            "لقسم التقنية: اعمل كما كان بـ«ابدأ» و«رد» و«تم» و«رفض». لا تحتاج إلى تبديل قاعدة البيانات.",
+            "للفريق: لا جديد. اضغط «مهمة جديدة» في لوحة التحكم وأرسل المهمة. قسم التقنية يعرف من أي شركة أرسلتها.",
+            "للمالك: إذا سألتك الصفحة في أعلاها «من يتولى مهام قسم التقنية؟» فاختر الشخص واضغط «إضافة». تفعل ذلك مرة واحدة لكل الشركات."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "Before: each company had its own list. Now: one list, and each row names its company.",
+                "ar": "سابقًا: لكل شركة قائمتها. الآن: قائمة واحدة، وكل صف يذكر شركته."
+            }
+        },
+        {
+            "after": "task-after.png",
+            "caption": {
+                "en": "A task opened: the company is shown next to the person who sent it.",
+                "ar": "مهمة مفتوحة: اسم الشركة يظهر بجانب من أرسلها."
+            }
+        }
+    ]
+}

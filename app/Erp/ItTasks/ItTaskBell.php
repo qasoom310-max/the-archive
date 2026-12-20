@@ -16,6 +16,10 @@ use Illuminate\Contracts\Auth\Authenticatable;
  *
  * The numbers sit in the description, never the title: the pop-up service
  * tells an alert apart by its title, and must see "3 became 4", not a new alert.
+ *
+ * The list is one for every company database, so these alerts are the same
+ * whichever database works them out: each is marked "every database", which
+ * keeps the pop-up from naming one database and from ringing once per database.
  */
 final class ItTaskBell
 {
@@ -37,6 +41,7 @@ final class ItTaskBell
                 url: url('/it-tasks'),
                 level: 'warning',
                 group: $group,
+                everyDatabase: true,
             );
         }
 
@@ -47,6 +52,7 @@ final class ItTaskBell
                 url: url('/it-tasks'),
                 level: 'info',
                 group: $group,
+                everyDatabase: true,
             );
         }
 
@@ -57,6 +63,7 @@ final class ItTaskBell
                 url: url('/it-tasks'),
                 level: 'info',
                 group: $group,
+                everyDatabase: true,
             );
         }
 

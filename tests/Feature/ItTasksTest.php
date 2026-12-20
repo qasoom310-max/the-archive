@@ -162,7 +162,9 @@ final class ItTasksTest extends TestCase
             Livewire::actingAs($user)->test(ItTaskList::class)
                 ->assertSee('My screen is cracked.')
                 ->assertSee('Desk One')
-                ->assertSeeHtml('data-start-task');
+                ->assertSeeHtml('data-start-task')
+                // One company database only: no need to say which company a task is from.
+                ->assertDontSeeHtml('data-task-company');
             Livewire::actingAs($user)->test(ItTaskPage::class, ['task' => $task->id])
                 ->assertOk()
                 ->assertSeeHtml('data-task-actions');

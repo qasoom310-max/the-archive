@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 final class ItTaskHandler extends Model
 {
+    use KeptOnMain;
+
     protected $table = 'it_task_handlers';
 
     protected $fillable = ['user_id'];

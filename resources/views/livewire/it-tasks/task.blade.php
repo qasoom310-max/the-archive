@@ -6,7 +6,7 @@
         'rejected' => 'border-red-400 text-red-600',
     ];
     $statusClass = $statusColours[$task->status] ?? 'border-chrome-300 text-chrome-600';
-    $isMine = $task->user_id === $me->id;
+    $isMine = $myId > 0 && $task->user_id === $myId;
     $sender = $isMine ? __('You') : ($task->requester?->name ?? __('Removed account'));
     $when = static fn (?\Illuminate\Support\Carbon $at): string => $at !== null ? $at->isoFormat('DD-MMM-YYYY, h:mm A') : '';
     $picture = static fn ($file): string => route('it_tasks.picture', ['file' => $file->id]);
@@ -23,9 +23,13 @@
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}" data-task-status="{{ $task->status }}">{{ $task->statusLabel() }}</span>
             <p class="min-w-0 flex-1 basis-56 text-xs text-chrome-500">
-                {{ __('Sent by :name', ['name' => $sender]) }} · <bdi class="whitespace-nowrap">{{ $when($task->created_at) }}</bdi>
+                {{ __('Sent by :name', ['name' => $sender]) }}
+                @if ($showCompany && $task->workspace_name)
+                    · <span data-task-company>{{ $task->workspace_name }}</span>
+                @endif
+                · <bdi class="whitespace-nowrap">{{ $when($task->created_at) }}</bdi>
                 @if ($task->handler !== null && $task->status !== 'new')
-                    · {{ __('Handled by :name', ['name' => $task->handled_by_user_id === $me->id ? __('You') : $task->handler->name]) }}
+                    · {{ __('Handled by :name', ['name' => $myId > 0 && $task->handled_by_user_id === $myId ? __('You') : $task->handler->name]) }}
                 @endif
             </p>
         </div>
@@ -67,7 +71,7 @@
         <ol class="mt-4 space-y-3" data-task-history>
             @foreach ($task->messages as $message)
                 @php
-                    $author = $message->user_id === $me->id ? __('You') : ($message->author?->name ?? __('Removed account'));
+                    $author = $myId > 0 && $message->user_id === $myId ? __('You') : ($message->author?->name ?? __('Removed account'));
                     // What each change of status reads as in the history.
                     $event = match ($message->status) {
                         'active' => __(':name started it', ['name' => $author]),

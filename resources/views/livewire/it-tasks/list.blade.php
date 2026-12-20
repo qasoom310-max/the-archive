@@ -7,6 +7,9 @@
         'rejected' => 'border-red-400 text-red-600',
     ];
     $tabs = ['open' => __('Still open'), 'done' => __('Done'), 'rejected' => __('Rejected')];
+    // Sees other people's tasks: IT and the owner (every company), or a company's top manager (that company).
+    $seesOthers = $actsEverywhere || $actsInCompany !== null;
+    $sameNames = $people->countBy('name');
     // Nothing is being typed: keep the rows fresh, so a new task shows by itself.
     $quiet = ! $composing && $rejectingId === null && ! $showHandlerBox;
 @endphp
@@ -15,7 +18,7 @@
         <div class="min-w-0 flex-1 basis-72">
             <h1 class="text-xl font-bold text-chrome-900">{{ __('IT Department tasks') }}</h1>
             <p class="text-sm text-chrome-500">
-                {{ $seesAll
+                {{ $seesOthers
                     ? __('Everything the team asked IT for. Start a task, answer it, then mark it Done, or reject it with a reason.')
                     : __('Send IT what you need here, with a picture, instead of a private message. You see your own tasks and IT’s answers.') }}
             </p>
@@ -57,7 +60,8 @@
                         <select id="it-handler" wire:model="newHandler" class="o-input w-full" data-handler-pick>
                             <option value="">{{ __('Choose a person') }}</option>
                             @foreach ($people as $person)
-                                <option value="{{ $person->id }}">{{ $person->name }}</option>
+                                {{-- Two people can share a name: their sign-in tells them apart. --}}
+                                <option value="{{ $person->id }}">{{ $person->name }}{{ ($sameNames[$person->name] ?? 1) > 1 && filled($person->email) ? ' (' . $person->email . ')' : '' }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -116,7 +120,8 @@
         @forelse ($tasks as $task)
             @php
                 $statusClass = $statusColours[$task->status] ?? 'border-chrome-300 text-chrome-600';
-                $isMine = $task->user_id === $me->id;
+                $isMine = $myId > 0 && $task->user_id === $myId;
+                $mayAct = $actsEverywhere || ($actsInCompany !== null && $task->workspace_id === $actsInCompany);
                 $isNews = in_array($task->id, $news, true);
                 $openUrl = route('it_tasks.show', ['task' => $task->id]);
             @endphp
@@ -124,8 +129,12 @@
                 <a href="{{ $openUrl }}" wire:navigate class="group min-w-0 flex-1 basis-64">
                     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-chrome-500">
                         <span class="font-semibold text-chrome-700">#{{ $task->id }}</span>
-                        @if ($seesAll)
+                        @if ($seesOthers)
                             <span class="font-medium text-chrome-700" data-task-sender>{{ $isMine ? __('You') : ($task->requester?->name ?? __('Removed account')) }}</span>
+                        @endif
+                        {{-- One list for every company: say which one the task came from. --}}
+                        @if ($showCompany && $task->workspace_name)
+                            <span class="whitespace-nowrap rounded border border-chrome-200 px-1.5 py-0.5 text-[11px] font-medium text-chrome-600" data-task-company>{{ $task->workspace_name }}</span>
                         @endif
                         <bdi class="whitespace-nowrap">{{ $task->created_at?->diffForHumans() }}</bdi>
                         @if ($task->files_count > 0)
@@ -138,7 +147,7 @@
                     <span class="mt-1 line-clamp-2 block whitespace-pre-line text-sm text-chrome-900 group-hover:text-primary-700" dir="auto">{{ $task->description }}</span>
                 </a>
                 <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}" data-task-status="{{ $task->status }}">{{ $task->statusLabel() }}</span>
-                @if ($seesAll)
+                @if ($mayAct)
                     <div class="flex shrink-0 items-center gap-2">
                         {{-- The one next step. Everything else is under the three dots. --}}
                         @if ($task->status === 'new')
@@ -167,7 +176,7 @@
         @empty
             <p class="p-6 text-center text-sm text-chrome-500" data-no-tasks>
                 @if ($tab === 'open')
-                    {{ $seesAll ? __('Nothing is waiting. A new task from the team shows here by itself.') : __('You have no open task with IT. Press "New task" to send one.') }}
+                    {{ $seesOthers ? __('Nothing is waiting. A new task from the team shows here by itself.') : __('You have no open task with IT. Press "New task" to send one.') }}
                 @elseif ($tab === 'done')
                     {{ __('No finished tasks yet.') }}
                 @else

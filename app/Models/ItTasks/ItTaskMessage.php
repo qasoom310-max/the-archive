@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class ItTaskMessage extends Model
 {
+    use KeptOnMain;
+
     public const REPLY = 'reply';
     public const STATUS = 'status';
 

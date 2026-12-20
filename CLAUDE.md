@@ -7044,11 +7044,12 @@ tick); each person sees ONLY their own tasks; a row has one next-step button ("S
   `rejected` (a reason is required and shown to the sender); done/rejected can be opened again.
   Every change goes through `move()`, which updates only while the task still stands where the
   presser saw it, so two people pressing at once cannot both win. Nobody can delete a task.
-- **Who is IT is DATA, not code:** the owner (`isSuperAdmin()`) picks the people at the top of
-  the page (`it_task_handlers`, per database; a paused account is refused and does not count).
-  They and the owner see every task and may start, finish, reject or reopen; anyone who may see a
-  task may reply. An admin who is not picked sees only their own. While nobody is picked, new
-  tasks are announced to the owner. Staff names never go in the code.
+- **Who is IT is DATA, not code:** the owner picks the people at the top of the page
+  (`it_task_handlers`; a paused account is refused and does not count). They and the owner see
+  every task and may start, finish, reject or reopen; anyone who may see a task may reply. An
+  admin who is not picked sees only their own. While nobody is picked, new tasks are announced to
+  the owner. Staff names never go in the code. (Who "the owner" is, across company databases: see
+  "One list for every company database" below.)
 - **Pictures** are posted straight to `ItTaskPictureController` (not Livewire's temporary
   uploads), kept on the PRIVATE `local` disk under `it-tasks/` and served only after the same
   "may see this task" check; an unsent picture is shown only to its uploader, and is cleared on
@@ -7066,3 +7067,48 @@ tick); each person sees ONLY their own tasks; a row has one next-step button ("S
   deploy; every caller stays quiet where `ItDesk::ready()` is false. Tests: `ItTasksTest` (32).
   In a browser test the three-dots panel is teleported to the end of the page, so find its items
   by which one is visible, not inside the row.
+
+**IT tasks: ONE list for every company database (shipped 2026-12-20, the owner's call, the same
+day).** The first version kept a list per database, so the person who works as IT had to open
+each database in turn. Now the IT tables of the MAIN database are the only ones read.
+
+- **Kept on Main.** The four IT models use the trait `App\Models\ItTasks\KeptOnMain` (connection
+  pinned to `Workspace::$landlordConnection`, like `Workspace` itself); `ItDesk` reaches
+  `it_task_reads` through `ItDesk::connection()`. The IT tables inside each company database are
+  still there, unused. Do not read or write them, and do not drop them without telling the owner.
+- **A person is their account on MAIN.** Every id in an IT table is a Main account id. Inside a
+  company database the signed-in user is that database's copy, so `ItDesk::account()` /
+  `idOf()` find the Main account by email, exactly as `SetActiveWorkspace` matches the other
+  way. `0` means nobody known: such a person sees and sends nothing, and never reads as "You".
+  **Never compare `$task->user_id` with `Auth::id()`**; use `idOf()`.
+- **A task remembers its company:** `it_tasks.workspace_id` + `workspace_name` (the name the
+  database switcher shows), stamped by `ItDesk::companyHere()` from the database in use. The
+  label shows only to somebody who sees more than one company, and only when more than one
+  database exists.
+- **Who sees what** (all in `ItDesk`): the people picked as IT and the **owner of everything**
+  (`isOwner()`: super admin on Main and not tied to one company) see and act on every company's
+  tasks from inside any database. A **company's own top manager** (`isCompanyOwner()`: super
+  admin of the database in use, not the owner of everything) sees and acts on THAT company's
+  tasks only: a picture on a task can show another company's customers. Everybody else: their
+  own. **Only the owner of everything picks who works as IT**, because a picked person sees
+  every company. Every button re-checks `mayAct($user, $task)` on the task itself.
+- **Times are kept in UTC** (the same trait: `fromDateTime()` / `asDateTime()`). Each company
+  database runs on its own clock (`company.timezone`, default UTC), and a stored time carries no
+  clock, so a task written on one clock and read on another would show hours off. A time written
+  WITHOUT a model (a mass `update()`, a raw insert, a `where` on a date) must go through the
+  model's `fromDateTime()`, as `ItDesk::move()` does.
+- **Pop-ups:** `NotificationItem` has `everyDatabase` (the IT alerts set it). `PushAlerts` gives
+  such an alert no database name in its title and sends it to a computer ONCE per pass over the
+  databases (`firstTimeThisPass()`, a list kept in the container and started again by each run
+  on Main), instead of once for every database the person turned pop-ups on in.
+- **Migration `2026_12_20_100002`** does two different things: on Main it adds the columns,
+  names the tasks already there and moves their times to UTC; in a company database it COPIES
+  that database's tasks to Main (people matched by email, times to UTC, `origin_id` = the old
+  number, so a task is copied once) and removes nothing. Picks of "who works as IT" made inside
+  a company database were NOT carried over, on purpose: its top manager could have picked
+  somebody, and a picked person now sees every company.
+- Known limits: a person whose copy in two databases uses two languages gets the pop-up in
+  both; a task whose sender has no sign-in on Main any more shows "Removed account".
+- Tests: `ItTasksOneListTest` (11: a second company database, its manager, pictures through
+  real requests, the bell, the pop-ups, two clocks, the copy and the Main step of the
+  migration).

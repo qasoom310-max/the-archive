@@ -63,5 +63,21 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // A page that "cannot be opened directly" (405) or has expired (419)
+        // is not an error worth a stack trace, but which address it was, and
+        // where the person came from, is the only way to find what sent them
+        // there. One line each; null lets the usual page be shown.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
+            if (in_array($e->getStatusCode(), [405, 419], true)) {
+                \Illuminate\Support\Facades\Log::info('Page refused: ' . $e->getStatusCode(), [
+                    'method' => $request->method(),
+                    'path' => $request->path(),
+                    'from' => (string) parse_url((string) $request->headers->get('referer', ''), PHP_URL_PATH),
+                    'user' => $request->user()?->getAuthIdentifier(),
+                    'livewire' => $request->hasHeader('X-Livewire'),
+                ]);
+            }
+
+            return null;
+        });
     })->create();

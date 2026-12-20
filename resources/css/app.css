@@ -1200,10 +1200,20 @@ html.ui-glass.ui-modern .g-tile-violet .g-chip:first-child { background: rgba(17
     }
     html.ui-glass .g-rail-divider { width: 1px; height: 26px; margin: 0 6px; }
     html.ui-glass [data-tip]::after { display: none; }
-    html.ui-glass [data-abdullah] { bottom: 92px; }
-    /* A dialog sits under the bottom bar and the Abdullah button (the shell
-       is its own layer), so leave room below it to scroll its buttons clear. */
-    html.ui-glass .fixed.inset-0.flex.items-center.justify-center {
+    /* Abdullah's button floats above the bottom bar. It sits over the page and
+       its pinned bars (10, 20) and under everything a person opens on purpose:
+       a menu or a drop-down list (30) and a dialog (40 and up). */
+    html.ui-glass [data-abdullah] { bottom: 92px; z-index: 25; }
+    /* A dialog covers the whole phone screen, bottom bar and Abdullah's button
+       included: nothing may float over its buttons. Dialogs are drawn inside
+       the panel, so here the panel must not be a layer of its own, or the bar
+       (30) and the button paint over every dialog and menu whatever its own
+       z-index. Modern has no blur, so dropping the z-index is enough. */
+    html.ui-glass.ui-modern .g-shell { z-index: auto; }
+    /* Glass keeps its blurred panel, and a blurred panel is always a layer of
+       its own: a dialog stays under the bar there. So every full-screen layer
+       in it, whatever its shape, leaves room below to scroll its buttons clear. */
+    html.ui-glass:not(.ui-modern) .g-shell .fixed.inset-0 {
         padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
     }
 }

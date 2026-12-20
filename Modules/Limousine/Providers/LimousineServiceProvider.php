@@ -7,6 +7,7 @@ namespace Modules\Limousine\Providers;
 use App\Erp\Reports\OtherCompanyPayments;
 use Illuminate\Support\ServiceProvider;
 use Modules\Limousine\Console\CarUsageReport;
+use Modules\Limousine\Console\CompanyPaidBills;
 use Modules\Limousine\Console\FindDuplicateTrips;
 use Modules\Limousine\Console\ImportLegacyBookings;
 use Modules\Limousine\Console\ImportLegacyInvoices;
@@ -42,7 +43,7 @@ final class LimousineServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([MatchDriverNames::class, ImportLegacyBookings::class, ImportLegacyReceipts::class, ImportLegacyInvoices::class, ImportLegacyQuotations::class, FindDuplicateTrips::class, ReviewDuplicateTrips::class, UnlinkedDrivers::class, MoneyOutCheck::class, CarUsageReport::class, WipeDocuments::class]);
+            $this->commands([MatchDriverNames::class, ImportLegacyBookings::class, ImportLegacyReceipts::class, ImportLegacyInvoices::class, ImportLegacyQuotations::class, FindDuplicateTrips::class, ReviewDuplicateTrips::class, UnlinkedDrivers::class, MoneyOutCheck::class, CarUsageReport::class, WipeDocuments::class, CompanyPaidBills::class]);
         }
     }
 }

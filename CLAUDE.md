@@ -6997,3 +6997,19 @@ Normalise the property itself in `render()`. Inside an Arabic sentence wrap a da
 name in FSI…PDI (or `<bdi>`), as `money-moved.blade.php` does, or it reads back to front.
 Not done yet (waits for the owner): the older Driver payments and Commissions pages keep their own
 Pay and Mark paid buttons. Tests: `LimoMoneyHistoryTest` (15).
+
+**"The company paid it, not his cash" has no way back on screen (found 2026-12-20).** On a
+driver's petty cash page (`PettyDriverAccount`) that menu action sets
+`limo_expenses.petty_excluded_at` / `petty_excluded_by` and the bill leaves the page for good:
+nothing lists the marked bills and nothing puts one back, so a wrong press cannot be undone by
+the desk. It was pressed for whole months of bills instead of "I hold the paper: from his cash".
+The two labels can also be read the wrong way round: petty cash IS company money, so "the company
+paid it" sounds right for a bill paid from it, and "his cash" sounds like the driver's own money.
+Until the page gets an undo and clearer labels (the owner decides), the way back is
+`php artisan limo:company-paid-bills` (`Modules\Limousine\Console\CompanyPaidBills`): with no
+options it lists the marked bills (driver, who marked, when, and what his account would read);
+with `--from-his-cash --said-by=<user id> --expect=<count>` it records each chosen bill through
+`PettyCash::countWaitingBill(..., paperInHand: true)`, the same call as the page's button, all of
+them or none. Choose with `--driver=*`, `--marked-by=`, `--from=`, `--to=`. It prints names and
+amounts, so on live it runs only through the sealed workflow `company-paid-bills.yml`. Tests:
+`LimoCompanyPaidBillsTest` (9).

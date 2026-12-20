@@ -302,7 +302,7 @@
                     </p>
                 @endif
                 <p class="mt-1 text-[11px]">
-                    <a href="{{ url('/app/limousine/coupon') }}" class="text-primary-700 hover:underline">{{ __('Refund coupons') }}</a>
+                    <a href="{{ url('/app/limousine/coupon') }}" class="text-primary-700 hover:underline">{{ __('Coupons') }}</a>
                 </p>
             </div>
             <div>

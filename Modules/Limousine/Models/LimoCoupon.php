@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Models;
 
+use App\Erp\Contracts\DefinesIrModel;
+use App\Erp\Registry\FieldDefinition;
+use App\Erp\Registry\ModelDefinition;
+use App\Erp\Registry\ViewDefinition;
+use App\Erp\Security\AccessControl;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -34,10 +40,18 @@ use Illuminate\Support\Carbon;
  * @property string|null $kind  refund (from a cancelled trip) | gift (given by the owner); null on a row older than the column = refund
  * @property Carbon|null $voided_at  When a given coupon was taken back; null = it stands
  * @property int|null $voided_by
+ * @property-read string $customer_name  The customer's name, for a plain download of the list
+ * @property-read LimoCustomer|null $customer
  */
-final class LimoCoupon extends Model
+final class LimoCoupon extends Model implements DefinesIrModel
 {
     protected $table = 'limo_coupons';
+
+    /**
+     * The key the Coupons page is registered under, which gives it its tab.
+     * One value with the rule that decides who sees it, so the two cannot part.
+     */
+    public const MODEL_KEY = AccessControl::COUPON_MODEL;
 
     /** How long credit stays good, from the booking that paid for it. */
     public const VALID_MONTHS = 12;
@@ -154,5 +168,57 @@ final class LimoCoupon extends Model
         }
 
         return $this->isExpired() ? 'expired' : 'active';
+    }
+
+    /**
+     * @return Attribute<string, never>
+     */
+    protected function customerName(): Attribute
+    {
+        return Attribute::get(fn (): string => (string) ($this->customer->name ?? ''));
+    }
+
+    /**
+     * Registered so the page gets its own tab in the Limousine app. Who may
+     * open it is decided in {@see \App\Erp\Security\AccessControl}: the
+     * people who may open bookings, reading only.
+     *
+     * The page itself is hand-written; this list is only what a plain download
+     * of the coupons carries. The amount is named "Issued" (it is not what is
+     * left), and the day a coupon was taken back is on it, so a coupon that no
+     * longer stands can never be read as credit.
+     */
+    public static function irModelDefinition(): ModelDefinition
+    {
+        return new ModelDefinition(
+            model: self::MODEL_KEY,
+            name: 'Coupons',
+            class: self::class,
+            table: 'limo_coupons',
+            module: 'limousine',
+            fields: [
+                new FieldDefinition('code', 'Code', 'char', readonly: true, sequence: 10),
+                new FieldDefinition('amount', 'Issued', 'float', readonly: true, sequence: 20),
+                new FieldDefinition('expires_at', 'Valid until', 'datetime', readonly: true, sequence: 30),
+                new FieldDefinition('note', 'Note', 'char', readonly: true, sequence: 40),
+                new FieldDefinition('voided_at', 'Taken back on', 'datetime', readonly: true, sequence: 50),
+            ],
+            views: [
+                new ViewDefinition('Coupons', 'list', [
+                    'columns' => [
+                        ['field' => 'code', 'label' => 'Code', 'sortable' => true],
+                        // An accessor that reads through the customer, loaded in one go below.
+                        ['field' => 'customer_name', 'label' => 'Customer', 'sort_field' => 'customer_id'],
+                        ['field' => 'amount', 'label' => 'Issued', 'format' => 'money', 'align' => 'right'],
+                        ['field' => 'expires_at', 'label' => 'Valid until', 'format' => 'date', 'sortable' => true],
+                        ['field' => 'note', 'label' => 'Note'],
+                        ['field' => 'voided_at', 'label' => 'Taken back on', 'format' => 'datetime'],
+                    ],
+                    'eager' => ['customer'],
+                    'default_sort' => [['field' => 'id', 'dir' => 'desc']],
+                    'per_page' => 20,
+                ]),
+            ],
+        );
     }
 }

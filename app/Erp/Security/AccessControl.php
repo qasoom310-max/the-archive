@@ -39,6 +39,14 @@ final class AccessControl
             return $permission === Permission::Read && $user->canConfirmPayments();
         }
 
+        if ($modelKey === self::COUPON_MODEL) {
+            // Read only. Giving, using, sending and taking back a coupon are the
+            // page's own buttons, each with its own check; the generic list and
+            // form engine may never add, change or delete one.
+            return $permission === Permission::Read
+                && $this->allows($user, self::COUPON_OPENED_WITH, Permission::Read);
+        }
+
         if ($user->isAdmin()) {
             return $user->mayAdministerApp($this->moduleOf($modelKey));
         }
@@ -74,6 +82,18 @@ final class AccessControl
      * tab, its pages and its downloads all answer to this one rule.
      */
     public const MONEY_TO_PAY_MODEL = 'limousine.money_to_pay';
+
+    /**
+     * Limousine → Coupons has a tab of its own and no access rows of its own:
+     * whoever may open bookings may open it, because the page is guarded by the
+     * bookings key. So the tab, the search and a download of the list can never
+     * show the page to someone the page itself would turn away, and a stray
+     * access row for coupons opens nothing.
+     */
+    public const COUPON_MODEL = 'limousine.coupon';
+
+    /** The key the Coupons page is guarded by. */
+    public const COUPON_OPENED_WITH = 'limousine.booking';
 
     private function rentFares(User $user, string $modelKey, Permission $permission): bool
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Limousine\Livewire;
 
 use App\Erp\Activity\ActivityLogger;
+use App\Erp\Security\AccessControl;
 use App\Erp\Security\Permission;
 use App\Erp\Views\ValueFormat;
 use App\Livewire\Concerns\GuardsModelAccess;
@@ -39,7 +40,7 @@ use Throwable;
  * trip behind it, and take a given one back ({@see CouponGiver}).
  */
 #[Layout('components.layouts.app')]
-#[Title('Refund coupons')]
+#[Title('Coupons')]
 final class Coupons extends Component
 {
     use GuardsModelAccess;
@@ -96,9 +97,13 @@ final class Coupons extends Component
     /** @var array{name: string, phone: string, email: string, type: string} */
     public array $newCustomer = ['name' => '', 'phone' => '', 'email' => '', 'type' => 'individual'];
 
+    /**
+     * The same key the tab and the search look at, so they can never offer
+     * the page to someone it would turn away.
+     */
     protected function accessModelKey(): string
     {
-        return 'limousine.booking';
+        return AccessControl::COUPON_OPENED_WITH;
     }
 
     public function mount(): void

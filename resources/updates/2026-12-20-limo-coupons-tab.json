@@ -1,0 +1,81 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: Coupons has its own tab, and the search finds it",
+        "ar": "ليموزين: للقسائم تبويب خاص بها، والبحث يجدها"
+    },
+    "points": {
+        "en": [
+            "Coupons is now a tab at the top of Limousine, between Commission agent and Customer. Before, the only way in was the Coupons button on the Limousine first page.",
+            "The search at the top finds the page. Type \"coupon\" or \"voucher\" and press Enter.",
+            "The new tab took one place on the bar. Driver is now under \"More\". On a smaller screen Customer is under \"More\" too.",
+            "On a small laptop the \"More\" button was half hidden under the bell. The search box now gets narrower, so the tabs and \"More\" are in full view."
+        ],
+        "ar": [
+            "القسائم الآن تبويب في أعلى ليموزين، بين وسيط العمولة والعميل. سابقًا كان الدخول إليها من زر القسائم في الصفحة الأولى لليموزين فقط.",
+            "البحث في الأعلى يجد الصفحة. اكتب «قسيمة» أو «كوبون» أو voucher أو coupon ثم اضغط Enter.",
+            "التبويب الجديد أخذ مكانًا في الشريط. تبويب السائق صار تحت «أكثر». وعلى الشاشة الأصغر تبويب العميل تحت «أكثر» أيضًا.",
+            "على الحاسوب المحمول الصغير كان زر «أكثر» نصفه مخفيًا تحت الجرس. الآن خانة البحث تضيق، فتظهر التبويبات و«أكثر» كاملة."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: the Coupons page had no tab, and the search did not know it. Someone looking for \"the voucher page\" could not find it.",
+            "How it is now: a Coupons tab in the Limousine bar, a Coupons box under \"Manage\" on the Limousine first page, and the search. The button on the first page is still there.",
+            "Who sees it: everyone who can open Limousine bookings. These are the same people who could already open the page. What each person can do on the page did not change.",
+            "The page is now named \"Coupons\". It was \"Refund coupons\", but a coupon can also be given by the owner, so it is not always a refund.",
+            "The bar holds five tabs, four on a smaller screen. The rest are under \"More\". Coupons comes third by the alphabet, so Driver moved under \"More\", and on a smaller screen Customer too. A tab from under \"More\" comes onto the bar while you are on its page.",
+            "In Arabic, the button on the first page said \"Coupons\" in English. It now says \"القسائم\". The search also finds the page when you type its Arabic name.",
+            "Small laptops: on a screen about 1280 wide, \"More\" slid under the bell and was hard to press. Now the search box shrinks first. This is the same in every app, not only Limousine."
+        ],
+        "ar": [
+            "كيف كان: صفحة القسائم لم يكن لها تبويب، والبحث لم يكن يعرفها. من يبحث عن «صفحة الكوبونات» لم يكن يجدها.",
+            "كيف صار: تبويب القسائم في شريط ليموزين، ومربع القسائم تحت «إدارة» في الصفحة الأولى لليموزين، والبحث. والزر في الصفحة الأولى باقٍ كما هو.",
+            "من يراه: كل من يستطيع فتح حجوزات ليموزين. هم أنفسهم من كانوا يستطيعون فتح الصفحة من قبل. وما يستطيع كل شخص فعله في الصفحة لم يتغير.",
+            "اسم الصفحة الآن «القسائم». كان «قسائم الاسترداد»، لكن القسيمة قد يعطيها المالك أيضًا، فليست دائمًا استردادًا.",
+            "الشريط يتسع لخمسة تبويبات، وأربعة على الشاشة الأصغر. والباقي تحت «أكثر». القسائم تأتي الثالثة بالترتيب الأبجدي الإنجليزي، فانتقل السائق تحت «أكثر»، وعلى الشاشة الأصغر العميل أيضًا. التبويب الذي تحت «أكثر» يظهر في الشريط ما دمت في صفحته.",
+            "بالعربية، كان الزر في الصفحة الأولى مكتوبًا بالإنجليزية «Coupons». الآن مكتوب «القسائم». والبحث يجد الصفحة أيضًا عند كتابة اسمها بالعربية.",
+            "الحواسيب المحمولة الصغيرة: على شاشة عرضها نحو 1280 كان «أكثر» ينزلق تحت الجرس ويصعب الضغط عليه. الآن خانة البحث تضيق أولًا. وهذا في كل التطبيقات، لا في ليموزين فقط."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine.",
+            "Press \"Coupons\" in the bar at the top. On a phone the tabs are under the search box.",
+            "Or from any page: press the search box at the top, type \"voucher\" or \"coupon\", and press Enter.",
+            "Looking for Driver? Press \"More\" at the end of the bar, then \"Driver\". On a smaller screen Customer is there too."
+        ],
+        "ar": [
+            "افتح ليموزين.",
+            "اضغط «القسائم» في الشريط في الأعلى. على الهاتف تجد التبويبات تحت خانة البحث.",
+            "أو من أي صفحة: اضغط خانة البحث في الأعلى، اكتب «قسيمة» أو voucher، ثم اضغط Enter.",
+            "تبحث عن السائق؟ اضغط «أكثر» في آخر الشريط ثم «السائق». وعلى الشاشة الأصغر تجد العميل هناك أيضًا."
+        ]
+    },
+    "images": [
+        {
+            "before": "tabs-before.png",
+            "after": "tabs-after.png",
+            "caption": {
+                "en": "The Limousine bar. After: the Coupons tab, and Driver moved under \"More\".",
+                "ar": "شريط ليموزين. بعد: تبويب القسائم، والسائق انتقل تحت «أكثر»."
+            }
+        },
+        {
+            "before": "search-before.png",
+            "after": "search-after.png",
+            "caption": {
+                "en": "Typing \"voucher\" in the search. Before: no matches. After: the Coupons page.",
+                "ar": "كتابة voucher في البحث. قبل: لا نتائج. بعد: صفحة القسائم."
+            }
+        },
+        {
+            "before": "small-laptop-before.png",
+            "after": "small-laptop-after.png",
+            "caption": {
+                "en": "A small laptop screen. Before: \"More\" half hidden under the bell. After: the search box is narrower and \"More\" is in full view.",
+                "ar": "شاشة حاسوب محمول صغير. قبل: «أكثر» نصفه مخفي تحت الجرس. بعد: خانة البحث أضيق و«أكثر» ظاهر كاملًا."
+            }
+        }
+    ]
+}

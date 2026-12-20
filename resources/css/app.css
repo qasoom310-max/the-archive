@@ -628,6 +628,15 @@ html.ui-glass .g-search span { flex: 1; overflow: hidden; text-overflow: ellipsi
 html.ui-glass .g-search kbd { font: 500 11px/1 inherit; padding: 4px 6px; border-radius: 6px; background: var(--glass-card); color: var(--text-3); }
 html.ui-glass .g-tabs { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; justify-content: safe center; gap: 2px; }
 html.ui-glass .g-tabs::-webkit-scrollbar { display: none; }
+/* A tight bar (a small laptop, a long name on the user chip): the search pill
+   gives up its width first, so the last tab and "More" are not pushed under the
+   bell. The tabs ask for the room their names need; the pill's far heavier
+   shrink weight makes it the one that gives way, down to its icon and shortcut.
+   Phones keep their own layout below. */
+@media (min-width: 768px) {
+    html.ui-glass .g-search { flex: 0 1000 260px; min-width: 96px; }
+    html.ui-glass .g-tabs { flex: 1 1 auto; }
+}
 html.ui-glass .g-tab {
     flex: none; padding: 8px 16px; border-radius: var(--r-pill); white-space: nowrap;
     font-size: 14px; font-weight: 500; color: var(--text-2);

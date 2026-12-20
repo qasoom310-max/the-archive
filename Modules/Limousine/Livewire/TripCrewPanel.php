@@ -193,7 +193,7 @@ final class TripCrewPanel extends Component
                 'mayAssign' => $canWrite && ! $closed,
                 'mayCorrectPay' => $canCorrectPay && $closed && ($leg->hasOutsideCar() || $leg->driver_id !== null),
                 'next' => $canWrite ? [
-                    LimoLeg::STATUS_QUEUE => [LimoLeg::STATUS_CONFIRMED, __('Confirm')],
+                    LimoLeg::STATUS_QUEUE => [LimoLeg::STATUS_ACTIVE, __('Start trip')],
                     LimoLeg::STATUS_CONFIRMED => [LimoLeg::STATUS_ACTIVE, __('Start trip')],
                     LimoLeg::STATUS_ACTIVE => [LimoLeg::STATUS_COMPLETED, __('Complete trip')],
                 ][$leg->status] ?? null : null,

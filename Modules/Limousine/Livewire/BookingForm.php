@@ -1383,8 +1383,7 @@ final class BookingForm extends Component
 
     /**
      * What the button at the top does next, for the earliest trip still open:
-     * complete it if it is running, start it if it is confirmed, otherwise
-     * confirm the booking. Null when nothing is left to move.
+     * complete it if it is running, otherwise start it. Null when nothing is left to move.
      *
      * @return array{action: string, trip: string}|null
      */
@@ -1399,8 +1398,8 @@ final class BookingForm extends Component
         return [
             'action' => match ($leg->status) {
                 LimoLeg::STATUS_ACTIVE => 'complete',
-                LimoLeg::STATUS_CONFIRMED => 'start',
-                default => 'confirm',
+                // No Confirm step any more: a waiting trip is started in one press.
+                default => 'start',
             },
             'trip' => (string) $leg->reference,
         ];

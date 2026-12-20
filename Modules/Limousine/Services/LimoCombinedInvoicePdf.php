@@ -121,7 +121,7 @@ final class LimoCombinedInvoicePdf
                 foreach ($this->distinctLegs($booking) as $leg) {
                     $serial++;
                     $legCount++;
-                    $legTotal = round($legTotal + (float) $leg->net_amount, 3);
+                    $legTotal = round($legTotal + $leg->billedAmount(), 3);
                     if ($leg->start_at !== null) {
                         $tripDays[] = $leg->start_at->copy()->startOfDay();
                     }
@@ -141,17 +141,18 @@ final class LimoCombinedInvoicePdf
                         // A private customer is usually the one travelling.
                         'pax' => $this->pax($booking, $invoice),
                         // The trip itself; its extras print as their own lines under it.
-                        'total' => round((float) $leg->net_amount - (float) $leg->extras_total, 3),
-                        'extras' => $leg->extraLines(),
+                        // A trip cancelled part-paid is charged the part kept, as one line.
+                        'total' => $leg->isPartCharged() ? $leg->billedAmount() : round((float) $leg->net_amount - (float) $leg->extras_total, 3),
+                        'extras' => $leg->isPartCharged() ? [] : $leg->extraLines(),
                     ];
                     $printedTrip = true;
                 }
 
                 // Meet & greet, once per booking, under its trips: charged only
-                // while the booking has a trip on the bill.
-                if ($printedTrip && $booking->meetGreetCharge() > 0.0) {
+                // while the booking has a trip charged in full.
+                if ($printedTrip && $booking->meetGreetBilled() > 0.0) {
                     $serial++;
-                    $legTotal = round($legTotal + $booking->meetGreetCharge(), 3);
+                    $legTotal = round($legTotal + $booking->meetGreetBilled(), 3);
                     $rows[] = [
                         'serial' => $serial,
                         'booking' => (string) ($booking->reference ?? ''),
@@ -162,7 +163,7 @@ final class LimoCombinedInvoicePdf
                         'to' => '', 'date' => '',
                         'company_reference' => (string) ($booking->company_reference ?? ''),
                         'pax' => $this->pax($booking, $invoice),
-                        'total' => $booking->meetGreetCharge(),
+                        'total' => $booking->meetGreetBilled(),
                         'extras' => [],
                     ];
                 }

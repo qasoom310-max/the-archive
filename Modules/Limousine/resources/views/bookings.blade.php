@@ -1197,7 +1197,8 @@
          The consequence is shown BEFORE the button is pressed, because the three
          outcomes differ in money: nothing paid cancels cleanly; paid with more
          than 48 hours to go earns a full refund; paid inside 48 hours earns no
-         refund but a coupon for what was paid. --}}
+         refund but a coupon for what was paid. A trip paid only in part follows
+         the same rules for the part that was paid. --}}
     @if ($cancellingLeg && $cancelPreview)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/40 p-4" wire:key="cancel-{{ $cancellingLeg->id }}">
             <div class="flex min-h-full items-start justify-center py-10">
@@ -1214,6 +1215,9 @@
                         @php
                             $hrs = $cancelPreview['hours_to_start'];
                             $amt = $money((float) $cancelPreview['amount']);
+                            // Paid only in part: the amount is less than the trip's price.
+                            $partPaid = $cancelPreview['part'] && $cancelPreview['amount'] + 0.0005 < $cancelPreview['price'];
+                            $partLine = __('Only :amount of this trip\'s :price was paid, so that is the amount that counts.', ['amount' => $amt, 'price' => $money((float) $cancelPreview['price'])]);
                         @endphp
 
                         <p class="text-sm text-chrome-600">
@@ -1230,12 +1234,17 @@
                         </p>
 
                         @if (! $cancelPreview['paid'])
-                            <div class="mt-4 rounded-lg bg-chrome-50 px-4 py-3 text-sm text-chrome-700 ring-1 ring-chrome-200">
-                                {{ __('Nothing has been paid for this trip, so there is nothing to refund.') }}
+                            <div class="mt-4 rounded-lg bg-chrome-50 px-4 py-3 text-sm text-chrome-700 ring-1 ring-chrome-200" data-cancel-outcome="none">
+                                @if ($cancelPreview['received'] > 0.0005)
+                                    {{ __('The :amount paid on this booking pays for its other trips first, so nothing is left to give back for this trip.', ['amount' => $money((float) $cancelPreview['received'])]) }}
+                                @else
+                                    {{ __('Nothing has been paid for this trip, so there is nothing to refund.') }}
+                                @endif
                             </div>
                         @elseif ($cancelPreview['refund_due'])
-                            <div class="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
-                                <p class="font-semibold">{{ __('Full refund due') }}: {{ $amt }}</p>
+                            <div class="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200" data-cancel-outcome="refund">
+                                <p class="font-semibold">{{ $partPaid ? __('Refund due') : __('Full refund due') }}: {{ $amt }}</p>
+                                @if ($partPaid) <p class="mt-0.5 text-xs" data-cancel-part>{{ $partLine }}</p> @endif
                                 <p class="mt-0.5 text-xs">
                                     {{ __('Cancelled more than :hours hours before the trip.', ['hours' => 48]) }}
                                     @if ($hrs !== null) ({{ __(':hours hours to go', ['hours' => number_format((float) $hrs, 1)]) }}) @endif
@@ -1249,15 +1258,17 @@
                                 @endif
                             </div>
                         @elseif (! $cancelPreview['coupons'])
-                            <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                            <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" data-cancel-outcome="kept">
                                 <p class="font-semibold">{{ __('No refund') }} — {{ __('the payment of :amount is kept', ['amount' => $amt]) }}</p>
+                                @if ($partPaid) <p class="mt-0.5 text-xs" data-cancel-part>{{ $partLine }}</p> @endif
                                 <p class="mt-0.5 text-xs">
                                     {{ __('Cancelled within :hours hours of the trip. The coupon rule is switched off, so no coupon is issued.', ['hours' => 48]) }}
                                 </p>
                             </div>
                         @else
-                            <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                            <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" data-cancel-outcome="coupon">
                                 <p class="font-semibold">{{ __('No refund') }} — {{ __('a coupon for :amount will be issued', ['amount' => $amt]) }}</p>
+                                @if ($partPaid) <p class="mt-0.5 text-xs" data-cancel-part>{{ $partLine }}</p> @endif
                                 <p class="mt-0.5 text-xs">
                                     {{ __('Cancelled within :hours hours of the trip. The customer keeps the value as credit, valid one year from the booking.', ['hours' => 48]) }}
                                 </p>
@@ -1602,7 +1613,9 @@
                                                     </span>
                                                 @endif
                                             </td>
-                                            <td class="px-3 py-2 text-end {{ $billed ? '' : 'line-through' }}">{{ $bd((float) $l->net_amount) }}</td>
+                                            {{-- A trip cancelled part-paid is charged the part kept,
+                                                 so the rows still add up to the total below. --}}
+                                            <td class="px-3 py-2 text-end {{ $billed ? '' : 'line-through' }}">{{ $bd($l->isPartCharged() ? $l->billedAmount() : (float) $l->net_amount) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

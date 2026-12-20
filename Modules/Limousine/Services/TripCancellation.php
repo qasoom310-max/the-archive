@@ -21,7 +21,10 @@ use Modules\Limousine\Models\LimoLeg;
  *   · paid, >48h before start → a full refund is due (money back, or the same
  *     value as a coupon — the person cancelling decides);
  *   · paid, inside 48h        → no refund, but the money is not simply kept:
- *     a coupon for what they paid, good for a year from the booking.
+ *     a coupon for what they paid, good for a year from the booking;
+ *   · paid in PART            → the same two rules, for the part that was paid
+ *     towards this trip ({@see paidTowards()}). The unpaid rest of the trip
+ *     comes off the bill: nobody owes for a car that never came.
  *
  * The window is measured from the TRIP's own start, not the booking's, because
  * legs run on different days — cancelling tomorrow's leg of a booking that
@@ -71,7 +74,12 @@ final class TripCancellation
      * What cancelling this trip right now would mean — used to tell the user
      * before they commit, and again to decide what actually happens.
      *
-     * @return array{paid: bool, amount: float, within_window: bool, hours_to_start: ?float, refund_due: bool, coupons: bool}
+     * `part` says the booking was not settled and `amount` is what had been
+     * paid towards this trip (its `price` or less); `received` is then what
+     * the booking holds, so the dialog can say where the money went when none
+     * of it belongs to this trip.
+     *
+     * @return array{paid: bool, amount: float, within_window: bool, hours_to_start: ?float, refund_due: bool, coupons: bool, part: bool, price: float, received: float}
      */
     public function preview(LimoLeg $leg): array
     {
@@ -83,12 +91,25 @@ final class TripCancellation
         // outlive the money (a coupon already handed out for an earlier trip,
         // "Mark paid", a trip added to a settled booking), and believing it
         // gave the same payment out twice as two coupons.
-        $amount = round((float) $leg->net_amount, 3);
+        $price = round((float) $leg->net_amount, 3);
+        $amount = $price;
+        $part = false;
+        $received = 0.0;
         $flagPaid = $booking !== null && $booking->payment_status === LimoBooking::PAYMENT_PAID;
         if ($flagPaid) {
             $amount = round(min($amount, $this->stillHeld($booking)), 3);
+        } elseif ($booking !== null) {
+            // Not settled, but a deposit may be in. It used to count for
+            // nothing here: the trip was cancelled, the bill dropped, and the
+            // money sat on the booking with neither a refund nor a coupon.
+            $received = $booking->amountReceived();
+            $towards = $received > 0.0005 ? $this->paidTowards($leg, $booking, $received) : 0.0;
+            if ($towards > 0.001) {
+                $amount = $towards;
+                $part = true;
+            }
         }
-        $paid = $flagPaid && $amount > 0.001;
+        $paid = ($flagPaid || $part) && $amount > 0.001;
 
         $hours = null;
         if ($leg->start_at !== null) {
@@ -108,17 +129,49 @@ final class TripCancellation
             'hours_to_start' => $hours,
             'refund_due' => $paid && ! $withinWindow,
             'coupons' => $this->couponRuleOn(),
+            'part' => $part,
+            'price' => $price,
+            'received' => round($received, 3),
         ];
+    }
+
+    /**
+     * On a booking not yet settled: how much of what the customer has paid
+     * belongs to THIS trip.
+     *
+     * Their money pays the rest of the booking first: the trips still to run
+     * or already driven, earlier cancellations kept on the bill, and meet &
+     * greet while one of those is charged in full. What is left over was paid
+     * towards this trip, up to its price and never more than the booking
+     * still holds. So two 50 BD trips with 60 BD paid give 10 BD back when one
+     * is cancelled, and the other is then paid for.
+     */
+    private function paidTowards(LimoLeg $leg, LimoBooking $booking, float $received): float
+    {
+        $others = $booking->legs()->whereKeyNot($leg->getKey())->get()
+            ->filter(static fn (LimoLeg $other): bool => $other->isBillable());
+
+        $rest = (float) $others->sum(static fn (LimoLeg $other): float => $other->billedAmount());
+        if ($others->contains(static fn (LimoLeg $other): bool => ! $other->isPartCharged())) {
+            $rest += $booking->meetGreetCharge();
+        }
+
+        $towards = min((float) $leg->net_amount, round($received - $rest, 3), $this->stillHeld($booking));
+
+        return max(0.0, round($towards, 3));
     }
 
     /**
      * Cancel the trip and settle what the customer gets.
      *
-     * `$refundAsCoupon` only applies when a full refund is due: it lets the
-     * office hand back credit instead of money. Inside the 48-hour window the
-     * coupon is automatic and the flag is irrelevant.
+     * `$refundAsCoupon` only applies when a refund is due: it lets the office
+     * hand back credit instead of money. Inside the 48-hour window the coupon
+     * is automatic and the flag is irrelevant.
      *
-     * @return array{outcome: string, amount: float, coupon: ?LimoCoupon}
+     * `part` in the answer says the amount is what had been paid towards the
+     * trip on a booking not yet settled, not the trip's price.
+     *
+     * @return array{outcome: string, amount: float, coupon: ?LimoCoupon, part: bool}
      */
     public function cancel(LimoLeg $leg, ?string $reason = null, bool $refundAsCoupon = false): array
     {
@@ -127,7 +180,7 @@ final class TripCancellation
         // that was driven is not cancelled at all.
         $current = LimoLeg::query()->whereKey($leg->getKey())->value('status');
         if (! in_array($current, LimoLeg::OPEN_STATUSES, true)) {
-            return ['outcome' => self::OUTCOME_NONE, 'amount' => 0.0, 'coupon' => null];
+            return ['outcome' => self::OUTCOME_NONE, 'amount' => 0.0, 'coupon' => null, 'part' => false];
         }
 
         $preview = $this->preview($leg);
@@ -137,6 +190,9 @@ final class TripCancellation
             $outcome = self::OUTCOME_NONE;
             $amount = 0.0;
             $coupon = null;
+            // What stays on the bill for a trip cancelled part-paid: the part
+            // kept (as a coupon, or outright), never its whole price.
+            $charged = null;
 
             if ($preview['paid']) {
                 $amount = $preview['amount'];
@@ -149,11 +205,13 @@ final class TripCancellation
                     // Too late for a refund and the coupon rule is off: the
                     // payment is kept, nothing is handed back.
                     $outcome = self::OUTCOME_FORFEITED;
+                    $charged = $preview['part'] ? $amount : null;
                     $amount = 0.0;
                 } else {
                     // Either inside the window (no refund, so credit instead) or
                     // a full refund the office chose to give as credit.
                     $outcome = self::OUTCOME_COUPON;
+                    $charged = $preview['part'] ? $amount : null;
                     $coupon = $this->issueCoupon($leg, $booking, $amount, $reason);
                 }
             }
@@ -163,6 +221,7 @@ final class TripCancellation
             $leg->cancellation_reason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
             $leg->refund_outcome = $outcome;
             $leg->refund_amount = $amount;
+            $leg->charged_amount = $charged;
             $leg->save();
 
             // The booking summarises its legs, so it follows them.
@@ -190,7 +249,7 @@ final class TripCancellation
                 $booking->syncInvoice();
             }
 
-            return ['outcome' => $outcome, 'amount' => $amount, 'coupon' => $coupon];
+            return ['outcome' => $outcome, 'amount' => $amount, 'coupon' => $coupon, 'part' => $preview['part'] && $outcome !== self::OUTCOME_NONE];
         });
     }
 
@@ -228,6 +287,8 @@ final class TripCancellation
             $leg->cancellation_reason = null;
             $leg->refund_outcome = null;
             $leg->refund_amount = 0.0;
+            // Back on the bill at its price, not at the part once kept.
+            $leg->charged_amount = null;
             $leg->save();
 
             if ($booking !== null) {

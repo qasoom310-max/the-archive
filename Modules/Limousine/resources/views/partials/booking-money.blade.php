@@ -36,7 +36,7 @@
                     <div class="flex justify-between gap-3 {{ $trip['billed'] ? '' : 'text-chrome-400' }}" data-money-trip>
                         <dt>
                             {{ __('Trip :ref', ['ref' => $trip['reference']]) }}
-                            <span class="text-chrome-400">· {{ $tripStatus[$trip['status']] ?? $trip['status'] }}@if ($trip['outcome'] !== null), {{ $outcome[$trip['outcome']] ?? $trip['outcome'] }}@endif</span>
+                            <span class="text-chrome-400">· {{ $tripStatus[$trip['status']] ?? $trip['status'] }}@if ($trip['outcome'] !== null), {{ $outcome[$trip['outcome']] ?? $trip['outcome'] }}@endif @if (($trip['price'] ?? null) !== null)· <span data-money-trip-part>{{ __('part paid, of :price', ['price' => $m($trip['price'])]) }}</span>@endif</span>
                         </dt>
                         <dd class="shrink-0 {{ $trip['billed'] ? 'text-chrome-700' : 'line-through' }}">{{ $m($trip['amount']) }}</dd>
                     </div>

@@ -101,7 +101,7 @@ final class LimoBulkInvoicePaymentLinkTest extends TestCase
         return (new PaymentCallbackController())($request);
     }
 
-    public function test_the_menu_item_shows_only_when_the_portal_is_on(): void
+    public function test_the_link_button_shows_only_when_the_portal_is_on(): void
     {
         $this->bulk($this->customer());
 

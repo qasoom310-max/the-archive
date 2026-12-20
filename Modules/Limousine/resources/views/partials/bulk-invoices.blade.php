@@ -17,7 +17,7 @@
 <p class="mb-3 text-xs text-chrome-500">{{ __('To make one: open All, tick the invoices of one customer, then press Make bulk invoice.') }}</p>
 
 <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]" data-bulk-list>
-    <table class="w-full min-w-[820px] divide-y divide-chrome-100 text-sm">
+    <table class="w-full min-w-[900px] divide-y divide-chrome-100 text-sm">
         <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-500">
             <tr>
                 <th class="px-4 py-2 text-start">{{ __('Reference') }}</th>
@@ -42,7 +42,7 @@
                 <tr wire:key="lbulk-{{ $bulk->id }}" class="hover:bg-chrome-50 {{ $cancelled ? 'opacity-60' : '' }}" data-bulk-row="{{ $bulk->id }}">
                     <td class="px-4 py-2 font-medium text-chrome-800">{{ $bulk->reference }}</td>
                     <td class="px-4 py-2 text-chrome-700">{{ $bulk->customer?->name ?? '—' }}</td>
-                    <td class="px-4 py-2 text-chrome-600">{{ $bulk->issue_date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
+                    <td class="whitespace-nowrap px-4 py-2 text-chrome-600">{{ $bulk->issue_date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
                     <td class="px-4 py-2 text-chrome-600">
                         @if ($cancelled)
                             —
@@ -77,13 +77,17 @@
                                title="{{ __('Download bulk invoice') }}" aria-label="{{ __('Download bulk invoice') }}" class="{{ $btn }}">
                                 <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 3a.75.75 0 0 1 .75.75v6.44l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06l1.72 1.72V3.75A.75.75 0 0 1 10 3ZM3.75 14a.75.75 0 0 1 .75.75v.75h11v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-1.5A.75.75 0 0 1 3.75 14Z"/></svg>
                             </a>
+                            {{-- Straight after Download, in view: one link for everything left on this bulk invoice. --}}
+                            @if ($portalOn && $bulk->balance() > 0)
+                                <button type="button" wire:click="bulkPaymentLink({{ $bulk->id }})" wire:loading.attr="disabled" wire:target="bulkPaymentLink({{ $bulk->id }})"
+                                        title="{{ __('Create payment link') }}" aria-label="{{ __('Create payment link') }}" class="{{ $btn }} disabled:opacity-50" data-bulk-link-open>
+                                    <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/></svg>
+                                </button>
+                            @endif
                             @if ($bulk->balance() > 0 || $canManage)
                                 <x-dots-menu class="ms-1 align-middle">
                                     @if ($bulk->balance() > 0)
                                         <button type="button" @click="open = false" wire:click="openBulkPay({{ $bulk->id }})" class="{{ $menuItem }}" data-bulk-pay-open>{{ __('Receive payment') }}</button>
-                                        @if ($portalOn)
-                                            <button type="button" @click="open = false" wire:click="bulkPaymentLink({{ $bulk->id }})" class="{{ $menuItem }}" data-bulk-link-open>{{ __('Payment link for the customer') }}</button>
-                                        @endif
                                     @endif
                                     @if ($canManage)
                                         <button type="button" @click="open = false" wire:click="cancelBulk({{ $bulk->id }})"

@@ -1,0 +1,57 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Bulk invoices: Create payment link button beside Download",
+        "ar": "الفواتير المجمعة: زر «إنشاء رابط دفع» بجانب التنزيل"
+    },
+    "points": {
+        "en": [
+            "On the Bulk invoices tab, each row now has a Create payment link button straight after the Download button.",
+            "One press makes one link for everything still owed on the bulk invoice. You do not open each invoice.",
+            "The button shows only while the bulk invoice still has a balance and the payment portal is switched on."
+        ],
+        "ar": [
+            "في تبويب الفواتير المجمعة، صار في كل صف زر «إنشاء رابط دفع» مباشرة بعد زر التنزيل.",
+            "ضغطة واحدة تنشئ رابطاً واحداً لكل المبلغ المتبقي على الفاتورة المجمعة، دون فتح كل فاتورة.",
+            "يظهر الزر فقط ما دام على الفاتورة المجمعة رصيد وبوابة الدفع مفعّلة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the payment link for a bulk invoice was inside the three-dots menu at the end of the row, under the name Payment link for the customer. It was easy to miss.",
+            "Now it is a button of its own with a chain-link icon, placed right after Download. It does the same thing as before: it makes one link on the website for the whole balance of the bulk invoice, and shows it with a Copy button so you can send it to the customer.",
+            "Pressing it again gives the same link, brought up to what is owed at that moment. When the customer pays, the money is shared over the invoices, oldest first, and each invoice gets its own receipt.",
+            "Receive payment and Cancel bulk invoice stay in the three-dots menu. The pictures show a made-up bulk invoice from the demo copy."
+        ],
+        "ar": [
+            "في السابق كان رابط الدفع للفاتورة المجمعة داخل قائمة النقاط الثلاث في آخر الصف باسم «رابط دفع للعميل»، وكان من السهل ألا يُلاحظ.",
+            "الآن هو زر مستقل بأيقونة سلسلة، مباشرة بعد زر التنزيل. يعمل كما كان: ينشئ رابطاً واحداً على الموقع لكامل رصيد الفاتورة المجمعة ويعرضه مع زر «نسخ» لإرساله إلى العميل.",
+            "الضغط عليه مرة أخرى يعطي الرابط نفسه محدّثاً بالمبلغ المستحق في تلك اللحظة. عندما يدفع العميل يُوزَّع المبلغ على الفواتير من الأقدم، ولكل فاتورة إيصالها.",
+            "«استلام دفعة» و«إلغاء الفاتورة المجمعة» بقيا في قائمة النقاط الثلاث. الصور تعرض فاتورة مجمعة وهمية من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices, then the Bulk invoices tab.",
+            "Find the bulk invoice. In the Actions column, press the chain-link button right after the Download button.",
+            "A box opens with the link and the amount. Press Copy.",
+            "Send the link to the customer by WhatsApp or email, then press Close."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الفواتير، ثم تبويب الفواتير المجمعة.",
+            "ابحث عن الفاتورة المجمعة. في عمود الإجراءات اضغط زر السلسلة مباشرة بعد زر التنزيل.",
+            "تظهر نافذة فيها الرابط والمبلغ. اضغط «نسخ».",
+            "أرسل الرابط إلى العميل بالواتساب أو البريد، ثم اضغط «إغلاق»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "A bulk invoice row. Before: Download, then the three-dots menu. After: the Create payment link button sits between them.",
+                "ar": "صف فاتورة مجمعة. قبل: التنزيل ثم قائمة النقاط الثلاث. بعد: زر «إنشاء رابط دفع» بينهما."
+            }
+        }
+    ]
+}

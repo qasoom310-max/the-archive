@@ -161,7 +161,7 @@ final class DriverJobsPagingTest extends TestCase
             $booking = LimoBooking::query()->create([
                 'reference' => 'BK/' . $i,
                 'customer_id' => $customer->id,
-                'pickup_at' => now()->subDays($i),
+                'pickup_at' => now()->addDays($i),
                 'status' => LimoBooking::STATUS_QUEUE,
             ]);
 
@@ -171,7 +171,7 @@ final class DriverJobsPagingTest extends TestCase
                 'sequence' => 0,
                 'reference' => (string) (80000 + $i),
                 'status' => LimoLeg::STATUS_QUEUE,
-                'start_at' => now()->subDays($i),
+                'start_at' => now()->addDays($i),
                 'from_location' => 'Hotel',
                 'to_location' => 'Airport',
                 'rate' => 45, 'net_amount' => 45,

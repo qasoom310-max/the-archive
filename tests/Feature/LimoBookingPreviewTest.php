@@ -28,6 +28,9 @@ final class LimoBookingPreviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The sample trips are dated September 2026 and are read on the Queue
+        // tab, which lists only trips still to come: stand before them.
+        \Illuminate\Support\Carbon::setTestNow('2026-09-01 08:00:00');
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         app(ModuleManager::class)->install('limousine');
     }

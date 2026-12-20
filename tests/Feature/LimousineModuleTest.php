@@ -39,6 +39,12 @@ final class LimousineModuleTest extends TestCase
 {
     use DatabaseMigrations;
 
+    protected function tearDown(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow();
+        parent::tearDown();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -740,6 +746,8 @@ final class LimousineModuleTest extends TestCase
 
     public function test_the_queue_search_does_not_widen_the_status_filter(): void
     {
+        // The sample trip is dated June 2026; Queue lists only trips still to come.
+        \Illuminate\Support\Carbon::setTestNow('2026-06-01 08:00:00');
         $this->install();
         $this->queueRow(); // queued
 
@@ -753,6 +761,8 @@ final class LimousineModuleTest extends TestCase
 
     public function test_the_queue_exports_respect_the_current_filter(): void
     {
+        // The sample trip is dated June 2026; Queue lists only trips still to come.
+        \Illuminate\Support\Carbon::setTestNow('2026-06-01 08:00:00');
         $this->install();
         $this->queueRow();
 

@@ -51,6 +51,25 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 });
 
+// A page that was refused (expired token, or a press that went to the wrong
+// address) asks here for a fresh token and whether the person is still signed
+// in, so it can carry on where it is, with what was typed, instead of being
+// reloaded or sent to the dashboard. The reason it asked is written to the
+// log: it is the only record of what was refused and from which screen.
+Route::get('/page-token', function (\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse {
+    if ($request->filled('why')) {
+        \Illuminate\Support\Facades\Log::info('Page renewed after a refusal', [
+            'why' => substr((string) $request->query('why'), 0, 10),
+            'went' => substr((string) $request->query('went'), 0, 120),
+            'from' => (string) parse_url((string) $request->headers->get('referer', ''), PHP_URL_PATH),
+            'user' => Auth::id(),
+        ]);
+    }
+
+    return response()->json(['token' => csrf_token(), 'signed_in' => Auth::check()])
+        ->header('Cache-Control', 'no-store, private');
+})->middleware('throttle:30,1')->name('page-token');
+
 Route::post('/logout', function (): RedirectResponse {
     Auth::logout();
     request()->session()->invalidate();

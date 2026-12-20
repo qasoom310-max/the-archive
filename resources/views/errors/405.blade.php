@@ -19,6 +19,25 @@
     <title>{{ __('This page cannot be opened directly') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('brand/openerp-mark.svg') }}">
     @vite(['resources/css/app.css'])
+    {{-- Go straight back to the page the person was on, as it was (the browser
+         keeps what was typed there). Once only: if that page sends them here
+         again within a few seconds, stay and show the way out, never loop. --}}
+    <script>
+        (function () {
+            try {
+                // Shown inside a dialog on another page: reload that page instead.
+                if (window.top !== window.self) { window.top.location.reload(); return; }
+                var KEY = 'erp.wrongWayBack';
+                var last = parseInt(window.sessionStorage.getItem(KEY) || '0', 10);
+                if (Date.now() - last < 15000) { return; }
+                window.sessionStorage.setItem(KEY, String(Date.now()));
+                var from = document.referrer;
+                var sameSite = from !== '' && new URL(from).host === window.location.host;
+                if (window.history.length > 1) { window.history.back(); }
+                else if (sameSite && from !== window.location.href) { window.location.replace(from); }
+            } catch (e) { /* stay on this page */ }
+        })();
+    </script>
 </head>
 <body class="flex min-h-screen items-center justify-center bg-chrome-50 p-6">
     <div class="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-chrome-900/[0.06]">

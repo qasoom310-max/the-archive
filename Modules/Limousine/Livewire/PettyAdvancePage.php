@@ -193,6 +193,58 @@ final class PettyAdvancePage extends Component
         $this->addingCategory = false;
     }
 
+    /** The delete dialog: open or not, and why the cash is deleted. */
+    public bool $deleting = false;
+
+    public string $deleteReason = '';
+
+    public function openDelete(): void
+    {
+        abort_unless(self::ownerIs(Auth::user()), 403);
+        $this->deleting = true;
+        $this->deleteReason = '';
+        $this->resetErrorBag();
+    }
+
+    public function closeDelete(): void
+    {
+        $this->deleting = false;
+    }
+
+    /**
+     * Delete this cash given (the owner only, with a reason). What was
+     * deleted, by whom and why stays in the activity log.
+     */
+    public function deleteCash(PettyCashService $petty): void
+    {
+        $this->guardAccess(Permission::Write);
+        $user = Auth::user();
+        abort_unless(self::ownerIs($user), 403);
+
+        $this->validate(['deleteReason' => ['required', 'string', 'min:3', 'max:200']], [], ['deleteReason' => __('Reason')]);
+
+        $advance = $this->advance();
+        if ($advance === null) {
+            return;
+        }
+
+        $driverId = (int) $advance->driver_id;
+        $what = sprintf('%s · %s · %s · %s', (string) $advance->reference, (string) ($advance->driver->name ?? '—'),
+            $advance->date?->toDateString() ?? '', number_format((float) $advance->amount, 3, '.', ''));
+
+        $refused = $petty->deleteAdvance($advance, (string) ($user->name ?? ''), trim($this->deleteReason));
+        if ($refused !== null) {
+            $this->addError('deleteReason', $refused);
+
+            return;
+        }
+
+        app(\App\Erp\Activity\ActivityLogger::class)->log('petty_cash_deleted', $what, trim($this->deleteReason));
+        session()->flash('toast', __(':reference was deleted.', ['reference' => (string) $advance->reference]));
+
+        $this->redirect(url('/app/limousine/petty_cash/driver/' . $driverId), navigate: true);
+    }
+
     public function render(): View
     {
         $advance = $this->advance();
@@ -216,6 +268,8 @@ final class PettyAdvancePage extends Component
             // Removing a bill is the owner's alone, and only while no closing locked it.
             'canRemove' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
             'unlinked' => app(PettyCashService::class)->unlinkedExpensesFor($advance),
+            // Deleting cash given is the owner's alone.
+            'canDelete' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
         ]);
     }
 }

@@ -11,9 +11,16 @@
                 <span class="text-xs text-chrome-400">{{ __('Given by :name', ['name' => $advance->issued_by]) }}</span>
             @endif
         </div>
-        @if ($advance->driver_id)
-            <a href="{{ url('/app/limousine/petty_cash/driver/' . $advance->driver_id) }}" wire:navigate class="o-btn-primary text-sm" data-open-driver-page>{{ __('Open :driver’s page', ['driver' => $advance->driver?->name ?? '—']) }}</a>
-        @endif
+        <div class="flex items-center gap-2">
+            @if ($advance->driver_id)
+                <a href="{{ url('/app/limousine/petty_cash/driver/' . $advance->driver_id) }}" wire:navigate class="o-btn-primary text-sm" data-open-driver-page>{{ __('Open :driver’s page', ['driver' => $advance->driver?->name ?? '—']) }}</a>
+            @endif
+            @if ($canDelete)
+                <x-dots-menu>
+                    <button type="button" @click="open = false" wire:click="openDelete" class="flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-medium text-red-600 hover:bg-chrome-50" data-delete-cash>{{ __('Delete this cash given (owner)') }}</button>
+                </x-dots-menu>
+            @endif
+        </div>
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -204,6 +211,30 @@
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeCategory" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
                     <button type="button" wire:click="saveCategory" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Add') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
+    {{-- Delete this cash given: the owner only, with a reason. --}}
+    @if ($deleting)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeDelete()">
+            <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeDelete()" data-delete-cash-dialog>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Delete this cash given') }}</h2>
+                <p class="mt-1 text-xs text-chrome-500">
+                    {{ $advance->reference }} · {{ $advance->driver?->name ?? '—' }} · {{ $advance->date?->isoFormat('DD-MMM-YYYY') }} ·
+                    <span class="font-semibold" dir="ltr">{{ \App\Erp\Views\ValueFormat::money((float) $advance->amount) }}</span>
+                </p>
+                <p class="mt-2 rounded-lg border border-red-300 px-3 py-2 text-xs text-red-600">{{ __('Only for cash entered by mistake. The office cash goes back up by this amount and the driver holds that much less. It cannot be brought back; what was deleted and why is kept in the activity log.') }}</p>
+
+                <div class="mt-4">
+                    <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Reason') }} *</label>
+                    <input type="text" wire:model="deleteReason" class="o-input w-full" maxlength="200" data-delete-reason>
+                    @error('deleteReason') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" wire:click="closeDelete" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
+                    <button type="button" wire:click="deleteCash" wire:loading.attr="disabled" class="rounded-lg border border-red-400 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-chrome-50" data-delete-confirm>{{ __('Delete') }}</button>
                 </div>
             </div>
         </div>

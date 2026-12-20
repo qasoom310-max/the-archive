@@ -576,6 +576,41 @@ final class PettyCash
         });
     }
 
+    /**
+     * Cash that was entered by mistake (the same cash typed twice, or cash
+     * that was never handed over) is taken out. The owner's alone. The office
+     * cash goes back up by its amount and the driver holds that much less.
+     * Cash with bills on it stays: the bills would be left with no cash to
+     * belong to. A closing it was in gets a note saying what left it. Returns
+     * why it was refused, or null when deleted.
+     */
+    public function deleteAdvance(LimoPettyAdvance $advance, string $byName, string $reason): ?string
+    {
+        return DB::transaction(function () use ($advance, $byName, $reason): ?string {
+            $this->lockDriver((int) $advance->driver_id);
+            $fresh = LimoPettyAdvance::query()->find($advance->id);
+            if ($fresh === null) {
+                return (string) __('This cash was already deleted.');
+            }
+            if ($fresh->lines()->exists()) {
+                return (string) __('This cash has bills on it, so it cannot be deleted. Take its bills off first.');
+            }
+
+            if ($fresh->closing_id !== null) {
+                $closing = LimoPettyClosing::query()->find($fresh->closing_id);
+                if ($closing !== null) {
+                    $note = sprintf('%s (%s) deleted by %s on %s: %s.', (string) $fresh->reference,
+                        number_format((float) $fresh->amount, 3, '.', ''), $byName, Carbon::now()->toDateString(), $reason);
+                    $closing->forceFill(['notes' => trim((string) $closing->notes . ' ' . $note)])->save();
+                }
+            }
+
+            $fresh->delete();
+
+            return null;
+        });
+    }
+
     /** The driver's latest closing still standing. */
     public function lastClosing(int $driverId): ?LimoPettyClosing
     {

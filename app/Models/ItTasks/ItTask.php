@@ -13,7 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One request the team sent to IT: what is needed, and where it stands.
  *
  * @property int $id
- * @property int $user_id
+ * @property int $user_id the sender's account on Main (0: no longer known)
+ * @property int|null $workspace_id the company database it was sent from
+ * @property string|null $workspace_name that company's name when it was sent
+ * @property int|null $origin_id its number in that database, for a task copied to Main
  * @property string $description
  * @property string $status
  * @property string|null $reject_reason
@@ -30,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class ItTask extends Model
 {
+    use KeptOnMain;
+
     public const NEW = 'new';
     public const ACTIVE = 'active';
     public const DONE = 'done';
@@ -43,6 +48,7 @@ final class ItTask extends Model
     protected $fillable = [
         'user_id', 'description', 'status', 'reject_reason', 'handled_by_user_id',
         'started_at', 'done_at', 'rejected_at', 'last_activity_at',
+        'workspace_id', 'workspace_name',
     ];
 
     protected $attributes = ['status' => self::NEW];
@@ -52,6 +58,8 @@ final class ItTask extends Model
         return [
             'user_id' => 'integer',
             'handled_by_user_id' => 'integer',
+            'workspace_id' => 'integer',
+            'origin_id' => 'integer',
             'started_at' => 'datetime',
             'done_at' => 'datetime',
             'rejected_at' => 'datetime',

@@ -13,6 +13,9 @@ final readonly class NotificationItem
 {
     /**
      * @param  'critical'|'warning'|'info'  $level  Drives the dot colour + sort order.
+     * @param  bool  $everyDatabase  The alert reads the same whichever company database works it
+     *                               out (IT tasks: one list for all). Its pop-up names no database
+     *                               and reaches a computer once, not once per database.
      */
     public function __construct(
         public string $title,
@@ -20,5 +23,6 @@ final readonly class NotificationItem
         public string $url = '#',
         public string $level = 'info',
         public ?string $group = null,
+        public bool $everyDatabase = false,
     ) {}
 }

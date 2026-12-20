@@ -13,7 +13,8 @@ use Livewire\Attributes\Locked;
 /**
  * The buttons IT presses on a task (Start, Done, Reject, Open again), shared
  * by the list and the task page so the two can never disagree. Every action
- * re-checks who is pressing: only the people chosen as IT and the owner.
+ * re-checks who is pressing: the people picked as IT and the owner on any
+ * task, a company's own top manager on that company's tasks only.
  */
 trait ActsOnItTasks
 {
@@ -33,12 +34,13 @@ trait ActsOnItTasks
         return $user;
     }
 
-    /** The task a handler or the owner is about to change; everybody else is refused. */
+    /** The task this person is about to change; refused unless they may act on THIS task. */
     private function taskToChange(int $taskId): ItTask
     {
-        abort_unless(app(ItDesk::class)->seesAll($this->me()), 403);
+        $task = ItTask::query()->findOrFail($taskId);
+        abort_unless(app(ItDesk::class)->mayAct($this->me(), $task), 403);
 
-        return ItTask::query()->findOrFail($taskId);
+        return $task;
     }
 
     public function start(int $taskId): void

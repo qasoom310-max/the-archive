@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 final class ItTaskFile extends Model
 {
+    use KeptOnMain;
+
     protected $table = 'it_task_files';
 
     protected $fillable = ['it_task_id', 'it_task_message_id', 'user_id', 'path', 'mime', 'size'];

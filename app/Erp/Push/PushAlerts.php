@@ -9,6 +9,7 @@ use App\Erp\Notifications\NotificationItem;
 use App\Erp\Tenancy\WorkspaceManager;
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -26,6 +27,9 @@ final class PushAlerts
     /** More new alerts than this at once → one summary pop-up instead. */
     public const MAX_SINGLE = 3;
 
+    /** Where one pass over every database keeps what it already sent ({@see firstTimeThisPass()}). */
+    private const SENT_ONCE = self::class . '.sent-once';
+
     public function __construct(
         private readonly NotificationCenter $center,
         private readonly PushSender $sender,
@@ -35,6 +39,13 @@ final class PushAlerts
     /** @return int pop-ups sent */
     public function run(): int
     {
+        // Main is always the first database of a pass: start the pass's
+        // "already sent" list again, so it can never hold an alert back for
+        // longer than the one pass it was sent in.
+        if (DB::getDefaultConnection() === Workspace::$landlordConnection) {
+            app()->instance(self::SENT_ONCE, []);
+        }
+
         if (! Schema::hasTable('push_subscriptions') || ! Schema::hasTable('push_alert_states')) {
             return 0;
         }
@@ -89,9 +100,12 @@ final class PushAlerts
                     continue;
                 }
 
-                foreach ($this->payloads($new, count($items), $workspaceId, $databaseName) as $payload) {
+                foreach ($this->payloads($new, count($items), $workspaceId, $databaseName) as $entry) {
                     foreach ($subscriptions as $subscription) {
-                        $messages[] = ['subscription' => $subscription, 'payload' => $payload];
+                        if ($entry['once'] !== null && ! $this->firstTimeThisPass($subscription->endpoint_hash, $entry['once'])) {
+                            continue; // another database already sent this computer the same alert
+                        }
+                        $messages[] = ['subscription' => $subscription, 'payload' => $entry['payload']];
                     }
                 }
             }
@@ -128,8 +142,11 @@ final class PushAlerts
     }
 
     /**
+     * The pop-ups to send, each with "once": the alert's identity when it is
+     * the same in every database (so a computer gets it one time), else null.
+     *
      * @param  list<NotificationItem>  $new
-     * @return list<array<string, mixed>>
+     * @return list<array{payload: array<string, mixed>, once: string|null}>
      */
     private function payloads(array $new, int $total, ?int $workspaceId, ?string $databaseName): array
     {
@@ -137,21 +154,51 @@ final class PushAlerts
 
         if (count($new) > self::MAX_SINGLE) {
             return [[
-                'title' => $prefix . __(':count new alerts', ['count' => count($new)]),
-                'body' => implode(' · ', array_map(static fn (NotificationItem $i): string => $i->title, array_slice($new, 0, 3))) . ' …',
-                'url' => $this->openUrl('/', $workspaceId),
-                'tag' => 'erp-summary-' . ($workspaceId ?? 0),
-                'count' => $total,
+                'payload' => [
+                    'title' => $prefix . __(':count new alerts', ['count' => count($new)]),
+                    'body' => implode(' · ', array_map(static fn (NotificationItem $i): string => $i->title, array_slice($new, 0, 3))) . ' …',
+                    'url' => $this->openUrl('/', $workspaceId),
+                    'tag' => 'erp-summary-' . ($workspaceId ?? 0),
+                    'count' => $total,
+                ],
+                'once' => null,
             ]];
         }
 
         return array_map(fn (NotificationItem $i): array => [
-            'title' => $prefix . $i->title,
-            'body' => $i->description,
-            'url' => $this->openUrl($this->localUrl($i->url), $workspaceId),
-            'tag' => 'erp-' . substr($this->fingerprint($i), 0, 12),
-            'count' => $total,
+            'payload' => [
+                // An alert that is about every database does not name one.
+                'title' => ($i->everyDatabase ? '' : $prefix) . $i->title,
+                'body' => $i->description,
+                'url' => $this->openUrl($this->localUrl($i->url), $workspaceId),
+                'tag' => 'erp-' . substr($this->fingerprint($i), 0, 12),
+                'count' => $total,
+            ],
+            'once' => $i->everyDatabase ? $this->fingerprint($i) : null,
         ], $new);
+    }
+
+    /**
+     * True the first time this computer is sent this alert in one pass over
+     * the databases. An alert that is the same in every database (IT tasks:
+     * one list for all) is found new by each database a person turned pop-ups
+     * on in; without this the phone would ring once per database for one task.
+     * Kept in the container and started again by every run on Main, so it
+     * lasts exactly one pass.
+     */
+    private function firstTimeThisPass(string $endpointHash, string $fingerprint): bool
+    {
+        $sent = app()->bound(self::SENT_ONCE) ? app(self::SENT_ONCE) : [];
+        $sent = is_array($sent) ? $sent : [];
+        $key = $endpointHash . '|' . $fingerprint;
+        if (isset($sent[$key])) {
+            return false;
+        }
+
+        $sent[$key] = true;
+        app()->instance(self::SENT_ONCE, $sent);
+
+        return true;
     }
 
     /** A click opens THIS database first (the browser may be on another one). */

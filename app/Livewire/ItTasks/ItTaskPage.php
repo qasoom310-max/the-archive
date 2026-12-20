@@ -37,7 +37,7 @@ final class ItTaskPage extends Component
         $this->task();
     }
 
-    /** The task, only for somebody who may see it: its sender, IT, the owner. */
+    /** The task, only for somebody who may see it: its sender, IT, the owner, its company's top manager. */
     private function task(): ItTask
     {
         $task = ItTask::query()->findOrFail($this->taskId);
@@ -72,7 +72,7 @@ final class ItTaskPage extends Component
 
         $this->reply = '';
         $this->dispatch('it-pictures-reset');
-        $this->notice = $task->user_id === $this->me()->id
+        $this->notice = $task->user_id === app(ItDesk::class)->idOf($this->me())
             ? (string) __('Reply sent. IT gets an alert.')
             : (string) __('Reply sent. The person who asked gets an alert.');
     }
@@ -109,8 +109,9 @@ final class ItTaskPage extends Component
 
         return view('livewire.it-tasks.task', [
             'task' => $task,
-            'me' => $me,
-            'mayAct' => $desk->seesAll($me),
+            'myId' => $desk->idOf($me),
+            'mayAct' => $desk->mayAct($me, $task),
+            'showCompany' => $desk->seesAll($me) && $desk->severalCompanies(),
             'uploader' => self::uploaderConfig(),
         ]);
     }

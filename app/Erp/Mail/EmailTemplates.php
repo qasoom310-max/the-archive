@@ -149,6 +149,16 @@ final class EmailTemplates
             'intro' => 'We are sorry your trip could not go ahead. The amount you paid is held for you as credit, ready to use on a future booking.',
             'outro' => "Quote this code when you book and the value comes off your fare. You can use it across more than one trip until it runs out.\n\nYour coupon is attached for your records.",
         ],
+        'coupon_gift' => [
+            'label' => 'Gift coupon',
+            'description' => 'Sent with a coupon the owner gave from the Coupons page (Give a coupon). No trip was cancelled for it.',
+            'apps' => ['limousine'],
+            'placeholders' => ['code', 'value', 'valid_until'],
+            'subject' => '{company} — Your coupon {code}',
+            'heading' => 'A coupon for you',
+            'intro' => 'We have added credit in your name, ready to use on a booking with us.',
+            'outro' => "Quote this code when you book and the value comes off your fare. You can use it across more than one trip until it runs out.\n\nYour coupon is attached for your records.",
+        ],
         'service_order' => [
             'label' => 'Service order to sign',
             'description' => 'Sent to a private customer after the trip, asking them to sign the service order.',

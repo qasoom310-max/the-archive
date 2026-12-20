@@ -1,0 +1,87 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Coupons: the owner can give a coupon to any customer",
+        "ar": "القسائم: المالك يستطيع إعطاء قسيمة لأي عميل"
+    },
+    "points": {
+        "en": [
+            "The Coupons page has a new button, \"Give a coupon\". The owner picks a customer, an amount, the last day it is valid and writes the reason. Only the owner sees this button.",
+            "A given coupon is used like every other coupon: on a limousine trip or a rental car, in parts, until its last day. On the list it says \"Given by the owner\" with the reason.",
+            "The owner can take a given coupon back from the three dots on its row. It stays on the list under \"All\", marked \"Taken back\", and can no longer be used.",
+            "Each row now has one \"Use\" button and a three-dots menu (email the coupon, download it). On a phone the row shows the amount left and the status without sliding sideways."
+        ],
+        "ar": [
+            "في صفحة القسائم زر جديد «إعطاء قسيمة». يختار المالك العميل والمبلغ وآخر يوم للصلاحية ويكتب السبب. هذا الزر يراه المالك فقط.",
+            "القسيمة المعطاة تُستخدم مثل أي قسيمة أخرى: في رحلة ليموزين أو سيارة للإيجار، على دفعات، حتى آخر يوم لها. في القائمة يظهر عليها «أعطاها المالك» مع السبب.",
+            "يستطيع المالك سحب القسيمة التي أعطاها من النقاط الثلاث في صفّها. تبقى في القائمة تحت «الكل» بعلامة «مسحوبة» ولا يمكن استخدامها بعد ذلك.",
+            "في كل صف الآن زر واحد «استخدم» وقائمة النقاط الثلاث (إرسال القسيمة بالبريد، تنزيلها). على الهاتف يعرض الصف المبلغ المتبقي والحالة دون تحريك الجدول جانبًا."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a coupon could only come out of a cancelled trip that was paid in full. There was no way to give a customer credit for any other reason, for example to say sorry for a late car.",
+            "Now the owner can give one from the Coupons page. He chooses the customer (or adds a new one from the same box), the amount, and the last day it can be used. The date is filled in with one year from today and can be changed. The coupon is good until the end of that day.",
+            "The reason is required. It is for staff: it shows on the list and in the activity log, and it is not printed on the customer's coupon.",
+            "Nobody paid for this credit, it is a gift from the company. When it is used on a booking, it counts there as money received, the same as every coupon.",
+            "A coupon is not sent to the customer by itself. To send it, press the three dots on its row, then \"Email the coupon to the customer\". The email for a given coupon has its own wording and does not speak of a cancelled trip. The wording can be changed in Settings, Customer emails, \"Gift coupon\".",
+            "Taking a coupon back is for given coupons only, and only the owner can do it. What was already used from it stays used. A coupon that came from a cancelled trip is taken back the old way, by restoring the trip.",
+            "The three small icons on each row were replaced by one \"Use\" button and a three-dots menu, the same as on the other lists."
+        ],
+        "ar": [
+            "سابقًا كانت القسيمة تصدر فقط من رحلة ملغاة مدفوعة بالكامل. لم تكن هناك طريقة لإعطاء العميل رصيدًا لأي سبب آخر، مثل الاعتذار عن تأخر السيارة.",
+            "الآن يستطيع المالك إعطاء قسيمة من صفحة القسائم. يختار العميل (أو يضيف عميلًا جديدًا من النافذة نفسها) والمبلغ وآخر يوم يمكن استخدامها فيه. التاريخ مُعبّأ بسنة من اليوم ويمكن تغييره. القسيمة صالحة حتى نهاية ذلك اليوم.",
+            "السبب مطلوب. هو للموظفين: يظهر في القائمة وفي سجل النشاط، ولا يُطبع في قسيمة العميل.",
+            "لم يدفع أحد مقابل هذا الرصيد، فهو هدية من الشركة. وعند استخدامه في حجز يُحسب هناك كمبلغ مستلم، مثل أي قسيمة.",
+            "القسيمة لا تُرسل إلى العميل تلقائيًا. لإرسالها اضغط النقاط الثلاث في صفّها ثم «إرسال القسيمة إلى العميل بالبريد». رسالة القسيمة المعطاة لها صياغتها الخاصة ولا تذكر رحلة ملغاة. يمكن تغيير الصياغة من الإعدادات، رسائل العملاء، «قسيمة هدية».",
+            "السحب للقسائم المعطاة فقط، والمالك وحده يستطيع ذلك. ما استُخدم منها قبل السحب يبقى مستخدمًا. القسيمة التي جاءت من رحلة ملغاة تُسحب بالطريقة القديمة، بإرجاع الرحلة.",
+            "الأيقونات الثلاث الصغيرة في كل صف استُبدلت بزر واحد «استخدم» وقائمة النقاط الثلاث، كما في القوائم الأخرى."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine. On its first page press \"Coupons\".",
+            "Press \"Give a coupon\" at the top (the owner only).",
+            "Press the Customer field and type a name or a number, then pick the customer. Not on the list? Press \"New customer\", fill in the name and the phone, and press \"Add customer\".",
+            "Type the amount. Change the \"Valid until\" date if one year is not what you want. Write the reason.",
+            "Press \"Give coupon\". The new coupon is the first row of the list, with its code.",
+            "To send it to the customer: press the three dots on its row, then \"Email the coupon to the customer\", check the address and press \"Send\". Or press \"Download the coupon (PDF)\" and send the file yourself.",
+            "To use it for a booking: press \"Use\" on its row and choose limousine trip or rental car.",
+            "Given by mistake? Press the three dots on its row, then \"Take it back\", and confirm. You still find it under \"All\", marked \"Taken back\"."
+        ],
+        "ar": [
+            "افتح ليموزين. في صفحته الأولى اضغط «Coupons» (القسائم).",
+            "اضغط «إعطاء قسيمة» في الأعلى (للمالك فقط).",
+            "اضغط خانة العميل واكتب اسمًا أو رقمًا ثم اختر العميل. غير موجود في القائمة؟ اضغط «عميل جديد» واكتب الاسم والهاتف ثم اضغط «إضافة عميل».",
+            "اكتب المبلغ. غيّر تاريخ «صالح حتى» إن لم تكن السنة ما تريده. اكتب السبب.",
+            "اضغط «أعطِ القسيمة». القسيمة الجديدة هي أول صف في القائمة مع رمزها.",
+            "لإرسالها إلى العميل: اضغط النقاط الثلاث في صفّها ثم «إرسال القسيمة إلى العميل بالبريد»، تأكد من العنوان واضغط «إرسال». أو اضغط «تنزيل القسيمة (PDF)» وأرسل الملف بنفسك.",
+            "لاستخدامها في حجز: اضغط «استخدم» في صفّها واختر رحلة ليموزين أو سيارة للإيجار.",
+            "أُعطيت بالخطأ؟ اضغط النقاط الثلاث في صفّها ثم «اسحبها» وأكّد. تجدها بعد ذلك تحت «الكل» بعلامة «مسحوبة»."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "The Coupons page. After: the \"Give a coupon\" button, a coupon given by the owner, one taken back, and one \"Use\" button with the three dots on each row.",
+                "ar": "صفحة القسائم. بعد: زر «إعطاء قسيمة»، قسيمة أعطاها المالك، وأخرى مسحوبة، وزر «استخدم» مع النقاط الثلاث في كل صف."
+            }
+        },
+        {
+            "after": "give-box.png",
+            "caption": {
+                "en": "The \"Give a coupon\" box: customer, amount, valid until, and the reason.",
+                "ar": "نافذة «إعطاء قسيمة»: العميل، المبلغ، صالح حتى، والسبب."
+            }
+        },
+        {
+            "after": "phone-rows.png",
+            "caption": {
+                "en": "The list on a phone: the amount left, the status and the buttons, without sliding sideways.",
+                "ar": "القائمة على الهاتف: المبلغ المتبقي والحالة والأزرار، دون تحريك الجدول جانبًا."
+            }
+        }
+    ]
+}

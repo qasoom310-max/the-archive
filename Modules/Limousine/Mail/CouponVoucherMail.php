@@ -19,7 +19,9 @@ use Modules\Limousine\Models\LimoCoupon;
  * The credit coupon, sent to the customer. No button and no link: the code IS
  * the thing, so it stands out in the body where it can be read without
  * opening the attachment, and the voucher rides along as a PDF to keep. The
- * wording is the "Credit coupon" template on Settings → Customer emails.
+ * wording is the "Credit coupon" template on Settings → Customer emails, or
+ * "Gift coupon" for one the owner gave: that customer had no trip cancelled,
+ * so "we are sorry your trip could not go ahead" would be untrue.
  */
 final class CouponVoucherMail extends Mailable
 {
@@ -50,7 +52,7 @@ final class CouponVoucherMail extends Mailable
         }
 
         return CustomerDocument::fromTemplate(
-            type: 'coupon',
+            type: $this->coupon->isGift() ? 'coupon_gift' : 'coupon',
             customerName: (string) ($this->coupon->customer->name ?? ''),
             vars: ['code' => $code, 'value' => $value, 'valid_until' => $until],
             facts: [],

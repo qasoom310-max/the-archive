@@ -37,6 +37,9 @@ final class CouponRedeemer
 
     public const ERROR_NOTHING_DUE = 'nothing_due';
 
+    /** A coupon the owner gave and then took back. */
+    public const ERROR_VOID = 'void';
+
     /**
      * Apply a coupon to a booking, a rental order, or anything else that can
      * hold credit.
@@ -52,6 +55,10 @@ final class CouponRedeemer
 
             if ($coupon === null) {
                 return ['ok' => false, 'error' => self::ERROR_NOT_FOUND];
+            }
+
+            if ($coupon->isVoided()) {
+                return ['ok' => false, 'error' => self::ERROR_VOID];
             }
 
             if ($coupon->isExpired()) {
@@ -105,6 +112,7 @@ final class CouponRedeemer
             self::ERROR_EXPIRED => (string) __('That coupon has expired.'),
             self::ERROR_EMPTY => (string) __('That coupon has no credit left.'),
             self::ERROR_NOTHING_DUE => (string) __('There is nothing left to pay on this.'),
+            self::ERROR_VOID => (string) __('That coupon was taken back and can no longer be used.'),
             default => (string) __('That coupon could not be applied.'),
         };
     }

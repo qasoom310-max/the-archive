@@ -344,8 +344,6 @@ final class TripCancellation
 
     private function nextCode(): string
     {
-        $last = (int) LimoCoupon::query()->max('id');
-
-        return sprintf('CPN-%04d', $last + 1);
+        return LimoCoupon::nextCode();
     }
 }

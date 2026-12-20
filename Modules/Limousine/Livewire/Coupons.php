@@ -6,10 +6,13 @@ namespace Modules\Limousine\Livewire;
 
 use App\Erp\Activity\ActivityLogger;
 use App\Erp\Security\Permission;
+use App\Erp\Views\ValueFormat;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -17,6 +20,9 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Limousine\Models\LimoCoupon;
+use Modules\Limousine\Models\LimoCustomer;
+use Modules\Limousine\Services\AbdullahBookingWatch;
+use Modules\Limousine\Services\CouponGiver;
 use Modules\Limousine\Services\CouponSender;
 use Modules\Limousine\Services\TripCancellation;
 use Throwable;
@@ -28,6 +34,9 @@ use Throwable;
  * A coupon is spent in pieces, so what matters on this screen is the BALANCE,
  * not the face value — the office needs to answer "how much can this customer
  * still put towards a trip?" at a glance.
+ *
+ * The owner (and nobody else) can also GIVE a coupon to any customer, with no
+ * trip behind it, and take a given one back ({@see CouponGiver}).
  */
 #[Layout('components.layouts.app')]
 #[Title('Refund coupons')]
@@ -61,6 +70,31 @@ final class Coupons extends Component
      * Offering it filled in and correctable beats typing it out every time.
      */
     public string $sendEmail = '';
+
+    /**
+     * The "Give a coupon" box is open. Locked: it opens through openGive(),
+     * which asks for the owner, never by a value sent from the browser.
+     */
+    #[Locked]
+    public bool $giving = false;
+
+    /** Who gets it: a customer's id, as the picker hands it over. */
+    public string $giftCustomer = '';
+
+    public string $giftAmount = '';
+
+    /** The last day it can be used (Y-m-d). Offered as one year from today. */
+    public string $giftUntil = '';
+
+    /** Why it is given. Staff see it on this page; it is not printed for the customer. */
+    public string $giftReason = '';
+
+    /** The "New customer" box, opened from the "Give a coupon" box (openCustomerModal()). */
+    #[Locked]
+    public bool $addingCustomer = false;
+
+    /** @var array{name: string, phone: string, email: string, type: string} */
+    public array $newCustomer = ['name' => '', 'phone' => '', 'email' => '', 'type' => 'individual'];
 
     protected function accessModelKey(): string
     {
@@ -97,6 +131,180 @@ final class Coupons extends Component
         $user = Auth::user();
 
         return $user instanceof User && $user->canConfirmPayments();
+    }
+
+    /** The owner: the only one who gives a coupon or takes one back. */
+    private function viewerIsOwner(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isSuperAdmin();
+    }
+
+    public function openGive(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $this->resetErrorBag();
+        $this->giftCustomer = '';
+        $this->giftAmount = '';
+        $this->giftReason = '';
+        // The same year a coupon from a cancelled trip gets; the owner may change it.
+        $this->giftUntil = Carbon::now()->addMonths(LimoCoupon::VALID_MONTHS)->toDateString();
+        $this->addingCustomer = false;
+        $this->giving = true;
+    }
+
+    public function closeGive(): void
+    {
+        $this->giving = false;
+        $this->addingCustomer = false;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * Give a customer a coupon that no trip paid for. The owner's decision
+     * alone, so it is re-checked here and not only hidden in the view.
+     */
+    public function giveCoupon(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $this->validate(
+            [
+                // One the picker offers: on file, and not switched off.
+                'giftCustomer' => ['required', 'integer', Rule::exists((new LimoCustomer())->getTable(), 'id')->where('active', true)],
+                // A ceiling well above any real coupon: it catches a slipped
+                // decimal point (4500 for 45) before it becomes credit.
+                'giftAmount' => ['required', 'numeric', 'gt:0', 'max:10000'],
+                'giftUntil' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+                'giftReason' => ['required', 'string', 'max:500'],
+            ],
+            [],
+            [
+                'giftCustomer' => __('Customer'),
+                'giftAmount' => __('Amount'),
+                'giftUntil' => __('Valid until'),
+                'giftReason' => __('Reason'),
+            ],
+        );
+
+        $customer = LimoCustomer::query()->findOrFail((int) $this->giftCustomer);
+        $coupon = app(CouponGiver::class)->give(
+            $customer,
+            (float) $this->giftAmount,
+            Carbon::parse($this->giftUntil),
+            $this->giftReason,
+            Auth::id() !== null ? (int) Auth::id() : null,
+        );
+
+        app(ActivityLogger::class)->log(
+            'created',
+            __('Coupon :code', ['code' => $coupon->code]),
+            __('Given by the owner: :amount to :customer, valid until :date. Reason: :reason', [
+                'amount' => ValueFormat::money((float) $coupon->amount),
+                'customer' => (string) $customer->name,
+                'date' => $coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? '',
+                'reason' => (string) $coupon->note,
+            ]),
+        );
+
+        $this->closeGive();
+        // Show it: the newest coupon is the first row of the Active list.
+        $this->tab = 'active';
+        $this->search = '';
+        $this->resetPage();
+
+        session()->flash('coupon_status', __(':customer now has coupon :code for :amount.', [
+            'code' => $coupon->code,
+            'amount' => ValueFormat::money((float) $coupon->amount),
+            'customer' => (string) $customer->name,
+        ]));
+    }
+
+    /**
+     * Take a GIVEN coupon back: what is left on it can no longer be spent.
+     * It stays on the list. A coupon from a cancelled trip is not taken back
+     * here: restoring the trip does that, and puts the trip back on the bill.
+     */
+    public function takeBack(int $couponId): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $coupon = LimoCoupon::query()->with(['customer', 'redemptions'])->find($couponId);
+        if ($coupon === null || ! $coupon->isGift() || $coupon->isVoided()) {
+            return;
+        }
+
+        $left = $coupon->remaining();
+        if (! app(CouponGiver::class)->takeBack($coupon, Auth::id() !== null ? (int) Auth::id() : null)) {
+            return;
+        }
+
+        app(ActivityLogger::class)->log(
+            'updated',
+            __('Coupon :code', ['code' => $coupon->code]),
+            __('Taken back by the owner: :amount was left on it (:customer).', [
+                'amount' => ValueFormat::money($left),
+                'customer' => (string) ($coupon->customer->name ?? ''),
+            ]),
+        );
+
+        session()->flash('coupon_status', __('Coupon :code taken back. It can no longer be used. It stays on the list under "All".', ['code' => $coupon->code]));
+    }
+
+    public function openCustomerModal(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $this->newCustomer = ['name' => '', 'phone' => '', 'email' => '', 'type' => 'individual'];
+        $this->resetValidation();
+        $this->addingCustomer = true;
+    }
+
+    public function closeCustomerModal(): void
+    {
+        $this->addingCustomer = false;
+    }
+
+    /**
+     * A person who is not a customer yet, added without leaving the box: the
+     * same few fields the booking form asks for, saved to the same list.
+     */
+    public function saveCustomer(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $this->validate(
+            [
+                'newCustomer.name' => ['required', 'string', 'max:255'],
+                'newCustomer.phone' => ['required', 'string', 'max:50'],
+                'newCustomer.email' => ['nullable', 'email', 'max:255'],
+                'newCustomer.type' => ['required', 'in:individual,company'],
+            ],
+            [],
+            [
+                'newCustomer.name' => __('Name'),
+                'newCustomer.phone' => __('Phone'),
+                'newCustomer.email' => __('Email'),
+                'newCustomer.type' => __('Customer type'),
+            ],
+        );
+
+        $email = trim((string) $this->newCustomer['email']);
+        $customer = LimoCustomer::query()->create([
+            'name' => trim((string) $this->newCustomer['name']),
+            'type' => $this->newCustomer['type'],
+            'phone' => trim((string) $this->newCustomer['phone']),
+            'email' => $email === '' ? null : $email,
+        ]);
+
+        // Abdullah: a new customer who looks like one already saved.
+        $viewer = Auth::user();
+        app(AbdullahBookingWatch::class)->customerAdded($customer, $viewer instanceof User ? $viewer : null);
+
+        $this->giftCustomer = (string) $customer->id;
+        $this->addingCustomer = false;
     }
 
     /**
@@ -257,6 +465,11 @@ final class Coupons extends Component
             'coupons' => $coupons,
             'canWrite' => $this->mayAccess(Permission::Write),
             'canManageCouponRule' => $this->viewerManagesCouponRule(),
+            'isOwner' => $this->viewerIsOwner(),
+            // Every customer is a long list: loaded only while the box is open.
+            'giftCustomers' => $this->giving && $this->viewerIsOwner()
+                ? LimoCustomer::activeOrSelected($this->giftCustomer !== '' ? (int) $this->giftCustomer : null, ['id', 'name', 'phone'])
+                : collect(),
             'couponRuleOn' => app(TripCancellation::class)->couponRuleOn(),
             'using' => $this->usingId !== null
                 ? LimoCoupon::query()->with('redemptions')->find($this->usingId)

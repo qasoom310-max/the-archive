@@ -48,6 +48,10 @@ use Illuminate\Support\Facades\Schema;
  * @property float $delivery_charges
  * @property bool $delivery_taxed  delivery/pick-up charges carry VAT (orders made from 2026-12-06); older orders keep them untaxed
  * @property float $deposit
+ * @property float $deposit_received  how much of the deposit was actually handed over (kept apart from the advance: it is not income)
+ * @property Carbon|null $deposit_received_at
+ * @property string|null $deposit_received_method
+ * @property int|null $deposit_received_by_user_id
  * @property string $deposit_status
  * @property float $deposit_deducted
  * @property string|null $deposit_reason
@@ -210,6 +214,9 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
             'delivery_charges' => 'float',
             'delivery_taxed' => 'boolean',
             'deposit' => 'float',
+            'deposit_received' => 'float',
+            'deposit_received_at' => 'datetime',
+            'deposit_received_by_user_id' => 'integer',
             'deposit_deducted' => 'float',
             'deposit_images' => 'array',
             'deposit_resolved_by_user_id' => 'integer',
@@ -436,6 +443,65 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
     public function depositResolvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deposit_resolved_by_user_id');
+    }
+
+    /**
+     * How much of the deposit the customer has handed over (online or at the
+     * counter). Never counted as income: it sits apart from advance_amount.
+     */
+    public function depositReceivedAmount(): float
+    {
+        return round(max(0.0, (float) ($this->deposit_received ?? 0.0)), 3);
+    }
+
+    /** The part of the deposit still to be collected (0 when none is set or all of it is in). */
+    public function depositOutstanding(): float
+    {
+        if ($this->deposit_status !== self::DEPOSIT_HELD) {
+            return 0.0;
+        }
+
+        return round(max(0.0, (float) $this->deposit - $this->depositReceivedAmount()), 3);
+    }
+
+    /** The whole deposit is in. */
+    public function depositIsReceived(): bool
+    {
+        return $this->deposit > 0 && $this->depositReceivedAmount() + 0.0005 >= (float) $this->deposit;
+    }
+
+    /**
+     * Record deposit money handed over. Capped at what is still outstanding,
+     * so a deposit is never taken twice. Does not save: the caller saves, so
+     * a link payment can land rental money and deposit in one write.
+     * Returns the amount actually recorded.
+     */
+    public function receiveDeposit(float $amount, string $method, ?int $byUserId = null, ?Carbon $at = null): float
+    {
+        $amount = round(min(max(0.0, $amount), $this->depositOutstanding()), 3);
+        if ($amount <= 0.0) {
+            return 0.0;
+        }
+
+        $this->deposit_received = round($this->depositReceivedAmount() + $amount, 3);
+        $this->deposit_received_at = $at ?? Carbon::now();
+        $this->deposit_received_method = mb_substr($method, 0, 32);
+        $this->deposit_received_by_user_id = $byUserId;
+
+        return $amount;
+    }
+
+    /** Take back a deposit recorded by mistake (only while it is still held). */
+    public function clearDepositReceived(): void
+    {
+        if ($this->deposit_status !== self::DEPOSIT_HELD) {
+            return;
+        }
+
+        $this->deposit_received = 0.0;
+        $this->deposit_received_at = null;
+        $this->deposit_received_method = null;
+        $this->deposit_received_by_user_id = null;
     }
 
     /** The deposit is still held (not yet settled). */

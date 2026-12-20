@@ -94,7 +94,12 @@ final class PaymentCallbackController
             $settled = true;
 
             if ($fresh->rental_order_id !== null) {
-                $this->settleRentalOrder((int) $fresh->rental_order_id, (float) $fresh->amount, (string) ($data['transaction_ref'] ?? ''));
+                $this->settleRentalOrder(
+                    (int) $fresh->rental_order_id,
+                    (float) $fresh->amount,
+                    (string) ($data['transaction_ref'] ?? ''),
+                    (float) ($fresh->getAttribute('deposit_amount') ?? 0.0),
+                );
             }
 
             $unallocated = null;
@@ -192,8 +197,12 @@ final class PaymentCallbackController
      * follow exactly as they would for cash. No receipt is written here: the
      * advance is what the rental reports count, and a receipt on top would
      * count the same money twice.
+     *
+     * A link that also carries the refundable deposit ($deposit) splits: that
+     * part is recorded as the deposit received, never on the advance, so the
+     * reports do not count a deposit as rental income.
      */
-    private function settleRentalOrder(int $orderId, float $amount, string $ref): void
+    private function settleRentalOrder(int $orderId, float $amount, string $ref, float $deposit = 0.0): void
     {
         if (! Schema::hasTable('rental_orders')) {
             return;
@@ -206,16 +215,47 @@ final class PaymentCallbackController
             return;
         }
 
-        $order->paymentMethod = 'online';
-        $order->paymentNote = trim($ref) !== '' ? mb_substr('Paid online (' . trim($ref) . ')', 0, 255) : 'Paid online';
-        $order->advance_amount = round((float) $order->advance_amount + $amount, 3);
-        $order->recalcTotals();
+        $deposit = round(min(max(0.0, $deposit), $amount), 3);
+        $rental = round($amount - $deposit, 3);
+
+        $depositTaken = 0.0;
+        if ($deposit > 0.0 && Schema::hasColumn('rental_orders', 'deposit_received')) {
+            $depositTaken = $order->receiveDeposit($deposit, 'online');
+            // Deposit already in (e.g. taken at the counter meanwhile): the
+            // money is still the customer's, so it is not turned into rental
+            // income. It is logged for the office to refund.
+            if ($depositTaken + 0.0005 < $deposit) {
+                Log::warning('Rental payment link carried more deposit than was still owed', [
+                    'order' => $orderId, 'deposit' => $deposit, 'recorded' => $depositTaken,
+                ]);
+            }
+        } else {
+            $rental = $amount;
+        }
+
+        if ($rental > 0.0) {
+            $order->paymentMethod = 'online';
+            $order->paymentNote = trim($ref) !== '' ? mb_substr('Paid online (' . trim($ref) . ')', 0, 255) : 'Paid online';
+            $order->advance_amount = round((float) $order->advance_amount + $rental, 3);
+            $order->recalcTotals();
+        }
         $order->save();
 
-        app(ActivityLogger::class)->log(
-            'updated',
-            __('Order :ref', ['ref' => (string) $order->reference]),
-            'Paid online ' . number_format($amount, 3, '.', '') . ' BHD' . (trim($ref) !== '' ? ' (' . trim($ref) . ')' : ''),
-        );
+        $suffix = trim($ref) !== '' ? ' (' . trim($ref) . ')' : '';
+        if ($rental > 0.0) {
+            app(ActivityLogger::class)->log(
+                'updated',
+                __('Order :ref', ['ref' => (string) $order->reference]),
+                'Paid online ' . number_format($rental, 3, '.', '') . ' BHD' . $suffix,
+            );
+        }
+        if ($deposit > 0.0) {
+            app(ActivityLogger::class)->log(
+                'updated',
+                __('Order :ref', ['ref' => (string) $order->reference]),
+                'Deposit paid online ' . number_format($deposit, 3, '.', '') . ' BHD' . $suffix
+                    . ($depositTaken + 0.0005 < $deposit ? ' — ' . number_format($deposit - $depositTaken, 3, '.', '') . ' BHD more than the deposit still owed, to refund' : ''),
+            );
+        }
     }
 }

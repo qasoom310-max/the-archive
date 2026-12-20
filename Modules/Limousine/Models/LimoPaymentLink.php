@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $booking_id
  * @property int|null $rental_order_id
  * @property float $amount
+ * @property float $deposit_amount  The part of $amount that is a Rent A Car order's refundable deposit (0 otherwise)
  * @property string $currency
  * @property string|null $token
  * @property string|null $url
@@ -75,6 +76,7 @@ final class LimoPaymentLink extends Model
             'bulk_invoice_id' => 'integer',
             'unallocated' => 'float',
             'amount' => 'float',
+            'deposit_amount' => 'float',
             'woo_order_id' => 'integer',
             'paid_at' => 'datetime',
             'created_by_user_id' => 'integer',

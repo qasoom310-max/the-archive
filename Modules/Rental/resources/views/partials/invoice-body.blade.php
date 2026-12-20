@@ -154,6 +154,26 @@
                         <td class="v {{ $balance > 0 ? 'owed' : 'settled' }}">{{ \App\Erp\Views\ValueFormat::money($balance) }}</td>
                     </tr>
                 </table>
+                {{-- The security deposit is the customer's money we hold and give
+                     back: no VAT, not part of the total above. --}}
+                @if (($deposit ?? 0) > 0)
+                    <table class="summary" style="margin-top:14px">
+                        <tr>
+                            <td class="k">{{ __('Security deposit (refundable, no VAT)') }}</td>
+                            <td class="v">{{ \App\Erp\Views\ValueFormat::money($deposit) }}</td>
+                        </tr>
+                        <tr>
+                            <td class="k">{{ __('Deposit received') }}@if (($depositReceivedOn ?? '') !== '' && $depositReceived > 0) <span style="color:#9ca3af">· {{ $depositReceivedOn }}</span>@endif</td>
+                            <td class="v {{ $depositReceived > 0 ? 'settled' : 'owed' }}">{{ $depositReceived > 0 ? \App\Erp\Views\ValueFormat::money($depositReceived) : __('Not received yet') }}</td>
+                        </tr>
+                        @if ($depositReceived > 0)
+                            <tr class="final">
+                                <td class="k">{{ __('Total received incl. deposit') }}</td>
+                                <td class="v">{{ \App\Erp\Views\ValueFormat::money($paid + $depositReceived) }}</td>
+                            </tr>
+                        @endif
+                    </table>
+                @endif
             </td>
         </tr>
     </table>

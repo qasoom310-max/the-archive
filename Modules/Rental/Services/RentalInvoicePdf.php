@@ -68,6 +68,11 @@ final class RentalInvoicePdf
             'paid' => $paid,
             'balance' => round($total - $paid, 3),
             'status' => (string) $invoice->status,
+            // The refundable security deposit: outside VAT and outside the
+            // invoice total, printed under it so the customer sees it was paid.
+            'deposit' => round((float) ($order->deposit ?? 0.0), 3),
+            'depositReceived' => round((float) ($order?->depositReceivedAmount() ?? 0.0), 3),
+            'depositReceivedOn' => $order?->deposit_received_at?->format('j-M-Y') ?? '',
             'notes' => (string) ($invoice->notes ?? ''),
             'companyName' => (string) Setting::get('company.name', 'OpenERP'),
             'companyPhone' => (string) Setting::get('company.phone', ''),

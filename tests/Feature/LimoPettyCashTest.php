@@ -1012,6 +1012,51 @@ final class LimoPettyCashTest extends TestCase
         $this->assertBooksAddUp();
     }
 
+    /** Cash entered by mistake: the owner alone deletes it, with a reason; never with bills on it. */
+    public function test_only_the_owner_deletes_cash_given_and_never_with_bills_on_it(): void
+    {
+        $this->asAccountant();
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-10-01', null, 'Qassim');
+        $abbas = $this->driver('Abbas');
+        $petty->setLimit($abbas->id, 400, 'Qassim');
+        $real = $petty->issue($abbas, 85, '2026-10-06', null, 'Abbas');
+        $twice = $petty->issue($abbas, 85, '2026-10-06', 'TOLLS', 'Amal');
+        $this->assertNotNull($real);
+        $this->assertNotNull($twice);
+        $real->lines()->create(['date' => '2026-10-06', 'category' => 'Tolls', 'amount' => 85]);
+
+        // The accountant neither sees the option nor can run it.
+        Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
+            ->assertDontSeeHtml('data-delete-cash')
+            ->call('openDelete')->assertForbidden();
+        Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
+            ->set('deleteReason', 'Entered twice')->call('deleteCash')->assertForbidden();
+        $this->assertNotNull($twice->fresh());
+
+        $this->asOwner();
+        // A reason is needed.
+        Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
+            ->assertSeeHtml('data-delete-cash')
+            ->call('openDelete')->call('deleteCash')->assertHasErrors('deleteReason');
+        // Cash with bills on it stays.
+        Livewire::test(PettyAdvancePage::class, ['id' => $real->id])
+            ->call('openDelete')->set('deleteReason', 'Entered twice')->call('deleteCash')->assertHasErrors('deleteReason');
+        $this->assertNotNull($real->fresh());
+
+        $office = $petty->floatBalance();
+        Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
+            ->call('openDelete')->set('deleteReason', 'Entered twice')->call('deleteCash')
+            ->assertHasNoErrors()
+            ->assertRedirect(url('/app/limousine/petty_cash/driver/' . $abbas->id));
+
+        $this->assertNull($twice->fresh());
+        $this->assertSame(0.0, $petty->driverAccount($abbas->id)['holds']);
+        $this->assertSame($office + 85.0, $petty->floatBalance());
+        $this->assertDatabaseHas('activity_logs', ['action' => 'petty_cash_deleted', 'description' => 'Entered twice']);
+        $this->assertBooksAddUp();
+    }
+
     /** A month opens on everything before it, so opening + in − out = closing. */
     public function test_a_months_statement_carries_the_balance_brought_forward(): void
     {

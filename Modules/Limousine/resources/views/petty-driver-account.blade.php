@@ -23,6 +23,9 @@
 <div class="mx-auto max-w-5xl p-4 sm:p-6" data-driver-account>
     <x-form-breadcrumb :parent="__('Petty Cash')" :parent-url="url('/app/limousine/petty_cash')" :current="$driver->name" />
 
+    @if (session('toast'))
+        <p class="mb-4 rounded-lg border border-emerald-400 px-3 py-2 text-sm font-medium text-emerald-600" data-account-toast>{{ session('toast') }}</p>
+    @endif
     @if ($notice !== '')
         <p class="mb-4 rounded-lg border border-emerald-400 px-3 py-2 text-sm font-medium text-emerald-600" data-account-notice>{{ $notice }}</p>
     @endif

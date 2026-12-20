@@ -5866,5 +5866,11 @@
     "{1} :count waiting|[2,*] :count waiting": "{1} :count تنتظر|[2,*] :count تنتظر",
     "{1} :count new answer|[2,*] :count new answers": "{1} رد جديد واحد|[2,*] :count ردود جديدة",
     "the person who asked": "صاحب الطلب",
-    "Task :number was already changed: it is \":status\" now.": "المهمة :number تغيّرت من قبل: حالتها الآن «:status»."
+    "Task :number was already changed: it is \":status\" now.": "المهمة :number تغيّرت من قبل: حالتها الآن «:status».",
+    "Delete this cash given (owner)": "حذف هذا النقد المسلَّم (المالك)",
+    "Delete this cash given": "حذف هذا النقد المسلَّم",
+    "Only for cash entered by mistake. The office cash goes back up by this amount and the driver holds that much less. It cannot be brought back; what was deleted and why is kept in the activity log.": "فقط للنقد المُدخل بالخطأ. يرتفع نقد المكتب بهذا المبلغ وينقص ما بيد السائق بنفس القدر. لا يمكن استرجاعه؛ ما حُذف وسببه يبقى في سجل النشاط.",
+    "This cash was already deleted.": "هذا النقد محذوف مسبقاً.",
+    "This cash has bills on it, so it cannot be deleted. Take its bills off first.": "على هذا النقد فواتير، لذلك لا يمكن حذفه. أزل فواتيره أولاً.",
+    ":reference was deleted.": "تم حذف :reference."
 }

@@ -69,7 +69,9 @@ final class MethodNotAllowedPageTest extends TestCase
 
         $this->assertIsString($html);
         $this->assertStringNotContainsString('http-equiv="refresh"', $html);
-        $this->assertStringNotContainsString('location.reload', $html);
+        // Only the page BEHIND a dialog is ever reloaded, never this address.
+        $this->assertStringNotContainsString('window.location.reload', $html);
+        $this->assertStringContainsString('window.top.location.reload()', $html);
     }
 
     /** It takes the person back to the page they were on, once, and never loops. */
@@ -103,5 +105,21 @@ final class MethodNotAllowedPageTest extends TestCase
         // A page that was opened (a GET) is reloaded where it is, as before.
         $this->app->instance('request', \Illuminate\Http\Request::create(url('/app/limousine/petty_cash'), 'GET'));
         $this->assertStringContainsString('url=' . $from, view('errors.419')->render());
+    }
+
+    /**
+     * A refused press asks for a fresh token and stays on its screen. The
+     * answer says whether the person is still signed in, and is never kept.
+     */
+    public function test_a_refused_page_can_ask_for_a_fresh_token(): void
+    {
+        $this->getJson('/page-token')->assertOk()->assertJson(['signed_in' => false]);
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $response = $this->getJson('/page-token?why=405&went=redirected%20/livewire/update');
+
+        $response->assertOk()->assertJson(['signed_in' => true]);
+        $this->assertNotSame('', (string) $response->json('token'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
     }
 }

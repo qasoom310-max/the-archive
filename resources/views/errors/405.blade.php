@@ -25,6 +25,8 @@
     <script>
         (function () {
             try {
+                // Shown inside a dialog on another page: reload that page instead.
+                if (window.top !== window.self) { window.top.location.reload(); return; }
                 var KEY = 'erp.wrongWayBack';
                 var last = parseInt(window.sessionStorage.getItem(KEY) || '0', 10);
                 if (Date.now() - last < 15000) { return; }

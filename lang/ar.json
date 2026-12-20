@@ -5872,5 +5872,6 @@
     "Only for cash entered by mistake. The office cash goes back up by this amount and the driver holds that much less. It cannot be brought back; what was deleted and why is kept in the activity log.": "فقط للنقد المُدخل بالخطأ. يرتفع نقد المكتب بهذا المبلغ وينقص ما بيد السائق بنفس القدر. لا يمكن استرجاعه؛ ما حُذف وسببه يبقى في سجل النشاط.",
     "This cash was already deleted.": "هذا النقد محذوف مسبقاً.",
     "This cash has bills on it, so it cannot be deleted. Take its bills off first.": "على هذا النقد فواتير، لذلك لا يمكن حذفه. أزل فواتيره أولاً.",
-    ":reference was deleted.": "تم حذف :reference."
+    ":reference was deleted.": "تم حذف :reference.",
+    "That did not go through. Nothing is lost: press it again.": "لم يتم تنفيذ الطلب. لم يُفقد شيء: اضغط مرة أخرى."
 }

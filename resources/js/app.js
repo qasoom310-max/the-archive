@@ -2,21 +2,59 @@ import './bootstrap';
 import './receipt-printer';
 
 /**
- * Expired page (HTTP 419, stale CSRF token): reload quietly instead of
- * Livewire's default, which asks "This page has expired" in a confirm() and
- * THEN always opens its error dialog with our blank 419 page inside a dark
- * iframe — the black screen staff saw when signing in on a login page left
- * open past the session (e.g. overnight after the idle sign-out). Loaded by
- * both layouts, so the sign-in screen and the app behave the same.
+ * A press the server refused: an expired page (419, stale token) or a press
+ * that ended at an address that cannot be opened that way (405).
+ *
+ * Livewire's own answer is a dark dialog with the server's error page inside
+ * it; for a 405 that page said "This page cannot be opened directly" with a
+ * button to the dashboard, in the middle of somebody's work. The first fix
+ * reloaded the page, which threw away what was typed.
+ *
+ * Now the page stays exactly as it is: it asks /page-token for a fresh token,
+ * puts it where Livewire reads it, and says to press again. Only a person who
+ * is really signed out is reloaded (that lands on the sign-in screen). Loaded
+ * by both layouts.
  */
-const reloadOnExpiry = () => window.Livewire.hook('request', ({ fail }) => {
+const setToken = (token) => {
+    document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', token);
+    document.querySelectorAll('[data-csrf]').forEach((el) => el.setAttribute('data-csrf', token));
+    if (window.livewireScriptConfig) window.livewireScriptConfig.csrf = token;
+};
+const sayPressAgain = () => {
+    const text = document.querySelector('meta[name="press-again"]')?.content || 'Press it again.';
+    document.getElementById('erp-press-again')?.remove();
+    const box = document.createElement('div');
+    box.id = 'erp-press-again';
+    box.setAttribute('role', 'status');
+    box.textContent = text;
+    box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483000;max-width:90vw;'
+        + 'padding:12px 18px;border-radius:10px;background:#111827;color:#fff;border:2px solid #F5EF1A;'
+        + 'font:600 15px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);text-align:center';
+    document.body.appendChild(box);
+    window.setTimeout(() => box.remove(), 6000);
+};
+const renewOnRefusal = () => window.Livewire.hook('request', ({ respond, fail }) => {
+    let went = '';
+    respond(({ response }) => {
+        try { went = (response.redirected ? 'redirected ' : '') + new URL(response.url).pathname; } catch (e) { /* unknown */ }
+    });
     fail(({ status, preventDefault }) => {
-        if (status !== 419) return;
+        if (status !== 419 && status !== 405) return;
         preventDefault();
-        window.location.reload();
+        fetch('/page-token?why=' + status + '&went=' + encodeURIComponent(went), {
+            credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
+        })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('refused'))))
+            .then((data) => {
+                if (! data.signed_in || ! data.token) { window.location.reload(); return; }
+                setToken(data.token);
+                sayPressAgain();
+            })
+            // No connection: stay on the page, nothing typed is lost.
+            .catch(() => sayPressAgain());
     });
 });
-if (window.Livewire) { reloadOnExpiry(); } else { document.addEventListener('livewire:init', reloadOnExpiry, { once: true }); }
+if (window.Livewire) { renewOnRefusal(); } else { document.addEventListener('livewire:init', renewOnRefusal, { once: true }); }
 import './app-install';
 import './release-check';
 import './redraw-on-return';

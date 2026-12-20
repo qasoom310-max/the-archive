@@ -12,6 +12,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="press-again" content="{{ __('That did not go through. Nothing is lost: press it again.') }}">
     {{-- Installable as an app (Chrome / Edge "Install"): name, icon, title-bar colour. --}}
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#191919">

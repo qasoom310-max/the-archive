@@ -58,12 +58,116 @@ jobs:
 
           umask 077
           CODE=0
-          # Everything the command says, errors included, goes into the file.
+          # A read-only look, for one day: which driver bills carry the mark
+          # "the company paid it, not his cash", who set it and when. It only
+          # reads. Everything it says goes into the sealed file, never here.
+          cat > look.php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+          try {
+              $workspaces = $app->make(App\Erp\Tenancy\WorkspaceManager::class);
+              foreach ($workspaces->all() as $ws) {
+                  if ((int) $ws->id !== 7) {
+                      continue;
+                  }
+                  $path = $ws->databasePath();
+                  if ($path === null || ! is_file($path)) {
+                      echo "database file missing\n";
+                      continue;
+                  }
+                  $workspaces->withTenant($path, function (): void {
+                      $db = Illuminate\Support\Facades\DB::connection();
+                      $petty = app(Modules\Limousine\Services\PettyCash::class);
+                      $bd = static fn ($v): string => number_format((float) $v, 3, '.', ',');
+
+                      echo 'app timezone: ' . config('app.timezone') . ' | php timezone: ' . date_default_timezone_get() . ' | now: ' . now()->toDateTimeString() . "\n\n";
+
+                      $drivers = Modules\Limousine\Models\LimoDriver::query()->pluck('name', 'id');
+                      $onCash = $db->table('limo_petty_lines')->whereNotNull('expense_id')->pluck('expense_id')->flip();
+                      $rows = $db->table('limo_expenses')->whereNotNull('petty_excluded_at')->orderBy('petty_excluded_at')
+                          ->get(['id', 'reference', 'driver_id', 'date', 'amount', 'category', 'petty_excluded_at', 'petty_excluded_by', 'original_received_at', 'created_at']);
+
+                      echo 'BILLS MARKED "the company paid it, not his cash": ' . $rows->count() . ' in all, ' . $bd($rows->sum('amount')) . "\n\n";
+
+                      $groups = [];
+                      foreach ($rows as $r) {
+                          $key = substr((string) $r->petty_excluded_at, 0, 10) . '|' . (string) $r->petty_excluded_by . '|' . (int) $r->driver_id;
+                          $g = $groups[$key] ?? ['n' => 0, 'total' => 0.0, 'first' => null, 'last' => null, 'bill_from' => null, 'bill_to' => null, 'no_paper' => 0, 'on_cash' => 0, 'at_saving' => 0];
+                          $g['n']++;
+                          $g['total'] += (float) $r->amount;
+                          $at = (string) $r->petty_excluded_at;
+                          $g['first'] = $g['first'] === null || $at < $g['first'] ? $at : $g['first'];
+                          $g['last'] = $g['last'] === null || $at > $g['last'] ? $at : $g['last'];
+                          $day = substr((string) $r->date, 0, 10);
+                          $g['bill_from'] = $g['bill_from'] === null || $day < $g['bill_from'] ? $day : $g['bill_from'];
+                          $g['bill_to'] = $g['bill_to'] === null || $day > $g['bill_to'] ? $day : $g['bill_to'];
+                          $g['no_paper'] += $r->original_received_at === null ? 1 : 0;
+                          $g['on_cash'] += isset($onCash[$r->id]) ? 1 : 0;
+                          $g['at_saving'] += abs(strtotime((string) $r->petty_excluded_at) - strtotime((string) $r->created_at)) <= 120 ? 1 : 0;
+                          $groups[$key] = $g;
+                      }
+                      krsort($groups);
+
+                      echo "BY DAY MARKED, WHO MARKED, DRIVER\n";
+                      foreach ($groups as $key => $g) {
+                          [$day, $by, $driverId] = explode('|', $key);
+                          echo sprintf(
+                              "%s | by %s | driver %d %s | %d bills, %s | marked %s to %s | bills dated %s to %s | paper not on file: %d | marked while saving the bill: %d | already on a cash: %d\n",
+                              $day, $by !== '' ? $by : '(nobody)', $driverId, (string) ($drivers[(int) $driverId] ?? '?'), $g['n'], $bd($g['total']),
+                              substr((string) $g['first'], 11), substr((string) $g['last'], 11), $g['bill_from'], $g['bill_to'], $g['no_paper'], $g['at_saving'], $g['on_cash'],
+                          );
+                      }
+
+                      echo "\nEACH DRIVER WITH A MARKED BILL, AS HIS ACCOUNT STANDS NOW\n";
+                      foreach ($rows->pluck('driver_id')->filter()->unique()->sort() as $driverId) {
+                          $account = $petty->driverAccount((int) $driverId);
+                          $waiting = $petty->unlinkedExpensesForDriver((int) $driverId);
+                          $closing = $db->table('limo_petty_closings')->where('driver_id', $driverId)->whereNull('reversed_at')->max('closed_at');
+                          $marked = $rows->where('driver_id', $driverId);
+                          echo sprintf(
+                              "driver %d %s | holds %s (given %s, bills %s, returned %s, not collected %s) | marked: %d bills, %s | still waiting: %d bills, %s | petty cash lots: %d | last closing: %s\n",
+                              $driverId, (string) ($drivers[(int) $driverId] ?? '?'), $bd($account['holds']), $bd($account['given']), $bd($account['bills']), $bd($account['returned']), $bd($account['written_off']),
+                              $marked->count(), $bd($marked->sum('amount')), $waiting->count(), $bd($waiting->sum('amount')),
+                              $db->table('limo_petty_advances')->where('driver_id', $driverId)->count(), $closing !== null ? (string) $closing : 'never',
+                          );
+                      }
+
+                      echo "\nWHO CAN DECIDE BILLS (id, name, owner, accountant) AND WHOEVER MARKED ONE\n";
+                      $markers = $rows->pluck('petty_excluded_by')->filter()->unique()->values()->all();
+                      $users = $db->table('users')->where(static function ($q) use ($markers): void {
+                          $q->where('is_super_admin', 1)->orWhere('is_accountant', 1)->orWhereIn('name', $markers === [] ? ['-'] : $markers);
+                      })->orderBy('id')->get(['id', 'name', 'is_super_admin', 'is_accountant']);
+                      foreach ($users as $u) {
+                          echo sprintf("user %d | %s | owner: %s | accountant: %s\n", $u->id, (string) $u->name, $u->is_super_admin ? 'yes' : 'no', $u->is_accountant ? 'yes' : 'no');
+                      }
+
+                      echo "\nEVERY BILL MARKED IN THE LAST 7 DAYS\n";
+                      $since = now()->subDays(7)->toDateTimeString();
+                      foreach ($rows->where('petty_excluded_at', '>=', $since) as $r) {
+                          echo sprintf(
+                              "bill %d %s | driver %d %s | dated %s | %s | %s | marked %s by %s | paper on file: %s | bill saved %s\n",
+                              $r->id, (string) $r->reference, (int) $r->driver_id, (string) ($drivers[(int) $r->driver_id] ?? '?'), substr((string) $r->date, 0, 10), $bd($r->amount), (string) $r->category,
+                              (string) $r->petty_excluded_at, (string) $r->petty_excluded_by, $r->original_received_at === null ? 'no' : 'yes', (string) $r->created_at,
+                          );
+                      }
+                  });
+              }
+          } catch (Throwable $e) {
+              echo 'FAILED: ' . get_class($e) . ': ' . $e->getMessage() . ' at line ' . $e->getLine() . "\n";
+          }
+          PHP
+          LOOK=$(base64 -w0 look.php)
+          rm -f look.php
+
+          # Everything the script says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            "cd ${{ secrets.DEPLOY_PATH }} && echo $LOOK | base64 -d | php" \
             > report.txt 2>&1 || CODE=$?
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \

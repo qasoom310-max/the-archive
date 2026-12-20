@@ -34,6 +34,16 @@ final class CommandPalette extends Component
             'url' => url('/'),
         ]];
 
+        // For everybody signed in: where the team sends IT what it needs.
+        if (\App\Erp\ItTasks\ItDesk::ready()) {
+            $items[] = [
+                'label' => 'IT Department tasks',
+                'group' => 'Navigation',
+                'hint' => 'Send a task to IT',
+                'url' => url('/it-tasks'),
+            ];
+        }
+
         // Only the apps this database's business type exposes — the same gate as
         // the top app bar. Otherwise ⌘K would happily jump you into an app the
         // database doesn't run (e.g. Rent A Car in a perfume shop).

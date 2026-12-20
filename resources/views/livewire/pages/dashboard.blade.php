@@ -26,6 +26,38 @@
         </a>
     @endif
 
+    {{-- IT Department tasks — for everybody signed in. The team sends IT what
+         it needs here, with a picture, instead of a private message. The red
+         mark says what waits for THIS person: tasks to start (IT), or answers
+         they have not opened. --}}
+    @if ($itTasks !== null)
+        @php
+            $itNew = $itTasks['answered'] + $itTasks['news'];
+            $itBadge = $itTasks['waiting'] > 0
+                ? trans_choice('{1} :count waiting|[2,*] :count waiting', $itTasks['waiting'], ['count' => $itTasks['waiting']])
+                : ($itNew > 0 ? trans_choice('{1} :count new answer|[2,*] :count new answers', $itNew, ['count' => $itNew]) : null);
+        @endphp
+        <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/5 transition hover:ring-primary-400" data-dashboard-it-tasks>
+            <a href="{{ route('it_tasks.index') }}" wire:navigate class="flex min-w-0 flex-1 basis-64 items-center gap-4">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-400 text-chrome-900">
+                    {{-- Heroicons solid computer-desktop --}}
+                    <svg class="size-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 4.25A2.25 2.25 0 0 1 4.25 2h11.5A2.25 2.25 0 0 1 18 4.25v8.5A2.25 2.25 0 0 1 15.75 15h-3.105a3.501 3.501 0 0 0 1.1 1.677A.75.75 0 0 1 13.26 18H6.74a.75.75 0 0 1-.484-1.323A3.501 3.501 0 0 0 7.355 15H4.25A2.25 2.25 0 0 1 2 12.75v-8.5Zm1.5 0a.75.75 0 0 1 .75-.75h11.5a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-.75.75H4.25a.75.75 0 0 1-.75-.75v-7.5Z" clip-rule="evenodd"/></svg>
+                </span>
+                <span class="min-w-0">
+                    <span class="flex flex-wrap items-center gap-2 text-sm font-semibold text-chrome-900">
+                        {{ __('IT Department tasks') }}
+                        @if ($itBadge !== null)
+                            <span class="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-semibold text-white" data-dashboard-it-badge>{{ $itBadge }}</span>
+                        @endif
+                    </span>
+                    <span class="block text-xs text-chrome-500">{{ __('Need something from IT? Send it here with a picture, and read the answer here.') }}</span>
+                </span>
+            </a>
+            <a href="{{ route('it_tasks.index', ['new' => 1]) }}" wire:navigate data-dashboard-it-new
+               class="ms-auto shrink-0 rounded-lg bg-primary-400 px-3 py-1.5 text-xs font-semibold text-chrome-900 transition hover:bg-primary-500">{{ __('New task') }}</a>
+        </div>
+    @endif
+
     {{-- Apps — one big button per installed app the business type allows
          (Rent A Car, Limousine, Point of Sale, …). The fastest path from the
          dashboard into the app you actually use. --}}

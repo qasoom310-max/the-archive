@@ -1,0 +1,107 @@
+{
+    "app": "system",
+    "title": {
+        "en": "New page: IT Department tasks",
+        "ar": "صفحة جديدة: مهام قسم تقنية المعلومات"
+    },
+    "points": {
+        "en": [
+            "There is a new page for everything you need from IT: \"IT Department tasks\". It has its own box on the dashboard, with a \"New task\" button.",
+            "Write what you need and add pictures (a screenshot or a phone photo, up to 6). Send it here instead of a private message.",
+            "You see only your own tasks, with IT's answers. The bell tells you when IT answers or changes your task.",
+            "IT sees every task in one list, with one button for the next step (\"Start task\", then \"Done\") and a three-dots menu for \"Reply\" and \"Reject\"."
+        ],
+        "ar": [
+            "توجد صفحة جديدة لكل ما تحتاجه من قسم التقنية: «مهام قسم تقنية المعلومات». لها مربع خاص في لوحة التحكم، مع زر «مهمة جديدة».",
+            "اكتب ما تحتاجه وأضف صورًا (لقطة شاشة أو صورة من الهاتف، حتى 6 صور). أرسلها هنا بدل الرسائل الخاصة.",
+            "ترى مهامك أنت فقط، مع ردود قسم التقنية. الجرس ينبهك عندما يرد قسم التقنية أو يغيّر حالة مهمتك.",
+            "قسم التقنية يرى كل المهام في قائمة واحدة، مع زر واحد للخطوة التالية («ابدأ» ثم «تم») وقائمة النقاط الثلاث لـ«رد» و«رفض»."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, everybody sent their IT requests in private messages. A request could get lost between chats, nobody could see what was still waiting, and the pictures were scattered.",
+            "Now each request is a task with a number. It is \"Not started\" until IT presses \"Start task\". Then it is \"Active\". At the end it is \"Done\" or \"Rejected\". To reject a task IT must write the reason, and the person who asked reads it.",
+            "Each person sees only the tasks they sent. The people who handle IT tasks, and the owner, see all of them. The owner chooses who handles IT tasks at the top of the page. Until somebody is chosen, new tasks come to the owner.",
+            "Both sides can reply on a task, with pictures if they help. Every step stays on the task with the name and the time. A task cannot be deleted. IT or the owner can open a finished or rejected task again.",
+            "A red label marks what you have not opened yet: \"New\" for IT, \"New answer\" for the person who asked. The box on the dashboard shows the count too.",
+            "The pictures on a task are seen only by the person who sent it, the people who handle IT tasks and the owner."
+        ],
+        "ar": [
+            "سابقًا كان الجميع يرسلون طلباتهم إلى قسم التقنية في الرسائل الخاصة. كان الطلب يضيع بين المحادثات، ولا أحد يرى ما الذي ما زال ينتظر، والصور متفرقة.",
+            "الآن كل طلب مهمة لها رقم. حالتها «لم يبدأ» حتى يضغط قسم التقنية «ابدأ». بعدها تصبح «نشط». وفي النهاية «تم» أو «مرفوضة». لرفض المهمة يجب أن يكتب قسم التقنية السبب، ويقرؤه صاحب الطلب.",
+            "كل شخص يرى المهام التي أرسلها فقط. من يتولون مهام قسم التقنية، والمالك، يرون كل المهام. المالك يختار من يتولى مهام قسم التقنية في أعلى الصفحة. وحتى يُختار شخص تصل المهام الجديدة إلى المالك.",
+            "الطرفان يستطيعان الرد على المهمة، مع صور إن كانت تفيد. كل خطوة تبقى على المهمة مع الاسم والوقت. المهمة لا تُحذف. قسم التقنية أو المالك يستطيع فتح مهمة منتهية أو مرفوضة من جديد.",
+            "علامة حمراء تدل على ما لم تفتحه بعد: «جديد» لقسم التقنية، و«رد جديد» لصاحب الطلب. المربع في لوحة التحكم يعرض العدد أيضًا.",
+            "صور المهمة يراها فقط من أرسلها، ومن يتولون مهام قسم التقنية، والمالك."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open the dashboard (the first page after you sign in). In the box \"IT Department tasks\" press \"New task\".",
+            "Under \"What do you need?\" write the problem or the request in your own words.",
+            "Press \"Add picture\" to add a screenshot or a phone photo (up to 6). On a computer you can also paste a screenshot with Ctrl+V.",
+            "Press \"Send to IT\". The task appears in your list with its number.",
+            "When the bell shows \"IT answered you\", open the task and read the answer. To write back, type under \"Reply to IT\" and press \"Send reply\".",
+            "For IT: open \"IT Department tasks\". Tasks that are \"Not started\" are at the top. Press \"Start task\" when you begin. The task becomes \"Active\".",
+            "For IT: press the three dots on a row for \"Reply\" and \"Reject\". To reject, write the reason, then press \"Reject the task\".",
+            "For IT: when the work is finished press \"Done\". The task moves to the \"Done\" tab.",
+            "For the owner, once: at the top of the page, under \"Who handles IT tasks?\", choose the person and press \"Add\"."
+        ],
+        "ar": [
+            "افتح لوحة التحكم (أول صفحة بعد تسجيل الدخول). في مربع «مهام قسم تقنية المعلومات» اضغط «مهمة جديدة».",
+            "تحت «ماذا تحتاج؟» اكتب المشكلة أو الطلب بكلماتك.",
+            "اضغط «إضافة صورة» لإضافة لقطة شاشة أو صورة من الهاتف (حتى 6 صور). على الكمبيوتر يمكنك أيضًا لصق لقطة الشاشة بـ Ctrl+V.",
+            "اضغط «إرسال إلى قسم التقنية». تظهر المهمة في قائمتك مع رقمها.",
+            "عندما يظهر في الجرس «قسم التقنية رد عليك» افتح المهمة واقرأ الرد. للرد اكتب تحت «رد على قسم التقنية» ثم اضغط «إرسال الرد».",
+            "لقسم التقنية: افتح «مهام قسم تقنية المعلومات». المهام التي حالتها «لم يبدأ» في الأعلى. اضغط «ابدأ» عندما تبدأ العمل. تصبح المهمة «نشط».",
+            "لقسم التقنية: اضغط النقاط الثلاث في الصف لـ«رد» و«رفض». للرفض اكتب السبب ثم اضغط «رفض المهمة».",
+            "لقسم التقنية: عندما ينتهي العمل اضغط «تم». تنتقل المهمة إلى تبويب «تم».",
+            "للمالك، مرة واحدة: في أعلى الصفحة، تحت «من يتولى مهام قسم التقنية؟»، اختر الشخص واضغط «إضافة»."
+        ]
+    },
+    "images": [
+        {
+            "after": "dashboard-button.png",
+            "caption": {
+                "en": "The new box on the dashboard, with the \"New task\" button.",
+                "ar": "المربع الجديد في لوحة التحكم، مع زر «مهمة جديدة»."
+            }
+        },
+        {
+            "after": "new-task-form.png",
+            "caption": {
+                "en": "Sending a task: what you need, and two pictures added.",
+                "ar": "إرسال مهمة: ما تحتاجه، مع صورتين مضافتين."
+            }
+        },
+        {
+            "after": "it-list.png",
+            "caption": {
+                "en": "What IT sees: every task in one list, with one button for the next step.",
+                "ar": "ما يراه قسم التقنية: كل المهام في قائمة واحدة، مع زر واحد للخطوة التالية."
+            }
+        },
+        {
+            "after": "it-list-menu.png",
+            "caption": {
+                "en": "The three dots on a row: Reply, Done and Reject.",
+                "ar": "النقاط الثلاث في الصف: رد، وتم، ورفض."
+            }
+        },
+        {
+            "after": "task-page.png",
+            "caption": {
+                "en": "A task opened: the picture, the buttons, and the replies from both sides.",
+                "ar": "مهمة مفتوحة: الصورة، والأزرار، وردود الطرفين."
+            }
+        },
+        {
+            "after": "sender-phone.png",
+            "caption": {
+                "en": "On a phone: the person who asked sees \"New answer\" on their task.",
+                "ar": "على الهاتف: صاحب الطلب يرى «رد جديد» على مهمته."
+            }
+        }
+    ]
+}

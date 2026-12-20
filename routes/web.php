@@ -201,6 +201,16 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/my-tasks', \App\Livewire\Team\MyTasks::class)->name('team.my_tasks');
     // Company rules for everyone signed in, with "I have read and agree".
     Route::get('/rules', \App\Livewire\Pages\CompanyRulesPage::class)->name('rules');
+    // IT Department tasks: the team sends what it needs from IT, with pictures,
+    // and IT answers there. Pictures go straight to the controller and stay on
+    // the private disk (a screenshot can show customer data).
+    Route::get('/it-tasks', \App\Livewire\ItTasks\ItTaskList::class)->name('it_tasks.index');
+    Route::post('/it-tasks/picture', [\App\Http\Controllers\ItTaskPictureController::class, 'store'])
+        ->middleware('throttle:60,1')->name('it_tasks.picture.store');
+    Route::get('/it-tasks/picture/{file}', [\App\Http\Controllers\ItTaskPictureController::class, 'show'])
+        ->whereNumber('file')->name('it_tasks.picture');
+    Route::get('/it-tasks/{task}', \App\Livewire\ItTasks\ItTaskPage::class)
+        ->whereNumber('task')->name('it_tasks.show');
     Route::get('/app/settings/abdullah/website', \App\Livewire\Settings\AbdullahWebsite::class)->name('abdullah.website');
     Route::post('/app/settings/abdullah/website/upload', \App\Http\Controllers\AbdullahChatUploadController::class)
         ->middleware('throttle:600,1')->name('abdullah.chat-upload');

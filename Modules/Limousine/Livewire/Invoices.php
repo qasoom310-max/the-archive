@@ -80,6 +80,13 @@ final class Invoices extends Component
     #[Locked]
     public ?int $payingBulkId = null;
 
+    /** "Remove invoices" dialog for a bulk invoice, or null. */
+    #[Locked]
+    public ?int $removingBulkId = null;
+
+    /** @var list<int|string> the invoices ticked to take out of it */
+    public array $removePicked = [];
+
     /** The payment link just made for a bulk invoice, shown to copy. */
     public string $bulkLinkUrl = '';
 
@@ -292,6 +299,62 @@ final class Invoices extends Component
         $this->bulkLinkUrl = '';
     }
 
+    /** Open the list of a bulk invoice's invoices, to take some out. */
+    public function openBulkRemove(int $id): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->resetErrorBag('removePicked');
+
+        $bulk = LimoBulkInvoice::query()->find($id);
+        if ($bulk === null || $bulk->isCancelled()) {
+            return;
+        }
+
+        $this->removingBulkId = $bulk->id;
+        $this->removePicked = [];
+    }
+
+    public function closeBulkRemove(): void
+    {
+        $this->removingBulkId = null;
+        $this->removePicked = [];
+    }
+
+    /** Take the ticked invoices out of the bulk invoice. */
+    public function saveBulkRemove(BulkInvoices $bulks): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->resetErrorBag('removePicked');
+
+        $bulk = $this->removingBulkId !== null ? LimoBulkInvoice::query()->find($this->removingBulkId) : null;
+        if ($bulk === null) {
+            $this->closeBulkRemove();
+
+            return;
+        }
+
+        try {
+            $removed = $bulks->remove($bulk, array_map('intval', $this->removePicked));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->addError('removePicked', (string) ($e->validator->errors()->first('bulk') ?: $e->getMessage()));
+
+            return;
+        }
+
+        app(\App\Erp\Activity\ActivityLogger::class)->log(
+            'bulk_invoice_invoices_removed',
+            (string) $bulk->reference,
+            implode(', ', $removed),
+        );
+
+        $this->closeBulkRemove();
+        $this->notice = __(':count invoice(s) removed from :reference: :list', [
+            'count' => count($removed),
+            'reference' => (string) $bulk->reference,
+            'list' => implode(', ', array_slice($removed, 0, 10)),
+        ]);
+    }
+
     /** Mark it as sent to the customer today, or take the mark off. */
     public function toggleBulkSent(int $id): void
     {
@@ -487,6 +550,7 @@ final class Invoices extends Component
 
         return view('limousine::invoices', [
             'canManage' => $user instanceof User && $user->canApproveMaintenance(),
+            'canRemove' => $this->mayAccess(Permission::Write),
             // Only for whoever can settle them: owner and accountants.
             'customerCheckCount' => $user instanceof User && $user->canConfirmPayments()
                 ? count(app(\Modules\Limousine\Support\CustomerCheck::class)->cases())
@@ -506,6 +570,9 @@ final class Invoices extends Component
             'bulks' => $bulks,
             'bulkCount' => LimoBulkInvoice::query()->whereNull('cancelled_at')->count(),
             'payingBulk' => $payingBulk,
+            'removingBulk' => $this->removingBulkId !== null
+                ? LimoBulkInvoice::query()->with(['customer:id,name', 'invoices' => static fn ($q) => $q->orderByRaw('COALESCE(service_date, issue_date)')->orderBy('id')])->find($this->removingBulkId)
+                : null,
             // Money that came in online after the bills were already paid.
             'bulkOverpaid' => $bulks !== null && $bulks->isNotEmpty()
                 ? \Modules\Limousine\Models\LimoPaymentLink::query()

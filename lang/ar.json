@@ -5749,5 +5749,12 @@
     "Trips, day by day": "الرحلات يومًا بيوم",
     "asked for by :name": "بطلب من :name",
     "This period has more than :count trips. The first :count are shown: choose a shorter period to see the rest.": "في هذه الفترة أكثر من :count رحلة. تُعرض أول :count فقط: اختر فترة أقصر لترى الباقي.",
-    "The trips shown: :trips, :amount.": "الرحلات المعروضة: :trips، :amount."
+    "The trips shown: :trips, :amount.": "الرحلات المعروضة: :trips، :amount.",
+    "Remove invoices": "إزالة فواتير",
+    "Tick the invoices to remove first.": "حدّد أولاً الفواتير المراد إزالتها.",
+    "At least one invoice must stay. To remove them all, cancel the bulk invoice.": "يجب أن تبقى فاتورة واحدة على الأقل. لإزالتها كلها ألغِ الفاتورة المجمعة.",
+    ":count invoice(s) removed from :reference: :list": "أُزيلت :count فاتورة من :reference: :list",
+    "Tick the invoices to take out of this bulk invoice. They are not deleted: they stay in the Invoices list with any money already received, and can go in another bulk invoice.": "حدّد الفواتير المراد إخراجها من هذه الفاتورة المجمعة. لا تُحذف: تبقى في قائمة الفواتير مع أي مبلغ استُلم عليها، ويمكن وضعها في فاتورة مجمعة أخرى.",
+    "If a payment link was already sent for this bulk invoice, press Create payment link again afterwards so it asks for the new amount.": "إذا أُرسل رابط دفع لهذه الفاتورة المجمعة من قبل، اضغط «إنشاء رابط دفع» مرة أخرى بعد الإزالة ليطلب المبلغ الجديد.",
+    "Remove from bulk invoice": "إزالة من الفاتورة المجمعة"
 }

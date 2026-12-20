@@ -225,6 +225,43 @@ final class BulkInvoices
         });
     }
 
+    /**
+     * Take some invoices out of a bulk invoice. They become ordinary invoices
+     * again (free to go in another bulk invoice); money already received on
+     * them stays where it is. At least one invoice must stay: emptying a bulk
+     * invoice is cancelling it, which is a manager's decision.
+     *
+     * @param  list<int>  $invoiceIds
+     * @return list<string> the references taken out
+     */
+    public function remove(LimoBulkInvoice $bulk, array $invoiceIds): array
+    {
+        if ($bulk->isCancelled()) {
+            $this->refuse(__('This bulk invoice was cancelled.'));
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $invoiceIds), static fn (int $id): bool => $id > 0)));
+
+        return DB::transaction(function () use ($bulk, $ids): array {
+            $inside = LimoInvoice::query()->where('bulk_invoice_id', $bulk->id)->lockForUpdate()->get(['id', 'reference']);
+            $leaving = $inside->whereIn('id', $ids);
+
+            if ($leaving->isEmpty()) {
+                $this->refuse(__('Tick the invoices to remove first.'));
+            }
+            if ($leaving->count() >= $inside->count()) {
+                $this->refuse(__('At least one invoice must stay. To remove them all, cancel the bulk invoice.'));
+            }
+
+            LimoInvoice::query()
+                ->where('bulk_invoice_id', $bulk->id)
+                ->whereIn('id', $leaving->pluck('id')->all())
+                ->update(['bulk_invoice_id' => null]);
+
+            return array_values($leaving->pluck('reference')->map(static fn ($r): string => (string) $r)->all());
+        });
+    }
+
     private function day(?string $value): ?string
     {
         return $value !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? $value : null;

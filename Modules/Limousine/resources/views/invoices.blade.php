@@ -357,6 +357,41 @@
         </div>
     @endif
 
+    {{-- Take some invoices out of a bulk invoice. --}}
+    @if ($removingBulk)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4"
+             x-on:keydown.escape.window="$wire.closeBulkRemove()">
+            <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeBulkRemove()" data-bulk-remove>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Remove invoices') }}</h2>
+                <p class="mt-1 text-xs text-chrome-500">{{ $removingBulk->reference }} · {{ $removingBulk->customer?->name }}</p>
+                <p class="mt-2 rounded-lg bg-chrome-50 px-3 py-2 text-xs text-chrome-600">{{ __('Tick the invoices to take out of this bulk invoice. They are not deleted: they stay in the Invoices list with any money already received, and can go in another bulk invoice.') }}</p>
+
+                <div class="mt-4 max-h-[45vh] divide-y divide-chrome-100 overflow-y-auto rounded-lg border border-chrome-200">
+                    @foreach ($removingBulk->invoices as $inside)
+                        <label wire:key="lbulk-rm-{{ $inside->id }}" class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-chrome-50" data-bulk-remove-row>
+                            <input type="checkbox" wire:model="removePicked" value="{{ $inside->id }}" class="rounded border-chrome-300 text-primary-600">
+                            <span class="font-medium text-chrome-800">{{ $inside->reference }}</span>
+                            <span class="text-xs text-chrome-500">{{ ($inside->service_date ?? $inside->issue_date)?->isoFormat('DD-MMM-YYYY') }}</span>
+                            <span class="ms-auto text-end text-xs text-chrome-600" dir="ltr">
+                                {{ \App\Erp\Views\ValueFormat::money((float) $inside->total) }}
+                                @if ((float) $inside->amount_paid > 0.0005)
+                                    <span class="block text-emerald-700">{{ __('Paid') }} {{ \App\Erp\Views\ValueFormat::money((float) $inside->amount_paid) }}</span>
+                                @endif
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('removePicked') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
+                <p class="mt-2 text-xs text-chrome-500">{{ __('If a payment link was already sent for this bulk invoice, press Create payment link again afterwards so it asks for the new amount.') }}</p>
+
+                <div class="mt-5 flex justify-between gap-2">
+                    <button type="button" wire:click="closeBulkRemove" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
+                    <button type="button" wire:click="saveBulkRemove" wire:loading.attr="disabled" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50" data-bulk-remove-save>{{ __('Remove from bulk invoice') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- The payment link for a whole bulk invoice, ready to copy. --}}
     @if ($bulkLinkUrl !== '')
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4"

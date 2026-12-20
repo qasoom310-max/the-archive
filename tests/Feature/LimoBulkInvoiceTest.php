@@ -224,4 +224,72 @@ final class LimoBulkInvoiceTest extends TestCase
         $this->assertStringContainsString('BINV/00001', $html);
         $this->assertStringContainsString('Tax Invoice BINV/00001', $html);
     }
+
+    public function test_ticked_invoices_are_removed_from_a_bulk_invoice(): void
+    {
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $c = $this->trip($customer, 25, '2026-06-14');
+        $bulk = app(BulkInvoices::class)->create([$a->id, $b->id, $c->id]);
+
+        Livewire::test(Invoices::class)->set('tab', 'bulk')
+            ->assertSeeHtml('data-bulk-remove-open')
+            ->call('openBulkRemove', $bulk->id)
+            ->assertSeeHtml('data-bulk-remove-row')
+            ->set('removePicked', [(string) $b->id])
+            ->call('saveBulkRemove')
+            ->assertHasNoErrors()
+            ->assertSet('removingBulkId', null);
+
+        $this->assertNull($b->fresh()->bulk_invoice_id);
+        $this->assertSame($bulk->id, $a->fresh()->bulk_invoice_id);
+        $this->assertSame($bulk->id, $c->fresh()->bulk_invoice_id);
+        $this->assertEqualsWithDelta(65.0, $bulk->fresh()->total(), 0.001);
+        // The invoice itself is untouched and free for another bulk invoice.
+        $this->assertEqualsWithDelta(60.0, (float) $b->fresh()->total, 0.001);
+        app(BulkInvoices::class)->create([$b->id]);
+    }
+
+    public function test_removing_needs_a_tick_and_must_leave_one_invoice(): void
+    {
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $bulk = app(BulkInvoices::class)->create([$a->id, $b->id]);
+        $other = $this->trip($this->customer('Other Co'), 10, '2026-06-15');
+
+        $page = Livewire::test(Invoices::class)->set('tab', 'bulk')->call('openBulkRemove', $bulk->id);
+
+        $page->call('saveBulkRemove')->assertHasErrors('removePicked');
+        // An invoice that is not in this bulk invoice counts as no tick.
+        $page->set('removePicked', [$other->id])->call('saveBulkRemove')->assertHasErrors('removePicked');
+        $page->set('removePicked', [$a->id, $b->id])->call('saveBulkRemove')->assertHasErrors('removePicked');
+
+        $this->assertSame(2, LimoInvoice::query()->where('bulk_invoice_id', $bulk->id)->count());
+    }
+
+    public function test_removing_needs_permission_to_change_invoices(): void
+    {
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $bulk = app(BulkInvoices::class)->create([$a->id, $b->id]);
+
+        $staff = User::factory()->create(['is_admin' => false]);
+        $group = \App\Models\Auth\Group::query()->create(['name' => 'Readers', 'code' => 'readers']);
+        $staff->groups()->attach($group->id);
+        \App\Models\Auth\ModelAccess::query()->create([
+            'name' => 'read invoices', 'model' => 'limousine.invoice', 'group_id' => $group->id,
+            'perm_read' => true, 'perm_write' => false, 'perm_create' => false, 'perm_unlink' => false,
+        ]);
+
+        Livewire::actingAs($staff)->test(Invoices::class)->set('tab', 'bulk')
+            ->assertDontSeeHtml('data-bulk-remove-open')
+            ->set('removePicked', [$a->id])
+            ->call('openBulkRemove', $bulk->id)
+            ->assertForbidden();
+
+        $this->assertSame($bulk->id, $a->fresh()->bulk_invoice_id);
+    }
 }

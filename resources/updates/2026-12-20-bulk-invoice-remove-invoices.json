@@ -1,0 +1,70 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Bulk invoices: remove invoices from a bulk invoice",
+        "ar": "الفواتير المجمعة: إزالة فواتير من فاتورة مجمعة"
+    },
+    "points": {
+        "en": [
+            "The three-dots menu of a bulk invoice has a new item, Remove invoices, under Receive payment.",
+            "It lists the invoices inside the bulk invoice. Tick the ones that should not be in it and press Remove from bulk invoice.",
+            "A removed invoice is not deleted. It stays in the Invoices list with any money already received, and can go in another bulk invoice.",
+            "At least one invoice must stay. To take them all out, cancel the bulk invoice."
+        ],
+        "ar": [
+            "في قائمة النقاط الثلاث للفاتورة المجمعة عنصر جديد، «إزالة فواتير»، تحت «استلام دفعة».",
+            "يعرض الفواتير الموجودة داخل الفاتورة المجمعة. حدّد ما لا يجب أن يكون فيها واضغط «إزالة من الفاتورة المجمعة».",
+            "الفاتورة المُزالة لا تُحذف. تبقى في قائمة الفواتير مع أي مبلغ استُلم عليها، ويمكن وضعها في فاتورة مجمعة أخرى.",
+            "يجب أن تبقى فاتورة واحدة على الأقل. لإخراجها كلها ألغِ الفاتورة المجمعة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, an invoice put in a bulk invoice by mistake could not be taken out. The only way was to cancel the whole bulk invoice, which only a manager can do, and make it again without that invoice.",
+            "Now anyone who can change invoices can take single invoices out. The total, paid and balance of the bulk invoice follow at once, because they are always read from the invoices inside it. The downloaded bulk invoice also shows only the invoices left.",
+            "Money is never moved. A receipt already written on a removed invoice stays on that invoice.",
+            "If a payment link was already sent to the customer for this bulk invoice, press Create payment link again after removing, so the link asks for the new amount. Each removal is written in the activity log with the invoice numbers.",
+            "The pictures show a made-up bulk invoice from the demo copy."
+        ],
+        "ar": [
+            "في السابق لم يكن ممكناً إخراج فاتورة وُضعت بالخطأ في فاتورة مجمعة. الطريقة الوحيدة كانت إلغاء الفاتورة المجمعة كلها، وهذا للمدير فقط، ثم إنشاؤها من جديد دون تلك الفاتورة.",
+            "الآن كل من يستطيع تعديل الفواتير يستطيع إخراج فواتير منفردة. إجمالي الفاتورة المجمعة والمدفوع والرصيد تتغير فوراً لأنها تُقرأ دائماً من الفواتير التي بداخلها. والملف المنزَّل يعرض الفواتير الباقية فقط.",
+            "لا يُنقل أي مبلغ. الإيصال المكتوب على فاتورة مُزالة يبقى على تلك الفاتورة.",
+            "إذا أُرسل رابط دفع للعميل لهذه الفاتورة المجمعة من قبل، اضغط «إنشاء رابط دفع» مرة أخرى بعد الإزالة ليطلب الرابط المبلغ الجديد. كل إزالة تُكتب في سجل النشاط مع أرقام الفواتير.",
+            "الصور تعرض فاتورة مجمعة وهمية من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices, then the Bulk invoices tab.",
+            "On the bulk invoice, press the three dots at the end of the row.",
+            "Choose Remove invoices.",
+            "Tick every invoice that should come out.",
+            "Press Remove from bulk invoice. A line at the top of the page says which invoices were removed."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم الفواتير، ثم تبويب الفواتير المجمعة.",
+            "في صف الفاتورة المجمعة اضغط النقاط الثلاث في آخر الصف.",
+            "اختر «إزالة فواتير».",
+            "حدّد كل فاتورة يجب إخراجها.",
+            "اضغط «إزالة من الفاتورة المجمعة». يظهر سطر أعلى الصفحة يذكر الفواتير التي أُزيلت."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The three-dots menu of a bulk invoice. After: Remove invoices sits under Receive payment.",
+                "ar": "قائمة النقاط الثلاث لفاتورة مجمعة. بعد: «إزالة فواتير» تحت «استلام دفعة»."
+            }
+        },
+        {
+            "after": "dialog.png",
+            "caption": {
+                "en": "The new box: tick the invoices to take out.",
+                "ar": "النافذة الجديدة: حدّد الفواتير المراد إخراجها."
+            }
+        }
+    ]
+}

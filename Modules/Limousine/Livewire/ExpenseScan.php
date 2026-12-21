@@ -22,6 +22,7 @@ use Modules\Limousine\Models\LimoDriverBill;
 use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Services\BillScanner;
+use Modules\Limousine\Services\ScannedBillDuplicates;
 
 /**
  * Scan a bill: take a photo, check what was read, save it as an expense.
@@ -109,6 +110,16 @@ final class ExpenseScan extends Component
 
     public string $notes = '';
 
+    /** The number printed on the bill, as read; can be corrected. */
+    public string $bill_no = '';
+
+    /**
+     * The person looked at the saved bill with the same supplier, date and
+     * total and says this one is a different bill. Not enough for the same
+     * photo or the same bill number: those are never saved twice.
+     */
+    public bool $notDuplicate = false;
+
     protected function accessModelKey(): string
     {
         return 'limousine.expense';
@@ -169,6 +180,8 @@ final class ExpenseScan extends Component
         $this->net_amount = $plain((float) $draft['net_amount']);
         $this->vat_rate = (string) $draft['vat_rate'];
         $this->notes = (string) $draft['notes'];
+        $this->bill_no = (string) ($draft['bill_no'] ?? '');
+        $this->notDuplicate = false;
         $this->resetValidation();
     }
 
@@ -228,6 +241,8 @@ final class ExpenseScan extends Component
         $this->net_amount = $plain((float) ($draft['net_amount'] ?? 0));
         $this->vat_rate = (string) ($draft['vat_rate'] ?? '0');
         $this->notes = (string) ($draft['notes'] ?? '');
+        $this->bill_no = (string) ($draft['bill_no'] ?? '');
+        $this->notDuplicate = false;
         $this->resetValidation();
     }
 
@@ -251,7 +266,7 @@ final class ExpenseScan extends Component
     /** Back to the first screen, ready for a photo. Touches nothing on disk. */
     private function clear(): void
     {
-        $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate']);
+        $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate', 'bill_no', 'notDuplicate']);
         $this->category = 'other';
         $this->vat_rate = '0';
         $this->resetValidation();
@@ -427,7 +442,7 @@ final class ExpenseScan extends Component
             ? LimoDriverBill::query()->where('status', LimoDriverBill::STATUS_NEW)->find($this->billId)
             : null;
         $scan = $bill !== null
-            ? ['user' => Auth::id(), 'path' => $bill->photo_path, 'draft' => []]
+            ? ['user' => Auth::id(), 'path' => $bill->photo_path, 'hash' => $bill->photo_hash, 'draft' => []]
             : ($this->token !== '' ? $this->scan($this->token) : null);
         if ($scan === null) {
             $this->addError('scan', $this->billId > 0 ? __('That bill was already checked.') : __('That scan has expired. Take the photo again.'));
@@ -473,11 +488,26 @@ final class ExpenseScan extends Component
             'net_amount' => ['required', 'numeric', 'gt:0'],
             'vat_rate' => ['required', 'in:' . implode(',', LimoExpense::VAT_RATES)],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'bill_no' => ['nullable', 'string', 'max:60'],
         ], [], [
             'date' => __('Date'), 'category' => __('Category'), 'payee' => __('Paid to'),
             'net_amount' => __('Amount before VAT'), 'vat_rate' => __('VAT'), 'notes' => __('Notes'),
-            'currency' => __('Currency'), 'exchange_rate' => __('Exchange rate'),
+            'currency' => __('Currency'), 'exchange_rate' => __('Exchange rate'), 'bill_no' => __('Bill number'),
         ]);
+
+        // The same bill twice: the same photo or bill number is never saved
+        // again; the same supplier, date and total needs a person's word.
+        $matches = $this->duplicates($scan['hash']);
+        if (ScannedBillDuplicates::blocks($matches)) {
+            $this->addError('duplicate', __('This bill has already been scanned.'));
+
+            return null;
+        }
+        if ($matches !== [] && ! $this->notDuplicate) {
+            $this->addError('notDuplicate', __('A bill with the same supplier, date and total is already saved. Open it and compare. Tick the box only if this is a different bill.'));
+
+            return null;
+        }
 
         $expense = new LimoExpense();
         // This screen asked the petty-cash question itself.
@@ -494,6 +524,8 @@ final class ExpenseScan extends Component
         ]);
         // From the server's own record of the upload, not from the page.
         $expense->setAttribute('bill_path', $scan['path']);
+        // What tells this bill apart, so it is recognised if it comes again.
+        ScannedBillDuplicates::stamp($expense, $scan['hash'], $this->bill_no);
         if ($this->currency !== 'BHD') {
             // What the paper said, kept beside the BHD figures.
             $expense->setAttribute('bill_currency', $this->currency);
@@ -550,7 +582,7 @@ final class ExpenseScan extends Component
     /**
      * The parked scan for a token, only if it belongs to the signed-in user.
      *
-     * @return array{user: int|string|null, path: string, draft: array<string, mixed>}|null
+     * @return array{user: int|string|null, path: string, hash: string|null, draft: array<string, mixed>}|null
      */
     private function scan(string $token): ?array
     {
@@ -561,8 +593,39 @@ final class ExpenseScan extends Component
         $scan = Cache::get(ExpenseBillController::cacheKey($token));
 
         return is_array($scan) && ($scan['user'] ?? null) === Auth::id() && is_string($scan['path'] ?? null) && is_array($scan['draft'] ?? null)
-            ? ['user' => $scan['user'], 'path' => $scan['path'], 'draft' => $scan['draft']]
+            ? ['user' => $scan['user'], 'path' => $scan['path'], 'hash' => is_string($scan['hash'] ?? null) ? $scan['hash'] : null, 'draft' => $scan['draft']]
             : null;
+    }
+
+    /** The photo fingerprint of the bill on screen, from the server's own record. */
+    private function currentHash(): ?string
+    {
+        if ($this->billId > 0) {
+            $hash = LimoDriverBill::query()->whereKey($this->billId)->value('photo_hash');
+
+            return is_string($hash) && $hash !== '' ? $hash : null;
+        }
+
+        return $this->token !== '' ? ($this->scan($this->token)['hash'] ?? null) : null;
+    }
+
+    /** What the boxes on screen add up to in BHD, VAT included, as the expense would save it. */
+    private function bhdTotal(): float
+    {
+        $net = is_numeric($this->net_amount) ? round(max(0.0, (float) $this->net_amount) * $this->rate(), 3) : 0.0;
+        $rate = in_array((int) $this->vat_rate, LimoExpense::VAT_RATES, true) ? (int) $this->vat_rate : 0;
+
+        return round($net + round($net * $rate / 100, 3), 3);
+    }
+
+    /**
+     * Saved expenses the bill on screen would be a second copy of.
+     *
+     * @return list<array{kind: string, expense: LimoExpense}>
+     */
+    private function duplicates(?string $hash): array
+    {
+        return app(ScannedBillDuplicates::class)->find($hash, $this->payee, $this->bill_no, $this->date, $this->bhdTotal());
     }
 
     public function render(): View
@@ -570,7 +633,20 @@ final class ExpenseScan extends Component
         $net = is_numeric($this->net_amount) ? max(0.0, (float) $this->net_amount) : 0.0;
         $rate = in_array((int) $this->vat_rate, LimoExpense::VAT_RATES, true) ? (int) $this->vat_rate : 0;
 
+        // Already entered? Worked out from the boxes as they stand, so a
+        // corrected supplier, number, date or amount updates the warning.
+        $matches = ($this->token !== '' || $this->billId > 0) ? $this->duplicates($this->currentHash()) : [];
+
         return view('limousine::expense-scan', [
+            'duplicates' => array_map(static fn (array $m): array => [
+                'reference' => (string) $m['expense']->reference,
+                'date' => (string) $m['expense']->date?->format('j-M-y'),
+                'payee' => (string) ($m['expense']->payee ?? ''),
+                'amount' => (float) $m['expense']->amount,
+                'url' => url('/app/limousine/expense/' . $m['expense']->id),
+                'reason' => ScannedBillDuplicates::reason($m['kind']),
+            ], $matches),
+            'duplicateBlocks' => ScannedBillDuplicates::blocks($matches),
             'available' => BillScanner::isAvailable(),
             'drivers' => LimoDriver::query()->where('active', true)->orWhere('id', (int) $this->driver)->orderBy('name')->get(['id', 'name']),
             'driverChosen' => $this->driver === self::NO_DRIVER || $this->driverId() !== null,

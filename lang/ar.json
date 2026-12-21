@@ -5923,5 +5923,17 @@
     "Only :amount of this trip's :price was paid, so that is the amount that counts.": "دُفع :amount فقط من سعر هذه الرحلة :price، لذلك يُحتسب هذا المبلغ.",
     "The :amount paid on this booking pays for its other trips first, so nothing is left to give back for this trip.": "المبلغ المدفوع على هذا الحجز :amount يغطي رحلاته الأخرى أولاً، فلا يبقى شيء يُعاد عن هذه الرحلة.",
     "Trip cancelled. A refund of :amount BD is due for the part that was paid.": "تم إلغاء الرحلة. يُستحق استرداد :amount د.ب عن الجزء المدفوع.",
-    "part paid, of :price": "مدفوعة جزئياً، من أصل :price"
+    "part paid, of :price": "مدفوعة جزئياً، من أصل :price",
+    "This bill has already been scanned.": "تم مسح هذه الفاتورة من قبل.",
+    "It was saved as expense :ref of :date.": "حُفظت كمصروف :ref بتاريخ :date.",
+    "The very same photo was scanned before.": "الصورة نفسها مُسحت من قبل.",
+    "The same bill number is already saved.": "رقم الفاتورة نفسه محفوظ من قبل.",
+    "Same supplier, date and total.": "نفس المورد والتاريخ والإجمالي.",
+    "A bill with the same supplier, date and total is already saved. Open it and compare. Tick the box only if this is a different bill.": "توجد فاتورة محفوظة بنفس المورد والتاريخ والإجمالي. افتحها وقارن. ضع علامة في المربع فقط إذا كانت هذه فاتورة مختلفة.",
+    "Bill number": "رقم الفاتورة",
+    "This bill may already have been scanned.": "قد تكون هذه الفاتورة مُسحت من قبل.",
+    "It cannot be saved a second time.": "لا يمكن حفظها مرة ثانية.",
+    "Open the saved bill and compare before you save.": "افتح الفاتورة المحفوظة وقارن قبل الحفظ.",
+    "I checked: this is a different bill.": "تحققت: هذه فاتورة مختلفة.",
+    "The invoice or receipt number printed on the bill. It stops the same bill being entered twice.": "رقم الفاتورة أو الإيصال المطبوع عليها. يمنع إدخال الفاتورة نفسها مرتين."
 }

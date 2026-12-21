@@ -1,0 +1,83 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Scan a bill: the same bill cannot be entered twice",
+        "ar": "مسح فاتورة: لا يمكن إدخال الفاتورة نفسها مرتين"
+    },
+    "points": {
+        "en": [
+            "When you scan a bill that is already saved, the screen now says clearly: \"This bill has already been scanned.\", with the expense it was saved as.",
+            "The same photo, or the same bill number from the same supplier, can never be saved a second time.",
+            "A bill with the same supplier, date and total as a saved one must be checked first: it is saved only when you tick \"I checked: this is a different bill.\"",
+            "The bill number printed on the bill is now read into a new \"Bill number\" box and kept with the expense."
+        ],
+        "ar": [
+            "عند مسح فاتورة محفوظة من قبل، تقول الشاشة الآن بوضوح: «تم مسح هذه الفاتورة من قبل.»، مع المصروف الذي حُفظت به.",
+            "الصورة نفسها، أو رقم الفاتورة نفسه من المورد نفسه، لا يمكن حفظها مرة ثانية أبدًا.",
+            "الفاتورة التي لها نفس المورد والتاريخ والإجمالي لفاتورة محفوظة يجب التحقق منها أولًا: تُحفظ فقط عندما تضع علامة على «تحققت: هذه فاتورة مختلفة.»",
+            "رقم الفاتورة المطبوع عليها يُقرأ الآن في مربع جديد «رقم الفاتورة» ويُحفظ مع المصروف."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, scanning a bill in the office did not check whether it had been entered already. The same bill could be scanned twice, by two people or by mistake, and the expense was counted twice. Only bills that drivers send from their trip link were checked, and even then the office was only warned.",
+            "Now every scanned bill is compared with the expenses already saved, in three ways: the very same photo, the same bill number (from the same supplier or for the same total), and the same supplier, date and total.",
+            "The very same photo is refused as soon as it is uploaded, before it is read. The message says which expense it was saved as.",
+            "The same bill number shows a red box \"This bill has already been scanned.\" and the save buttons are switched off. If the number was read wrong, correct it in the \"Bill number\" box and the bill can be saved.",
+            "The same supplier, date and total shows an amber box \"This bill may already have been scanned.\", because two real bills can match (two fills at the same station on the same day). Open the saved bill from the link, compare, and tick \"I checked: this is a different bill.\" only if it really is different. Two bills with different bill numbers are never treated as the same.",
+            "The same checks apply to the bills drivers send: a bill already saved cannot be saved again from \"Bills from drivers\", and a driver cannot send a photo that the office already scanned. Expenses typed in by hand count too: a scanned bill that matches one is flagged.",
+            "Expenses scanned before today get their photo fingerprint and, where a driver sent them, their bill number, so they are recognised too. Their bill number cannot be filled in when the office scanned them, so for those only the photo and the supplier, date and total are compared. This works in every company database that uses Limousine expenses."
+        ],
+        "ar": [
+            "سابقًا لم يكن مسح الفاتورة في المكتب يتحقق مما إذا كانت أُدخلت من قبل. كان يمكن مسح الفاتورة نفسها مرتين، من شخصين أو بالخطأ، فيُحسب المصروف مرتين. فقط الفواتير التي يرسلها السائقون من رابط الرحلة كانت تُفحص، وحتى حينها كان المكتب يُنبَّه فقط.",
+            "الآن تُقارن كل فاتورة ممسوحة بالمصروفات المحفوظة، بثلاث طرق: الصورة نفسها، ورقم الفاتورة نفسه (من المورد نفسه أو بنفس الإجمالي)، ونفس المورد والتاريخ والإجمالي.",
+            "الصورة نفسها تُرفض بمجرد رفعها، قبل قراءتها. وتذكر الرسالة المصروف الذي حُفظت به.",
+            "رقم الفاتورة نفسه يُظهر مربعًا أحمر «تم مسح هذه الفاتورة من قبل.» وتتوقف أزرار الحفظ. إذا قُرئ الرقم خطأً، صحّحه في مربع «رقم الفاتورة» ويمكن حفظ الفاتورة.",
+            "نفس المورد والتاريخ والإجمالي يُظهر مربعًا برتقاليًا «قد تكون هذه الفاتورة مُسحت من قبل.»، لأن فاتورتين حقيقيتين قد تتطابقان (تعبئتان في نفس المحطة في نفس اليوم). افتح الفاتورة المحفوظة من الرابط، وقارن، وضع علامة على «تحققت: هذه فاتورة مختلفة.» فقط إذا كانت مختلفة فعلًا. الفاتورتان برقمين مختلفين لا تُعاملان أبدًا على أنهما فاتورة واحدة.",
+            "نفس الفحوص تنطبق على الفواتير التي يرسلها السائقون: الفاتورة المحفوظة لا يمكن حفظها مرة ثانية من «فواتير من السائقين»، ولا يستطيع السائق إرسال صورة مسحها المكتب من قبل. والمصروفات المكتوبة يدويًا تُحسب أيضًا: الفاتورة الممسوحة التي تطابق واحدًا منها يُنبَّه عليها.",
+            "المصروفات الممسوحة قبل اليوم أخذت بصمة صورتها، ورقم فاتورتها إذا كان السائق أرسلها، فتُعرف هي أيضًا. أما التي مسحها المكتب فلا يمكن ملء رقم فاتورتها، فتُقارن بالصورة وبالمورد والتاريخ والإجمالي فقط. ويعمل هذا في كل قاعدة بيانات شركة تستخدم مصروفات الليموزين."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expenses, then press \"Scan a bill\".",
+            "Choose the driver (or \"Office bill, no driver\") and take the photo of the bill.",
+            "On \"Check what was read\", look at the \"Bill number\" box and correct it if it does not match the paper.",
+            "If a red box says \"This bill has already been scanned.\", the bill is already in the system. Press \"Discard\" and move on to the next bill.",
+            "If an amber box says \"This bill may already have been scanned.\", press the expense number in the box to open the saved bill and compare the two.",
+            "If it is the same bill, press \"Discard\". If it is a different bill, tick \"I checked: this is a different bill.\" and save as usual."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم المصروفات، ثم اضغط «مسح فاتورة».",
+            "اختر السائق (أو «فاتورة مكتب، بدون سائق») وصوّر الفاتورة.",
+            "في «راجِع ما تمت قراءته» انظر إلى مربع «رقم الفاتورة» وصحّحه إذا لم يطابق الورقة.",
+            "إذا قال مربع أحمر «تم مسح هذه الفاتورة من قبل.»، فالفاتورة موجودة في النظام. اضغط «تجاهل» وانتقل إلى الفاتورة التالية.",
+            "إذا قال مربع برتقالي «قد تكون هذه الفاتورة مُسحت من قبل.»، اضغط رقم المصروف في المربع لفتح الفاتورة المحفوظة وقارن بينهما.",
+            "إذا كانت الفاتورة نفسها اضغط «تجاهل». وإذا كانت فاتورة مختلفة ضع علامة على «تحققت: هذه فاتورة مختلفة.» واحفظ كالمعتاد."
+        ]
+    },
+    "images": [
+        {
+            "before": "review-before.png",
+            "after": "review-after.png",
+            "caption": {
+                "en": "Scanning a bill that is already saved. Before: nothing warned you. After: a red box names the saved expense, and saving is switched off.",
+                "ar": "مسح فاتورة محفوظة من قبل. قبل: لم يكن هناك أي تنبيه. بعد: مربع أحمر يذكر المصروف المحفوظ، والحفظ متوقف."
+            }
+        },
+        {
+            "after": "confirm-after.png",
+            "caption": {
+                "en": "Same supplier, date and total, but no bill number to compare: check the saved bill, then tick the box if it is a different bill.",
+                "ar": "نفس المورد والتاريخ والإجمالي دون رقم فاتورة للمقارنة: تحقق من الفاتورة المحفوظة، ثم ضع علامة في المربع إذا كانت فاتورة مختلفة."
+            }
+        },
+        {
+            "after": "review-after-ar.png",
+            "caption": {
+                "en": "The same warning on the Arabic screen.",
+                "ar": "التنبيه نفسه في الشاشة العربية."
+            }
+        }
+    ]
+}

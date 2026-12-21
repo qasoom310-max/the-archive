@@ -18,6 +18,11 @@
             {{ __('View the scanned bill') }}
         </a>
     @endif
+    @if ($expense?->getAttribute('bill_no'))
+        <p class="mb-3 ms-1 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm text-chrome-700 shadow-sm ring-1 ring-chrome-900/5" data-expense-bill-no>
+            {{ __('Bill number') }}: <span class="font-semibold" dir="ltr">{{ $expense->getAttribute('bill_no') }}</span>
+        </p>
+    @endif
 
     @if ($expense?->original_received_at)
         <p class="mb-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100" data-original-received-line>

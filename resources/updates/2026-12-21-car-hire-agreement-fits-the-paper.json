@@ -1,0 +1,63 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Printed Car Hire Agreement: every value now lands in its box",
+        "ar": "اتفاقية تأجير السيارة المطبوعة: كل قيمة تقع الآن في خانتها"
+    },
+    "points": {
+        "en": [
+            "Print agreement on a rental order now puts each value on its own line or box of the printed WANAAN form.",
+            "The date is printed one digit per box. The rate and the total rent go inside the BHD boxes.",
+            "Address, mobile, deposit, payment method and KM out / in / used are printed in their places too.",
+            "Times are printed in the 24-hour clock so they fit the line."
+        ],
+        "ar": [
+            "زر «طباعة الاتفاقية» في طلب التأجير يضع الآن كل قيمة على سطرها أو في خانتها في نموذج وانان المطبوع.",
+            "التاريخ يُطبع رقماً واحداً في كل خانة. السعر ومجموع الإيجار يُطبعان داخل خانات الدينار.",
+            "العنوان والموبايل والوديعة وطريقة الدفع وعدّاد الخروج والدخول والمستخدم تُطبع في أماكنها أيضاً.",
+            "الأوقات تُطبع بنظام 24 ساعة لتناسب السطر."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the values were printed in guessed places. On the real paper the name fell under its line, the driving licence number landed on the Type of Car line, the car on the Date / Time Replaced line, and the rate and total fell outside the charges table.",
+            "Now every place was measured from a scan of a real print on the form, so the values sit where the form expects them. The agreement number is printed in the clear space under the title.",
+            "The places hold for the same printer, the same paper and the same print settings as that print. If the paper is loaded higher or lower, or another printer is used, everything moves together by the same amount; tell the administrator how many millimetres and in which direction.",
+            "Not printed, because the system does not keep them: issue place and expiry date of the licence, other charges, traffic violations, received by, and the fuel and accessories boxes.",
+            "The pictures show a made-up order from the demo copy, with the measuring grid switched on."
+        ],
+        "ar": [
+            "في السابق كانت القيم تُطبع في أماكن تقديرية. على الورق الحقيقي وقع الاسم تحت سطره، ورقم الرخصة على سطر نوع السيارة، والسيارة على سطر تاريخ الاستبدال، والسعر والمجموع خارج جدول التكاليف.",
+            "الآن قيس كل مكان من صورة لطباعة حقيقية على النموذج، فتقع القيم حيث يتوقعها النموذج. رقم الاتفاقية يُطبع في الفراغ تحت العنوان.",
+            "الأماكن صحيحة للطابعة نفسها والورق نفسه وإعدادات الطباعة نفسها. إذا وُضع الورق أعلى أو أسفل، أو استُخدمت طابعة أخرى، يتحرك كل شيء معاً بالمقدار نفسه؛ أخبر المسؤول بعدد المليمترات والاتجاه.",
+            "لا يُطبع، لأن النظام لا يحفظه: مكان إصدار الرخصة وتاريخ انتهائها، التكاليف الأخرى، المخالفات المرورية، المستلم، وخانات الوقود والملحقات.",
+            "الصور تعرض طلباً وهمياً من النسخة التجريبية مع إظهار شبكة القياس."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Load the WANAAN Car Hire Agreement paper in the printer the same way as always.",
+            "Open Rent A Car, then Orders, and open the order.",
+            "Press Print agreement. A new tab opens with the print window.",
+            "Keep the print settings as they were: same printer, same paper size, scale 100%, no headers and footers.",
+            "Press Print and check the first sheet. If every value is off by the same amount, report the amount instead of changing settings."
+        ],
+        "ar": [
+            "ضع ورق اتفاقية تأجير السيارة في الطابعة بالطريقة المعتادة.",
+            "افتح تأجير السيارات، ثم الطلبات، وافتح الطلب.",
+            "اضغط «طباعة الاتفاقية». يفتح تبويب جديد مع نافذة الطباعة.",
+            "اترك إعدادات الطباعة كما كانت: الطابعة نفسها، حجم الورق نفسه، المقياس 100%، بدون رأس وتذييل.",
+            "اضغط طباعة وافحص الورقة الأولى. إذا كانت كل القيم منحرفة بالمقدار نفسه، أبلغ عن المقدار بدل تغيير الإعدادات."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Where the values are printed on the page (grid = 10 mm). After: moved to the lines and boxes of the form.",
+                "ar": "أماكن طباعة القيم على الصفحة (الشبكة = 10 مم). بعد: نُقلت إلى سطور النموذج وخاناته."
+            }
+        }
+    ]
+}

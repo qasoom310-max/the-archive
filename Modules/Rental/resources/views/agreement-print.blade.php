@@ -15,10 +15,11 @@
     $carType = trim(($veh?->make ?? '') . ' ' . ($veh?->model ?? ''));
     if ($carType === '') { $carType = (string) ($veh?->name ?? ''); }
 
+    // 24-hour clock: "Date / Time out" has room for 16 characters, not 19.
     $timeOut = $order->started_at
-        ? $order->started_at->format('d-m-Y h:i A')
+        ? $order->started_at->format('d-m-Y H:i')
         : trim(($order->start_date?->format('d-m-Y') ?? '') . ' ' . ($order->hired_time ?? ''));
-    $timeIn = $order->returned_at?->format('d-m-Y h:i A') ?? '';
+    $timeIn = $order->returned_at?->format('d-m-Y H:i') ?? '';
 
     $kmOut = $order->handover_km ?? $order->pickup_mileage;
     $kmIn = $order->return_km;
@@ -30,41 +31,46 @@
     $rateWeek = $order->rate_type === 'weekly' ? $rate : null;
     $rateMonth = $order->rate_type === 'monthly' ? $rate : null;
 
-    // Each field: [top_mm, left_mm, value, align(l|r|c), letter-spacing px].
-    // These are calibration estimates — append ?grid=1 to align, then nudge.
+    // The date boxes take one digit each (DD MM YYYY).
+    $dateDigits = $od ? str_split($od->format('dmY')) : [];
+    $dateLeft = [137.7, 143.8, 149.6, 155.4, 161.2, 166.8, 171.8, 176.8];
+
+    // Each field: [top_mm, left_mm, value, align(l|r), font pt (optional)].
+    // 'r' = left_mm is where the text ENDS. Positions were measured on
+    // 2026-12-21 from a scan of a real print on the WANAAN continuous form
+    // (same printer, same browser settings), so they hold the printer's own
+    // offset. Append ?grid=1 to see them; nudge here if the paper changes.
     $F = [
-        // Left column — customer
-        [38, 50, $cust?->name, 'l'],
-        [49, 50, $cust?->address, 'l'],
-        [57, 50, $order->phone ?: ($cust?->phone), 'l'],
-        // Date boxes (Day / Month / Year)
-        [40, 151, $od?->format('d'), 'c', 4],
-        [40, 165, $od?->format('m'), 'c', 4],
-        [40, 178, $od?->format('Y'), 'c', 3],
-        // Charges table (BHD column)
-        [74, 88, $rateDay !== null ? $money($rateDay) : null, 'l'],
-        [81, 88, $rateWeek !== null ? $money($rateWeek) : null, 'l'],
-        [88, 88, $rateMonth !== null ? $money($rateMonth) : null, 'l'],
-        [110, 88, $money($order->subtotal), 'l'],
-        [122, 70, $intf($veh?->next_maintenance_mileage), 'l'],
+        // Agreement number — the clear space under the title
+        [25.1, 96, $order->reference, 'l'],
+        // Customer
+        [32.8, 27.2, $cust?->name, 'l'],
+        [40.3, 30.7, $cust?->address ? \Illuminate\Support\Str::limit(trim((string) preg_replace('/\s+/', ' ', (string) $cust->address)), 60, '') : null, 'l'],
+        [46.9, 29, $order->phone ?: ($cust?->phone), 'l'],
+        // Charges table (BHD column, ending inside the box)
+        [63.7, 74.9, $rateDay !== null ? $money($rateDay) : null, 'r'],
+        [71, 74.9, $rateWeek !== null ? $money($rateWeek) : null, 'r'],
+        [78.4, 74.9, $rateMonth !== null ? $money($rateMonth) : null, 'r'],
+        [100.8, 74.9, $money($order->subtotal), 'r'],
+        [106.8, 55.4, $intf($veh?->next_maintenance_mileage), 'l'],
         // Right column — licence + vehicle
-        [70, 152, $cust?->license_no, 'l'],
-        [84, 152, '', 'l'],        // Expiry date — not stored yet
-        [91, 152, $carType, 'l'],
-        [98, 152, $veh?->plate_no, 'l'],
-        [105, 162, $timeOut, 'l'],
-        [112, 162, $timeIn, 'l'],
-        [126, 162, $order->additional_driver, 'l'],
-        [133, 162, $order->additional_driver_license, 'l'],
-        // Deposit / payment / KM
-        [152, 132, 'BD ' . $money($order->deposit), 'l'],
-        [152, 162, __(ucfirst((string) ($order->payment_type ?? ''))), 'l'],
-        [162, 118, $intf($kmOut), 'l'],
-        [162, 150, $intf($kmIn), 'l'],
-        [162, 178, $intf($kmUsed), 'l'],
-        // Reference (top-centre)
-        [16, 95, $order->reference, 'c'],
+        [53.2, 125.1, $cust?->license_no, 'l'],
+        [69.6, 115.8, $carType, 'l'],
+        [74.7, 109.9, $veh?->plate_no, 'l'],
+        [79.8, 119.8, $timeOut, 'l'],
+        [85.1, 117.8, $timeIn, 'l'],
+        [100.7, 122, $order->additional_driver, 'l'],
+        [106.4, 124.8, $order->additional_driver_license, 'l'],
+        // Deposit (small: its cell is nearly full) / payment / KM
+        [121.4, 119, (float) $order->deposit > 0 ? number_format((float) $order->deposit, $decimals, '.', '') : null, 'l', 8.5],
+        [126.4, 132.2, __(ucfirst((string) ($order->payment_type ?? ''))), 'l'],
+        [131.8, 109.9, $intf($kmOut), 'l'],
+        [131.8, 142.3, $intf($kmIn), 'l'],
+        [131.8, 178, $kmUsed !== null ? (string) $kmUsed : null, 'l'],
     ];
+    foreach ($dateDigits as $i => $digit) {
+        $F[] = [33.4, $dateLeft[$i], $digit, 'l'];
+    }
 @endphp
 <!doctype html>
 <html @if (app()->getLocale() === 'ar') dir="ltr" @endif>
@@ -139,10 +145,10 @@
         @foreach ($F as $field)
             @php
                 [$top, $left, $value, $align] = $field;
-                $sp = $field[4] ?? 0;
+                $pt = $field[4] ?? null;
             @endphp
             @if ($value !== null && $value !== '')
-                <span class="f" style="top:{{ $top }}mm; left:{{ $left }}mm; text-align:{{ ['l'=>'left','r'=>'right','c'=>'center'][$align] ?? 'left' }};@if($sp) letter-spacing:{{ $sp }}px;@endif">{{ $value }}</span>
+                <span class="f" style="top:{{ $top }}mm; left:{{ $left }}mm;@if($align === 'r') transform:translateX(-100%);@endif @if($pt) font-size:{{ $pt }}pt;@endif">{{ $value }}</span>
             @endif
         @endforeach
     </div>

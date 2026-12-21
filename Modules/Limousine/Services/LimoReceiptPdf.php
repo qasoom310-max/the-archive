@@ -106,7 +106,7 @@ final class LimoReceiptPdf
 
         // Meet & greet is part of what was paid for, so it is listed under
         // the trips, once, when the booking is charged for it.
-        if ($trips !== [] && $booking->meetGreetCharge() > 0.0) {
+        if ($trips !== [] && $booking->meetGreetBilled() > 0.0) {
             $name = trim((string) $booking->meet_greet_name);
             $trips[] = [
                 'reference' => '',

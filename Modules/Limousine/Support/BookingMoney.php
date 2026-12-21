@@ -28,7 +28,7 @@ final class BookingMoney
 {
     /**
      * @return array{
-     *     trips: list<array{reference: string, status: string, amount: float, billed: bool, outcome: ?string, refunded: float}>,
+     *     trips: list<array{reference: string, status: string, amount: float, price: ?float, billed: bool, outcome: ?string, refunded: float}>,
      *     meet_greet: float,
      *     total: float,
      *     receipts: list<array{reference: string, date: ?string, method: string, amount: float, invoice: ?string, through_booking: bool}>,
@@ -53,7 +53,9 @@ final class BookingMoney
             $trips[] = [
                 'reference' => (string) ($leg->reference ?? ''),
                 'status' => (string) ($leg->status ?? LimoLeg::STATUS_QUEUE),
-                'amount' => round((float) $leg->net_amount, 3),
+                // Cancelled part-paid: charged the part kept, with its price beside it.
+                'amount' => $leg->isPartCharged() ? $leg->billedAmount() : round((float) $leg->net_amount, 3),
+                'price' => $leg->isPartCharged() ? round((float) $leg->net_amount, 3) : null,
                 'billed' => $leg->isBillable(),
                 'outcome' => $leg->status === LimoLeg::STATUS_CANCELLED ? $leg->refund_outcome : null,
                 'refunded' => $leg->refund_outcome === LimoLeg::REFUND_REFUNDED ? round((float) $leg->refund_amount, 3) : 0.0,
@@ -129,7 +131,7 @@ final class BookingMoney
 
         return [
             'trips' => $trips,
-            'meet_greet' => $booking->meetGreetCharge(),
+            'meet_greet' => $booking->meetGreetBilled(),
             'total' => $booking->netAmount(),
             'receipts' => $receipts,
             'receipts_total' => $receiptsTotal,

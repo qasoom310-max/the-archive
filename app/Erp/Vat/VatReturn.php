@@ -473,6 +473,26 @@ final class VatReturn
             $net = round(max(0.0, (float) $leg->net_amount - $vat), 3);
             $from = strtoupper(trim((string) ($leg->from_country ?? ''))) ?: self::HOME;
             $to = strtoupper(trim((string) ($leg->to_country ?? ''))) ?: self::HOME;
+            // Cancelled on a part-paid booking: only the part kept is charged, with the same share of
+            // its VAT. Invoiced at its full price in an EARLIER period than the cancellation, it was
+            // reported there in full, so the part that came off is a negative adjustment in the period
+            // of the cancellation (the credit-note rule below, for the part instead of the whole).
+            // Otherwise only the kept part ever counts.
+            $offNet = 0.0;
+            $offVat = 0.0;
+            if ($leg->isPartCharged()) {
+                $keptVat = $leg->billedVat();
+                $keptNet = round(max(0.0, $leg->billedAmount() - $keptVat), 3);
+                $reportedInFull = $invoiceDate !== null && $leg->cancelled_at !== null
+                    && $this->periodStart($invoiceDate)->lessThan($this->periodStart($leg->cancelled_at));
+                if ($reportedInFull) {
+                    $offNet = round(max(0.0, $net - $keptNet), 3);
+                    $offVat = round(max(0.0, $vat - $keptVat), 3);
+                } else {
+                    $net = $keptNet;
+                    $vat = $keptVat;
+                }
+            }
             $row = [
                 'source' => 'limousine', 'document' => (string) ($leg->reference ?? $booking->reference ?? ('#' . $leg->id)), 'id' => $leg->id,
                 'date' => $taxDate?->toDateString(), 'customer' => (string) ($booking->customer->name ?? ''),
@@ -480,6 +500,12 @@ final class VatReturn
                 'net' => $net, 'vat' => $vat, 'route' => $from . '→' . $to,
             ];
             $line = $vat > 0.0 ? self::S_STANDARD : self::S_ZERO;
+
+            if (($offNet > 0.0 || $offVat > 0.0) && $from === self::HOME && $this->inPeriod($leg->cancelled_at)) {
+                $lines[$line]['adjustment'] -= $offNet;
+                $lines[$line]['vat'] -= $offVat;
+                $lines[$line]['rows'][] = ['line' => $line, 'adjustment' => true, 'net' => -$offNet, 'vat' => -$offVat, 'date' => $leg->cancelled_at->toDateString()] + $row;
+            }
 
             if (! $leg->isBillable()) {
                 // Cancelled and not charged. If it had been invoiced in an EARLIER period than the

@@ -112,7 +112,7 @@ final class LimoQueueRows
                 if ($legable instanceof MorphTo) {
                     // With its trips, so each row can show its own share of the money.
                     $legable->constrain([LimoBooking::class => static fn (Builder $b): Builder => LimoBooking::withInvoicesPaidOn($b)
-                        ->with('legs:id,legable_type,legable_id,sequence,status,refund_outcome,net_amount')]);
+                        ->with('legs:id,legable_type,legable_id,sequence,status,refund_outcome,net_amount,charged_amount')]);
                 }
             })
             // Sorting can reach through to the parent booking, which means a
@@ -687,7 +687,8 @@ final class LimoQueueRows
             // The trip's own price, and the trip's own part of the money
             // (LimoBooking::tripShares): two trips booked together no longer
             // each show the whole booking's balance.
-            'amount' => round((float) $leg->net_amount, 3),
+            // A trip cancelled part-paid shows the part it is still charged.
+            'amount' => $leg->isPartCharged() ? $leg->billedAmount() : round((float) $leg->net_amount, 3),
             // The extras already inside that price (Causeway Plus, a child
             // seat…), so the list shows why a trip costs more. Not a printed
             // column: exports read by heading.

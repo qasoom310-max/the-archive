@@ -75,6 +75,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $cancellation_reason
  * @property string|null $refund_outcome   none|refunded|coupon|forfeited — what the customer got back
  * @property float $refund_amount
+ * @property float|null $charged_amount  What a cancelled trip is still charged when that is less than its price (cancelled on a part-paid booking); null = its price, or nothing when it is off the bill
  * @property Carbon|null $crew_notified_at   When the customer was sent the driver and car (automatic WhatsApp)
  * @property string|null $crew_notified_for  Which "car_id:driver_id" that message named
  * @property Carbon|null $crew_reminded_at   Last reminder to operations to put a car and driver on it
@@ -333,6 +334,7 @@ final class LimoLeg extends Model
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
             'refund_amount' => 'float',
+            'charged_amount' => 'float',
         ];
     }
 
@@ -376,6 +378,67 @@ final class LimoLeg extends Model
     {
         return $this->status !== self::STATUS_CANCELLED
             || in_array($this->refund_outcome, self::BILLABLE_OUTCOMES, true);
+    }
+
+    /**
+     * Cancelled on a booking paid only in part: it stays on the bill for the
+     * part that was paid (handed back as a coupon, or kept), not for its
+     * price. Set by {@see \Modules\Limousine\Services\TripCancellation}
+     * alone and cleared when the trip is restored.
+     */
+    public function isPartCharged(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED
+            && $this->charged_amount !== null
+            && in_array($this->refund_outcome, self::BILLABLE_OUTCOMES, true);
+    }
+
+    /**
+     * What this trip adds to the bill: its price, nothing once it is
+     * cancelled and not charged, or the part kept when it was cancelled on a
+     * part-paid booking. Every paper and total that prints a trip's charge
+     * reads this, so they cannot disagree with the booking's fare
+     * ({@see LimoBooking::recalcTotal()}, {@see billedSql()}).
+     */
+    public function billedAmount(): float
+    {
+        if (! $this->isBillable()) {
+            return 0.0;
+        }
+
+        return round($this->isPartCharged() ? (float) $this->charged_amount : (float) $this->net_amount, 3);
+    }
+
+    /**
+     * The VAT inside {@see billedAmount()}: the trip's own, or the same share
+     * of it when only part of the price is charged.
+     */
+    public function billedVat(): float
+    {
+        if (! $this->isBillable()) {
+            return 0.0;
+        }
+
+        $vat = round((float) $this->vat, 3);
+        if (! $this->isPartCharged()) {
+            return $vat;
+        }
+
+        $price = (float) $this->net_amount;
+
+        return $price > 0.0005 ? round($vat * min(1.0, (float) $this->charged_amount / $price), 3) : 0.0;
+    }
+
+    /**
+     * {@see billedAmount()} in SQL, for a query already narrowed to the trips
+     * on the bill. `$legs` is the trips table or its alias.
+     */
+    public static function billedSql(string $legs = 'limo_legs'): string
+    {
+        $cancelled = \Illuminate\Support\Facades\DB::connection()->getPdo()->quote(self::STATUS_CANCELLED);
+
+        return "(case when {$legs}.status = {$cancelled} and {$legs}.charged_amount is not null"
+            . " then {$legs}.charged_amount else {$legs}.net_amount end)";
     }
 
     /** Whether a car is on this trip: one of ours, or another company's. */

@@ -1,0 +1,85 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: cancelling a part-paid trip gives back the part that was paid",
+        "ar": "ليموزين: إلغاء رحلة مدفوعة جزئيًا يعيد الجزء المدفوع"
+    },
+    "points": {
+        "en": [
+            "When you cancel a trip that was paid only in part, the part that was paid now follows the same rule as a full payment. Before, the window said \"Nothing has been paid\" and the deposit stayed on the booking with no coupon and no refund.",
+            "Inside 48 hours of the trip: a coupon for the part that was paid. More than 48 hours before: that part is due back as a refund, or as a coupon if you tick the box.",
+            "The unpaid rest of the cancelled trip comes off the bill. The booking no longer shows money owed for a car that never came.",
+            "If the booking has other trips, the customer's money pays for those first. Only what is left over counts for the cancelled trip."
+        ],
+        "ar": [
+            "عند إلغاء رحلة دُفع جزء من سعرها فقط، يتبع الجزء المدفوع الآن القاعدة نفسها التي تتبعها الدفعة الكاملة. سابقًا كانت النافذة تقول «لم يُدفع شيء» ويبقى العربون على الحجز بلا قسيمة ولا استرداد.",
+            "خلال 48 ساعة من موعد الرحلة: قسيمة بالجزء المدفوع. قبل أكثر من 48 ساعة: يُستحق ردّ ذلك الجزء نقدًا، أو قسيمة إذا وضعت علامة في المربع.",
+            "الباقي غير المدفوع من الرحلة الملغاة يُحذف من الفاتورة. فلا يظهر على الحجز مبلغ مستحق عن سيارة لم تأتِ.",
+            "إذا كان في الحجز رحلات أخرى، فمال العميل يغطيها أولًا. وما يزيد بعد ذلك فقط يُحتسب للرحلة الملغاة."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: a booking counted as paid only when it was paid in full. A customer who paid a deposit and then cancelled got nothing in the system: no coupon and no refund due. The money stayed on the cancelled booking.",
+            "How it is now, one trip: a trip of 60 BD with 25 BD paid, cancelled the day before, gives a coupon for 25 BD, valid one year from the booking. The booking's total becomes 25 BD and it reads paid.",
+            "With other trips on the booking: two trips of 40 BD each with 50 BD paid, one cancelled. The trip that still runs needs 40 BD, so 10 BD counts for the cancelled one. After that the other trip is paid in full.",
+            "When the money only covers the other trips, nothing comes back for the cancelled one. The window now says so: the money stays on the booking for its other trips.",
+            "The coupon rule switch still decides. With the rule off, a late cancellation keeps the part that was paid and gives no coupon. The unpaid rest still comes off the bill.",
+            "Meet & greet on a part-paid booking: if the cancelled trip was the only one on the booking, the meet & greet charge comes off too, because nobody was met. If another trip still runs, it stays. A fully paid booking works as before.",
+            "Putting the trip back in the queue takes the coupon back, if it was not used, and puts the trip's full price back on the bill.",
+            "Where you see it: the cancel window says how much of the trip's price was paid. The cancelled trip's row, the money box on the booking page, the invoice and the VAT return count only the part that was kept. A fully paid trip and a trip with nothing paid work exactly as before, and trips cancelled before today are not changed."
+        ],
+        "ar": [
+            "كيف كان: الحجز كان يُعدّ مدفوعًا فقط إذا دُفع كاملًا. العميل الذي دفع عربونًا ثم ألغى لم يحصل على شيء في النظام: لا قسيمة ولا استرداد مستحق. وبقي المال على الحجز الملغى.",
+            "كيف صار، لرحلة واحدة: رحلة سعرها 60 دينارًا دُفع منها 25، أُلغيت قبل موعدها بيوم، تعطي قسيمة بـ 25 دينارًا صالحة سنة من تاريخ الحجز. يصبح إجمالي الحجز 25 دينارًا ويظهر مدفوعًا.",
+            "مع رحلات أخرى في الحجز: رحلتان سعر كل منهما 40 دينارًا ودُفع 50، وأُلغيت واحدة. الرحلة الباقية تحتاج 40، فيُحتسب 10 دنانير للملغاة. وبعدها تصبح الرحلة الأخرى مدفوعة كاملة.",
+            "إذا كان المال يغطي الرحلات الأخرى فقط، فلا يعود شيء عن الملغاة. والنافذة تقول ذلك الآن: المال يبقى على الحجز لرحلاته الأخرى.",
+            "مفتاح قاعدة القسائم ما زال يحكم. إذا كانت القاعدة مطفأة، فالإلغاء المتأخر يحتفظ بالجزء المدفوع ولا يعطي قسيمة. والباقي غير المدفوع يُحذف من الفاتورة كذلك.",
+            "الاستقبال والترحيب في حجز مدفوع جزئيًا: إذا كانت الرحلة الملغاة هي الوحيدة في الحجز، تُحذف رسوم الاستقبال أيضًا، لأنه لم يُستقبل أحد. وإذا بقيت رحلة أخرى فالرسوم باقية. الحجز المدفوع بالكامل يعمل كما كان.",
+            "إعادة الرحلة إلى قائمة الانتظار تسحب القسيمة، إن لم تُستخدم، وتعيد سعر الرحلة كاملًا إلى الفاتورة.",
+            "أين تراه: نافذة الإلغاء تبيّن كم دُفع من سعر الرحلة. وسطر الرحلة الملغاة، ومربع المال في صفحة الحجز، والفاتورة، وإقرار ضريبة القيمة المضافة تحتسب الجزء المحتفَظ به فقط. الرحلة المدفوعة كاملة والرحلة التي لم يُدفع منها شيء تعملان كما كانتا تمامًا، والرحلات الملغاة قبل اليوم لم تتغير."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings.",
+            "On the trip's row, press \"Cancel trip\" (the red circle with a cross).",
+            "Read the box in the window. It says what the customer gets, and how much of the trip's price was paid.",
+            "If a refund is due and you want to give a coupon instead, tick \"Give it as a coupon instead of refunding the money\".",
+            "Type the reason if you have one, then press \"Cancel trip\". The trip moves to the Cancelled tab with what the customer got beside it, and the coupon is on the Coupons page."
+        ],
+        "ar": [
+            "افتح ليموزين ثم الحجوزات.",
+            "في سطر الرحلة، اضغط «إلغاء الرحلة» (الدائرة الحمراء التي فيها علامة ×).",
+            "اقرأ المربع في النافذة. يبيّن ما يحصل عليه العميل، وكم دُفع من سعر الرحلة.",
+            "إذا كان الاسترداد مستحقًا وتريد إعطاء قسيمة بدلًا منه، ضع علامة على «إعطاؤه كقسيمة بدلاً من استرداد المبلغ».",
+            "اكتب السبب إن وُجد، ثم اضغط «إلغاء الرحلة». تنتقل الرحلة إلى تبويب «ملغاة» وبجانبها ما حصل عليه العميل، وتجد القسيمة في صفحة القسائم."
+        ]
+    },
+    "images": [
+        {
+            "before": "coupon-before.png",
+            "after": "coupon-after.png",
+            "caption": {
+                "en": "Cancelling a 60 BD trip with 25 BD paid, the day before. Before: \"Nothing has been paid\". After: a coupon for the 25 BD.",
+                "ar": "إلغاء رحلة سعرها 60 دينارًا دُفع منها 25، قبل موعدها بيوم. قبل: «لم يُدفع شيء». بعد: قسيمة بالـ 25 دينارًا."
+            }
+        },
+        {
+            "before": "refund-before.png",
+            "after": "refund-after.png",
+            "caption": {
+                "en": "More than 48 hours before, on a booking of two trips: 10 BD of the cancelled trip was paid, so 10 BD is due back.",
+                "ar": "قبل أكثر من 48 ساعة، في حجز من رحلتين: دُفع 10 دنانير من الرحلة الملغاة، فيُستحق ردّ 10 دنانير."
+            }
+        },
+        {
+            "before": "other-trips-before.png",
+            "after": "other-trips-after.png",
+            "caption": {
+                "en": "When the money only covers the other trip, the window now says where the money goes.",
+                "ar": "عندما يغطي المال الرحلة الأخرى فقط، تبيّن النافذة الآن أين يذهب المال."
+            }
+        }
+    ]
+}

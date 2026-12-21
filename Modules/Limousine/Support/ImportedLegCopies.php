@@ -63,7 +63,7 @@ final class ImportedLegCopies
                 continue;
             }
 
-            $amount = round((float) $leg->net_amount, 3);
+            $amount = $leg->billedAmount();
 
             // Taking this one out would leave the legs short of the fare, so
             // the fare is paying for it: a journey, not a copy.
@@ -87,7 +87,7 @@ final class ImportedLegCopies
      */
     private static function sum(Collection $legs): float
     {
-        return round((float) $legs->sum(static fn (LimoLeg $leg): float => (float) $leg->net_amount), 3);
+        return round((float) $legs->sum(static fn (LimoLeg $leg): float => $leg->billedAmount()), 3);
     }
 
     /** What an import copy shares with its original, byte for byte. */

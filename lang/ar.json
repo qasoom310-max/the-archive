@@ -5919,5 +5919,9 @@
     "left of :issued": "متبقٍّ من :issued",
     "Coupons": "القسائم",
     "Vouchers a customer can spend on a booking": "قسائم يستخدمها العميل في حجز",
-    "Taken back on": "تاريخ السحب"
+    "Taken back on": "تاريخ السحب",
+    "Only :amount of this trip's :price was paid, so that is the amount that counts.": "دُفع :amount فقط من سعر هذه الرحلة :price، لذلك يُحتسب هذا المبلغ.",
+    "The :amount paid on this booking pays for its other trips first, so nothing is left to give back for this trip.": "المبلغ المدفوع على هذا الحجز :amount يغطي رحلاته الأخرى أولاً، فلا يبقى شيء يُعاد عن هذه الرحلة.",
+    "Trip cancelled. A refund of :amount BD is due for the part that was paid.": "تم إلغاء الرحلة. يُستحق استرداد :amount د.ب عن الجزء المدفوع.",
+    "part paid, of :price": "مدفوعة جزئياً، من أصل :price"
 }

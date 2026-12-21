@@ -171,6 +171,10 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
      * money came back to the customer as a coupon instead. It was earned on
      * this booking and stays on it; the coupon carries their side. Taking it
      * off the bill as well would hand the same money over twice.
+     *
+     * A trip cancelled on a booking paid only in PART stays for the part that
+     * was paid and no more ({@see LimoLeg::billedAmount()}): the unpaid rest
+     * of a trip that never ran is not owed.
      */
     public function recalcTotal(): void
     {
@@ -183,10 +187,17 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
                     ->orWhereIn('refund_outcome', LimoLeg::BILLABLE_OUTCOMES);
             });
 
-        // Meet & greet is charged once per booking, and only while there is a
-        // trip on the bill: a booking whose every trip was cancelled is not met.
-        $total = round((float) (clone $billable)->sum('net_amount')
-            + ((clone $billable)->exists() ? $this->meetGreetCharge() : 0.0), 3);
+        // Meet & greet is charged once per booking, and only while a trip is
+        // charged in full: a booking whose every trip was cancelled is not
+        // met, and neither is one whose only trips left on the bill are kept
+        // for a part payment ({@see meetGreetBilled()} reads the same rule).
+        $inFull = (clone $billable)->where(function (Builder $q): void {
+            $q->whereNull('charged_amount')
+                ->orWhere('status', '!=', LimoLeg::STATUS_CANCELLED)
+                ->orWhereNull('status');
+        });
+        $total = round((float) (clone $billable)->sum(\Illuminate\Support\Facades\DB::raw(LimoLeg::billedSql((new LimoLeg())->getTable())))
+            + ($inFull->exists() ? $this->meetGreetCharge() : 0.0), 3);
 
         $this->fare = $total;
         $this->amount = $total;
@@ -202,12 +213,36 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
     }
 
     /**
+     * The meet & greet charge as it stands on the bill: the price while a
+     * trip is charged in full, nothing when none is (every trip cancelled, or
+     * the only ones still on the bill are cancelled trips kept for a part
+     * payment). The reading {@see recalcTotal()} adds to the fare, for the
+     * papers and lists that print the charge on its own line.
+     */
+    public function meetGreetBilled(): float
+    {
+        $charge = $this->meetGreetCharge();
+        if ($charge <= 0.0) {
+            return 0.0;
+        }
+
+        $legs = $this->relationLoaded('legs') ? $this->legs : $this->legs()->get();
+        foreach ($legs as $leg) {
+            if ($leg->isBillable() && ! $leg->isPartCharged()) {
+                return $charge;
+            }
+        }
+
+        return 0.0;
+    }
+
+    /**
      * The part of the fare its trips add up to, without meet & greet. What
      * {@see \Modules\Limousine\Support\ImportedLegCopies} measures trips against.
      */
     public function legsFare(): float
     {
-        return round(max(0.0, (float) $this->fare - $this->meetGreetCharge()), 3);
+        return round(max(0.0, (float) $this->fare - $this->meetGreetBilled()), 3);
     }
 
     /* ── Credit (see TakesCouponCredit) ─────────────────────────────────── */
@@ -342,7 +377,7 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
      * booking's whole balance on every row (two 45 BD trips read "90 owed"
      * twice, and a driver copying one was told to collect both).
      *
-     * A trip's share is its price (meet & greet goes on the first). Money
+     * A trip's share is what it is charged (meet & greet goes on the first). Money
      * received pays the trips in order, earliest first, so what is still owed
      * sits on the later trips. The trips' owed always add up to
      * {@see amountOwed()} and their received to {@see amountReceived()}; a
@@ -365,18 +400,26 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
 
         $out = [];
         $billable = [];
+        // The first trip charged in full carries meet & greet; with none
+        // (only trips kept for a part payment are left) it is not charged.
+        $meetOn = null;
         foreach ($legs as $leg) {
             /** @var LimoLeg $leg */
             $out[(int) $leg->id] = ['received' => 0.0, 'owed' => 0.0, 'share' => 0.0];
             if ($leg->isBillable()) {
                 $billable[] = (int) $leg->id;
-                $out[(int) $leg->id]['share'] = round((float) $leg->net_amount, 3);
+                $out[(int) $leg->id]['share'] = $leg->billedAmount();
+                if ($meetOn === null && ! $leg->isPartCharged()) {
+                    $meetOn = (int) $leg->id;
+                }
             }
         }
         if ($billable === []) {
             return $this->tripSharesCache = $out;
         }
-        $out[$billable[0]]['share'] = round($out[$billable[0]]['share'] + $this->meetGreetCharge(), 3);
+        if ($meetOn !== null) {
+            $out[$meetOn]['share'] = round($out[$meetOn]['share'] + $this->meetGreetCharge(), 3);
+        }
 
         // Received pays the earliest trips first; anything over the trips'
         // prices (an old booking whose fare differs) stays on the first.

@@ -1053,9 +1053,14 @@ final class Bookings extends Component
                 'code' => $coupon !== null ? $coupon->code : '',
                 'amount' => number_format($result['amount'], 3),
             ]),
-            TripCancellation::OUTCOME_REFUNDED => __('Trip cancelled. Full refund of :amount BD is due.', [
-                'amount' => number_format($result['amount'], 3),
-            ]),
+            // Part paid: the refund is for what was paid towards the trip, not its price.
+            TripCancellation::OUTCOME_REFUNDED => $result['part']
+                ? __('Trip cancelled. A refund of :amount BD is due for the part that was paid.', [
+                    'amount' => number_format($result['amount'], 3),
+                ])
+                : __('Trip cancelled. Full refund of :amount BD is due.', [
+                    'amount' => number_format($result['amount'], 3),
+                ]),
             TripCancellation::OUTCOME_FORFEITED => __('Trip cancelled. No refund — the payment is kept.'),
             default => __('Trip cancelled.'),
         });

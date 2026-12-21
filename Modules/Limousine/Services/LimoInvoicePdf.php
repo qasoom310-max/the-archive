@@ -124,8 +124,9 @@ final class LimoInvoicePdf
             'to' => (string) ($leg->to_location ?? ''),
             'when' => $leg->start_at?->format('j-n-Y') ?? '',
             // The trip itself; its extras print as their own lines under it.
-            'amount' => round((float) $leg->net_amount - (float) $leg->extras_total, 3),
-            'extras' => $leg->extraLines(),
+            // A trip cancelled part-paid is charged the part kept, as one line.
+            'amount' => $leg->isPartCharged() ? $leg->billedAmount() : round((float) $leg->net_amount - (float) $leg->extras_total, 3),
+            'extras' => $leg->isPartCharged() ? [] : $leg->extraLines(),
         ];
     }
 
@@ -138,7 +139,7 @@ final class LimoInvoicePdf
      */
     private function meetGreetLines(mixed $parent, array $tripLines): array
     {
-        if (! $parent instanceof LimoBooking || $tripLines === [] || $parent->meetGreetCharge() <= 0.0) {
+        if (! $parent instanceof LimoBooking || $tripLines === [] || $parent->meetGreetBilled() <= 0.0) {
             return [];
         }
 
@@ -150,7 +151,7 @@ final class LimoInvoicePdf
             'from' => trim((string) $parent->meet_greet_name),
             'to' => '',
             'when' => '',
-            'amount' => $parent->meetGreetCharge(),
+            'amount' => $parent->meetGreetBilled(),
             'extras' => [],
         ]];
     }

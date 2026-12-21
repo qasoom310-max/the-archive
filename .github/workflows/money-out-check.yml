@@ -62,66 +62,32 @@ jobs:
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
           echo "now " . date('c') . "\n";
           $home = getenv('HOME') ?: dirname(getcwd(), 4);
-          $win = ['burst 17:15-17:20' => [gmmktime(17, 15, 0, 12, 21, 2026), gmmktime(17, 20, 0, 12, 21, 2026)], 'hour before 16:15-16:20' => [gmmktime(16, 15, 0, 12, 21, 2026), gmmktime(16, 20, 0, 12, 21, 2026)], 'outage 19:07-19:40' => [gmmktime(19, 7, 0, 12, 21, 2026), gmmktime(19, 40, 0, 12, 21, 2026)], 'after 19:40-19:50' => [gmmktime(19, 40, 0, 12, 21, 2026), gmmktime(19, 50, 0, 12, 21, 2026)]];
-          foreach ((array) glob("$home/.logs/mysql_connection_limit.log") as $p) { echo "--- limit log, today's lines raw:\n"; foreach (file($p) as $l) if (str_starts_with($l, '[21-Dec-2026')) echo "  " . trim(preg_replace('/pid \d+/', 'pid', $l)) . "\n"; }
-          foreach ((array) glob("$home/domains/*", GLOB_ONLYDIR) as $dom) {
-              $root = "$dom/public_html"; if (! is_dir($root)) continue; $name = basename($dom);
-              $isWp = is_file("$root/wp-config.php");
-              echo "=== $name " . ($isWp ? 'WordPress' : 'not WordPress') . "\n";
-              if (! $isWp) continue;
-              $plugins = array_map('basename', (array) glob("$root/wp-content/plugins/*", GLOB_ONLYDIR));
-              echo "  plugins of interest: " . implode(', ', array_filter($plugins, fn ($p) => preg_match('/wordfence|litespeed|cache|security|limit|firewall|captcha|jetpack|rocket|defender|sucuri|cerber|hostinger|chat|abdullah|wanaan/i', $p))) . "\n";
-              // files written in each window under wp-content (not plugins/themes code)
-              $counts = array_fill_keys(array_keys($win), 0); $where = []; $seen = 0; $t0 = microtime(true);
-              $stack = [["$root/wp-content", 0]];
-              while ($stack && microtime(true) - $t0 < 20) {
-                  [$d, $depth] = array_pop($stack);
-                  foreach ((array) @scandir($d) as $f) {
-                      if ($f === '.' || $f === '..') continue; $p = "$d/$f";
-                      if (is_link($p)) continue;
-                      if (is_dir($p)) { if ($depth < 6 && ! in_array($f, ['plugins', 'themes', 'languages', 'node_modules'], true) && ! preg_match('/^\d{4}$/', $f)) $stack[] = [$p, $depth + 1]; continue; }
-                      $seen++; $mt = @filemtime($p);
-                      foreach ($win as $k => [$a, $b]) if ($mt >= $a && $mt < $b) { $counts[$k]++; $rel = implode('/', array_slice(explode('/', str_replace("$root/wp-content/", '', $p)), 0, 3)); $where[$k][$rel] = ($where[$k][$rel] ?? 0) + 1; }
-                  }
-              }
-              echo "  files looked at $seen; written per window: " . json_encode($counts) . "\n";
-              foreach ($where as $k => $w) { arsort($w); echo "    $k: " . json_encode(array_slice($w, 0, 6, true)) . "\n"; }
-              foreach (["$root/wp-content/debug.log", "$root/error_log", "$root/wp-admin/error_log"] as $lf) if (is_file($lf)) {
-                  echo "  " . basename(dirname($lf)) . '/' . basename($lf) . " size " . filesize($lf) . " changed " . gmdate('d H:i', filemtime($lf)) . " UTC\n";
-                  $h = fopen($lf, 'r'); fseek($h, max(0, filesize($lf) - 400000)); $t = fread($h, 400000); fclose($h); $c = [];
-                  foreach (explode("\n", $t) as $l) if (preg_match('/^\[21-Dec-2026 (\d\d:\d)\d:\d\d UTC\] (.{0,90})/', $l, $m)) { $kk = $m[1] . '0 ' . preg_replace('/\d+/', 'N', $m[2]); $c[$kk] = ($c[$kk] ?? 0) + 1; }
-                  foreach (array_slice($c, -25, null, true) as $kk => $n) echo "      $kk x$n\n";
-              }
-              // the site's own database
-              $cfg = (string) file_get_contents("$root/wp-config.php"); $g = fn ($k) => preg_match("/define\(\s*['\"]{$k}['\"]\s*,\s*['\"]([^'\"]*)['\"]/", $cfg, $m) ? $m[1] : null;
-              $prefix = preg_match('/\$table_prefix\s*=\s*[\'"]([^\'"]+)/', $cfg, $m) ? $m[1] : 'wp_';
-              try {
-                  $hostp = explode(':', (string) $g('DB_HOST')); $pdo = new PDO('mysql:host=' . ($hostp[0] ?: 'localhost') . (isset($hostp[1]) && ctype_digit($hostp[1]) ? ';port=' . $hostp[1] : '') . ';dbname=' . $g('DB_NAME'), $g('DB_USER'), $g('DB_PASSWORD'), [PDO::ATTR_TIMEOUT => 5, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-                  $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-                  echo "  database ok, " . count($tables) . " tables; security/log tables: " . implode(', ', array_filter($tables, fn ($t) => preg_match('/wfhits|wflogins|wfblock|login_fail|lockout|limit_login|aiowps|cerber|_log$|logs$|audit|visitor|statistic|hits|sessions/i', $t))) . "\n";
-                  $q = function ($sql) use ($pdo) { try { return $pdo->query($sql)->fetchAll(PDO::FETCH_NUM); } catch (\Throwable $e) { return 'ERR ' . substr($e->getMessage(), 0, 80); } };
-                  if (in_array("{$prefix}wfhits", $tables, true)) {
-                      echo "  wordfence hits per minute 17:10-17:25 UTC: " . json_encode($q("SELECT FROM_UNIXTIME(FLOOR(ctime/60)*60,'%H:%i') m, COUNT(*), COUNT(DISTINCT IP), SUM(action<>'') FROM {$prefix}wfhits WHERE ctime BETWEEN " . gmmktime(17, 10, 0, 12, 21, 2026) . ' AND ' . gmmktime(17, 25, 0, 12, 21, 2026) . ' GROUP BY m')) . "\n";
-                      echo "  wordfence hits per hour today: " . json_encode($q("SELECT FROM_UNIXTIME(FLOOR(ctime/3600)*3600,'%H') h, COUNT(*), COUNT(DISTINCT IP) FROM {$prefix}wfhits WHERE ctime > " . gmmktime(0, 0, 0, 12, 21, 2026) . ' GROUP BY h')) . "\n";
-                      echo "  wordfence top paths in the burst: " . json_encode($q("SELECT LEFT(SUBSTRING_INDEX(URL,'?',1),70) u, COUNT(*) c, COUNT(DISTINCT IP) FROM {$prefix}wfhits WHERE ctime BETWEEN " . gmmktime(17, 16, 0, 12, 21, 2026) . ' AND ' . gmmktime(17, 19, 0, 12, 21, 2026) . ' GROUP BY u ORDER BY c DESC LIMIT 8')) . "\n";
-                      echo "  wordfence top agents in the burst: " . json_encode($q("SELECT LEFT(UA,70) u, COUNT(*) c FROM {$prefix}wfhits WHERE ctime BETWEEN " . gmmktime(17, 16, 0, 12, 21, 2026) . ' AND ' . gmmktime(17, 19, 0, 12, 21, 2026) . ' GROUP BY u ORDER BY c DESC LIMIT 5')) . "\n";
-                  }
-                  foreach (["{$prefix}actionscheduler_actions" => 'last_attempt_gmt', "{$prefix}actionscheduler_logs" => 'log_date_gmt', "{$prefix}comments" => 'comment_date_gmt', "{$prefix}posts" => 'post_modified_gmt', "{$prefix}wc_orders" => 'date_created_gmt', "{$prefix}users" => 'user_registered'] as $tb => $col) if (in_array($tb, $tables, true)) echo "  $tb rows 17:15-17:20: " . json_encode($q("SELECT COUNT(*) FROM $tb WHERE $col BETWEEN '2026-12-21 17:15:00' AND '2026-12-21 17:20:00'")[0][0] ?? '?') . " | 16:15-16:20: " . json_encode($q("SELECT COUNT(*) FROM $tb WHERE $col BETWEEN '2026-12-21 16:15:00' AND '2026-12-21 16:20:00'")[0][0] ?? '?') . "\n";
-                  if (in_array("{$prefix}actionscheduler_actions", $tables, true)) echo "  scheduled jobs run 17:15-17:20 by hook: " . json_encode($q("SELECT hook, COUNT(*) FROM {$prefix}actionscheduler_actions WHERE last_attempt_gmt BETWEEN '2026-12-21 17:15:00' AND '2026-12-21 17:20:00' GROUP BY hook ORDER BY 2 DESC LIMIT 8")) . "\n";
-                  echo "  cron due list size: " . strlen((string) ($q("SELECT option_value FROM {$prefix}options WHERE option_name='cron'")[0][0] ?? '')) . " bytes; transients: " . json_encode($q("SELECT COUNT(*) FROM {$prefix}options WHERE option_name LIKE '\_transient\_%'")[0][0] ?? '?') . "\n";
-              } catch (\Throwable $e) { echo "  database: " . substr($e->getMessage(), 0, 120) . "\n"; }
+          $f = "$home/domains/wanaan-bh.com/public_html/wp-content/debug.log"; $size = filesize($f); $h = fopen($f, 'r');
+          $stampAt = function ($off) use ($h) { fseek($h, $off); fgets($h); for ($i = 0; $i < 400; $i++) { $l = fgets($h); if ($l === false) return null; if (preg_match('/^\[(\d\d)-Dec-2026 (\d\d:\d\d:\d\d) UTC\]/', $l, $m)) return "$m[1] $m[2]"; if (preg_match('/^\[\d\d-(\w+)-(\d{4}) /', $l, $m)) return ($m[2] < 2026 || $m[1] !== 'Dec') ? '00 00:00:00' : null; } return null; };
+          $lo = 0; $hi = $size; $target = '21 16:00:00';
+          while ($hi - $lo > 200000) { $mid = intdiv($lo + $hi, 2); $s = $stampAt($mid); if ($s === null || $s < $target) $lo = $mid; else $hi = $mid; }
+          echo "debug.log size " . round($size / 1048576) . " MB; today from 16:00 UTC starts at " . round($lo / 1048576) . " MB\n";
+          fseek($h, $lo); fgets($h); $perMin = []; $req = []; $kinds = []; $cur = null;
+          while (($l = fgets($h)) !== false) {
+              if (! preg_match('/^\[21-Dec-2026 (\d\d:\d\d):\d\d UTC\] (.{0,100})/', $l, $m)) continue;
+              $perMin[$m[1]] = ($perMin[$m[1]] ?? 0) + 1;
+              if (str_contains($m[2], 'WC_tap::$msg')) $req[$m[1]] = ($req[$m[1]] ?? 0) + 1;
+              if ($m[1] >= '17:14' && $m[1] <= '17:20') { $k = preg_replace('/\d+/', 'N', substr($m[2], 0, 80)); $kinds[$k] = ($kinds[$k] ?? 0) + 1; }
           }
-          // the ERP's own record of refused presses, in full (ids only)
-          $log = 'storage/logs/laravel.log'; $h = fopen($log, 'r'); fseek($h, max(0, filesize($log) - 40000000)); $t = fread($h, 40000000); fclose($h);
-          $by = []; $lines = [];
-          foreach (explode("\n", $t) as $l) {
-              if (! preg_match('/^\[(2026-12-\d\d \d\d:\d\d:\d\d)\] \w+\.WARNING: (Page refused: \d+|Page renewed after a refusal) (\{.*\})/', $l, $m)) continue;
-              $d = json_decode($m[3], true) ?: [];
-              $k = $m[2] . ' ' . ($d['method'] ?? '') . ' ' . ($d['path'] ?? ($d['went'] ?? '')) . ' livewire=' . json_encode($d['livewire'] ?? null) . ' user=' . (isset($d['user']) ? 'yes' : 'no');
-              $by[$k] = ($by[$k] ?? 0) + 1; $lines[] = $m[1] . ' ' . $m[2] . ' ' . json_encode($d);
-          }
-          arsort($by); echo "=== ERP refused presses, kinds:\n"; foreach ($by as $k => $c) echo "  $c x $k\n";
-          echo "last 70 of " . count($lines) . ":\n"; foreach (array_slice($lines, -70) as $l) echo "  $l\n";
+          fclose($h);
+          $show = function ($from, $to) use ($perMin, $req) { $o = []; foreach ($perMin as $k => $c) if ($k >= $from && $k <= $to) $o[] = "$k=" . ($req[$k] ?? 0) . "req/{$c}lines"; return implode(' ', $o); };
+          $r = array_values($req); sort($r); echo "page loads that reached WordPress per minute since 16:00: minutes with any " . count($req) . ", median " . ($r[intdiv(count($r), 2)] ?? 0) . ", max " . (end($r) ?: 0) . "\n";
+          arsort($req); echo "busiest minutes: " . json_encode(array_slice($req, 0, 12, true)) . "\n"; ksort($req);
+          echo "around the burst 17:10-17:25: " . $show('17:10', '17:25') . "\n";
+          echo "around 10:40 burst: not in range\n";
+          echo "18:00-18:12: " . $show('18:00', '18:12') . "\n";
+          echo "outage 19:00-19:45: " . $show('19:00', '19:45') . "\n";
+          echo "per 10 minutes (page loads): "; $ten = []; foreach ($req as $k => $c) { $t = substr($k, 0, 4) . '0'; $ten[$t] = ($ten[$t] ?? 0) + $c; } echo json_encode($ten) . "\n";
+          arsort($kinds); echo "kinds of lines 17:14-17:20:\n"; foreach (array_slice($kinds, 0, 14, true) as $k => $c) echo "  $c x $k\n";
+          // which sites share the account's web traffic: other logs written in the burst minute
+          foreach ((array) glob("$home/.logs/*") as $p) if (is_file($p) && ! str_ends_with($p, '.gz')) { $n = 0; $hh = fopen($p, 'r'); fseek($hh, max(0, filesize($p) - 3000000)); while (($l = fgets($hh)) !== false) if (str_contains($l, '21-Dec-2026 17:17') || str_contains($l, '21-Dec-2026 17:16')) $n++; fclose($hh); echo "hostlog " . basename($p) . " lines at 17:16-17:17: $n\n"; }
+          // offices and ERP: anything written in the burst minute
+          foreach (array_merge((array) glob("$home/offices/*/storage/logs/*.log"), (array) glob("$home/domains/*/public_html/storage/logs/*.log"), (array) glob("$home/domains/*/storage/logs/*.log"), (array) glob("$home/*/storage/logs/*.log")) as $p) { $n = 0; $hh = fopen($p, 'r'); fseek($hh, max(0, filesize($p) - 8000000)); while (($l = fgets($hh)) !== false) if (str_starts_with($l, '[2026-12-21 20:17') || str_starts_with($l, '[2026-12-21 17:17')) $n++; fclose($hh); echo "app log " . str_replace($home, '~', $p) . " lines in the burst minute: $n\n"; }
           echo "done\n";
 
           LOOKEOF

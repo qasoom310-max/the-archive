@@ -59,30 +59,39 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
-          echo "now " . date('c') . "\n";
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '768M');
+          echo "now " . gmdate('c') . " (all times UTC; Bahrain = +3)\n";
           $home = getenv('HOME') ?: dirname(getcwd(), 4);
-          $ls = fn ($d) => implode(' ', array_map(fn ($f) => is_link("$d/$f") ? "$f->" . str_replace($home, '~', (string) readlink("$d/$f")) : (is_dir("$d/$f") ? "$f/" : $f), array_values(array_filter(array_diff((array) @scandir($d), ['.', '..']), fn ($f) => $f[0] !== '.' || in_array($f, ['.htaccess', '.env'], true)))));
-          echo "home: " . $ls($home) . "\n";
-          foreach (array_merge(["$home/public_html"], (array) glob("$home/domains/*/public_html", GLOB_ONLYDIR)) as $root) {
-              if (! is_dir($root)) { echo "none: " . str_replace($home, '~', $root) . "\n"; continue; }
-              echo "=== " . str_replace($home, '~', $root) . (is_link($root) ? ' -> ' . str_replace($home, '~', (string) readlink($root)) : '') . "\n  " . substr($ls($root), 0, 700) . "\n";
-              $idx = "$root/index.php"; if (is_file($idx)) echo "  index.php " . filesize($idx) . " bytes: " . substr(preg_replace('/\s+/', ' ', (string) file_get_contents($idx)), 0, 260) . "\n";
-              if (is_file("$root/.htaccess")) echo "  .htaccess: " . substr(preg_replace('/\s+/', ' ', (string) file_get_contents("$root/.htaccess")), 0, 500) . "\n";
-              foreach ((array) glob("$root/*", GLOB_ONLYDIR) as $sub) if (is_file("$sub/artisan") || is_file("$sub/public/index.php")) echo "  app inside: " . basename($sub) . (is_file("$sub/artisan") ? ' (Laravel)' : '') . "\n";
-          }
-          // every Laravel-style log on the account: lines in the burst minute and around it (both clocks)
-          $logs = [];
-          $walk = function ($d, $depth) use (&$walk, &$logs) { if ($depth > 6) return; foreach ((array) @scandir($d) as $f) { if ($f === '.' || $f === '..' || is_link("$d/$f")) continue; $p = "$d/$f"; if (is_dir($p)) { if (in_array($f, ['vendor', 'node_modules', 'wp-content', 'wp-includes', 'wp-admin', '.git', 'framework', 'app', 'uploads', 'build'], true)) continue; $walk($p, $depth + 1); } elseif (str_ends_with($f, '.log') && str_contains($d, 'storage/logs')) $logs[] = $p; } };
-          $walk($home, 0);
-          foreach ($logs as $p) {
-              $n = []; $hh = fopen($p, 'r'); fseek($hh, max(0, filesize($p) - 15000000)); $kinds = [];
-              while (($l = fgets($hh)) !== false) if (preg_match('/^\[2026-12-21[ T](\d\d:\d\d)[^\]]*\] \w+\.(\w+): (.{0,90})/', $l, $m) && (($m[1] >= '17:14' && $m[1] <= '17:19') || ($m[1] >= '20:14' && $m[1] <= '20:19')) && ! str_contains($m[3], 'proc_open')) { $n[$m[1]] = ($n[$m[1]] ?? 0) + 1; $k = $m[2] . ' ' . preg_replace('/\d+/', 'N', $m[3]); $kinds[$k] = ($kinds[$k] ?? 0) + 1; }
-              fclose($hh); echo "log " . str_replace($home, '~', $p) . " " . round(filesize($p) / 1048576, 1) . "MB changed " . gmdate('d H:i', filemtime($p)) . " | burst window lines: " . json_encode($n) . "\n"; arsort($kinds); foreach (array_slice($kinds, 0, 6, true) as $k => $c) echo "      $c x $k\n";
-          }
-          // cron table of the account, if readable
-          foreach (["/var/spool/cron/" . basename($home), "$home/.cagefs/var/spool/cron/" . basename($home)] as $c) if (is_readable($c)) echo "crontab:\n" . preg_replace('/^/m', '  ', (string) file_get_contents($c)) . "\n";
-          foreach ((array) glob("$home/.logs/cronjob_*") as $p) echo "cron log " . basename($p) . " " . filesize($p) . " bytes\n";
+          $root = "$home/domains/hashtaglimo.com/public_html";
+          foreach (['wp-config.php', 'index.php', '.htaccess', 'wp-content', 'wp-content/plugins', 'wp-content/themes', 'wp-content/uploads', 'bv_connector_7150ffb86047387980808cb5d7045de5.php', 'default.php', '../public_html_static_backup'] as $f) if (file_exists("$root/$f")) echo "  $f changed " . gmdate('d M H:i:s', filemtime("$root/$f")) . "\n";
+          $per = []; $perTen = []; $n = 0; $burst = []; $stack = [$root]; $t0 = microtime(true);
+          $day0 = gmmktime(0, 0, 0, 12, 20, 2026);
+          while ($stack && microtime(true) - $t0 < 60) { $d = array_pop($stack); foreach ((array) @scandir($d) as $f) { if ($f === '.' || $f === '..') continue; $p = "$d/$f"; if (is_link($p)) continue; if (is_dir($p)) { $stack[] = $p; continue; } $n++; $mt = (int) @filemtime($p); $ct = (int) @filectime($p); $t = max($mt, 0);
+              if ($ct >= $day0) { $k = gmdate('d H:i', $ct); $per[$k] = ($per[$k] ?? 0) + 1; $perTen[substr($k, 0, 7) . '0'] = ($perTen[substr($k, 0, 7) . '0'] ?? 0) + 1; if ($ct >= gmmktime(17, 14, 0, 12, 21, 2026) && $ct < gmmktime(17, 21, 0, 12, 21, 2026)) { $rel = implode('/', array_slice(explode('/', str_replace("$root/", '', $p)), 0, 4)); $burst[$rel] = ($burst[$rel] ?? 0) + 1; } } } }
+          ksort($perTen); echo "files in the site: $n. Files written, per 10 minutes since 20 Dec:\n  " . json_encode($perTen) . "\n";
+          echo "files written minute by minute 17:05-17:30 on the 21st: "; foreach ($per as $k => $c) if ($k >= '21 17:05' && $k <= '21 17:30') echo "$k=$c "; echo "\n";
+          arsort($burst); echo "what was written 17:14-17:20: " . json_encode(array_slice($burst, 0, 15, true)) . "\n";
+          $cfg = (string) file_get_contents("$root/wp-config.php"); $g = fn ($k) => preg_match("/define\(\s*['\"]{$k}['\"]\s*,\s*['\"]([^'\"]*)['\"]/", $cfg, $m) ? $m[1] : null;
+          $prefix = preg_match('/\$table_prefix\s*=\s*[\'"]([^\'"]+)/', $cfg, $m) ? $m[1] : 'wp_';
+          echo "debug switches: WP_DEBUG " . (preg_match("/define\(\s*'WP_DEBUG'\s*,\s*(\w+)/", $cfg, $m) ? $m[1] : '?') . "\n";
+          $hostp = explode(':', (string) $g('DB_HOST')); $pdo = new PDO('mysql:host=' . ($hostp[0] ?: 'localhost') . ';dbname=' . $g('DB_NAME'), $g('DB_USER'), $g('DB_PASSWORD'), [PDO::ATTR_TIMEOUT => 5, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+          $q = function ($sql) use ($pdo) { try { return $pdo->query($sql)->fetchAll(PDO::FETCH_NUM); } catch (\Throwable $e) { return [['ERR ' . substr($e->getMessage(), 0, 90)]]; } };
+          echo "tables made, per 10 min: " . json_encode($q("SELECT DATE_FORMAT(CREATE_TIME,'%d %H:%i') m, COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() GROUP BY LEFT(m,7) ORDER BY MIN(CREATE_TIME)")) . " (database clock: " . json_encode($q("SELECT NOW(), UTC_TIMESTAMP()")[0]) . ")\n";
+          echo "tables last changed, per minute 17:10-17:25 UTC: " . json_encode($q("SELECT DATE_FORMAT(CONVERT_TZ(UPDATE_TIME,@@session.time_zone,'+00:00'),'%H:%i') m, COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND UPDATE_TIME IS NOT NULL GROUP BY m ORDER BY m")) . "\n";
+          echo "posts by kind: " . json_encode($q("SELECT post_type, COUNT(*), MIN(post_date_gmt), MAX(post_modified_gmt) FROM {$prefix}posts GROUP BY post_type ORDER BY 2 DESC LIMIT 14")) . "\n";
+          echo "posts made per 10 min on the 21st (UTC): " . json_encode($q("SELECT CONCAT(LEFT(DATE_FORMAT(post_date_gmt,'%H:%i'),4),'0') m, COUNT(*) FROM {$prefix}posts WHERE post_date_gmt >= '2026-12-21' GROUP BY m ORDER BY m")) . "\n";
+          echo "posts changed per minute 17:10-17:25: " . json_encode($q("SELECT DATE_FORMAT(post_modified_gmt,'%H:%i') m, COUNT(*), GROUP_CONCAT(DISTINCT post_type) FROM {$prefix}posts WHERE post_modified_gmt BETWEEN '2026-12-21 17:10:00' AND '2026-12-21 17:25:00' GROUP BY m ORDER BY m")) . "\n";
+          echo "users: " . json_encode($q("SELECT COUNT(*), MIN(user_registered), MAX(user_registered) FROM {$prefix}users")[0]) . "\n";
+          echo "scheduled jobs per 10 min today: " . json_encode($q("SELECT CONCAT(LEFT(DATE_FORMAT(last_attempt_gmt,'%H:%i'),4),'0') m, COUNT(*) FROM {$prefix}actionscheduler_actions WHERE last_attempt_gmt >= '2026-12-21' GROUP BY m ORDER BY m")) . "\n";
+          echo "scheduled jobs 17:10-17:25 by name: " . json_encode($q("SELECT DATE_FORMAT(last_attempt_gmt,'%H:%i') m, hook, status, COUNT(*) FROM {$prefix}actionscheduler_actions WHERE last_attempt_gmt BETWEEN '2026-12-21 17:10:00' AND '2026-12-21 17:25:00' GROUP BY m, hook, status ORDER BY m LIMIT 30")) . "\n";
+          echo "scheduled job log 17:10-17:25: " . json_encode($q("SELECT DATE_FORMAT(log_date_gmt,'%H:%i') m, LEFT(message,60), COUNT(*) FROM {$prefix}actionscheduler_logs WHERE log_date_gmt BETWEEN '2026-12-21 17:10:00' AND '2026-12-21 17:25:00' GROUP BY m, LEFT(message,60) ORDER BY m LIMIT 30")) . "\n";
+          echo "waiting scheduled jobs now: " . json_encode($q("SELECT status, COUNT(*) FROM {$prefix}actionscheduler_actions GROUP BY status")) . "\n";
+          echo "active plugins: " . substr(implode(', ', array_map(fn ($p) => dirname($p) ?: $p, (array) @unserialize((string) ($q("SELECT option_value FROM {$prefix}options WHERE option_name='active_plugins'")[0][0] ?? 'a:0:{}')))), 0, 900) . "\n";
+          echo "theme: " . json_encode($q("SELECT option_value FROM {$prefix}options WHERE option_name IN ('template','stylesheet')")) . " site made: " . json_encode($q("SELECT option_value FROM {$prefix}options WHERE option_name IN ('fresh_site','hostinger_onboarding_started','woocommerce_admin_install_timestamp','wp_attachment_pages_enabled')")) . "\n";
+          foreach ((array) glob("$root/wp-content/uploads/wc-logs/*.log") as $lf) { echo "  wc log " . preg_replace('/-[0-9a-f]{20,}/', '', basename($lf)) . " " . filesize($lf) . " bytes changed " . gmdate('d H:i', filemtime($lf)) . "\n"; foreach (array_slice(file($lf), -4) as $l) echo "      " . substr(trim($l), 0, 230) . "\n"; }
+          foreach (["$root/wp-content/debug.log", "$root/error_log", "$home/.logs/error_log_hashtaglimo_com"] as $lf) if (is_file($lf)) echo "  " . basename($lf) . " " . filesize($lf) . " bytes changed " . gmdate('d H:i', filemtime($lf)) . "\n";
+          // same quick question for every other WordPress site: files written 17:14-17:20
+          foreach ((array) glob("$home/domains/*/public_html/wp-config.php") as $wc) { $r = dirname($wc); if ($r === $root) continue; $c = 0; $seen = 0; $st = ["$r/wp-content"]; $t1 = microtime(true); while ($st && microtime(true) - $t1 < 15) { $d = array_pop($st); foreach ((array) @scandir($d) as $f) { if ($f === '.' || $f === '..') continue; $p = "$d/$f"; if (is_link($p)) continue; if (is_dir($p)) { $st[] = $p; continue; } $seen++; $ct = (int) @filectime($p); if ($ct >= gmmktime(17, 14, 0, 12, 21, 2026) && $ct < gmmktime(17, 21, 0, 12, 21, 2026)) $c++; } } echo "other site " . basename(dirname($r)) . ": files $seen, written 17:14-17:20: $c\n"; }
           echo "done\n";
 
           LOOKEOF

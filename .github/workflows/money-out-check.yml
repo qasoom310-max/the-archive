@@ -62,32 +62,27 @@ jobs:
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
           echo "now " . date('c') . "\n";
           $home = getenv('HOME') ?: dirname(getcwd(), 4);
-          $f = "$home/domains/wanaan-bh.com/public_html/wp-content/debug.log"; $size = filesize($f); $h = fopen($f, 'r');
-          $stampAt = function ($off) use ($h) { fseek($h, $off); fgets($h); for ($i = 0; $i < 400; $i++) { $l = fgets($h); if ($l === false) return null; if (preg_match('/^\[(\d\d)-Dec-2026 (\d\d:\d\d:\d\d) UTC\]/', $l, $m)) return "$m[1] $m[2]"; if (preg_match('/^\[\d\d-(\w+)-(\d{4}) /', $l, $m)) return ($m[2] < 2026 || $m[1] !== 'Dec') ? '00 00:00:00' : null; } return null; };
-          $lo = 0; $hi = $size; $target = '21 16:00:00';
-          while ($hi - $lo > 200000) { $mid = intdiv($lo + $hi, 2); $s = $stampAt($mid); if ($s === null || $s < $target) $lo = $mid; else $hi = $mid; }
-          echo "debug.log size " . round($size / 1048576) . " MB; today from 16:00 UTC starts at " . round($lo / 1048576) . " MB\n";
-          fseek($h, $lo); fgets($h); $perMin = []; $req = []; $kinds = []; $cur = null;
-          while (($l = fgets($h)) !== false) {
-              if (! preg_match('/^\[21-Dec-2026 (\d\d:\d\d):\d\d UTC\] (.{0,100})/', $l, $m)) continue;
-              $perMin[$m[1]] = ($perMin[$m[1]] ?? 0) + 1;
-              if (str_contains($m[2], 'WC_tap::$msg')) $req[$m[1]] = ($req[$m[1]] ?? 0) + 1;
-              if ($m[1] >= '17:14' && $m[1] <= '17:20') { $k = preg_replace('/\d+/', 'N', substr($m[2], 0, 80)); $kinds[$k] = ($kinds[$k] ?? 0) + 1; }
+          $ls = fn ($d) => implode(' ', array_map(fn ($f) => is_link("$d/$f") ? "$f->" . str_replace($home, '~', (string) readlink("$d/$f")) : (is_dir("$d/$f") ? "$f/" : $f), array_values(array_filter(array_diff((array) @scandir($d), ['.', '..']), fn ($f) => $f[0] !== '.' || in_array($f, ['.htaccess', '.env'], true)))));
+          echo "home: " . $ls($home) . "\n";
+          foreach (array_merge(["$home/public_html"], (array) glob("$home/domains/*/public_html", GLOB_ONLYDIR)) as $root) {
+              if (! is_dir($root)) { echo "none: " . str_replace($home, '~', $root) . "\n"; continue; }
+              echo "=== " . str_replace($home, '~', $root) . (is_link($root) ? ' -> ' . str_replace($home, '~', (string) readlink($root)) : '') . "\n  " . substr($ls($root), 0, 700) . "\n";
+              $idx = "$root/index.php"; if (is_file($idx)) echo "  index.php " . filesize($idx) . " bytes: " . substr(preg_replace('/\s+/', ' ', (string) file_get_contents($idx)), 0, 260) . "\n";
+              if (is_file("$root/.htaccess")) echo "  .htaccess: " . substr(preg_replace('/\s+/', ' ', (string) file_get_contents("$root/.htaccess")), 0, 500) . "\n";
+              foreach ((array) glob("$root/*", GLOB_ONLYDIR) as $sub) if (is_file("$sub/artisan") || is_file("$sub/public/index.php")) echo "  app inside: " . basename($sub) . (is_file("$sub/artisan") ? ' (Laravel)' : '') . "\n";
           }
-          fclose($h);
-          $show = function ($from, $to) use ($perMin, $req) { $o = []; foreach ($perMin as $k => $c) if ($k >= $from && $k <= $to) $o[] = "$k=" . ($req[$k] ?? 0) . "req/{$c}lines"; return implode(' ', $o); };
-          $r = array_values($req); sort($r); echo "page loads that reached WordPress per minute since 16:00: minutes with any " . count($req) . ", median " . ($r[intdiv(count($r), 2)] ?? 0) . ", max " . (end($r) ?: 0) . "\n";
-          arsort($req); echo "busiest minutes: " . json_encode(array_slice($req, 0, 12, true)) . "\n"; ksort($req);
-          echo "around the burst 17:10-17:25: " . $show('17:10', '17:25') . "\n";
-          echo "around 10:40 burst: not in range\n";
-          echo "18:00-18:12: " . $show('18:00', '18:12') . "\n";
-          echo "outage 19:00-19:45: " . $show('19:00', '19:45') . "\n";
-          echo "per 10 minutes (page loads): "; $ten = []; foreach ($req as $k => $c) { $t = substr($k, 0, 4) . '0'; $ten[$t] = ($ten[$t] ?? 0) + $c; } echo json_encode($ten) . "\n";
-          arsort($kinds); echo "kinds of lines 17:14-17:20:\n"; foreach (array_slice($kinds, 0, 14, true) as $k => $c) echo "  $c x $k\n";
-          // which sites share the account's web traffic: other logs written in the burst minute
-          foreach ((array) glob("$home/.logs/*") as $p) if (is_file($p) && ! str_ends_with($p, '.gz')) { $n = 0; $hh = fopen($p, 'r'); fseek($hh, max(0, filesize($p) - 3000000)); while (($l = fgets($hh)) !== false) if (str_contains($l, '21-Dec-2026 17:17') || str_contains($l, '21-Dec-2026 17:16')) $n++; fclose($hh); echo "hostlog " . basename($p) . " lines at 17:16-17:17: $n\n"; }
-          // offices and ERP: anything written in the burst minute
-          foreach (array_merge((array) glob("$home/offices/*/storage/logs/*.log"), (array) glob("$home/domains/*/public_html/storage/logs/*.log"), (array) glob("$home/domains/*/storage/logs/*.log"), (array) glob("$home/*/storage/logs/*.log")) as $p) { $n = 0; $hh = fopen($p, 'r'); fseek($hh, max(0, filesize($p) - 8000000)); while (($l = fgets($hh)) !== false) if (str_starts_with($l, '[2026-12-21 20:17') || str_starts_with($l, '[2026-12-21 17:17')) $n++; fclose($hh); echo "app log " . str_replace($home, '~', $p) . " lines in the burst minute: $n\n"; }
+          // every Laravel-style log on the account: lines in the burst minute and around it (both clocks)
+          $logs = [];
+          $walk = function ($d, $depth) use (&$walk, &$logs) { if ($depth > 6) return; foreach ((array) @scandir($d) as $f) { if ($f === '.' || $f === '..' || is_link("$d/$f")) continue; $p = "$d/$f"; if (is_dir($p)) { if (in_array($f, ['vendor', 'node_modules', 'wp-content', 'wp-includes', 'wp-admin', '.git', 'framework', 'app', 'uploads', 'build'], true)) continue; $walk($p, $depth + 1); } elseif (str_ends_with($f, '.log') && str_contains($d, 'storage/logs')) $logs[] = $p; } };
+          $walk($home, 0);
+          foreach ($logs as $p) {
+              $n = []; $hh = fopen($p, 'r'); fseek($hh, max(0, filesize($p) - 15000000)); $kinds = [];
+              while (($l = fgets($hh)) !== false) if (preg_match('/^\[2026-12-21[ T](\d\d:\d\d)[^\]]*\] \w+\.(\w+): (.{0,90})/', $l, $m) && (($m[1] >= '17:14' && $m[1] <= '17:19') || ($m[1] >= '20:14' && $m[1] <= '20:19')) && ! str_contains($m[3], 'proc_open')) { $n[$m[1]] = ($n[$m[1]] ?? 0) + 1; $k = $m[2] . ' ' . preg_replace('/\d+/', 'N', $m[3]); $kinds[$k] = ($kinds[$k] ?? 0) + 1; }
+              fclose($hh); echo "log " . str_replace($home, '~', $p) . " " . round(filesize($p) / 1048576, 1) . "MB changed " . gmdate('d H:i', filemtime($p)) . " | burst window lines: " . json_encode($n) . "\n"; arsort($kinds); foreach (array_slice($kinds, 0, 6, true) as $k => $c) echo "      $c x $k\n";
+          }
+          // cron table of the account, if readable
+          foreach (["/var/spool/cron/" . basename($home), "$home/.cagefs/var/spool/cron/" . basename($home)] as $c) if (is_readable($c)) echo "crontab:\n" . preg_replace('/^/m', '  ', (string) file_get_contents($c)) . "\n";
+          foreach ((array) glob("$home/.logs/cronjob_*") as $p) echo "cron log " . basename($p) . " " . filesize($p) . " bytes\n";
           echo "done\n";
 
           LOOKEOF

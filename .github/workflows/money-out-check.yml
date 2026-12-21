@@ -61,56 +61,24 @@ jobs:
           <?php
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(100); ini_set('memory_limit', '512M');
           echo "now " . date('c') . "\n";
-          $home = getenv('HOME') ?: dirname(getcwd(), 4);
-          $found = [];
-          $walk = function ($dir, $depth) use (&$walk, &$found) {
-              if ($depth > 3) return;
-              foreach ((array) @scandir($dir) as $f) {
-                  if ($f === '.' || $f === '..') continue; $p = "$dir/$f";
-                  if (is_link($p)) continue;
-                  if (is_dir($p)) { if (in_array($f, ['public_html', 'vendor', 'node_modules', '.cache', '.npm', '.composer', 'storage'], true)) continue; $walk($p, $depth + 1); continue; }
-                  if (preg_match('/access|\.log|_log/i', $f)) $found[] = $p;
-              }
-          };
-          $walk($home, 0);
-          echo "home entries: " . implode(' ', array_map(fn ($f) => is_dir("$home/$f") ? "$f/" : $f, array_diff((array) @scandir($home), ['.', '..']))) . "\n";
-          foreach ($found as $p) echo "logfile " . str_replace($home, '~', $p) . " " . filesize($p) . " " . date('c', filemtime($p)) . "\n";
-          // the limit log in full for the last 4 days
-          foreach ($found as $p) if (str_contains($p, 'mysql_connection_limit')) {
-              echo "--- limit log, per day/hour (UTC): lines and biggest burst\n"; $agg = [];
-              foreach (file($p) as $l) if (preg_match('/^\[(\d\d-\w+-\d{4}) (\d\d):(\d\d):\d\d UTC\].*?: (\d+) new connections.*?(\d+) refused.*process: (\S+)/', $l, $m)) {
-                  $k = "$m[1] $m[2]:$m[3]"; $agg[$k] ??= [0, 0, 0, '']; $agg[$k][0]++; $agg[$k][1] = max($agg[$k][1], (int) $m[4]); $agg[$k][2] += (int) $m[5]; $agg[$k][3] = $m[6];
-              }
-              foreach (array_slice($agg, -45, null, true) as $k => $a) echo "  $k lines=$a[0] peak=$a[1]/s refused=$a[2] proc=$a[3]\n";
+          $log = 'storage/logs/laravel.log'; $h = fopen($log, 'r'); fseek($h, max(0, filesize($log) - 40000000)); $t = fread($h, 40000000); fclose($h);
+          $n = 0; $by = []; $lines = [];
+          foreach (explode("\n", $t) as $l) {
+              if (! preg_match('/^\[(2026-12-\d\d \d\d:\d\d:\d\d)\] \w+\.WARNING: (Page refused: \d+|Page renewed after a refusal) (\{.*\})/', $l, $m)) continue;
+              $d = json_decode($m[3], true) ?: [];
+              $k = $m[2] . ' ' . ($d['method'] ?? '') . ' ' . ($d['path'] ?? ($d['went'] ?? '')) . ' livewire=' . json_encode($d['livewire'] ?? null) . ' user=' . (isset($d['user']) ? 'yes' : 'no');
+              $by[$k] = ($by[$k] ?? 0) + 1;
+              $lines[] = $m[1] . ' ' . $m[2] . ' ' . json_encode($d);
           }
-          // any access log: requests per minute in the windows, without printing addresses
-          foreach ($found as $p) {
-              if (! preg_match('/access/i', basename($p)) || str_ends_with($p, '.gz') || filesize($p) === 0) continue;
-              echo "--- access log " . basename($p) . "\n";
-              $h = fopen($p, 'r'); fseek($h, max(0, filesize($p) - 60000000)); fgets($h);
-              $perMin = []; $ips = []; $paths = []; $uas = []; $first = null; $lastL = null;
-              while (($l = fgets($h)) !== false) {
-                  if (! preg_match('/\[(\d\d\/\w+\/\d{4}):(\d\d):(\d\d):\d\d ([+-]\d{4})\]/', $l, $m)) continue;
-                  $first ??= "$m[1] $m[2]:$m[3] $m[4]"; $lastL = "$m[1] $m[2]:$m[3] $m[4]";
-                  if (! str_starts_with($m[1], '21/Dec')) continue;
-                  $k = "$m[2]:$m[3]"; $perMin[$k] = ($perMin[$k] ?? 0) + 1;
-                  $ip = strtok($l, ' '); $ips[$k][$ip] = ($ips[$k][$ip] ?? 0) + 1;
-                  if (preg_match('/"(?:GET|POST|HEAD) (\S+)/', $l, $r)) { $pp = preg_replace('/\?.*/', '?', $r[1]); $paths[$k][$pp] = ($paths[$k][$pp] ?? 0) + 1; }
-                  if (preg_match('/"([^"]*)"\s*$/', trim($l), $u)) $uas[$k][substr($u[1], 0, 60)] = ($uas[$k][substr($u[1], 0, 60)] ?? 0) + 1;
-              }
-              fclose($h); echo "  covers $first -> $lastL; minutes today: " . count($perMin) . "\n";
-              arsort($perMin); echo "  busiest minutes today:\n";
-              foreach (array_slice($perMin, 0, 12, true) as $k => $c) {
-                  arsort($ips[$k]); arsort($paths[$k]); arsort($uas[$k]);
-                  echo "    $k requests=$c addresses=" . count($ips[$k]) . " top-address-share=" . round(100 * reset($ips[$k]) / $c) . "% top path " . substr((string) array_key_first($paths[$k]), 0, 60) . " x" . reset($paths[$k]) . " | agent " . array_key_first($uas[$k]) . " x" . reset($uas[$k]) . "\n";
-              }
-              $med = array_values($perMin); sort($med); echo "  normal minute (median): " . ($med[(int) (count($med) / 2)] ?? 0) . "\n";
-          }
-          // ERP log around the bursts (server clock is UTC+3)
-          $log = 'storage/logs/laravel.log'; $h = fopen($log, 'r'); fseek($h, max(0, filesize($log) - 12000000)); $t = fread($h, 12000000); fclose($h);
-          $c = [];
-          foreach (explode("\n", $t) as $l) if (preg_match('/^\[2026-12-21 (\d\d:\d\d):\d\d\] \w+\.(\w+): (.{0,70})/', $l, $m) && ! str_contains($m[3], 'proc_open')) { $k = $m[1] . ' ' . preg_replace('/\d+/', 'N', $m[3]); $c[$k] = ($c[$k] ?? 0) + 1; }
-          echo "--- ERP log today, not counting the queue line (server time = UTC+3):\n"; foreach ($c as $k => $n) echo "  $k x$n\n";
+          arsort($by); echo "kinds since the log began keeping them:\n"; foreach ($by as $k => $c) echo "  $c x $k\n";
+          echo "all lines (" . count($lines) . "), last 90:\n"; foreach (array_slice($lines, -90) as $l) echo "  $l\n";
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          foreach (['session.lifetime', 'session.expire_on_close', 'session.driver', 'session.same_site', 'session.secure', 'session.domain', 'session.path', 'app.url', 'session.lottery'] as $k) echo "$k = " . json_encode(config($k)) . "\n";
+          $ht = @file_get_contents('public/.htaccess'); echo "--- public/.htaccess\n" . $ht . "\n";
+          foreach (['../.htaccess', '../../.htaccess'] as $f) if (is_file($f)) echo "--- $f\n" . substr((string) file_get_contents($f), 0, 2500) . "\n";
+          echo "cwd depth: " . count(explode('/', getcwd())) . " base " . basename(getcwd()) . " parent " . basename(dirname(getcwd())) . "\n";
           echo "done\n";
 
           LOOKEOF

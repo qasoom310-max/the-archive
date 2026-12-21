@@ -46,6 +46,12 @@ final class PettyAdvancePage extends Component
         $this->guardAccess(Permission::Read);
         $this->id = $id;
         abort_unless(LimoPettyAdvance::query()->whereKey($id)->exists(), 404);
+
+        // Arrived from a Delete button beside this cash on a driver's statement
+        // or page: open the delete box at once (the owner only, as everywhere).
+        if (request()->query('delete') === '1' && $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user())) {
+            $this->deleting = true;
+        }
     }
 
     private function advance(): ?LimoPettyAdvance

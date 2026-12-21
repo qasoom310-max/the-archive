@@ -1013,6 +1013,36 @@ final class LimoPettyCashTest extends TestCase
     }
 
     /** Cash entered by mistake: the owner alone deletes it, with a reason; never with bills on it. */
+    /**
+     * The owner could not find Delete (it was only inside the cash's own page,
+     * under three dots). It now sits beside each cash given on the Driver
+     * statement and on the driver's page, and opens the delete box directly.
+     */
+    public function test_delete_sits_beside_each_cash_given_for_the_owner_only(): void
+    {
+        $this->asAccountant();
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-10-01', null, 'Qassim');
+        $abbas = $this->driver('Abbas');
+        $petty->setLimit($abbas->id, 400, 'Qassim');
+        $cash = $petty->issue($abbas, 20, '2026-10-06', null, 'Amal');
+        $this->assertNotNull($cash);
+        $link = '/app/limousine/petty_cash/' . $cash->id . '?delete=1';
+
+        // The accountant sees no Delete, and the link opens nothing for her.
+        Livewire::test(PettyCash::class)->set('tab', 'driver')->set('statementDriver', $abbas->id)->set('statementMonth', 'all')
+            ->assertDontSee('data-statement-delete', false);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])->assertDontSee('data-account-delete-cash', false);
+        Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])->assertSet('deleting', false);
+
+        $this->asOwner();
+        Livewire::test(PettyCash::class)->set('tab', 'driver')->set('statementDriver', $abbas->id)->set('statementMonth', 'all')
+            ->assertSee('data-statement-delete', false)->assertSee($link, false);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])
+            ->assertSee('data-account-delete-cash', false)->assertSee($link, false);
+        Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])->assertSet('deleting', true);
+    }
+
     public function test_only_the_owner_deletes_cash_given_and_never_with_bills_on_it(): void
     {
         $this->asAccountant();

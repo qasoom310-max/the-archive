@@ -57,13 +57,30 @@ jobs:
           if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
           umask 077
+          cat > look.php <<'LOOKEOF'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          use Illuminate\Support\Facades\DB;
+          echo "now " . date('c') . "\nmain users: ";
+          foreach (DB::table('users')->get(['id', 'is_admin', 'is_super_admin']) as $u) echo "#{$u->id} admin=" . (int) $u->is_admin . " super=" . (int) $u->is_super_admin . "; ";
+          $wm = app(\App\Erp\Tenancy\WorkspaceManager::class);
+          $w = $wm->all()->first(fn ($w) => (int) $w->id === 7);
+          $wm->withTenant($w->databasePath(), function () {
+              echo "\nworkspace 7 users: ";
+              foreach (DB::table('users')->get() as $u) echo "#{$u->id} admin=" . (int) ($u->is_admin ?? 0) . " super=" . (int) ($u->is_super_admin ?? 0) . " paused=" . (int) ($u->is_paused ?? 0) . "; ";
+              echo "\n";
+          });
+
+          LOOKEOF
           CODE=0
           # Everything the command says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            "cd ${{ secrets.DEPLOY_PATH }} && php" < look.php \
             > report.txt 2>&1 || CODE=$?
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \

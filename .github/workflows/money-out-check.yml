@@ -59,19 +59,70 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(90);
+          echo "now " . date('c') . " sapi " . PHP_SAPI . " php " . PHP_VERSION . "\n";
+          echo "load " . json_encode(@sys_getloadavg()) . "\n";
+          $me = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
+          $procs = []; $n = 0;
+          foreach ((array) @glob('/proc/[0-9]*') as $p) {
+              $st = @stat($p); if (! $st || $st['uid'] !== $me) continue; $n++;
+              $cmd = trim(str_replace("\0", ' ', (string) @file_get_contents("$p/cmdline")));
+              $stat = (string) @file_get_contents("$p/stat");
+              $parts = explode(' ', substr($stat, (int) strrpos($stat, ')') + 2));
+              $state = $parts[0] ?? '?'; $start = (int) ($parts[19] ?? 0);
+              $key = substr($cmd, 0, 90) . " [$state]";
+              $procs[$key] = ($procs[$key] ?? 0) + 1;
+          }
+          echo "my processes: $n\n"; arsort($procs);
+          foreach (array_slice($procs, 0, 25, true) as $k => $c) echo "  $c x $k\n";
+          echo "uptime " . trim((string) @file_get_contents('/proc/uptime')) . "\n";
+          foreach (['MemTotal', 'MemAvailable'] as $k) if (preg_match("/^$k:\s+(\d+)/m", (string) @file_get_contents('/proc/meminfo'), $m)) echo "$k " . round($m[1] / 1048576, 1) . " GB\n";
+          $home = getenv('HOME') ?: dirname(getcwd(), 3);
+          echo "disk free here " . round(@disk_free_space('.') / 1073741824, 1) . " GB\n";
+          foreach (array_merge((array) @glob("$home/logs/*"), (array) @glob("$home/.logs/*"), (array) @glob(dirname(getcwd()) . '/logs/*'), (array) @glob(dirname(getcwd(), 2) . '/logs/*')) as $f) {
+              if (! is_file($f)) continue;
+              echo "hostlog " . basename($f) . " size " . filesize($f) . " changed " . date('c', filemtime($f)) . "\n";
+              if (time() - filemtime($f) < 86400 && filesize($f) > 0) {
+                  $h = fopen($f, 'r'); fseek($h, max(0, filesize($f) - 3000)); $t = fread($h, 3000); fclose($h);
+                  foreach (array_slice(explode("\n", trim($t)), -12) as $l) echo "    " . substr($l, 0, 260) . "\n";
+              }
+          }
+          $log = 'storage/logs/laravel.log';
+          if (is_file($log)) {
+              echo "laravel.log size " . round(filesize($log) / 1048576) . " MB changed " . date('c', filemtime($log)) . "\n";
+              $h = fopen($log, 'r'); fseek($h, max(0, filesize($log) - 6000000)); $t = fread($h, 6000000); fclose($h);
+              $since = date('Y-m-d H:i:s', time() - 6 * 3600); $kinds = []; $hours = []; $last = [];
+              foreach (explode("\n", $t) as $l) {
+                  if (! preg_match('/^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] \w+\.(\w+): (.*)$/', $l, $m)) continue;
+                  if ($m[1] < $since) continue;
+                  $msg = preg_replace('/\d+/', 'N', substr($m[3], 0, 110));
+                  $kinds[$m[2] . ' ' . $msg] = ($kinds[$m[2] . ' ' . $msg] ?? 0) + 1;
+                  $hours[substr($m[1], 11, 4) . '0'] = ($hours[substr($m[1], 11, 4) . '0'] ?? 0) + 1;
+                  $last[] = $m[1] . ' ' . $m[2] . ' ' . substr($m[3], 0, 330);
+              }
+              arsort($kinds); echo "log lines last 6h by kind:\n"; foreach (array_slice($kinds, 0, 25, true) as $k => $c) echo "  $c x $k\n";
+              echo "per 10 min: " . json_encode($hours) . "\n";
+              echo "last 12 lines:\n"; foreach (array_slice($last, -12) as $l) echo "  $l\n";
+          }
           require 'vendor/autoload.php';
           $app = require 'bootstrap/app.php';
           $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
           use Illuminate\Support\Facades\DB;
-          echo "now " . date('c') . "\nmain users: ";
-          foreach (DB::table('users')->get(['id', 'is_admin', 'is_super_admin']) as $u) echo "#{$u->id} admin=" . (int) $u->is_admin . " super=" . (int) $u->is_super_admin . "; ";
-          $wm = app(\App\Erp\Tenancy\WorkspaceManager::class);
-          $w = $wm->all()->first(fn ($w) => (int) $w->id === 7);
-          $wm->withTenant($w->databasePath(), function () {
-              echo "\nworkspace 7 users: ";
-              foreach (DB::table('users')->get() as $u) echo "#{$u->id} admin=" . (int) ($u->is_admin ?? 0) . " super=" . (int) ($u->is_super_admin ?? 0) . " paused=" . (int) ($u->is_paused ?? 0) . "; ";
-              echo "\n";
-          });
+          echo "release file: " . trim((string) @file_get_contents('RELEASE')) . " | down file: " . (is_file('storage/framework/down') ? 'YES' : 'no') . "\n";
+          try {
+              $t0 = microtime(true); DB::connection('mysql')->getPdo(); echo "mysql connect ok in " . round((microtime(true) - $t0) * 1000) . " ms\n";
+              $rows = DB::connection('mysql')->select('SHOW FULL PROCESSLIST'); echo "mysql threads: " . count($rows) . "\n";
+              foreach ($rows as $r) echo "  #{$r->Id} {$r->Command} {$r->Time}s state=" . ($r->State ?? '') . " " . substr(preg_replace('/\s+/', ' ', (string) ($r->Info ?? '')), 0, 160) . "\n";
+              foreach (['max_user_connections', 'max_connections', 'wait_timeout'] as $v) { $x = DB::connection('mysql')->select("SHOW VARIABLES LIKE '$v'"); echo "  $v=" . ($x[0]->Value ?? '?') . "\n"; }
+              echo "sessions " . DB::connection('mysql')->table('sessions')->count() . " (active 10 min: " . DB::connection('mysql')->table('sessions')->where('last_activity', '>', time() - 600)->count() . ")\n";
+              echo "jobs " . DB::connection('mysql')->table('jobs')->count() . "\n";
+              $t0 = microtime(true); DB::connection('mysql')->table('sessions')->orderByDesc('last_activity')->limit(1)->get(); echo "session read " . round((microtime(true) - $t0) * 1000) . " ms\n";
+          } catch (\Throwable $e) { echo "MYSQL FAILED: " . get_class($e) . ' ' . substr($e->getMessage(), 0, 300) . "\n"; }
+          try {
+              $wm = app(\App\Erp\Tenancy\WorkspaceManager::class);
+              foreach ($wm->all() as $w) { $p = $w->databasePath(); echo "workspace {$w->id} db " . round(@filesize($p) / 1048576, 1) . " MB wal " . round((int) @filesize($p . '-wal') / 1048576, 1) . " MB journal " . (is_file($p . '-journal') ? 'YES' : 'no') . "\n"; }
+          } catch (\Throwable $e) { echo "WORKSPACES FAILED: " . substr($e->getMessage(), 0, 300) . "\n"; }
+          echo "done " . date('c') . "\n";
 
           LOOKEOF
           CODE=0

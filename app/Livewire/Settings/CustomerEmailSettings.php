@@ -38,6 +38,9 @@ final class CustomerEmailSettings extends Component
 {
     public bool $enabled = false;
 
+    /** No email to a customer at all, the Send buttons included. */
+    public bool $held = false;
+
     public string $fromAddress = '';
 
     public string $terms = '';
@@ -78,6 +81,7 @@ final class CustomerEmailSettings extends Component
         $templates->save($this->layout, $this->types);
         Setting::setMany([
             'mail.customer_documents' => $this->enabled,
+            CustomerMailer::HOLD_KEY => $this->held,
             'mail.from_address' => trim($this->fromAddress),
             'company.customer_terms' => trim($this->terms),
         ]);
@@ -204,6 +208,7 @@ final class CustomerEmailSettings extends Component
         $templates = app(EmailTemplates::class);
 
         $this->enabled = Setting::get('mail.customer_documents') === true;
+        $this->held = Setting::get(CustomerMailer::HOLD_KEY) === true;
         $this->fromAddress = trim((string) Setting::get('mail.from_address', ''));
         $this->terms = (string) Setting::get('company.customer_terms', '');
         $this->layout = $templates->layout();

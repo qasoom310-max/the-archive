@@ -12,8 +12,8 @@
         @page { margin: 26px 30px 60px; }
         .section {
             font-size: 8.5px; font-weight: bold; text-transform: uppercase; letter-spacing: .5px;
-            color: #ffffff; background: #0b1220; padding: 5px 9px; margin: 14px 0 8px;
-            border-radius: 2px; border-bottom: 2px solid #eab308;
+            color: #ffffff; background: {{ \App\Erp\Branding\DocumentBrand::dark() }}; padding: 5px 9px; margin: 14px 0 8px;
+            border-radius: 2px; border-bottom: 2px solid {{ \App\Erp\Branding\DocumentBrand::accent() }};
         }
         table td { padding: 7px 4px; vertical-align: bottom; }
         .lbl { font-weight: bold; color: #4b5563; width: 118px; }

@@ -154,6 +154,13 @@ final class Quotations extends Component
 
         $resent = $quote->sent_at !== null;
 
+        $mailer = app(\App\Erp\Mail\CustomerMailer::class);
+        if ($mailer->held()) {
+            $this->addError('sendEmail', $mailer->heldMessage());
+
+            return;
+        }
+
         try {
             $pdf = app(QuotationPdf::class);
 

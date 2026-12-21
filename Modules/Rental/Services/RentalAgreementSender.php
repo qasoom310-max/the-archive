@@ -19,6 +19,11 @@ final class RentalAgreementSender
     /** The message to show the person who pressed the button. */
     public function send(RentalOrder $order): string
     {
+        $mailer = app(\App\Erp\Mail\CustomerMailer::class);
+        if ($mailer->held()) {
+            return $mailer->heldMessage();
+        }
+
         // Send once only.
         if ($order->agreement_emailed_at !== null) {
             return __('The agreement was already emailed to this customer.');

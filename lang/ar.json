@@ -5923,5 +5923,9 @@
     "Only :amount of this trip's :price was paid, so that is the amount that counts.": "دُفع :amount فقط من سعر هذه الرحلة :price، لذلك يُحتسب هذا المبلغ.",
     "The :amount paid on this booking pays for its other trips first, so nothing is left to give back for this trip.": "المبلغ المدفوع على هذا الحجز :amount يغطي رحلاته الأخرى أولاً، فلا يبقى شيء يُعاد عن هذه الرحلة.",
     "Trip cancelled. A refund of :amount BD is due for the part that was paid.": "تم إلغاء الرحلة. يُستحق استرداد :amount د.ب عن الجزء المدفوع.",
-    "part paid, of :price": "مدفوعة جزئياً، من أصل :price"
+    "part paid, of :price": "مدفوعة جزئياً، من أصل :price",
+    "Emails to customers are on hold for this database. Nothing was sent.": "رسائل البريد إلى العملاء موقوفة في قاعدة البيانات هذه. لم يُرسل شيء.",
+    "Emails to customers are ON HOLD for this database. Nothing is sent, not even with a Send button. Turn the hold off under \"Sending\".": "رسائل البريد إلى العملاء موقوفة في قاعدة البيانات هذه. لا يُرسل شيء، ولا حتى بزر الإرسال. أوقف الإيقاف من «الإرسال».",
+    "Hold every email to customers": "إيقاف كل رسائل البريد إلى العملاء",
+    "While this is on, this database sends no email to a customer at all: not the automatic ones, and not with a Send button.": "ما دام هذا مفعّلاً، لا ترسل قاعدة البيانات هذه أي بريد إلى أي عميل: لا الرسائل التلقائية ولا بزر الإرسال."
 }

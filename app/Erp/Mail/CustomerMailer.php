@@ -32,9 +32,37 @@ final class CustomerMailer
 {
     public function __construct(private readonly ActivityLogger $activity) {}
 
+    /** The setting that stops every email to a customer from this database. */
+    public const HOLD_KEY = 'mail.customer_hold';
+
     public function enabled(): bool
     {
-        return Setting::get('mail.customer_documents') === true;
+        return ! $this->held() && Setting::get('mail.customer_documents') === true;
+    }
+
+    /**
+     * True while this database sends NO email to a customer at all: not the
+     * automatic ones, and not the ones a person sends with a Send button
+     * (quotation, receipt, coupon, service order, agreement). The automatic
+     * switch alone leaves those buttons working.
+     */
+    public function held(): bool
+    {
+        return Setting::get(self::HOLD_KEY) === true;
+    }
+
+    /** What a Send button says while emails are on hold. */
+    public function heldMessage(): string
+    {
+        return __('Emails to customers are on hold for this database. Nothing was sent.');
+    }
+
+    /** For a sender that reports a failure by throwing: stop here while on hold. */
+    public function refuseWhileHeld(): void
+    {
+        if ($this->held()) {
+            throw new \RuntimeException($this->heldMessage());
+        }
     }
 
     /**
@@ -95,6 +123,10 @@ final class CustomerMailer
      */
     public function refusal(?string $address): ?string
     {
+        if ($this->held()) {
+            return $this->heldMessage();
+        }
+
         if (! $this->enabled()) {
             return __('Customer emails are switched off for this database. Turn them on in Settings, Customer emails.');
         }
@@ -114,7 +146,7 @@ final class CustomerMailer
     public function send(?string $to, CustomerDocument $document): bool
     {
         $to = trim((string) $to);
-        if ($to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+        if ($this->held() || $to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
             return false;
         }
 

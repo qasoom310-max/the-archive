@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $token_hash
  * @property list<int> $workspace_ids
+ * @property string|null $ring_url
  * @property bool $may_write_fare_seo
  * @property bool $may_write_ad_calendar
  * @property Carbon|null $last_used_at
@@ -35,6 +36,18 @@ final class OfficeToken extends Model
     public function mayWriteFareSeo(): bool
     {
         return ! $this->isRevoked() && ($this->getAttribute('may_write_fare_seo') ?? false) === true;
+    }
+
+    /**
+     * Where the Rent Car Fares page rings this key's office the moment someone
+     * asks for a car's SEO (`office:key ring`), or null. Only a key that may
+     * send the drafts has one. Column-guarded, so an ERP not yet migrated says none.
+     */
+    public function fareSeoRingUrl(): ?string
+    {
+        $url = $this->getAttribute('ring_url');
+
+        return $this->mayWriteFareSeo() && is_string($url) && $url !== '' ? $url : null;
     }
 
     /**

@@ -1,0 +1,68 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Rent Car Fares: the Marketing Manager's draft comes in minutes",
+        "ar": "أسعار تأجير السيارات: مسودة مدير التسويق تصل خلال دقائق"
+    },
+    "points": {
+        "en": [
+            "After you press \"Generate with Marketing Manager\", the office is told at once. The draft now usually comes within a few minutes; before, it could take half an hour.",
+            "If no draft has come after one hour, the note on the car changes colour and tells you what to do: press \"Ask again\", and tell the owner if it still does not come.",
+            "Nothing else changes: the draft still waits for you to approve it, and the bell still tells you when it is ready."
+        ],
+        "ar": [
+            "بعد الضغط على «إنشاء بواسطة مدير التسويق» يُبلَّغ المكتب فوراً. تصل المسودة الآن عادةً خلال دقائق قليلة؛ سابقاً كانت قد تأخذ نصف ساعة.",
+            "إذا لم تصل مسودة بعد ساعة واحدة، يتغير لون الملاحظة على السيارة وتخبرك ماذا تفعل: اضغط «اطلب مرة أخرى»، وأخبر المالك إذا لم تصل بعد ذلك.",
+            "لا يتغير شيء آخر: ما زالت المسودة تنتظر موافقتك، وما زال الجرس يخبرك عندما تجهز."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the office looked for new requests on its own timer, once every ten minutes. A request made just after a look waited for the next one, and then he still needed time to write. That is why the car said \"within half an hour\".",
+            "Now the page tells the office the moment you press the button. The office looks at once and he starts writing straight away, so the car says \"within a few minutes\".",
+            "If the page cannot reach the office at that moment, nothing is lost: the office's timer still finds the request, as before.",
+            "The old note told you to ask again only after a whole day. Now it speaks up after one hour: it changes colour and tells you to press \"Ask again\", and to tell the owner if the draft still does not come."
+        ],
+        "ar": [
+            "سابقاً كان المكتب يبحث عن الطلبات الجديدة بمؤقّته الخاص، مرة كل عشر دقائق. الطلب الذي يأتي بعد البحث مباشرة كان ينتظر البحث التالي، ثم يحتاج هو وقتاً للكتابة. لذلك كانت السيارة تقول «خلال نصف ساعة».",
+            "الآن تُبلِّغ الصفحةُ المكتبَ لحظة ضغطك على الزر. يبحث المكتب فوراً ويبدأ هو الكتابة مباشرة، فتقول السيارة «خلال دقائق قليلة».",
+            "إذا لم تستطع الصفحة الوصول إلى المكتب في تلك اللحظة فلا يضيع شيء: مؤقّت المكتب يجد الطلب كما كان من قبل.",
+            "كانت الملاحظة القديمة تطلب منك إعادة الطلب بعد يوم كامل فقط. الآن تنبّهك بعد ساعة واحدة: يتغير لونها وتطلب منك أن تضغط «اطلب مرة أخرى»، وأن تخبر المالك إذا لم تصل المسودة بعد ذلك."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent Car Fares from the home page and open a car (or press New car and fill it in).",
+            "Press the SEO tab (or GEO), then press \"Generate with Marketing Manager\".",
+            "The car shows \"Waiting for the Marketing Manager\" and \"He usually answers within a few minutes\". Carry on working.",
+            "When the bell at the top shows \"SEO draft ready\" with the car name, press it, read the draft, then press \"Approve the draft\" or \"Discard the draft\".",
+            "If the note on the car changes colour and says \"No draft after an hour\", press \"Ask again\".",
+            "If there is still no draft some minutes after that, tell the owner."
+        ],
+        "ar": [
+            "افتح أسعار تأجير السيارات من الصفحة الرئيسية وافتح سيارة (أو اضغط «سيارة جديدة» واملأها).",
+            "اضغط تبويب SEO (أو GEO)، ثم اضغط «إنشاء بواسطة مدير التسويق».",
+            "تُظهر السيارة «بانتظار مدير التسويق» و«يرد عادةً خلال دقائق قليلة». تابع عملك.",
+            "عندما يُظهر الجرس في الأعلى «مسودة SEO جاهزة» مع اسم السيارة، اضغطه واقرأ المسودة، ثم اضغط «الموافقة على المسودة» أو «تجاهل المسودة».",
+            "إذا تغيّر لون الملاحظة على السيارة وقالت «لا توجد مسودة بعد ساعة»، اضغط «اطلب مرة أخرى».",
+            "إذا لم تصل مسودة بعد دقائق من ذلك، أخبر المالك."
+        ]
+    },
+    "images": [
+        {
+            "before": "waiting-before.png",
+            "after": "waiting-after.png",
+            "caption": {
+                "en": "The waiting note on a car: before it said \"within half an hour\"; now it says \"within a few minutes\".",
+                "ar": "ملاحظة الانتظار على السيارة: سابقاً كانت تقول «خلال نصف ساعة»؛ الآن تقول «خلال دقائق قليلة»."
+            }
+        },
+        {
+            "after": "late-after.png",
+            "caption": {
+                "en": "After one hour without a draft, the note changes colour and says what to do.",
+                "ar": "بعد ساعة بلا مسودة، يتغير لون الملاحظة وتقول لك ماذا تفعل."
+            }
+        }
+    ]
+}

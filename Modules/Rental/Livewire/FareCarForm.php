@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Rental\Livewire;
 
+use App\Erp\Office\OfficeTokens;
 use App\Erp\Security\Permission;
+use App\Erp\Tenancy\WorkspaceManager;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -54,6 +56,9 @@ final class FareCarForm extends Component
 
     /** The tabs the Marketing Manager writes: his panel and its button show on these, for a new card too. */
     public const SEO_TABS = ['seo', 'geo'];
+
+    /** For this long after someone asks, the page rings the office about it (once). */
+    private const RING_FRESH_SECONDS = 120;
 
     #[Locked]
     public ?int $id = null;
@@ -598,6 +603,33 @@ final class FareCarForm extends Component
         return $empty;
     }
 
+    /**
+     * The address this company's office is rung at, while this car waits for the
+     * Marketing Manager on the SEO or GEO tab; null when the office has none or
+     * nothing waits. Looked up only then, so no other card pays for it.
+     */
+    private function officeRingUrl(?FareCar $car): ?string
+    {
+        if ($car === null || $car->seo_status !== FareSeoDrafts::REQUESTED || ! in_array($this->tab, self::SEO_TABS, true)) {
+            return null;
+        }
+
+        return app(OfficeTokens::class)->fareSeoRingUrlFor(app(WorkspaceManager::class)->current());
+    }
+
+    /**
+     * True on the page of the person who asked for this car's SEO a moment ago:
+     * that page, and no other, rings the office.
+     */
+    private function justAskedHere(FareCar $car): bool
+    {
+        $me = Auth::id();
+
+        return $me !== null
+            && $car->seo_requested_by === (int) $me
+            && $car->seo_requested_at?->gte(Carbon::now()->subSeconds(self::RING_FRESH_SECONDS)) === true;
+    }
+
     /** Put the Marketing Manager's draft into the live fields. */
     public function approveSeoDraft(): void
     {
@@ -701,6 +733,7 @@ final class FareCarForm extends Component
         }
         $car = $this->id !== null ? FareCar::query()->with('images')->find($this->id) : null;
         $oneDay = is_numeric($this->rate_1d) ? (float) $this->rate_1d : null;
+        $officeRing = $this->officeRingUrl($car);
 
         return view('rental::fare-car-form', [
             'car' => $car,
@@ -716,6 +749,10 @@ final class FareCarForm extends Component
             'checkOffered' => $this->tab === 'prices' && $car !== null ? $car->load('extraSettings')->offeredExtras() : [],
             'mayEdit' => $this->mayFares($this->id === null ? Permission::Create : Permission::Write),
             'seoLabels' => FareSeoDrafts::statusLabels(),
+            // The office is told at the press, so the draft comes in minutes, not at its next 10-minute beat.
+            'officeRings' => $officeRing !== null,
+            // For the page to call, once: only the page of the person who just asked.
+            'ringUrl' => $officeRing !== null && $car !== null && $this->justAskedHere($car) ? $officeRing : null,
             'emptyFactTabs' => in_array($this->tab, self::SEO_TABS, true) ? $this->emptyFactTabs() : [],
         ]);
     }

@@ -28,6 +28,9 @@ final class RentalFareSeoByMarketingTest extends TestCase
 {
     use DatabaseMigrations;
 
+    /** A made-up office address: no test calls it, the page only carries it. */
+    private const RING = 'https://office.example.test/ring/fare-seo';
+
     private Workspace $main;
 
     protected function setUp(): void
@@ -63,6 +66,15 @@ final class RentalFareSeoByMarketingTest extends TestCase
         }
 
         return $plain;
+    }
+
+    /** A live key that may send this company's drafts, with the address its office is rung at. */
+    private function ringingKey(string $url = self::RING): OfficeToken
+    {
+        [$token] = app(OfficeTokens::class)->issue('AI office', [(int) $this->main->id]);
+        $token->forceFill(['may_write_fare_seo' => true, 'ring_url' => $url])->save();
+
+        return $token;
     }
 
     /** @return array<string, string> */
@@ -351,5 +363,158 @@ final class RentalFareSeoByMarketingTest extends TestCase
 
         $this->artisan('office:key', ['action' => 'fare-seo', 'target' => (string) $token->id, '--off' => true])->assertSuccessful();
         $this->assertFalse(OfficeToken::query()->findOrFail($token->id)->mayWriteFareSeo());
+    }
+
+    // ── The page tells the office at the press, so the draft does not wait for the office's timer (owner, 2026-12-22) ──
+
+    public function test_only_the_page_of_the_person_who_just_asked_rings_the_office(): void
+    {
+        $this->ringingKey();
+        $car = $this->car();
+        $asker = $this->editor();
+        $ring = 'data-seo-ring="' . self::RING . '"';
+
+        $this->actingAs($asker);
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->assertDontSeeHtml('data-seo-ring')
+            ->call('askForSeo')->assertHasNoErrors()
+            ->assertSeeHtml($ring)->assertSee('He usually answers within a few minutes');
+        // The same request on the GEO tab. No other tab even looks the office's address up.
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'geo')->assertSeeHtml($ring)->assertViewHas('officeRings', true);
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'prices')
+            ->assertDontSeeHtml('data-seo-ring')->assertViewHas('officeRings', false)->assertViewHas('ringUrl', null);
+
+        // A colleague who opens the waiting card reads the same promise, but their page stays quiet.
+        $this->actingAs($this->editor());
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->assertSee('He usually answers within a few minutes')->assertDontSeeHtml('data-seo-ring');
+
+        // Nor does the asker's own page, once the request is no longer fresh.
+        $this->travel(121)->seconds();
+        $this->actingAs($asker);
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->assertSee('He usually answers within a few minutes')->assertDontSeeHtml('data-seo-ring');
+    }
+
+    public function test_a_new_car_rings_from_the_saved_card_it_lands_on(): void
+    {
+        $this->ringingKey();
+        $this->actingAs($this->editor());
+
+        Livewire::test(FareCarForm::class)->set('tab', 'seo')
+            ->set('name_en', 'Toyota Crown')->set('rate_1d', '25')
+            ->call('askForSeo')->assertHasNoErrors();
+
+        Livewire::test(FareCarForm::class, ['id' => FareCar::query()->sole()->id])->set('tab', 'seo')
+            ->assertSeeHtml('data-seo-ring="' . self::RING . '"');
+    }
+
+    public function test_nothing_rings_without_a_live_key_that_may_send_this_companys_drafts(): void
+    {
+        $car = $this->car();
+        $this->actingAs($this->editor());
+        $waiting = function () use ($car): void {
+            Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')->call('askForSeo')
+                ->assertDontSeeHtml('data-seo-ring')->assertSee('He usually answers within half an hour');
+        };
+
+        $waiting(); // no key at all
+
+        $key = $this->ringingKey();
+        $key->forceFill(['may_write_fare_seo' => false])->save();
+        $waiting(); // an address, but the key may not send drafts
+
+        $key->forceFill(['may_write_fare_seo' => true, 'workspace_ids' => [(int) $this->main->id + 1]])->save();
+        $waiting(); // it may, for another company only
+
+        $key->forceFill(['workspace_ids' => [(int) $this->main->id]])->save();
+        app(OfficeTokens::class)->revoke($key);
+        $waiting(); // revoked
+
+        // The same key, live again: only now does the page ring.
+        $key->forceFill(['revoked_at' => null])->save();
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')->call('askForSeo')
+            ->assertSeeHtml('data-seo-ring="' . self::RING . '"');
+    }
+
+    public function test_after_an_hour_without_a_draft_the_note_says_what_to_do(): void
+    {
+        $car = $this->car();
+        $this->actingAs($this->editor());
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')->call('askForSeo');
+
+        $this->travel(59)->minutes();
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->assertSee('He usually answers within half an hour')->assertDontSee('No draft after an hour')->assertDontSeeHtml('data-seo-late');
+
+        $this->travel(2)->minutes();
+        $late = Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->assertSee('No draft after an hour. Press Ask again. If it still does not come, tell the owner')
+            ->assertSeeHtml('data-seo-late')->assertDontSee('He usually answers');
+
+        // Asking again starts the wait over.
+        $late->call('askForSeo')->assertDontSee('No draft after an hour')->assertSee('He usually answers within half an hour');
+    }
+
+    public function test_the_ring_address_is_set_and_taken_away_per_key_from_the_command_line(): void
+    {
+        [$token] = app(OfficeTokens::class)->issue('AI office (office.wanaan-bh.com)', [(int) $this->main->id]);
+        $address = fn (): ?string => OfficeToken::query()->findOrFail($token->id)->fareSeoRingUrl();
+
+        // An address alone rings nothing: the key must also be allowed to send the drafts.
+        $this->artisan('office:key', ['action' => 'ring', 'target' => 'AI office (office.wanaan-bh.com)', '--url' => self::RING])
+            ->expectsOutputToContain('may not send SEO drafts yet')->assertSuccessful();
+        $this->assertNull($address());
+        $this->artisan('office:key', ['action' => 'fare-seo', 'target' => (string) $token->id])->assertSuccessful();
+        $this->assertSame(self::RING, $address());
+        $this->artisan('office:key', ['action' => 'list'])->expectsOutputToContain(self::RING)->assertSuccessful();
+
+        // Only a plain https address is taken; a refused one leaves the old one in place.
+        foreach ([
+            'http://office.example.test/ring/fare-seo',
+            'https://office.example.test/ring/fare-seo?car=7',
+            'https://office.example.test/ring/fare-seo#top',
+            'https://someone:secret@office.example.test/ring/fare-seo',
+            'office.example.test/ring/fare-seo',
+            'javascript:alert(1)',
+            'https://office.example.test/' . str_repeat('a', 240),
+            '',
+        ] as $bad) {
+            $this->artisan('office:key', ['action' => 'ring', 'target' => (string) $token->id, '--url' => $bad])->assertFailed();
+            $this->assertSame(self::RING, $address(), 'Refused: ' . $bad);
+        }
+        $this->artisan('office:key', ['action' => 'ring', 'target' => 'No such key', '--url' => self::RING])->assertFailed();
+
+        $this->artisan('office:key', ['action' => 'ring', 'target' => (string) $token->id, '--off' => true])->assertSuccessful();
+        $this->assertNull(OfficeToken::query()->findOrFail($token->id)->ring_url, 'Taken away, not left behind unused.');
+    }
+
+    public function test_the_office_connected_today_gets_its_ring_address_once_and_no_other_key_does(): void
+    {
+        $issue = function (string $name, bool $mayWrite): OfficeToken {
+            [$token] = app(OfficeTokens::class)->issue($name, [(int) $this->main->id]);
+            $token->forceFill(['may_write_fare_seo' => $mayWrite])->save();
+
+            return $token;
+        };
+        $office = $issue('AI office (office.wanaan-bh.com)', true);
+        $notAllowed = $issue('AI office (office.wanaan-bh.com)', false);
+        $revoked = $issue('AI office (office.wanaan-bh.com)', true);
+        app(OfficeTokens::class)->revoke($revoked);
+        $another = $issue('Another office', true);
+        $stored = fn (OfficeToken $token): ?string => OfficeToken::query()->findOrFail($token->id)->ring_url;
+
+        $migration = require database_path('migrations/2026_12_22_100002_add_ring_url_to_office_tokens.php');
+        $migration->up();
+
+        $this->assertSame('https://office.wanaan-bh.com/ring/fare-seo', $stored($office));
+        $this->assertNull($stored($notAllowed));
+        $this->assertNull($stored($revoked));
+        $this->assertNull($stored($another));
+
+        // An address set by hand since then is not put back by a second run.
+        $this->artisan('office:key', ['action' => 'ring', 'target' => (string) $office->id, '--url' => self::RING])->assertSuccessful();
+        $migration->up();
+        $this->assertSame(self::RING, $stored($office));
     }
 }

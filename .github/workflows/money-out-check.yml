@@ -59,7 +59,7 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. Lists who holds the owner, accountant and full-petty-cash marks, per database.
+          // READ-ONLY. What one user's groups allow on the limousine expense and petty cash records.
           use Illuminate\Support\Facades\DB;
           use Illuminate\Support\Facades\Schema;
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(120); ini_set('memory_limit', '512M');
@@ -69,25 +69,26 @@ jobs:
           $only = getenv('LOOK_WS') ?: '';
           $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
           $look = function () {
-              if (! Schema::hasTable('users')) { echo "  no users table here\n"; return; }
-              $cols = array_values(array_filter(['id', 'name', 'is_admin', 'is_super_admin', 'is_accountant', 'petty_cash_full'], fn ($c) => Schema::hasColumn('users', $c)));
-              echo '  users: ' . DB::table('users')->count() . "\n";
-              foreach (DB::table('users')->orderBy('id')->get($cols) as $u) {
-                  $marked = ($u->is_super_admin ?? 0) || ($u->is_accountant ?? 0) || ($u->petty_cash_full ?? 0) || stripos((string) $u->name, 'prej') !== false;
-                  if ($marked) echo '  ' . json_encode($u, JSON_UNESCAPED_UNICODE) . "\n";
-              }
-              if (Schema::hasTable('res_group_user') && Schema::hasTable('res_groups') && Schema::hasTable('ir_model_access')) {
-                  echo "  who may write petty cash through a group:\n";
-                  try {
-                      $rows = DB::table('ir_model_access as a')->join('res_groups as g', 'g.id', '=', 'a.group_id')->join('res_group_user as gu', 'gu.group_id', '=', 'g.id')->join('users as u', 'u.id', '=', 'gu.user_id')
-                          ->where('a.model', 'limousine.petty_cash')->get(['u.id', 'u.name', 'g.name as grp', 'a.perm_read', 'a.perm_write']);
-                      foreach ($rows as $r) echo '    ' . json_encode($r, JSON_UNESCAPED_UNICODE) . "\n";
-                  } catch (\Throwable $e) { echo '    (could not read: ' . substr($e->getMessage(), 0, 160) . ")\n"; }
+              if (! Schema::hasTable('ir_model_access')) { echo "  no access table here\n"; return; }
+              echo '  access columns: ' . implode(', ', Schema::getColumnListing('ir_model_access')) . "\n";
+              $rows = DB::table('ir_model_access as a')->join('res_group_user as gu', 'gu.group_id', '=', 'a.group_id')
+                  ->where('gu.user_id', 10)->where(function ($q) { $q->where('a.model', 'like', 'limousine.expense%')->orWhere('a.model', 'like', 'limousine.petty%'); })
+                  ->orderBy('a.model')->get(['a.*']);
+              foreach ($rows as $r) echo '  ' . json_encode($r, JSON_UNESCAPED_UNICODE) . "\n";
+              echo '  rows: ' . count($rows) . "\n";
+              $user = App\Models\User::query()->find(10);
+              if ($user !== null) {
+                  $ac = app(App\Erp\Security\AccessControl::class);
+                  foreach (['limousine.expense', 'limousine.petty_cash'] as $m) {
+                      $out = [];
+                      foreach (App\Erp\Security\Permission::cases() as $perm) { $out[] = $perm->name . '=' . ($ac->allows($user, $m, $perm) ? 'yes' : 'no'); }
+                      echo "  user 10 on $m: " . implode(', ', $out) . "\n";
+                  }
               }
           };
           foreach ($manager->all() as $w) {
               if ($only !== '' && (string) $w->id !== $only) continue;
-              echo "=== workspace {$w->id}" . ($w->is_main ? ' (main)' : '') . "\n";
+              echo "=== workspace {$w->id}\n";
               try {
                   if ($w->is_main) { $look(); continue; }
                   $path = $w->databasePath();

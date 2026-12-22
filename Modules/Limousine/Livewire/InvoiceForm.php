@@ -455,7 +455,7 @@ final class InvoiceForm extends Component
             return;
         }
 
-        session()->flash('toast', __('Trip created from this invoice.'));
+        session()->flash('toast', $invoice->tripsMadeMessage() ?? __('Trip created from this invoice.'));
         $this->redirect('/app/limousine/booking/' . $booking->id, navigate: true);
     }
 
@@ -582,6 +582,10 @@ final class InvoiceForm extends Component
             // The trip action only makes sense on an invoice that came from a
             // quotation and has not been dispatched yet.
             'canCreateTrip' => $mayWrite && $invoice !== null && $invoice->booking_id === null && $invoice->quotation_id !== null,
+            // Said before the press: a line for several cars makes a trip for each.
+            'tripsToMake' => $invoice !== null && $invoice->booking_id === null && ($invoice->quotation?->hasLinesForSeveralCars() ?? false)
+                ? $invoice->quotation->tripCount()
+                : 0,
             'canCollect' => $mayWrite && $invoice !== null && $invoice->balance() > 0,
             'canLink' => $this->mayLink($invoice),
             'linkable' => $invoice !== null && $this->mayLink($invoice) ? $this->linkableBookings($invoice) : collect(),

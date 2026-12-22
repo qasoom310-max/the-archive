@@ -1,0 +1,80 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: one leg on a quotation for many cars",
+        "ar": "ليموزين: مرحلة واحدة في عرض السعر لعدة سيارات"
+    },
+    "points": {
+        "en": [
+            "Each leg on a quotation has a new box, \"Number of cars\". For 30 cars of the same kind on the same trip you now write one leg and type 30. Before, you had to write 30 legs.",
+            "The rate is the price of one car. The leg costs the rate times the number of cars, and the printed quotation shows the number of cars, the rate of one car and the amount.",
+            "When you press \"Create trip\" on the invoice, each car gets its own trip in Bookings, so each one can have its own car and driver. The total stays the same.",
+            "One quotation can be for 50 cars at most, on all its legs together."
+        ],
+        "ar": [
+            "في كل مرحلة داخل عرض السعر خانة جديدة «عدد السيارات». لثلاثين سيارة من النوع نفسه للرحلة نفسها تكتب الآن مرحلة واحدة وتكتب 30. سابقًا كان عليك كتابة 30 مرحلة.",
+            "السعر هو سعر سيارة واحدة. تكلفة المرحلة هي السعر مضروبًا في عدد السيارات، وعرض السعر المطبوع يبيّن عدد السيارات وسعر السيارة الواحدة والمبلغ.",
+            "عند الضغط على «إنشاء رحلة» في الفاتورة، تأخذ كل سيارة رحلة خاصة بها في الحجوزات، ليكون لكل واحدة سيارتها وسائقها. والإجمالي يبقى كما هو.",
+            "عرض السعر الواحد يكون لخمسين سيارة كحد أقصى، في جميع مراحله معًا."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: a leg on a quotation was always for one car. Thirty cars of the same kind on the same trip had to be written as thirty legs, each with the same places, time and price.",
+            "How it is now: every leg has a \"Number of cars\" box. It says 1 until you change it. Under the leg you see the total and how it is made up, for example 30 cars at 25 BD each = 750 BD.",
+            "What is for one car and what is for the whole leg: the rate is for one car. The discount, the VAT, the extras and the commission you type are for the whole leg. They are not multiplied by the number of cars.",
+            "A leg for more than one car must say which car. Write it in \"Car details\" (for example Mercedes Vito), or pick a car from the \"Car\" list.",
+            "From quotation to booking: \"Raise invoice\" makes one invoice for the quotation's total, as before. \"Create trip\" then asks first and says how many trips it will make, one for each car. The price of the leg is shared out evenly over its trips, so the booking and the invoice keep the quotation's total exactly. The discount, the VAT and the commission are shared the same way. The extras stay together on the first trip.",
+            "A car picked from the \"Car\" list goes on the first trip only, because one car cannot do thirty trips at the same time. Every trip keeps the kind of car that was asked for and waits in Bookings for its own car and driver.",
+            "Why 50 cars at most: every car is its own trip, and the booking page shows every trip in full. With more than 50 the page becomes too slow to work with. For a bigger job, make a second quotation for the rest. A booking with many trips is a long page: its \"Save booking\" button is at the very bottom.",
+            "What did not change: a quotation whose legs are each for one car works exactly as before. The \"Units\" box on a booking that you type in yourself is not changed either."
+        ],
+        "ar": [
+            "كيف كان: المرحلة في عرض السعر كانت دائمًا لسيارة واحدة. ثلاثون سيارة من النوع نفسه للرحلة نفسها كانت تُكتب ثلاثين مرحلة، كل واحدة بالأماكن نفسها والوقت نفسه والسعر نفسه.",
+            "كيف صار: في كل مرحلة خانة «عدد السيارات». تكون 1 إلى أن تغيّرها. وتحت المرحلة ترى الإجمالي وممّ يتكوّن، مثلًا 30 سيارة، 25 دينارًا للواحدة = 750 دينارًا.",
+            "ما هو للسيارة الواحدة وما هو للمرحلة كلها: السعر لسيارة واحدة. أما الخصم والضريبة والإضافات والعمولة التي تكتبها فهي للمرحلة كلها، ولا تُضرب في عدد السيارات.",
+            "المرحلة التي لأكثر من سيارة يجب أن تبيّن أي سيارة. اكتبها في «تفاصيل السيارة» (مثلًا مرسيدس فيتو)، أو اختر سيارة من قائمة «سيارة».",
+            "من عرض السعر إلى الحجز: «إصدار فاتورة» ينشئ فاتورة واحدة بإجمالي عرض السعر، كما كان. ثم «إنشاء رحلة» يسأل أولًا ويبيّن كم رحلة سينشئ، رحلة لكل سيارة. سعر المرحلة يُقسَّم بالتساوي على رحلاتها، فيبقى إجمالي الحجز والفاتورة مطابقًا تمامًا لإجمالي عرض السعر. والخصم والضريبة والعمولة تُقسَّم بالطريقة نفسها. أما الإضافات فتبقى معًا على الرحلة الأولى.",
+            "السيارة المختارة من قائمة «سيارة» تذهب إلى الرحلة الأولى فقط، لأن سيارة واحدة لا تستطيع تنفيذ ثلاثين رحلة في الوقت نفسه. وكل رحلة تحتفظ بنوع السيارة المطلوب وتنتظر في الحجوزات سيارتها وسائقها.",
+            "لماذا 50 سيارة كحد أقصى: كل سيارة رحلة خاصة بها، وصفحة الحجز تعرض كل رحلة كاملة. إذا زادت على 50 تصبح الصفحة أبطأ من أن يُعمل عليها. للعمل الأكبر أنشئ عرض سعر ثانيًا للباقي. والحجز الذي فيه رحلات كثيرة صفحته طويلة: زر «حفظ الحجز» في أسفلها تمامًا.",
+            "ما الذي لم يتغير: عرض السعر الذي كل مرحلة فيه لسيارة واحدة يعمل كما كان تمامًا. وخانة «الوحدات» في الحجز الذي تكتبه بنفسك لم تتغير أيضًا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Quotations, and press \"New quotation\".",
+            "Choose the customer and fill in the leg: from, to, date and time, and \"Car details\" (for example Mercedes Vito).",
+            "In \"Number of cars\" type how many cars, for example 30. In \"Rate\" type the price of one car.",
+            "Check the total under the leg, then press the button at the bottom to save the quotation.",
+            "When the customer accepts, open the quotation and press \"Raise invoice\".",
+            "On the invoice press \"Create trip\". A question says how many trips will be made. Press OK.",
+            "The booking opens with one trip for each car. Give each trip its car and driver with \"Assign car & driver\", there or in the Bookings list."
+        ],
+        "ar": [
+            "افتح ليموزين ثم عروض الأسعار، واضغط «عرض سعر جديد».",
+            "اختر العميل واملأ المرحلة: من، إلى، التاريخ والوقت، و«تفاصيل السيارة» (مثلًا مرسيدس فيتو).",
+            "في «عدد السيارات» اكتب عدد السيارات، مثلًا 30. وفي «السعر» اكتب سعر سيارة واحدة.",
+            "تحقق من الإجمالي تحت المرحلة، ثم اضغط الزر في الأسفل لحفظ عرض السعر.",
+            "عندما يوافق العميل، افتح عرض السعر واضغط «إصدار فاتورة».",
+            "في الفاتورة اضغط «إنشاء رحلة». يظهر سؤال يبيّن كم رحلة سيتم إنشاؤها. اضغط موافق.",
+            "يُفتح الحجز وفيه رحلة لكل سيارة. عيّن لكل رحلة سيارتها وسائقها من «تعيين سيارة وسائق»، هناك أو في قائمة الحجوزات."
+        ]
+    },
+    "images": [
+        {
+            "before": "cars-before.png",
+            "after": "cars-after.png",
+            "caption": {
+                "en": "A leg on a quotation: the new \"Number of cars\" box, and the total for all the cars under it.",
+                "ar": "مرحلة في عرض السعر: خانة «عدد السيارات» الجديدة، وتحتها الإجمالي لكل السيارات."
+            }
+        },
+        {
+            "after": "trips-after.png",
+            "caption": {
+                "en": "After \"Create trip\": the booking has one trip for each car, each waiting for its car and driver.",
+                "ar": "بعد «إنشاء رحلة»: في الحجز رحلة لكل سيارة، وكل رحلة تنتظر سيارتها وسائقها."
+            }
+        }
+    ]
+}

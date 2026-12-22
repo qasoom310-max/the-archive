@@ -244,6 +244,21 @@ final class LimoInvoice extends Model implements DefinesIrModel
         return $booking;
     }
 
+    /**
+     * What to tell the office after {@see createTrip()} when the quotation had
+     * a line for several cars: how many trips now exist, one for each car.
+     * Null when every line was for one car (the ordinary message will do).
+     */
+    public function tripsMadeMessage(): ?string
+    {
+        $quotation = $this->quotation;
+        if ($quotation === null || ! $quotation->hasLinesForSeveralCars()) {
+            return null;
+        }
+
+        return __(':count trips were made from this invoice, one for each car. Give each its car and driver in Bookings.', ['count' => $quotation->tripCount()]);
+    }
+
     public function balance(): float
     {
         return round($this->total - $this->amount_paid, 3);

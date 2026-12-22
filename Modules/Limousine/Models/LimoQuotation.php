@@ -10,7 +10,9 @@ use App\Erp\Registry\ModelDefinition;
 use App\Erp\Registry\ViewDefinition;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Modules\Limousine\Support\QuoteLineCars;
 
 /**
  * A limousine trip quotation. Accepting it converts to a queued
@@ -55,6 +57,9 @@ final class LimoQuotation extends Model implements DefinesIrModel
     public const STATUS_DECLINED = 'declined';
 
     public const STATUS_CONVERTED = 'converted';
+
+    /** How many times making the booking is tried when a trip number is taken under it. */
+    private const BOOKING_ATTEMPTS = 3;
 
     /** @var list<string> */
     protected $fillable = [
@@ -172,6 +177,39 @@ final class LimoQuotation extends Model implements DefinesIrModel
             }
         }
 
+        // All of it or none of it: a line for thirty cars is thirty trips, and
+        // a booking left with half of them would be dispatched and billed as
+        // if it were whole.
+        //
+        // A trip number someone else took in the same second cannot be seen
+        // from inside the transaction (it reads the trips as they were when
+        // it began), so the numbering's own retries cannot get past it in
+        // there. Starting the whole thing again reads afresh.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->getConnection()->transaction(fn (): LimoBooking => $this->makeBooking());
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt === self::BOOKING_ATTEMPTS) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /** The booking and its trips, inside the transaction of {@see convertToBooking()}. */
+    private function makeBooking(): LimoBooking
+    {
+        // Two presses at once: the second waits here, then finds the
+        // booking the first one made instead of making another.
+        $made = self::query()->whereKey($this->id)->lockForUpdate()->value('booking_id');
+        $existing = $made !== null ? LimoBooking::query()->find((int) $made) : null;
+        if ($existing !== null) {
+            $this->booking_id = $existing->id;
+            $this->status = self::STATUS_CONVERTED;
+
+            return $existing;
+        }
+
         $booking = new LimoBooking();
         $booking->customer_id = $this->customer_id;
         $booking->pickup_location_id = $this->pickup_location_id;
@@ -194,20 +232,30 @@ final class LimoQuotation extends Model implements DefinesIrModel
         // life the quotation's leg never had: a quote is not dispatched, not
         // signed for and not cancelled, so those fields start empty rather than
         // arriving pre-filled with another row's history.
+        //
+        // A line for several cars becomes one trip per car, each with its
+        // own share of the line's money ({@see QuoteLineCars}): a booking
+        // gives every car its own driver, and its form prices every trip
+        // for the booking's own number of cars, which is one.
+        $sequence = 0;
         foreach ($this->legs as $leg) {
-            $copy = $leg->replicate([
-                'legable_type', 'legable_id', 'reference', 'status',
-                'signature_path', 'signed_at', 'signed_name', 'signed_ip',
-                'service_order_sent_at',
-                'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount', 'charged_amount',
-                // Who brought the job and their figure come across; a payment does not.
-                'agent_paid_at', 'agent_paid_by',
-            ]);
-            $copy->legable_type = $booking->getMorphClass();
-            $copy->legable_id = $booking->id;
-            // A booked trip starts in the queue, waiting to be dispatched.
-            $copy->status = LimoLeg::STATUS_QUEUE;
-            $copy->save();
+            foreach (QuoteLineCars::trips($leg) as $own) {
+                $copy = $leg->replicate([
+                    'legable_type', 'legable_id', 'reference', 'status',
+                    'signature_path', 'signed_at', 'signed_name', 'signed_ip',
+                    'service_order_sent_at',
+                    'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount', 'charged_amount',
+                    // Who brought the job and their figure come across; a payment does not.
+                    'agent_paid_at', 'agent_paid_by',
+                ]);
+                $copy->forceFill($own);
+                $copy->sequence = $sequence++;
+                $copy->legable_type = $booking->getMorphClass();
+                $copy->legable_id = $booking->id;
+                // A booked trip starts in the queue, waiting to be dispatched.
+                $copy->status = LimoLeg::STATUS_QUEUE;
+                $copy->save();
+            }
         }
         if ($this->legs->isNotEmpty()) {
             $booking->recalcTotal(); // keep the header fare for legacy no-leg quotes
@@ -219,6 +267,18 @@ final class LimoQuotation extends Model implements DefinesIrModel
         $this->save();
 
         return $booking;
+    }
+
+    /** How many trips this quotation becomes on a booking: one for each car. */
+    public function tripCount(): int
+    {
+        return QuoteLineCars::tripCount($this->legs);
+    }
+
+    /** Whether a line is for more than one car, so it becomes more trips than it has lines. */
+    public function hasLinesForSeveralCars(): bool
+    {
+        return $this->tripCount() > $this->legs->count();
     }
 
     /**

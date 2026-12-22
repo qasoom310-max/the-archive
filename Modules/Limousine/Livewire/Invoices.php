@@ -20,10 +20,13 @@ use Livewire\WithPagination;
 use Modules\Limousine\Models\LimoBulkInvoice;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoInvoice;
+use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoQuotation;
 use Modules\Limousine\Models\LimoReceipt;
 use Modules\Limousine\Services\BookingPayments;
 use Modules\Limousine\Services\BulkInvoices;
 use Modules\Limousine\Services\CustomerDocumentEmails;
+use Modules\Limousine\Support\QuoteLineCars;
 use Modules\Limousine\Support\TripInvoiceLookup;
 
 /**
@@ -578,7 +581,48 @@ final class Invoices extends Component
             return;
         }
 
+        $made = $invoice->tripsMadeMessage();
+        if ($made !== null) {
+            session()->flash('toast', $made);
+        }
+
         $this->redirect('/app/limousine/booking/' . $booking->id, navigate: true);
+    }
+
+    /**
+     * For the rows that still offer "Create trip": how many trips the press
+     * makes, where that is more than the quotation has lines (a line for
+     * several cars becomes a trip for each). Keyed by quotation; one query for
+     * the page.
+     *
+     * @param  array<int, LimoInvoice>  $invoices
+     * @return array<int, int>
+     */
+    private function tripsToMake(array $invoices): array
+    {
+        $quoteIds = [];
+        foreach ($invoices as $invoice) {
+            if ($invoice->booking_id === null && $invoice->quotation_id !== null) {
+                $quoteIds[] = (int) $invoice->quotation_id;
+            }
+        }
+        if ($quoteIds === []) {
+            return [];
+        }
+
+        $counts = [];
+        $rows = LimoLeg::query()
+            ->where('legable_type', (new LimoQuotation())->getMorphClass())
+            ->whereIn('legable_id', array_values(array_unique($quoteIds)))
+            ->get(['legable_id', 'units']);
+        foreach ($rows->groupBy('legable_id') as $quoteId => $lines) {
+            $trips = QuoteLineCars::tripCount($lines);
+            if ($trips > $lines->count()) {
+                $counts[(int) $quoteId] = $trips;
+            }
+        }
+
+        return $counts;
     }
 
     public function render(): View
@@ -618,6 +662,12 @@ final class Invoices extends Component
 
         $addingBulk = $this->addingBulkId !== null ? LimoBulkInvoice::query()->with('customer:id,name')->find($this->addingBulkId) : null;
 
+        $invoices = $onBulkTab ? null : $query->with([
+            'bulkInvoice:id,reference',
+            // The trip numbers on each row: what the PDF prints as "Ref. #".
+            'booking.legs' => fn ($l) => $l->select(['id', 'legable_type', 'legable_id', 'reference', 'status', 'sequence'])->orderBy('sequence'),
+        ])->paginate(20);
+
         return view('limousine::invoices', [
             'canManage' => $user instanceof User && $user->canApproveMaintenance(),
             'canRemove' => $this->mayAccess(Permission::Write),
@@ -631,11 +681,8 @@ final class Invoices extends Component
             'tripHints' => ! $onBulkTab && TripInvoiceLookup::isTripNumber($term)
                 ? TripInvoiceLookup::hints($term, (clone $query)->pluck('id')->map(fn ($id): int => (int) $id)->all())
                 : [],
-            'invoices' => $onBulkTab ? null : $query->with([
-                'bulkInvoice:id,reference',
-                // The trip numbers on each row: what the PDF prints as "Ref. #".
-                'booking.legs' => fn ($l) => $l->select(['id', 'legable_type', 'legable_id', 'reference', 'status', 'sequence'])->orderBy('sequence'),
-            ])->paginate(20),
+            'invoices' => $invoices,
+            'tripsToMake' => $this->tripsToMake($invoices !== null ? $invoices->items() : []),
             'onBulkTab' => $onBulkTab,
             'bulks' => $bulks,
             'bulkCount' => LimoBulkInvoice::query()->whereNull('cancelled_at')->count(),

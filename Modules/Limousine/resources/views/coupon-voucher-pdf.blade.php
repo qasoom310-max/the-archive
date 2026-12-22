@@ -13,7 +13,7 @@
     <x-pdf-styles />
     <style>
         @page { margin: 30px 34px 60px; }
-        .code { font-size: 24px; font-weight: bold; letter-spacing: 3px; color: #eab308; }
+        .code { font-size: 24px; font-weight: bold; letter-spacing: 3px; color: {{ \App\Erp\Branding\DocumentBrand::accent() }}; }
     </style>
 </head>
 <body>

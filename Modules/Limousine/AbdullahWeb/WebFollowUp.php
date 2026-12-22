@@ -101,6 +101,11 @@ final class WebFollowUp
             return;
         }
 
+        // A database that holds its customer emails sends this one neither.
+        if (app(\App\Erp\Mail\CustomerMailer::class)->held()) {
+            return;
+        }
+
         $link = $this->bookings->linkOf($booking);
         $url = $link !== null ? (string) $link->url : '';
         if ($url === '') {

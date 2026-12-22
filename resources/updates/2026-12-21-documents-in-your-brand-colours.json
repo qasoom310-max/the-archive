@@ -1,0 +1,57 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Documents in each company's own colours, and a hold on customer emails",
+        "ar": "المستندات بألوان كل شركة، وإيقاف لرسائل البريد إلى العملاء"
+    },
+    "points": {
+        "en": [
+            "Invoices, receipts, quotations and service orders can now print in the company's own colours instead of yellow.",
+            "Hashtag Limo prints in black and lime green, like its website. Other companies look the same as before.",
+            "A new switch stops every email to customers, including the Send buttons. It is on for Hashtag Limo."
+        ],
+        "ar": [
+            "الفواتير والإيصالات وعروض الأسعار وأوامر الخدمة يمكن أن تُطبع الآن بألوان الشركة بدل الأصفر.",
+            "هاشتاق ليمو تطبع بالأسود والأخضر الليموني مثل موقعها. الشركات الأخرى كما كانت.",
+            "مفتاح جديد يوقف كل بريد إلى العملاء، ومنه أزرار الإرسال. وهو مفعّل لهاشتاق ليمو."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, every company on the system printed the same yellow band and gold accents on its documents.",
+            "Now each company database has its own document colours. Hashtag Limo uses a black band with a lime green line, and black and green on service orders, statements and coupons. Its logo, phone, email and website were filled in from hashtaglimo.com where they were empty.",
+            "Before, switching off automatic emails still left the Send buttons working. The new hold stops both: nothing goes to a customer from that database, and a Send button says so instead of sending.",
+            "The pictures show a made-up invoice from the demo copy."
+        ],
+        "ar": [
+            "في السابق كانت كل الشركات على النظام تطبع الشريط الأصفر نفسه واللمسات الذهبية نفسها على مستنداتها.",
+            "الآن لكل قاعدة بيانات شركة ألوان مستنداتها. هاشتاق ليمو تستخدم شريطاً أسود بخط أخضر ليموني، والأسود والأخضر في أوامر الخدمة وكشوف الحساب والقسائم. شعارها وهاتفها وبريدها وموقعها أُخذت من hashtaglimo.com حيث كانت فارغة.",
+            "في السابق كان إيقاف الرسائل التلقائية يترك أزرار الإرسال تعمل. الإيقاف الجديد يوقف الاثنين: لا يذهب شيء إلى أي عميل من قاعدة البيانات تلك، وزر الإرسال يقول ذلك بدل أن يرسل.",
+            "الصور تعرض فاتورة وهمية من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "To see the colours: open Limousine, then Invoices, and press the download button on any invoice.",
+            "To see or change the email hold: open Settings, then Customer emails, then Sending.",
+            "Find \"Hold every email to customers\". Red means nothing is sent.",
+            "Press the switch to turn it off when emails should go out again, then press Save."
+        ],
+        "ar": [
+            "لرؤية الألوان: افتح الليموزين ثم الفواتير واضغط زر التنزيل على أي فاتورة.",
+            "لرؤية إيقاف البريد أو تغييره: افتح الإعدادات ثم رسائل العملاء ثم الإرسال.",
+            "ابحث عن «إيقاف كل رسائل البريد إلى العملاء». الأحمر يعني أن لا شيء يُرسل.",
+            "اضغط المفتاح لإلغائه عندما يجب أن تعود الرسائل، ثم اضغط حفظ."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: the yellow band on every company invoice. After: black and lime green for Hashtag Limo.",
+                "ar": "قبل: الشريط الأصفر على فاتورة كل شركة. بعد: الأسود والأخضر الليموني لهاشتاق ليمو."
+            }
+        }
+    ]
+}

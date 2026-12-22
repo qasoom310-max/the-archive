@@ -27,7 +27,7 @@
              the shared <x-document-footer /> is `position: fixed`, and DomPDF
              computes that against the page's margin box, so a zeroed @page
              margin silently broke the footer (it stopped rendering at all). --}}
-        .topbar { background: #FFC837; height: 40px; margin: -30px -34px 20px -34px; }
+        .topbar { {!! \App\Erp\Branding\DocumentBrand::bandCss() !!} height: 40px; margin: -30px -34px 20px -34px; }
         .sheet { padding: 0 0 4px; }
 
         table.head-meta { width: 100%; }

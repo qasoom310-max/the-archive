@@ -29,7 +29,11 @@
 
     @include('partials.settings-nav', ['active' => 'customer_emails'])
 
-    @if (! $enabled)
+    @if ($held)
+        <div class="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 ring-1 ring-red-200" data-emails-held>
+            {{ __('Emails to customers are ON HOLD for this database. Nothing is sent, not even with a Send button. Turn the hold off under "Sending".') }}
+        </div>
+    @elseif (! $enabled)
         <div class="mb-4 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800 ring-1 ring-amber-200">
             {{ __('Automatic customer emails are OFF for this database. Turn them on under "Sending". The Send buttons (quotations, receipts, coupons, service orders, agreements) still use this design.') }}
         </div>
@@ -125,6 +129,17 @@
                     <button type="button" wire:click="$toggle('enabled')" role="switch" aria-checked="{{ $enabled ? 'true' : 'false' }}"
                         class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition {{ $enabled ? 'bg-primary-500' : 'bg-chrome-300' }}">
                         <span class="inline-block size-4 transform rounded-full bg-white transition {{ $enabled ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1' }}"></span>
+                    </button>
+                </div>
+
+                <div class="flex items-start justify-between gap-4">
+                    <div class="text-sm">
+                        <p class="font-medium text-chrome-800">{{ __('Hold every email to customers') }}</p>
+                        <p class="text-xs text-chrome-500">{{ __('While this is on, this database sends no email to a customer at all: not the automatic ones, and not with a Send button.') }}</p>
+                    </div>
+                    <button type="button" wire:click="$toggle('held')" role="switch" aria-checked="{{ $held ? 'true' : 'false' }}" data-hold-switch
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition {{ $held ? 'bg-red-500' : 'bg-chrome-300' }}">
+                        <span class="inline-block size-4 transform rounded-full bg-white transition {{ $held ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1' }}"></span>
                     </button>
                 </div>
 

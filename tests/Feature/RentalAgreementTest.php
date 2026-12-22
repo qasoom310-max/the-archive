@@ -72,6 +72,20 @@ final class RentalAgreementTest extends TestCase
         $this->assertStringContainsString('onload="window.print()"', $html);
     }
 
+    public function test_values_sit_where_the_printed_form_has_them(): void
+    {
+        $html = $this->render($this->order(), false);
+
+        // Measured from a scan of a real print (2026-12-21): the name line,
+        // and the date as one digit per box (11-06-2026 → 8 boxes).
+        $this->assertMatchesRegularExpression('/top:32\.8mm; left:27\.2mm;[^>]*>Manar Mohamed</', $html);
+        $this->assertSame(8, substr_count($html, 'top:33.4mm;'));
+        // The daily rate ends inside the BHD box of the Day row.
+        $this->assertMatchesRegularExpression('/top:63\.7mm; left:74\.9mm; transform:translateX\(-100%\);[^>]*>33\.00</', $html);
+        // The deposit goes in its cell, in small print, with no "BD".
+        $this->assertMatchesRegularExpression('/font-size:8\.5pt;">50\.00</', $html);
+    }
+
     public function test_calibration_grid_is_opt_in(): void
     {
         $order = $this->order();

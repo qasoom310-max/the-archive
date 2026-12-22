@@ -9,7 +9,7 @@
     <style>
         @page { margin: 1.4cm 1.6cm 60px; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: #1f2937; line-height: 1.55; }
-        .band { height: 6px; background: #FFC837; margin-bottom: 18px; }
+        .band { height: 6px; background: {{ \App\Erp\Branding\DocumentBrand::highlight() }}; margin-bottom: 18px; }
         .head { width: 100%; margin-bottom: 6px; }
         .head td { vertical-align: middle; }
         .company { font-size: 15px; font-weight: bold; color: #111827; text-align: right; }

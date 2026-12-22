@@ -34,7 +34,7 @@
              margin silently broke the footer (it stopped rendering at all).
              Never zero this page's margin again; bleed with negative margins
              instead. --}}
-        .topbar { background: #FFC837; height: 40px; margin: -30px -34px 20px -34px; }
+        .topbar { {!! \App\Erp\Branding\DocumentBrand::bandCss() !!} height: 40px; margin: -30px -34px 20px -34px; }
         .sheet { padding: 0 0 4px; }
 
         table.head-meta { width: 100%; }
@@ -49,7 +49,7 @@
             text-transform: uppercase; letter-spacing: .5px; border-radius: 9px; color: #ffffff;
         }
         .doc-badge-paid, .doc-badge-settled { background: #16a34a; }
-        .doc-badge-partial { background: #FFC837; color: #111827; }
+        .doc-badge-partial { background: {{ \App\Erp\Branding\DocumentBrand::highlight() }}; color: {{ \App\Erp\Branding\DocumentBrand::inkOn(\App\Erp\Branding\DocumentBrand::highlight()) }}; }
         .doc-badge-unpaid, .doc-badge-void { background: #dc2626; }
 
         .rule { border-top: 1px solid #d1d5db; margin: 16px 0 20px; }

@@ -26,7 +26,7 @@
         * { box-sizing: border-box; }
         body { margin: 0; padding: 0; font-family: 'DejaVu Sans', sans-serif; color: #111827; font-size: 10.5px; line-height: 1.55; }
 
-        .topbar { background: #FFC837; height: 40px; margin: -30px -34px 20px -34px; }
+        .topbar { {!! \App\Erp\Branding\DocumentBrand::bandCss() !!} height: 40px; margin: -30px -34px 20px -34px; }
         .sheet { padding: 0 0 4px; }
 
         table.head-meta { width: 100%; }

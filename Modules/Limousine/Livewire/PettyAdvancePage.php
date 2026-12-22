@@ -136,15 +136,15 @@ final class PettyAdvancePage extends Component
     }
 
     /**
-     * Take a receipt off this petty cash. The owner only (his rule,
-     * 2026-12-15): nobody else removes what was entered. With `$andExpense`
-     * the bill is deleted from Expenses too, for a bill that was simply wrong.
-     * A bill locked by a closing stays as it was closed.
+     * Take a receipt off this petty cash: the owner, and since his word of
+     * 2026-12-22 the accountant. With `$andExpense` the bill is deleted from
+     * Expenses too, for a bill that was simply wrong: that stays the owner's
+     * alone. A bill locked by a closing stays as it was closed.
      */
     public function removeLine(int $lineId, bool $andExpense = false): void
     {
         $this->guardAccess(Permission::Write);
-        abort_unless(self::ownerIs(Auth::user()), 403);
+        abort_unless($andExpense ? self::ownerIs(Auth::user()) : PettyCashService::mayRemoveBill(Auth::user()), 403);
 
         $line = $this->advance()?->lines()->whereKey($lineId)->first();
         if ($line === null) {
@@ -279,8 +279,10 @@ final class PettyAdvancePage extends Component
             'canAddCategory' => PettyCashService::mayManage(Auth::user()),
             'cars' => Vehicle::query()->orderBy('name')->get(['id', 'name', 'plate_no']),
             'canEdit' => ! $advance->isCleared() && $this->mayAccess(Permission::Write),
-            // Removing a bill is the owner's alone, and only while no closing locked it.
-            'canRemove' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
+            // Taking a bill off: the owner and the accountant, only while no closing locked it.
+            'canRemove' => PettyCashService::mayRemoveBill(Auth::user()),
+            // Deleting the bill from Expenses as well: the owner's alone.
+            'canDeleteBill' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
             'unlinked' => app(PettyCashService::class)->unlinkedExpensesFor($advance),
             // Deleting cash given: the owner and the accountant.
             'canDelete' => PettyCashService::mayDeleteCash(Auth::user()),

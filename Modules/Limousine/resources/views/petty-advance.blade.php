@@ -62,8 +62,8 @@
                                     <td class="py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($line->amount) }}</td>
                                     <td class="py-2 text-end">
                                         @if ($canRemove && ! $line->locked_at)
-                                            <button type="button" wire:click="removeLine({{ $line->id }})" wire:confirm="{{ $line->expense_id ? __('Take this receipt off this petty cash? The expense itself stays in Expenses.') : __('Remove this receipt from this petty cash?') }}" class="text-xs text-red-500 hover:underline" data-remove-line>{{ __('Remove') }}</button>
-                                            @if ($line->expense_id)
+                                            <button type="button" wire:click="removeLine({{ $line->id }})" wire:confirm="{{ $line->expense_id ? __('Take this receipt off this petty cash? The expense itself stays in Expenses.') : __('Remove this bill? It was typed here and is not in Expenses, so it is removed for good.') }}" class="text-xs text-red-500 hover:underline" data-remove-line>{{ __('Remove') }}</button>
+                                            @if ($line->expense_id && $canDeleteBill)
                                                 <button type="button" wire:click="removeLine({{ $line->id }}, true)" wire:confirm="{{ __('Delete this bill? It comes off this petty cash AND is deleted from Expenses. This cannot be undone.') }}" class="ms-2 text-xs font-semibold text-red-600 hover:underline" data-delete-bill>{{ __('Delete bill') }}</button>
                                             @endif
                                         @endif

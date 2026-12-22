@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Services;
 
+use App\Erp\Activity\ActivityLogger;
 use App\Erp\Security\AccessControl;
 use App\Erp\Security\Permission;
 use App\Models\User;
@@ -78,6 +79,21 @@ final class PettyCash
      * is kept in the activity log under the name of who pressed it.
      */
     public static function mayDeleteCash(?Authenticatable $user): bool
+    {
+        return $user instanceof User
+            && ($user->isSuperAdmin() || $user->isAccountant())
+            && app(AccessControl::class)->allows($user, 'limousine.petty_cash', Permission::Write);
+    }
+
+    /**
+     * Who may take a bill off a driver's cash: the owner, and the accountant
+     * (the owner's word, 2026-12-22). The expense stays in Expenses, marked
+     * "not from the cash we gave him" under the name of who did it, and that
+     * person can put it back. DELETING the bill from Expenses as well stays
+     * the owner's alone: the accountant holds no delete on expenses, and this
+     * page must not be a way round that.
+     */
+    public static function mayRemoveBill(?Authenticatable $user): bool
     {
         return $user instanceof User
             && ($user->isSuperAdmin() || $user->isAccountant())
@@ -1095,7 +1111,8 @@ final class PettyCash
     }
 
     /**
-     * Take a bill off the driver's cash (the caller checks it is the owner).
+     * Take a bill off the driver's cash. The caller checks who asks:
+     * {@see mayRemoveBill()}, and the owner alone for `$andExpense`.
      * Only while it is open. The expense stays in Expenses, marked "not from
      * his cash" so it is not swept back; with `$andExpense` it is deleted.
      */
@@ -1105,19 +1122,33 @@ final class PettyCash
             return false;
         }
 
-        return DB::transaction(static function () use ($line, $byName, $andExpense): bool {
+        // Read before anything is removed: a bill typed on the petty cash page
+        // has no expense, so once its line is gone this is its only trace.
+        $advance = $line->advance;
+        $what = sprintf('%s · %s · %s · %s · %s', (string) ($advance->reference ?? '—'), (string) ($advance->driver->name ?? '—'),
+            $line->date?->toDateString() ?? '', trim((string) $line->category . ' ' . (string) ($line->description ?? '')),
+            number_format((float) $line->amount, 3, '.', ''));
+
+        $how = DB::transaction(static function () use ($line, $byName, $andExpense): string {
             $expense = $line->expense_id !== null ? LimoExpense::query()->find($line->expense_id) : null;
             $line->delete();
-            if ($expense !== null) {
-                if ($andExpense) {
-                    $expense->delete();
-                } else {
-                    $expense->forceFill(['petty_excluded_at' => Carbon::now(), 'petty_excluded_by' => $byName])->saveQuietly();
-                }
+            if ($expense === null) {
+                return 'Typed bill removed: it was not in Expenses';
             }
+            if ($andExpense) {
+                $expense->delete();
 
-            return true;
+                return 'Bill deleted from Expenses too';
+            }
+            $expense->forceFill(['petty_excluded_at' => Carbon::now(), 'petty_excluded_by' => $byName])->saveQuietly();
+
+            return 'Taken off his cash: the expense stays in Expenses';
         });
+
+        // Who took which bill off, kept where the owner reads it.
+        app(ActivityLogger::class)->log('petty_bill_removed', $what, $how);
+
+        return true;
     }
 
     /**

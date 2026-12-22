@@ -7188,3 +7188,23 @@ File name `bulk-invoice-BINV-00019`. The invoices list narrowed to a bulk invoic
 exported every invoice. An unknown bulk id exports nothing. "Service type", not
 "Service", because the Arabic for "Service" is the Rental workshop word. Tests:
 `LimoBulkInvoiceTest` (+2).
+
+**Pages given by name, from the command line (2026-12-22).** `php artisan user:page`
+(`App\Console\Commands\UserPageCommand`) is the twin of the "Report pages" ticks in Settings →
+Users, for when the owner says it and nobody is at that screen. With no `--user` it lists the
+people of a database and the pages each one has (with the user ids and the page keys); with
+`--user=<id> --page=<key>` it says what would change; `--change --said-by=<owner's user id>`
+does it, and `--off` closes instead of opening. Same rule as the screen: only a super admin of
+THAT database decides, and a super admin is never given a page. Asking for what is already so
+changes nothing, so a run can be repeated.
+- Both the screen and the command write through `App\Erp\Admin\ReportPageAccess::set()`, the
+  ONE place that changes `users.report_pages` and logs `user_report_page`. The command's log
+  line ends "(from the command line, on the word of <owner>)". A save that was stopped is not a
+  change: nothing is logged and the command fails.
+- It prints names, so on live it runs only through the sealed workflow `user-page.yml`. What is
+  typed in its boxes shows in a public log: ids and a page key only. A tick that does not arrive
+  as true or false stops the run (an input must never be named `off`, `on`, `yes` or `no`: YAML
+  can read those as true/false, and an empty "close" would open the page instead).
+- `fares` (Website fares) has no look-only mode: whoever holds it can change the prices the
+  website shows and press "Send update to website". Say so before giving it.
+- Tests: `UserPageCommandTest` (8), `ReportPagesTest` (+1, the screen's rules and its log line).

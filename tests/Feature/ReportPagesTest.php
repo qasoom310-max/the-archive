@@ -10,6 +10,7 @@ use App\Livewire\Pages\MonthlyProfit;
 use App\Livewire\Pages\Payroll;
 use App\Livewire\Pages\PricingManager;
 use App\Livewire\Settings\UserManager;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Livewire\Livewire;
@@ -61,6 +62,39 @@ final class ReportPagesTest extends TestCase
 
         Livewire::test(UserManager::class)->call('toggleReportPage', $hasan->id, 'profit');
         $this->assertFalse($hasan->fresh()?->hasReportPage('profit'));
+    }
+
+    public function test_only_the_owner_ticks_a_page_and_the_activity_log_says_who_did(): void
+    {
+        $owner = User::factory()->create(['name' => 'Owner O', 'is_admin' => true, 'is_super_admin' => true]);
+        $partner = User::factory()->create(['name' => 'Second Owner', 'is_admin' => true, 'is_super_admin' => true]);
+        $admin = User::factory()->create(['name' => 'Plain Admin', 'is_admin' => true]);
+        $clerk = User::factory()->create(['name' => 'Desk Clerk', 'email' => 'clerk@example.com']);
+
+        // A regular admin opens the Users screen, but the page ticks are not his to press.
+        $this->actingAs($admin);
+        Livewire::test(UserManager::class)->call('toggleReportPage', $clerk->id, 'fares')->assertForbidden();
+        $this->assertNull($clerk->fresh()?->report_pages);
+
+        $this->actingAs($owner);
+        Livewire::test(UserManager::class)->call('toggleReportPage', $clerk->id, 'fares');
+        $this->assertSame(['fares'], $clerk->fresh()?->report_pages);
+        $entry = ActivityLog::query()->where('action', 'user_report_page')->sole();
+        $this->assertSame($owner->id, (int) $entry->user_id);
+        $this->assertSame('clerk@example.com', $entry->subject);
+        $this->assertSame('Opened Website fares for Desk Clerk', $entry->description);
+
+        // An owner sees every page already, so his own list is never written.
+        Livewire::test(UserManager::class)->call('toggleReportPage', $partner->id, 'fares');
+        $this->assertNull($partner->fresh()?->report_pages);
+
+        // Closing the last page leaves the list empty, as it was before anyone ticked anything.
+        Livewire::test(UserManager::class)->call('toggleReportPage', $clerk->id, 'fares');
+        $this->assertNull($clerk->fresh()?->report_pages);
+        $this->assertSame(
+            ['Opened Website fares for Desk Clerk', 'Closed Website fares for Desk Clerk'],
+            ActivityLog::query()->where('action', 'user_report_page')->orderBy('id')->pluck('description')->all(),
+        );
     }
 
     public function test_a_named_person_can_add_late_fees_and_the_owner_switches_it(): void

@@ -57,11 +57,14 @@
         @endforeach
     </nav>
 
-    {{-- SEO by the office's Marketing Manager: ask, then approve or discard his draft. --}}
-    @if ($car !== null && in_array($tab, ['seo', 'geo'], true))
+    {{--
+        SEO by the office's Marketing Manager: ask, then approve or discard his draft.
+        On a NEW card too (owner, 2026-12-22): the button saves the card first.
+    --}}
+    @if (in_array($tab, \Modules\Rental\Livewire\FareCarForm::SEO_TABS, true))
         @php
-            $seoStatus = $car->seo_status ?? 'none';
-            $draft = is_array($car->seo_draft) ? $car->seo_draft : [];
+            $seoStatus = $car?->seo_status ?? 'none';
+            $draft = is_array($car?->seo_draft) ? $car->seo_draft : [];
             $draftLabels = [
                 'slug' => __('Website address'),
                 'seo_title_en' => __('Google title') . ' (' . __('English') . ')', 'seo_title_ar' => __('Google title') . ' (' . __('Arabic') . ')',
@@ -82,14 +85,17 @@
                 return (string) ($value ?? '');
             };
         @endphp
-        <section class="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06]" aria-labelledby="seo-by-marketing">
+        <section class="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06]" aria-labelledby="seo-by-marketing" data-seo-by-marketing>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="seo-by-marketing" class="text-sm font-semibold text-chrome-800">{{ __('SEO by the Marketing Manager') }}</h2>
                 <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $seoStatus === 'draft' ? 'bg-amber-50 text-amber-800' : ($seoStatus === 'approved' ? 'bg-emerald-50 text-emerald-800' : ($seoStatus === 'requested' ? 'bg-sky-50 text-sky-800' : 'bg-chrome-50 text-chrome-600')) }}">{{ __($seoLabels[$seoStatus] ?? $seoStatus) }}</span>
             </div>
-            <p class="mt-1 text-xs text-chrome-500">{{ __('The office\'s Marketing Manager writes the SEO and GEO text from this card and his SEO plan. His draft waits here; nothing changes until you approve it.') }}</p>
-            @if ($seoStatus === 'requested' && $car->seo_requested_at)
-                <p class="mt-1 text-xs text-sky-800">{{ __('Asked :time.', ['time' => $car->seo_requested_at->diffForHumans()]) }}@if ($car->seo_requested_at->lt(now()->subDay())) {{ __('No draft yet: you can ask again.') }}@endif</p>
+            <p class="mt-1 text-xs text-chrome-500">{{ __('The office\'s Marketing Manager writes every box on the SEO and GEO tabs, from what is entered on this card and his SEO plan. His draft waits here; nothing changes until you approve it.') }}</p>
+            @if ($seoStatus === 'requested' && $car?->seo_requested_at)
+                <p class="mt-1 text-xs text-sky-800" data-seo-waiting>{{ __('Asked :time.', ['time' => $car->seo_requested_at->diffForHumans()]) }}
+                    @if ($car->seo_requested_at->lt(now()->subDay())) {{ __('No draft yet: you can ask again.') }}
+                    @else {{ __('He usually answers within half an hour. The bell at the top tells you when the draft is ready, so you can carry on working.') }}
+                    @endif</p>
             @endif
 
             @if ($seoStatus === 'draft' && $draft !== [])
@@ -110,11 +116,18 @@
                         <button type="button" wire:click="approveSeoDraft" wire:confirm="{{ __('Put this draft into the SEO and GEO fields?') }}" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700">{{ __('Approve the draft') }}</button>
                         <button type="button" wire:click="discardSeoDraft" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Discard the draft') }}</button>
                     @elseif ($seoStatus === 'requested')
-                        <button type="button" wire:click="askForSeo" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Ask again') }}</button>
+                        <button type="button" wire:click="askForSeo" wire:loading.attr="disabled" wire:target="askForSeo" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50 disabled:opacity-60">{{ __('Ask again') }}</button>
                     @else
-                        <button type="button" wire:click="askForSeo" class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-800 hover:bg-primary-100">{{ __('Ask Marketing Manager for SEO') }}</button>
+                        <button type="button" wire:click="askForSeo" wire:loading.attr="disabled" wire:target="askForSeo" data-generate-with-manager class="rounded-lg bg-primary-400 px-3 py-1.5 text-xs font-semibold text-chrome-900 hover:bg-primary-500 disabled:opacity-60">{{ __('Generate with Marketing Manager') }}</button>
                     @endif
                 </div>
+                @if ($seoStatus !== 'draft')
+                    <p class="mt-2 text-xs text-chrome-500" data-generate-hint>{{ __('Pressing it saves this card first, so he writes from what you see here. He only uses what is on the card and never makes anything up.') }}
+                        @if ($emptyFactTabs !== [])
+                            <span class="font-medium text-amber-700" data-empty-fact-tabs>{{ __('Still empty: :tabs. Fill them first for a better text.', ['tabs' => collect($emptyFactTabs)->map(fn (string $name): string => __($name))->implode(' · ')]) }}</span>
+                        @endif
+                    </p>
+                @endif
             @endif
         </section>
     @endif

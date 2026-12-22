@@ -52,6 +52,9 @@ final class FareCarForm extends Component
     /** Tabs (and their data) for the people who may change Rent Car Fares only: suppliers and fleet plates. */
     public const EDITOR_TABS = ['sources', 'fleet'];
 
+    /** The tabs the Marketing Manager writes: his panel and its button show on these, for a new card too. */
+    public const SEO_TABS = ['seo', 'geo'];
+
     #[Locked]
     public ?int $id = null;
 
@@ -423,6 +426,22 @@ final class FareCarForm extends Component
 
     public function save(): void
     {
+        $isNew = $this->id === null;
+        $car = $this->persist();
+        $this->flash = __('Saved.');
+
+        if ($isNew) {
+            $this->redirect(url('/app/rental/fare_car/' . $car->id) . '?tab=pictures', navigate: true);
+        }
+    }
+
+    /**
+     * Check and store what is on the screen (a new card is created), and hand
+     * back the card it now is. Save and "Generate with Marketing Manager" both
+     * go through here, so they keep exactly the same rules.
+     */
+    private function persist(): FareCar
+    {
         $this->guardFares($this->id === null ? Permission::Create : Permission::Write);
         $this->flash = '';
         $this->error = '';
@@ -525,24 +544,58 @@ final class FareCarForm extends Component
             }
         });
 
-        $isNew = $this->id === null;
         $this->id = $car->id;
-        $this->flash = __('Saved.');
 
-        if ($isNew) {
-            $this->redirect(url('/app/rental/fare_car/' . $car->id) . '?tab=pictures', navigate: true);
-        }
+        return $car;
     }
 
     // ── SEO by the office's Marketing Manager (owner, 2026-12-06) ──
 
-    /** Ask the Marketing Manager to write this car's SEO and GEO text. */
+    /**
+     * "Generate with Marketing Manager" (owner, 2026-12-22): ask him to write
+     * every SEO and GEO box of this car.
+     *
+     * He writes from the SAVED card, so what is on the screen is saved first and
+     * a new card is created. Without that he would write from what the card said
+     * before, and a new car could not be asked about at all. A card that does not
+     * pass the checks is neither saved nor asked about.
+     */
     public function askForSeo(): void
     {
-        $this->guardFares(Permission::Write);
-        $car = FareCar::query()->findOrFail($this->id ?? 0);
+        $isNew = $this->id === null;
+        $car = $this->persist();
         app(FareSeoDrafts::class)->request($car, $this->currentUser());
-        $this->flash = __('Asked. The Marketing Manager writes a draft; it shows here for you to approve.');
+        $this->flash = __('Saved, and the Marketing Manager was asked. His draft will show here for you to approve.');
+
+        if ($isNew) {
+            // Back on the tab the button was pressed on, where the waiting note shows.
+            $tab = in_array($this->tab, self::SEO_TABS, true) ? $this->tab : 'seo';
+            $this->redirect(url('/app/rental/fare_car/' . $car->id) . '?tab=' . $tab, navigate: true);
+        }
+    }
+
+    /**
+     * The tabs the Marketing Manager has nothing to write from yet, by their
+     * screen name. He only uses what is on the card, so the button says what is
+     * still empty before anyone spends a request on it.
+     *
+     * @return list<string>
+     */
+    private function emptyFactTabs(): array
+    {
+        $blank = fn (string ...$values): bool => array_filter(array_map('trim', $values), fn (string $v): bool => $v !== '') === [];
+        $empty = [];
+        if ($blank($this->year, $this->seats, $this->doors, $this->bags)) {
+            $empty[] = 'Car & specs';
+        }
+        if ($blank($this->rate_1d, $this->rate_3d, $this->rate_7d, $this->rate_14d, $this->monthly_amount)) {
+            $empty[] = 'Prices';
+        }
+        if ($blank($this->km_per_day, $this->insurance_included_en, $this->insurance_included_ar)) {
+            $empty[] = 'Km & insurance';
+        }
+
+        return $empty;
     }
 
     /** Put the Marketing Manager's draft into the live fields. */
@@ -663,6 +716,7 @@ final class FareCarForm extends Component
             'checkOffered' => $this->tab === 'prices' && $car !== null ? $car->load('extraSettings')->offeredExtras() : [],
             'mayEdit' => $this->mayFares($this->id === null ? Permission::Create : Permission::Write),
             'seoLabels' => FareSeoDrafts::statusLabels(),
+            'emptyFactTabs' => in_array($this->tab, self::SEO_TABS, true) ? $this->emptyFactTabs() : [],
         ]);
     }
 }

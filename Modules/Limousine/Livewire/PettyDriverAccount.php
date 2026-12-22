@@ -293,6 +293,8 @@ final class PettyDriverAccount extends Component
             'canGive' => $write && PettyCashService::mayManage(Auth::user()),
             'canBills' => $canBills,
             'isOwner' => $write && self::isOwner(),
+            // Delete beside a cash given: the owner and the accountant.
+            'canDeleteCash' => PettyCashService::mayDeleteCash(Auth::user()),
         ]);
     }
 }

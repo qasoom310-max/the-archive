@@ -297,8 +297,8 @@ final class PettyCash extends Component
             'statementDrivers' => $this->tab === 'driver'
                 ? LimoDriver::query()->whereIn('id', LimoPettyAdvance::query()->select('driver_id'))->orderBy('name')->get(['id', 'name'])
                 : collect(),
-            // The owner sees Delete beside each cash given on the statement.
-            'ownerSees' => $this->mayAccess(Permission::Write) && ($me = \Illuminate\Support\Facades\Auth::user()) instanceof \App\Models\User && $me->isSuperAdmin(),
+            // The owner and the accountant see Delete beside each cash given on the statement.
+            'canDeleteCash' => PettyCashService::mayDeleteCash(\Illuminate\Support\Facades\Auth::user()),
             'driverStatement' => $this->tab === 'driver' && $this->statementDriver > 0
                 ? $petty->driverStatement($this->statementDriver, ...\Modules\Limousine\Support\DriverStatementRows::window($this->statementMonth))
                 : null,

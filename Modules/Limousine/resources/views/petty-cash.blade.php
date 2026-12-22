@@ -135,11 +135,11 @@
                             <th class="px-3 py-2 text-end">{{ __('In') }}</th>
                             <th class="px-3 py-2 text-end">{{ __('Out') }}</th>
                             <th class="px-3 py-2 text-end">{{ __('Balance') }}</th>
-                            @if ($ownerSees)<th class="px-3 py-2"></th>@endif
+                            @if ($canDeleteCash)<th class="px-3 py-2"></th>@endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-chrome-50">
-                        <tr class="bg-chrome-50/60"><td class="px-3 py-2 text-chrome-500" colspan="9">{{ __('Opening balance') }}</td><td class="px-3 py-2 text-end font-semibold">{{ $m($driverStatement['opening']) }}</td>@if ($ownerSees)<td></td>@endif</tr>
+                        <tr class="bg-chrome-50/60"><td class="px-3 py-2 text-chrome-500" colspan="9">{{ __('Opening balance') }}</td><td class="px-3 py-2 text-end font-semibold">{{ $m($driverStatement['opening']) }}</td>@if ($canDeleteCash)<td></td>@endif</tr>
                         @forelse ($driverStatement['rows'] as $r)
                             @php [$kl, $kc] = $kindsD[$r['kind']]; @endphp
                             <tr data-statement-row="{{ $r['kind'] }}">
@@ -153,8 +153,8 @@
                                 <td class="px-3 py-2 text-end font-medium text-emerald-700">{{ $r['in'] > 0 ? $m($r['in']) : '' }}</td>
                                 <td class="px-3 py-2 text-end font-medium text-chrome-800">{{ $r['out'] > 0 ? $m($r['out']) : '' }}</td>
                                 <td class="px-3 py-2 text-end font-semibold {{ $r['balance'] < 0 ? 'text-red-600' : 'text-chrome-900' }}">{{ $m($r['balance']) }}</td>
-                                @if ($ownerSees)
-                                    {{-- Cash typed in by mistake: the owner deletes it from here (it asks why first). --}}
+                                @if ($canDeleteCash)
+                                    {{-- Cash typed in by mistake: the owner or the accountant deletes it from here (it asks why first). --}}
                                     <td class="whitespace-nowrap px-3 py-2 text-end">
                                         @if ($r['kind'] === 'given' && $r['advance_id'])
                                             <a href="{{ url('/app/limousine/petty_cash/' . $r['advance_id']) }}?delete=1" wire:navigate data-statement-delete

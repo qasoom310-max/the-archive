@@ -1,0 +1,63 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Petty cash: the accountant can also delete a cash given entered by mistake",
+        "ar": "العهدة النقدية: المحاسب يستطيع أيضًا حذف نقد مسلَّم أُدخل بالخطأ"
+    },
+    "points": {
+        "en": [
+            "The accountant now sees \"Delete this cash given\" too. Before, only the owner saw it.",
+            "It is in the same three places: the three dots beside a cash given on the driver's page, the Delete button on the Driver statement, and the three dots inside the cash's own page.",
+            "It works the same way: a reason is needed, the bills under the cash move to the driver's other cash, and the activity log keeps who deleted it, what and why.",
+            "Nothing else changed. Taking a bill off a driver's cash, \"Not collected\" and undoing a closing stay with the owner."
+        ],
+        "ar": [
+            "المحاسب يرى الآن «حذف هذا النقد المسلَّم» أيضًا. سابقًا كان المالك وحده يراه.",
+            "هو في الأماكن الثلاثة نفسها: النقاط الثلاث بجانب النقد المسلَّم في صفحة السائق، وزر الحذف في كشف السائق، والنقاط الثلاث داخل صفحة النقد نفسه.",
+            "يعمل بالطريقة نفسها: يُطلب سبب، والفواتير التي تحت النقد تنتقل إلى نقد السائق الآخر، وسجل النشاط يحفظ من حذف وماذا ولماذا.",
+            "لا شيء آخر تغيّر. رفع فاتورة من عهدة السائق، و«غير محصَّل»، والتراجع عن الإقفال تبقى للمالك."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, only the owner could delete a cash given. The accountant is the one who enters the cash given to drivers, so a cash typed twice had to wait for the owner.",
+            "Now the accountant corrects a double entry herself, in the same box and with the same rules as the owner.",
+            "Managers, and staff who only hand cash to drivers, still do not see Delete.",
+            "Every delete is recorded in the activity log under the name of the person who pressed it, with the reason they wrote and where the bills went.",
+            "One small change in the box itself: when a cash cannot be deleted (it is the driver's only cash and it has bills), the box no longer asks for a reason."
+        ],
+        "ar": [
+            "سابقًا كان المالك وحده يستطيع حذف النقد المسلَّم. المحاسب هو من يُدخل النقد المسلَّم للسائقين، فكان النقد المُدخل مرتين ينتظر المالك.",
+            "الآن يصحّح المحاسب الإدخال المكرر بنفسه، في المربع نفسه وبالقواعد نفسها التي للمالك.",
+            "المدراء، والموظفون الذين يسلّمون النقد للسائقين فقط، ما زالوا لا يرون الحذف.",
+            "كل حذف يُسجَّل في سجل النشاط باسم من ضغطه، مع السبب الذي كتبه وإلى أين ذهبت الفواتير.",
+            "تغيير صغير في المربع نفسه: عندما لا يمكن حذف النقد (هو النقد الوحيد للسائق وعليه فواتير)، لم يعد المربع يطلب سببًا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press the driver's name.",
+            "Find the cash given that was entered by mistake. Press the three dots on its row, then \"Delete this cash given\".",
+            "Read the box. If the cash has bills, the yellow line says which cash they move to.",
+            "Write the reason, for example \"Entered twice\", and press Delete.",
+            "You return to the driver's page. Check his figure at the top: it is lower by the deleted amount."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، ثم اضغط اسم السائق.",
+            "ابحث عن النقد المسلَّم المُدخل بالخطأ. اضغط النقاط الثلاث في صفّه، ثم «حذف هذا النقد المسلَّم».",
+            "اقرأ المربع. إذا كانت على النقد فواتير، فالسطر الأصفر يقول إلى أي نقد تنتقل.",
+            "اكتب السبب، مثلاً «أُدخل مرتين»، ثم اضغط حذف.",
+            "تعود إلى صفحة السائق. تحقق من رقمه في الأعلى: نقص بالمبلغ المحذوف."
+        ]
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "page-after.png",
+            "caption": {
+                "en": "A driver's page as the accountant sees it. After: three dots beside the cash given, with \"Delete this cash given\".",
+                "ar": "صفحة السائق كما يراها المحاسب. بعد: نقاط ثلاث بجانب النقد المسلَّم، وفيها «حذف هذا النقد المسلَّم»."
+            }
+        }
+    ]
+}

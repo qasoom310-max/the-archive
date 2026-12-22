@@ -69,6 +69,21 @@ final class PettyCash
                 && app(AccessControl::class)->allows($user, 'limousine.petty_cash', Permission::Write));
     }
 
+    /**
+     * Who may delete a cash given entered by mistake: the owner, and the
+     * accountant (the owner's word, 2026-12-22: she enters the cash, so she
+     * corrects a double entry herself). NOT the desk granted in full
+     * ({@see User::hasFullPettyCash()}): that grant is for handing cash out.
+     * Write on petty cash is required on top. Every delete needs a reason and
+     * is kept in the activity log under the name of who pressed it.
+     */
+    public static function mayDeleteCash(?Authenticatable $user): bool
+    {
+        return $user instanceof User
+            && ($user->isSuperAdmin() || $user->isAccountant())
+            && app(AccessControl::class)->allows($user, 'limousine.petty_cash', Permission::Write);
+    }
+
     /** What a driver may hold unless his own limit says otherwise (BHD). */
     public const DEFAULT_LIMIT = 100.0;
 
@@ -581,7 +596,8 @@ final class PettyCash
 
     /**
      * Cash that was entered by mistake (the same cash typed twice, or cash
-     * that was never handed over) is taken out. The owner's alone. The office
+     * that was never handed over) is taken out. The caller checks who asks
+     * ({@see mayDeleteCash()}: the owner or the accountant). The office
      * cash goes back up by its amount and the driver holds that much less.
      *
      * Its bills are never deleted with it and never stop counting: they move

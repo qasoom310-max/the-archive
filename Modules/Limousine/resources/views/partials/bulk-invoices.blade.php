@@ -77,6 +77,11 @@
                                title="{{ __('Download bulk invoice') }}" aria-label="{{ __('Download bulk invoice') }}" class="{{ $btn }}">
                                 <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 3a.75.75 0 0 1 .75.75v6.44l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 0 1 1.06-1.06l1.72 1.72V3.75A.75.75 0 0 1 10 3ZM3.75 14a.75.75 0 0 1 .75.75v.75h11v-.75a.75.75 0 0 1 1.5 0v1.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-1.5A.75.75 0 0 1 3.75 14Z"/></svg>
                             </a>
+                            {{-- The trips as a sheet the customer loads into their own system. --}}
+                            <a href="{{ url('/app/limousine/invoice/export/excel') . '?bulk=' . $bulk->id . $this->currencyQuery('&') }}"
+                               title="{{ __('Download as Excel') }}" aria-label="{{ __('Download as Excel') }}" class="{{ $btn }}" data-bulk-excel>
+                                <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 4.75A2.75 2.75 0 0 1 4.75 2h10.5A2.75 2.75 0 0 1 18 4.75v10.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25V4.75ZM3.5 8v3h5.75V8H3.5Zm7.25 0v3h5.75V8h-5.75Zm5.75 4.5h-5.75v4h4.5c.69 0 1.25-.56 1.25-1.25V12.5Zm-7.25 4v-4H3.5v2.75c0 .69.56 1.25 1.25 1.25h4.5ZM3.5 6.5h13V4.75c0-.69-.56-1.25-1.25-1.25H4.75c-.69 0-1.25.56-1.25 1.25V6.5Z" clip-rule="evenodd"/></svg>
+                            </a>
                             {{-- Straight after Download, in view: one link for everything left on this bulk invoice. --}}
                             @if ($portalOn && $bulk->balance() > 0)
                                 <button type="button" wire:click="bulkPaymentLink({{ $bulk->id }})" wire:loading.attr="disabled" wire:target="bulkPaymentLink({{ $bulk->id }})"

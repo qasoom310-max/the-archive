@@ -170,8 +170,7 @@ final class Invoices extends Component
     {
         // One definition of the list, shared with its exports.
         return app(\Modules\Limousine\Services\LimoInvoiceRows::class)
-            ->query($this->tab, $this->from, $this->to, $this->search)
-            ->when($this->bulkFilter > 0, fn ($q) => $q->where('bulk_invoice_id', $this->bulkFilter));
+            ->query($this->tab, $this->from, $this->to, $this->search, false, $this->bulkFilter);
     }
 
     /**

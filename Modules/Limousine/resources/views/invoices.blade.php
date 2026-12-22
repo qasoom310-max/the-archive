@@ -153,6 +153,8 @@
             'title' => __('Invoices'),
             // Ticked rows narrow every download to just those.
             'ids' => implode(',', $selected),
+            // Narrowed to one bulk invoice: its sheet, not every invoice.
+            'bulk' => $bulkFilter > 0 ? $bulkFilter : null,
         ]);
     @endphp
     <div class="mb-3 flex flex-wrap items-center gap-2">

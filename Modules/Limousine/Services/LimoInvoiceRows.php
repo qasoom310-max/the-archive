@@ -21,9 +21,15 @@ final class LimoInvoiceRows
     /**
      * @return Builder<LimoInvoice>
      */
-    public function query(string $tab = 'all', string $from = '', string $to = '', string $search = '', bool $onlyLive = false): Builder
+    public function query(string $tab = 'all', string $from = '', string $to = '', string $search = '', bool $onlyLive = false, int $bulk = 0): Builder
     {
         $query = LimoInvoice::query()->with('customer:id,name')->orderByDesc('id');
+
+        // The list narrowed to one bulk invoice ("Showing the invoices in
+        // BINV/…"): its downloads must hold that bulk invoice's trips only.
+        if ($bulk > 0) {
+            $query->where('bulk_invoice_id', $bulk);
+        }
 
         if (in_array($tab, [LimoInvoice::STATUS_UNPAID, LimoInvoice::STATUS_PARTIAL, LimoInvoice::STATUS_PAID], true)) {
             $query->where('status', $tab);
@@ -133,6 +139,25 @@ final class LimoInvoiceRows
     }
 
     /**
+     * A bulk invoice's sheet: the nine columns the customer loads into their
+     * own system, in this exact order, one row per trip. The invoice and
+     * customer columns are left off: the whole sheet is one bulk invoice of
+     * one customer.
+     *
+     * @return array<string, string>
+     */
+    public function bulkLineHeadings(): array
+    {
+        return [
+            // "Service type", not "Service": in Arabic "Service" is the car
+            // workshop word (periodic maintenance), wrong on a trip sheet.
+            'trip' => __('Ref. #'), 'service' => __('Service type'), 'vehicle' => __('Car Type'),
+            'from' => __('From'), 'to' => __('To'), 'date' => __('Service date'),
+            'company_reference' => __('Company ref.'), 'pax' => __('Pax name'), 'total' => __('Total'),
+        ];
+    }
+
+    /**
      * The same invoices as {@see all()}, written out as the printed invoice's
      * lines: one row per trip (its extras on their own rows under it), in the
      * order the trips ran, then Total / Paid / Balance due as at the foot of
@@ -141,9 +166,9 @@ final class LimoInvoiceRows
      * @param  list<int>  $ids  When given, only these rows (the ticked ones).
      * @return list<array<string, string>>
      */
-    public function lines(string $tab, string $from, string $to, string $search, array $ids = []): array
+    public function lines(string $tab, string $from, string $to, string $search, array $ids = [], int $bulk = 0): array
     {
-        $query = $this->query($tab, $from, $to, $search)
+        $query = $this->query($tab, $from, $to, $search, false, $bulk)
             // The whole customer, not just its name: a company's trips print
             // the passenger, a private customer's their own name.
             ->with(['customer', 'booking.legs'])

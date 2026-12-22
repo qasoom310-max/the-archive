@@ -355,4 +355,63 @@ final class LimoBulkInvoiceTest extends TestCase
         $this->expectException(ValidationException::class);
         app(BulkInvoices::class)->add($bulk->fresh(), [$b->id]);
     }
+
+    public function test_a_bulk_invoice_downloads_as_a_sheet_of_its_own_trips(): void
+    {
+        Route::middleware('web')->group(base_path('Modules/Limousine/routes/web.php'));
+        Route::getRoutes()->refreshNameLookups();
+
+        $customer = $this->customer();
+        $a = $this->trip($customer, 40, '2026-06-10');
+        $b = $this->trip($customer, 60, '2026-06-12');
+        $outside = $this->trip($customer, 75, '2026-06-14');
+        $a->booking?->forceFill(['company_reference' => 'PO-7781'])->save();
+        $bulk = app(BulkInvoices::class)->create([$a->id, $b->id]);
+
+        $trip = static fn (LimoInvoice $i): string => (string) $i->booking?->legs()->value('reference');
+
+        $response = $this->get('/app/limousine/invoice/export/csv?bulk=' . $bulk->id);
+        $response->assertOk();
+        $this->assertStringContainsString('bulk-invoice-BINV-00001.csv', (string) $response->headers->get('Content-Disposition'));
+
+        $rows = array_map('str_getcsv', array_values(array_filter(explode("\n", ltrim($response->streamedContent(), "\xEF\xBB\xBF")))));
+
+        // The nine columns, in the order the customer's system reads them.
+        $this->assertSame(['Ref. #', 'Service type', 'Car Type', 'From', 'To', 'Service date', 'Company ref.', 'Pax name', 'Total'], $rows[0]);
+
+        // One row per trip of this bulk invoice, oldest first; nothing else.
+        $this->assertSame($trip($a), $rows[1][0]);
+        $this->assertSame('Airport', $rows[1][3]);
+        $this->assertSame('Hotel', $rows[1][4]);
+        $this->assertSame('PO-7781', $rows[1][6]);
+        $this->assertSame('Helen', $rows[1][7]);
+        $this->assertSame($trip($b), $rows[2][0]);
+        $this->assertStringNotContainsString($trip($outside), $response->streamedContent());
+
+        // Totalled at the foot.
+        $this->assertContains(['', '', '', '', '', '', '', 'Total', \App\Erp\Views\ValueFormat::money(100.0)], $rows);
+
+        $this->get('/app/limousine/invoice/export/excel?bulk=' . $bulk->id)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        // A bulk invoice that is gone exports nothing, never every invoice.
+        $gone = $this->get('/app/limousine/invoice/export/csv?bulk=999')->streamedContent();
+        $this->assertStringNotContainsString($trip($a), $gone);
+    }
+
+    public function test_the_list_narrowed_to_a_bulk_invoice_downloads_only_that_bulk_invoice(): void
+    {
+        $customer = $this->customer();
+        $bulk = app(BulkInvoices::class)->create([$this->trip($customer, 40, '2026-06-10')->id]);
+
+        Livewire::test(Invoices::class)
+            ->call('showBulk', $bulk->id)
+            ->assertSeeHtml('&amp;bulk=' . $bulk->id);
+
+        Livewire::test(Invoices::class)
+            ->set('tab', 'bulk')
+            ->assertSeeHtml('data-bulk-excel')
+            ->assertSeeHtml('export/excel?bulk=' . $bulk->id);
+    }
 }

@@ -1,0 +1,72 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Rent Car Fares: \"Generate with Marketing Manager\" on a new car too",
+        "ar": "أسعار تأجير السيارات: زر «إنشاء بواسطة مدير التسويق» على السيارة الجديدة أيضاً"
+    },
+    "points": {
+        "en": [
+            "The SEO and GEO tabs of a car now have the button \"Generate with Marketing Manager\", on a new car too. Before, the button only appeared after the car had been saved and opened again.",
+            "One press saves the card and asks the office's Marketing Manager to write every box on the SEO and GEO tabs, in English and Arabic, from what you entered.",
+            "The card says which parts are still empty and how long the answer usually takes. His draft still waits for you to approve it."
+        ],
+        "ar": [
+            "في تبويبَي SEO وGEO للسيارة يوجد الآن زر «إنشاء بواسطة مدير التسويق»، وعلى السيارة الجديدة أيضاً. سابقاً كان الزر يظهر فقط بعد حفظ السيارة وفتحها مرة أخرى.",
+            "ضغطة واحدة تحفظ البطاقة وتطلب من مدير التسويق في المكتب أن يكتب كل خانات تبويبَي SEO وGEO، بالعربية والإنجليزية، مما أدخلته.",
+            "تخبرك البطاقة بالأجزاء التي ما زالت فارغة وبالوقت الذي يأخذه الرد عادةً. وما زالت مسودته تنتظر موافقتك."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a new car showed no button at all on the SEO and GEO tabs. You had to save the car, open it again and then find \"Ask Marketing Manager for SEO\", so it looked as if the button did not exist.",
+            "He also wrote from the card as it was last saved. If you typed something and asked without pressing Save, he did not see it.",
+            "Now the button saves first, so he writes from exactly what is on your screen. A card that cannot be saved (no name, or a switched-on price left empty) is neither saved nor asked about, and the tabs that need fixing turn red.",
+            "He only uses what is on the card and never makes anything up. So the button tells you which parts are still empty (Car & specs, Prices, Km & insurance): fill them first for a better text.",
+            "The rest is as before: his draft waits on the car, you approve or discard it, and the bell tells you when it is ready. He usually answers within half an hour."
+        ],
+        "ar": [
+            "سابقاً لم يكن يظهر أي زر في تبويبَي SEO وGEO للسيارة الجديدة. كان عليك حفظ السيارة وفتحها مرة أخرى ثم البحث عن «اطلب SEO من مدير التسويق»، فبدا كأن الزر غير موجود.",
+            "وكان يكتب من البطاقة كما حُفظت آخر مرة. إذا كتبت شيئاً وطلبت دون الضغط على حفظ، لم يكن يراه.",
+            "الآن الزر يحفظ أولاً، فيكتب مما على شاشتك تماماً. البطاقة التي لا يمكن حفظها (بلا اسم، أو سعر مفعّل تُرك فارغاً) لا تُحفظ ولا يُطلب عنها، وتتحول التبويبات التي تحتاج تصحيحاً إلى اللون الأحمر.",
+            "يستخدم فقط ما في البطاقة ولا يختلق شيئاً. لذلك يخبرك الزر بالأجزاء التي ما زالت فارغة (السيارة والمواصفات، الأسعار، الكيلومترات والتأمين): املأها أولاً لنص أفضل.",
+            "الباقي كما كان: تنتظر مسودته على السيارة، وتوافق عليها أو تتجاهلها، ويخبرك الجرس عندما تجهز. يرد عادةً خلال نصف ساعة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent Car Fares from the home page and press New car (or open a car).",
+            "Fill in the Car & specs, Prices and Km & insurance tabs.",
+            "Press the SEO tab (or GEO).",
+            "Press \"Generate with Marketing Manager\". The car is saved and shows \"Waiting for the Marketing Manager\".",
+            "Carry on working. When the draft is ready, the bell at the top shows \"SEO draft ready\" with the car name: press it to open the car.",
+            "Read each box, \"Now\" and \"Draft\". Press \"Approve the draft\" to use it, or \"Discard the draft\" to keep the card as it is.",
+            "If tabs turn red after you press the button, open them, fix the boxes marked in red, then press the button again."
+        ],
+        "ar": [
+            "افتح أسعار تأجير السيارات من الصفحة الرئيسية واضغط «سيارة جديدة» (أو افتح سيارة).",
+            "املأ تبويبات السيارة والمواصفات، والأسعار، والكيلومترات والتأمين.",
+            "اضغط تبويب SEO (أو GEO).",
+            "اضغط «إنشاء بواسطة مدير التسويق». تُحفظ السيارة وتظهر عليها عبارة «بانتظار مدير التسويق».",
+            "تابع عملك. عندما تجهز المسودة يُظهر الجرس في الأعلى «مسودة SEO جاهزة» مع اسم السيارة: اضغطه لفتح السيارة.",
+            "اقرأ كل خانة: «الآن» و«مسودة». اضغط «الموافقة على المسودة» لاستخدامها، أو «تجاهل المسودة» لإبقاء البطاقة كما هي.",
+            "إذا تحولت تبويبات إلى اللون الأحمر بعد ضغط الزر، افتحها وصحّح الخانات المعلّمة بالأحمر، ثم اضغط الزر مرة أخرى."
+        ]
+    },
+    "images": [
+        {
+            "before": "new-car-before.png",
+            "after": "new-car-after.png",
+            "caption": {
+                "en": "A new car's SEO tab: before there was no button; now \"Generate with Marketing Manager\" is at the top, with what is still empty.",
+                "ar": "تبويب SEO لسيارة جديدة: سابقاً لم يكن هناك زر؛ الآن «إنشاء بواسطة مدير التسويق» في الأعلى، مع ما هو فارغ بعد."
+            }
+        },
+        {
+            "after": "waiting-after.png",
+            "caption": {
+                "en": "After the press: the car is saved and waits for his draft.",
+                "ar": "بعد الضغط: حُفظت السيارة وتنتظر مسودته."
+            }
+        }
+    ]
+}

@@ -1,0 +1,89 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine expenses: each bill says who scanned it and who approved it",
+        "ar": "مصروفات الليموزين: كل فاتورة تبيّن من مسحها ومن وافق عليها"
+    },
+    "points": {
+        "en": [
+            "The Expenses list has two new columns: \"Scanned by\" (Driver or Office) and \"Approved by\" (the person in the office who checked it).",
+            "Inside an expense, a line under the photo says the same in full: the driver who photographed it and the day, and who approved it and the day.",
+            "The way to \"Bills from drivers\" now stays on the Expenses page when no bill is waiting, so the bills already checked can always be found.",
+            "On \"Bills from drivers\", each bill under \"Done lately\" shows who approved it and the day."
+        ],
+        "ar": [
+            "في قائمة المصروفات عمودان جديدان: «مُسحت بواسطة» (السائق أو المكتب) و«تمت الموافقة بواسطة» (الشخص الذي راجعها في المكتب).",
+            "داخل المصروف، سطر تحت الصورة يبيّن ذلك كاملاً: السائق الذي صوّرها واليوم، ومن وافق عليها واليوم.",
+            "رابط «فواتير من السائقين» يبقى الآن في صفحة المصروفات حتى لو لم تكن هناك فاتورة بانتظار المراجعة، فتجد الفواتير التي تمت مراجعتها دائماً.",
+            "في صفحة «فواتير من السائقين»، كل فاتورة تحت «تمت مؤخراً» تبيّن من وافق عليها واليوم."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: a bill a driver photographed from his phone waits on \"Bills from drivers\". When the office checks and saves it, it becomes an ordinary expense in the Expenses list. From then on it looked exactly like a bill scanned in the office: the Driver column showed whose bill it was in both cases, and nothing said who had put it in.",
+            "The way to \"Bills from drivers\" was a yellow bar that showed only while a bill was waiting. Once every bill was checked the bar went away, and with it the only way to see what had been checked.",
+            "How it is now: \"Scanned by\" reads Driver when the driver photographed the bill himself through the link sent with his trip, and Office when someone in the office scanned the paper. \"Approved by\" is the person in the office who answered for the figures: on a driver's photo, whoever checked and saved it; on an office scan, whoever scanned it.",
+            "An expense typed by hand has no photo, so both columns stay empty for it.",
+            "An office scan from before the name was kept reads Office with no name. Nothing was guessed for old bills.",
+            "The two columns also come out in the CSV, Excel, PDF and printed list.",
+            "On a computer screen, the dates and amounts in this list now stay on one line; the names take the second line instead when the screen is narrow."
+        ],
+        "ar": [
+            "كيف كان: الفاتورة التي يصوّرها السائق من هاتفه تنتظر في صفحة «فواتير من السائقين». وعندما يراجعها المكتب ويحفظها تصبح مصروفاً عادياً في قائمة المصروفات. ومن بعدها كانت تبدو تماماً مثل فاتورة مُسحت في المكتب: عمود السائق يبيّن صاحب الفاتورة في الحالتين، ولا شيء يبيّن من أدخلها.",
+            "الطريق إلى «فواتير من السائقين» كان شريطاً أصفر يظهر فقط ما دامت هناك فاتورة تنتظر. وبعد مراجعة كل الفواتير يختفي الشريط، ويختفي معه الطريق الوحيد لرؤية ما تمت مراجعته.",
+            "كيف صار: «مُسحت بواسطة» تُظهر «السائق» إذا صوّر السائق الفاتورة بنفسه من الرابط المرسل مع رحلته، و«المكتب» إذا مسح أحد في المكتب الورقة. و«تمت الموافقة بواسطة» هو الشخص في المكتب المسؤول عن الأرقام: في صورة السائق من راجعها وحفظها، وفي مسح المكتب من مسحها.",
+            "المصروف المكتوب باليد ليس له صورة، فيبقى العمودان فارغين له.",
+            "مسح المكتب الذي تم قبل أن يُحفظ الاسم يُظهر «المكتب» بلا اسم. لم يُخمَّن شيء للفواتير القديمة.",
+            "العمودان يظهران أيضاً في ملفات CSV و Excel و PDF وفي القائمة المطبوعة.",
+            "على شاشة الكمبيوتر، التواريخ والمبالغ في هذه القائمة تبقى الآن في سطر واحد؛ والأسماء هي التي تنزل إلى السطر الثاني عندما تكون الشاشة ضيقة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expense.",
+            "Look at the \"Scanned by\" column: Driver means the driver photographed the bill from his phone; Office means it was scanned in the office. \"Approved by\" is the person who checked it.",
+            "Press a reference to open the expense. Under \"View the scanned bill\" a line says who photographed or scanned it and who approved it, with the days.",
+            "To see the bills drivers sent, press the bar \"Bills from drivers\" above the list. It is yellow with a count when bills wait, and grey when none waits.",
+            "On that page, \"To check\" holds the bills waiting. \"Done lately\" holds the checked ones, each with its expense number and who approved it."
+        ],
+        "ar": [
+            "افتح الليموزين ثم المصروفات.",
+            "انظر إلى عمود «مُسحت بواسطة»: «السائق» تعني أن السائق صوّر الفاتورة من هاتفه؛ «المكتب» تعني أنها مُسحت في المكتب. و«تمت الموافقة بواسطة» هو الشخص الذي راجعها.",
+            "اضغط على المرجع لفتح المصروف. تحت «عرض الفاتورة الممسوحة» سطر يبيّن من صوّرها أو مسحها ومن وافق عليها، مع الأيام.",
+            "لرؤية الفواتير التي أرسلها السائقون، اضغط شريط «فواتير من السائقين» فوق القائمة. يكون أصفر وفيه العدد عندما توجد فواتير تنتظر، ورمادياً عندما لا يوجد شيء.",
+            "في تلك الصفحة، «للمراجعة» فيها الفواتير التي تنتظر. و«تمت مؤخراً» فيها التي تمت مراجعتها، ومع كل واحدة رقم مصروفها ومن وافق عليها."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "The Expenses list: the last rows now say Office or Driver, and who approved.",
+                "ar": "قائمة المصروفات: الصفوف الأخيرة تبيّن الآن «المكتب» أو «السائق» ومن وافق."
+            }
+        },
+        {
+            "before": "bill-before.png",
+            "after": "bill-after.png",
+            "caption": {
+                "en": "Inside an expense a driver photographed: the new line under the photo button.",
+                "ar": "داخل مصروف صوّره السائق: السطر الجديد تحت زر الصورة."
+            }
+        },
+        {
+            "after": "link-after.png",
+            "caption": {
+                "en": "The bar above the Expenses list when no bill is waiting.",
+                "ar": "الشريط فوق قائمة المصروفات عندما لا توجد فاتورة تنتظر."
+            }
+        },
+        {
+            "after": "checked-after.png",
+            "caption": {
+                "en": "\"Bills from drivers\": a checked bill with who approved it.",
+                "ar": "«فواتير من السائقين»: فاتورة تمت مراجعتها مع من وافق عليها."
+            }
+        }
+    ]
+}

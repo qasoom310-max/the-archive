@@ -1,0 +1,84 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Website fares: a place for the Qatar and Kuwait trips",
+        "ar": "أسعار الموقع: مكان لرحلات قطر والكويت"
+    },
+    "points": {
+        "en": [
+            "Website fares has two new tabs: \"Transfers to and from Qatar\" and \"Transfers to and from Kuwait\". They hold the prices for the website's new Qatar and Kuwait pages.",
+            "Every row is empty and switched off. Nothing is shown to a customer until you type a price for every car in a row, tick \"Shown\" and save.",
+            "Trips to and from Bahrain are not in these tabs. They keep the price they already have on the \"Bahrain → Saudi Arabia\" tab, so one trip never has two prices.",
+            "The website shows these trips after its booking plugin is updated to version 3.0.0. Until then your prices wait here."
+        ],
+        "ar": [
+            "في أسعار الموقع تبويبان جديدان: «Transfers to and from Qatar» و«Transfers to and from Kuwait». فيهما أسعار صفحتي قطر والكويت الجديدتين في الموقع.",
+            "كل صف فارغ ومُطفأ. لا يظهر شيء للعميل إلى أن تكتب سعرًا لكل سيارة في الصف وتفعّل «ظاهر» وتحفظ.",
+            "الرحلات من البحرين وإليها ليست في هذين التبويبين. تبقى بسعرها الموجود في تبويب «Bahrain → Saudi Arabia»، فلا يكون للرحلة الواحدة سعران.",
+            "يعرض الموقع هذه الرحلات بعد تحديث إضافة الحجز فيه إلى الإصدار 3.0.0. وإلى ذلك الحين تبقى أسعارك محفوظة هنا."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: the website could price a trip only if it started or ended in Bahrain. Qatar and Kuwait were one choice together with Riyadh, and a trip such as Qatar to Riyadh or Kuwait to Dammam had no price anywhere.",
+            "How it is now: each of the two new tabs has one row for each place. The Qatar tab has Riyadh, Dammam, Khobar, Dhahran, Qatif, Jubail, Al-Ahsa and Kuwait. The Kuwait tab has the same seven Saudi cities.",
+            "A price is for one way and is the same in both directions. The Riyadh row on the Qatar tab is the price of Qatar to Riyadh and of Riyadh to Qatar.",
+            "Why Bahrain is not in the list: a trip between Bahrain and Qatar, or Bahrain and Kuwait, already has a price in the \"Riyadh / Qatar / Kuwait\" row of the \"Bahrain → Saudi Arabia\" tab. The website's Qatar and Kuwait pages read that row, with its return rule and its offer. If it were typed again here, the same trip could cost two different amounts on two pages.",
+            "Why Qatar is not in the Kuwait list: a trip between Kuwait and Qatar is the Kuwait row of the Qatar tab. The Kuwait page reads it from there.",
+            "A return trip costs two one-ways. If you want a cheaper way back, change \"Return trip costs the one-way ×\" on the tab, for example to 1.80.",
+            "You may price only the places you serve. A row you leave empty and switched off is simply not offered. A tab with no priced row is not shown on the website at all.",
+            "Abdullah and the staff assistant read the same prices: once a row is priced and shown, they can quote it. They are not told about a tab that has no price yet.",
+            "The website's booking plugin that is installed today does not know these trips and would show them without a date, a time or a direction. So they are kept away from it until the plugin is version 3.0.0 or newer. All amounts are in BHD, as on the other tabs."
+        ],
+        "ar": [
+            "كيف كان: الموقع كان يسعّر الرحلة فقط إذا بدأت من البحرين أو انتهت فيها. قطر والكويت كانتا اختيارًا واحدًا مع الرياض، ورحلة مثل قطر إلى الرياض أو الكويت إلى الدمام لم يكن لها سعر في أي مكان.",
+            "كيف صار: في كل تبويب من التبويبين الجديدين صف لكل مكان. تبويب قطر فيه الرياض، الدمام، الخبر، الظهران، القطيف، الجبيل، الأحساء والكويت. وتبويب الكويت فيه المدن السعودية السبع نفسها.",
+            "السعر لاتجاه واحد وهو نفسه في الاتجاهين. صف الرياض في تبويب قطر هو سعر قطر إلى الرياض وسعر الرياض إلى قطر.",
+            "لماذا البحرين ليست في القائمة: الرحلة بين البحرين وقطر، أو بين البحرين والكويت، لها سعر موجود في صف «Riyadh / Qatar / Kuwait» في تبويب «Bahrain → Saudi Arabia». صفحتا قطر والكويت في الموقع تقرآن ذلك الصف، مع قاعدة العودة والعرض الخاصين به. لو كُتب مرة ثانية هنا لأمكن أن تكلّف الرحلة نفسها مبلغين مختلفين في صفحتين.",
+            "لماذا قطر ليست في قائمة الكويت: الرحلة بين الكويت وقطر هي صف الكويت في تبويب قطر. وصفحة الكويت تقرؤه من هناك.",
+            "رحلة الذهاب والعودة تكلّف اتجاهين كاملين. إذا أردت عودة أرخص، غيّر «تكلفة رحلة العودة = الاتجاه الواحد ×» في التبويب، مثلًا إلى 1.80.",
+            "يمكنك تسعير الأماكن التي تخدمها فقط. الصف الذي تتركه فارغًا ومُطفأ لا يُعرض ببساطة. والتبويب الذي ليس فيه أي صف مسعّر لا يظهر في الموقع إطلاقًا.",
+            "عبدالله ومساعد الموظفين يقرآن الأسعار نفسها: عندما يُسعَّر الصف ويُفعَّل يستطيعان إعطاء سعره. ولا يُخبَران عن تبويب ليس فيه سعر بعد.",
+            "إضافة الحجز المركّبة في الموقع اليوم لا تعرف هذه الرحلات، وكانت ستعرضها بلا تاريخ ولا وقت ولا اتجاه. لذلك تُحجب عنها إلى أن تصبح الإضافة بالإصدار 3.0.0 أو أحدث. وكل المبالغ بالدينار البحريني، كما في باقي التبويبات."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Website fares and press the tab \"Transfers to and from Qatar\".",
+            "Read the box \"Before you type these fares\" at the top.",
+            "In the row \"Riyadh\", type the one-way price for Sedan, SUV, Luxury SUV and Luxury.",
+            "Tick \"Shown\" at the end of that row.",
+            "Do the same for every other place you serve. Leave the rest empty and not ticked.",
+            "Press \"Save fares\" at the bottom of the page.",
+            "Press the tab \"Transfers to and from Kuwait\" and do the same there.",
+            "To change the Bahrain price for Qatar or Kuwait, open the tab \"Bahrain → Saudi Arabia\" and change the row \"Riyadh / Qatar / Kuwait\"."
+        ],
+        "ar": [
+            "افتح أسعار الموقع واضغط تبويب «Transfers to and from Qatar».",
+            "اقرأ مربع «قبل أن تكتب هذه الأسعار» في الأعلى.",
+            "في صف «Riyadh» اكتب سعر الاتجاه الواحد للسيدان، الدفع الرباعي، الدفع الرباعي الفاخر، والفاخرة.",
+            "فعّل «ظاهر» في آخر الصف.",
+            "افعل الشيء نفسه لكل مكان آخر تخدمه. واترك الباقي فارغًا وغير مفعّل.",
+            "اضغط «حفظ الأسعار» في أسفل الصفحة.",
+            "اضغط تبويب «Transfers to and from Kuwait» وافعل الشيء نفسه هناك.",
+            "لتغيير سعر البحرين لقطر أو الكويت، افتح تبويب «Bahrain → Saudi Arabia» وغيّر صف «Riyadh / Qatar / Kuwait»."
+        ]
+    },
+    "images": [
+        {
+            "before": "tabs-before.png",
+            "after": "tabs-after.png",
+            "caption": {
+                "en": "The tabs on Website fares: two new ones at the end.",
+                "ar": "تبويبات أسعار الموقع: تبويبان جديدان في آخرها."
+            }
+        },
+        {
+            "after": "qatar-tab.png",
+            "caption": {
+                "en": "The new Qatar tab: every row empty and not ticked, with the notes above it.",
+                "ar": "تبويب قطر الجديد: كل صف فارغ وغير مفعّل، وفوقه الملاحظات."
+            }
+        }
+    ]
+}

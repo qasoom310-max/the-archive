@@ -36,9 +36,10 @@ use Illuminate\Support\Facades\Log;
 final class PricingPayload
 {
     /**
+     * @param  list<string>  $withhold  service ids this caller must not be sent (see WebsitePluginGate)
      * @return array<string, mixed>
      */
-    public function build(?CarbonImmutable $now = null): array
+    public function build(?CarbonImmutable $now = null, array $withhold = []): array
     {
         $now ??= CarbonImmutable::now();
 
@@ -52,6 +53,7 @@ final class PricingPayload
         // options each fetch their own rates and the 500ms budget is gone.
         $services = PricingService::query()
             ->where('active', true)
+            ->when($withhold !== [], fn ($q) => $q->whereNotIn('id', $withhold))
             ->with([
                 'options' => fn ($q) => $q->where('active', true),
                 'options.rates',

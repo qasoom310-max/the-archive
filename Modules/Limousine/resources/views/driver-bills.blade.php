@@ -110,7 +110,12 @@
                     <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-2">
                         <span class="text-chrome-700">{{ $bill->driver?->name ?? '—' }} · {{ __('Trip') }} {{ $bill->leg?->reference ?? '—' }}</span>
                         @if ($bill->status === 'saved' && $bill->expense)
-                            <a href="{{ url('/app/limousine/expense/' . $bill->expense_id) }}" wire:navigate class="text-xs font-semibold text-emerald-700 hover:underline">{{ __('Saved as :ref', ['ref' => $bill->expense->reference]) }}</a>
+                            <span class="text-xs" data-saved-bill="{{ $bill->id }}">
+                                <a href="{{ url('/app/limousine/expense/' . $bill->expense_id) }}" wire:navigate class="font-semibold text-emerald-700 hover:underline">{{ __('Saved as :ref', ['ref' => $bill->expense->reference]) }}</a>
+                                @if ($bill->handler)
+                                    <span class="text-chrome-500">· {{ __('approved by :name on :date', ['name' => $bill->handler->name, 'date' => $bill->handled_at?->format('j-M') ?? '—']) }}</span>
+                                @endif
+                            </span>
                         @elseif ($bill->status === 'rejected')
                             <span class="text-xs" data-rejected-bill="{{ $bill->id }}">
                                 <span class="font-semibold text-red-600">{{ __('Rejected') }}: {{ $bill->reject_reason }}</span>

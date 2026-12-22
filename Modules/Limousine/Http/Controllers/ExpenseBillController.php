@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Services\BillScanner;
+use Modules\Limousine\Services\ScannedBillDuplicates;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -54,11 +55,22 @@ final class ExpenseBillController extends Controller
         $file = $request->file('file');
         abort_if($file === null || is_array($file), 422);
 
+        // The very same photo again: refused before it is read or kept.
+        $bytes = (string) $file->get();
+        $hash = ScannedBillDuplicates::hash($bytes);
+        $same = app(ScannedBillDuplicates::class)->find($hash, '', '', '', 0.0)[0]['expense'] ?? null;
+        if ($same !== null) {
+            return response()->json(['message' => __('This bill has already been scanned.') . ' ' . __('It was saved as expense :ref of :date.', [
+                'ref' => (string) $same->reference,
+                'date' => (string) $same->date?->format('j-M-y'),
+            ])], 409);
+        }
+
         $path = $file->store(BillScanner::FOLDER, BillScanner::DISK);
         abort_if($path === false, 500);
 
         try {
-            $draft = $scanner->scan((string) $file->get(), (string) $file->getMimeType());
+            $draft = $scanner->scan($bytes, (string) $file->getMimeType());
         } catch (Throwable $e) {
             // The photo is of no use without a reading; do not leave it behind.
             Storage::disk(BillScanner::DISK)->delete($path);
@@ -74,7 +86,7 @@ final class ExpenseBillController extends Controller
         }
 
         $token = Str::random(40);
-        Cache::put(self::cacheKey($token), ['user' => Auth::id(), 'path' => $path, 'draft' => $draft], now()->addMinutes(self::CACHE_MINUTES));
+        Cache::put(self::cacheKey($token), ['user' => Auth::id(), 'path' => $path, 'hash' => $hash, 'draft' => $draft], now()->addMinutes(self::CACHE_MINUTES));
 
         return response()->json(['token' => $token]);
     }

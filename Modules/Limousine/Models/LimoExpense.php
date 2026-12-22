@@ -42,6 +42,9 @@ use Modules\Limousine\Services\PettyCash;
  * @property-read string $scan_approver who in the office answered for the figures
  * @property string|null $notes
  * @property string|null $bill_path the photo this expense was scanned from (private disk)
+ * @property string|null $bill_no the number printed on the scanned bill
+ * @property string|null $bill_no_key that number as letters and digits only, for spotting the same bill again
+ * @property string|null $bill_hash sha256 of the scanned photo (the very same photo is never saved twice)
  * @property string $bill_currency the currency printed on the bill; 'BHD' means nothing was converted
  * @property float|null $bill_amount the amount before VAT in that currency (null for BHD)
  * @property float|null $bill_rate BHD value of 1 unit of that currency, as used for the conversion

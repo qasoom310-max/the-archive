@@ -432,7 +432,7 @@ jobs:
                php artisan module:install whatsapp && \
                php artisan workspaces:install-modules && \
                php artisan optimize:clear && \
-               { php artisan limo:match-driver-names || true; } && \
+               { php artisan limo:match-driver-names --quiet || true; } && \
                { php artisan woocommerce:take-down-held-back || true; } && \
                php artisan config:cache && \
                php artisan route:cache && \

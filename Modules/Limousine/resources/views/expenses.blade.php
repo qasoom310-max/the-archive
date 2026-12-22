@@ -19,12 +19,19 @@
         </x-slot:actions>
     </x-page-header>
 
-    {{-- Bills drivers sent through their trip link, waiting for the office. --}}
+    {{-- Bills drivers sent through their trip link. The way in stays when
+         nothing waits: the ones already checked are listed on that page. --}}
     @if ($driverBills > 0)
         <a href="{{ url('/app/limousine/expense/driver-bills') }}" wire:navigate data-driver-bills-banner
            class="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm ring-1 ring-amber-200 hover:bg-amber-100">
             <span class="font-semibold text-amber-900">{{ __('Bills from drivers to check: :count', ['count' => $driverBills]) }}</span>
             <span class="text-xs font-semibold text-amber-800">{{ __('Open') }} →</span>
+        </a>
+    @elseif ($driverBillsPage)
+        <a href="{{ url('/app/limousine/expense/driver-bills') }}" wire:navigate data-driver-bills-link
+           class="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-chrome-900/5 hover:bg-chrome-50">
+            <span class="text-chrome-700">{{ __('Bills from drivers: none waiting. See the ones already checked.') }}</span>
+            <span class="text-xs font-semibold text-chrome-600">{{ __('Open') }} →</span>
         </a>
     @endif
 

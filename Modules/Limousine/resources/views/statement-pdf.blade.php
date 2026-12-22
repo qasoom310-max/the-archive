@@ -18,7 +18,7 @@
            no column read as a column. */
         .ledger th.num { text-align: right; }
         .ledger .open td { background: #f8fafc; font-weight: bold; }
-        .ledger .close td { border-top: 2px solid #eab308; font-weight: bold; font-size: 11.5px; }
+        .ledger .close td { border-top: 2px solid {{ \App\Erp\Branding\DocumentBrand::accent() }}; font-weight: bold; font-size: 11.5px; }
     </style>
 </head>
 <body>

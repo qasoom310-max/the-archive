@@ -20,7 +20,8 @@
                 {{-- Dispatch the journey this bill is for. Only on an invoice
                      raised from a quotation: that is what holds the legs. --}}
                 @if ($canCreateTrip)
-                    <button type="button" wire:click="createTrip" class="o-btn-ghost text-sm">{{ __('Create trip') }}</button>
+                    <button type="button" wire:click="createTrip" class="o-btn-ghost text-sm" data-create-trip
+                        @if (($tripsToMake ?? 0) > 0) wire:confirm="{{ __('This quotation has a leg for more than one car. Each car gets its own trip, so :count trips will be made. Go on?', ['count' => $tripsToMake]) }}" @endif>{{ __('Create trip') }}</button>
                 @endif
                 {{-- Taking money here goes through the same service the bookings
                      queue uses, so both doors write one receipt and one truth.

@@ -237,6 +237,92 @@ final class RentalFareSeoByMarketingTest extends TestCase
         $this->assertSame(FareSeoDrafts::REQUESTED, $car->seo_status);
     }
 
+    // ── "Generate with Marketing Manager" on a new card and on both tabs (owner, 2026-12-22) ──
+
+    public function test_a_new_car_is_saved_and_asked_about_in_one_press(): void
+    {
+        $editor = $this->editor();
+        $this->actingAs($editor);
+
+        Livewire::test(FareCarForm::class)->set('tab', 'geo')
+            ->assertSee('Generate with Marketing Manager')
+            ->set('name_en', 'Toyota Crown')->set('seats', '5')->set('rate_1d', '25')
+            ->call('askForSeo')->assertHasNoErrors()
+            ->assertRedirect(url('/app/rental/fare_car/' . FareCar::query()->sole()->id) . '?tab=geo');
+
+        $car = FareCar::query()->sole();
+        $this->assertSame('Toyota Crown', $car->name_en);
+        $this->assertSame(FareSeoDrafts::REQUESTED, $car->seo_status);
+        $this->assertSame($editor->id, (int) $car->seo_requested_by);
+
+        // The office reads what was typed, although the card did not exist a moment ago.
+        $facts = $this->getJson('/api/office/v1/rental/fare-seo-requests', $this->headers($this->key(false)))->assertOk()->json('data.0.facts');
+        $this->assertSame('Toyota Crown', $facts['name']['en']);
+        $this->assertSame(5, $facts['specs']['seats']);
+        $this->assertEquals(25.0, $facts['prices']['tiers'][0]['per_day']);
+
+        // Back on the saved card the note says what happens next.
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'geo')
+            ->assertSee('Waiting for the Marketing Manager')->assertSee('He usually answers within half an hour');
+    }
+
+    public function test_a_new_car_that_cannot_be_saved_is_neither_created_nor_asked_about(): void
+    {
+        $this->actingAs($this->editor());
+
+        // No name, and the 1-day price is switched on but empty: the same checks as Save.
+        Livewire::test(FareCarForm::class)->set('tab', 'seo')->call('askForSeo')
+            ->assertHasErrors(['name_en', 'rate_1d'])->assertNoRedirect();
+
+        $this->assertSame(0, FareCar::query()->count());
+    }
+
+    public function test_what_is_on_the_screen_is_saved_before_the_manager_is_asked(): void
+    {
+        $car = $this->car(['seats' => 5]);
+        $this->actingAs($this->editor());
+
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->set('seats', '7')->set('insurance_included_en', 'Comprehensive insurance')
+            ->call('askForSeo')->assertHasNoErrors()->assertNoRedirect();
+
+        $this->assertSame(7, $car->refresh()->seats);
+        $facts = $this->getJson('/api/office/v1/rental/fare-seo-requests', $this->headers($this->key(false)))->assertOk()->json('data.0.facts');
+        $this->assertSame(7, $facts['specs']['seats'], 'He writes from what was on the screen, not from the card as it was.');
+        $this->assertSame('Comprehensive insurance', $facts['insurance']['included']['en']);
+    }
+
+    public function test_the_button_is_on_the_seo_and_geo_tabs_only_and_says_what_is_still_empty(): void
+    {
+        $this->actingAs($this->editor());
+        $new = Livewire::test(FareCarForm::class);
+
+        foreach (['seo', 'geo'] as $tab) {
+            $new->set('tab', $tab)->assertSee('Generate with Marketing Manager')
+                ->assertSee('Pressing it saves this card first')
+                ->assertSee('Still empty: Car & specs · Prices · Km & insurance');
+        }
+        foreach (['car', 'pictures', 'prices', 'km', 'extras', 'rules'] as $tab) {
+            $new->set('tab', $tab)->assertDontSee('Generate with Marketing Manager');
+        }
+
+        // Each tab drops off the list as soon as it has something he can write from.
+        $new->set('tab', 'seo')->set('seats', '5')->set('rate_1d', '25')
+            ->assertSee('Still empty: Km & insurance')->assertDontSee('Car & specs ·');
+        $new->set('km_per_day', '200')->assertDontSee('Still empty');
+    }
+
+    public function test_someone_who_may_only_look_gets_no_button(): void
+    {
+        $car = $this->car();
+        $this->actingAs(User::factory()->create(['is_admin' => false, 'report_pages' => ['rent_fares']]));
+
+        Livewire::test(FareCarForm::class, ['id' => $car->id])->set('tab', 'seo')
+            ->assertSee('SEO by the Marketing Manager')->assertDontSee('Generate with Marketing Manager')->assertDontSee('Pressing it saves this card first');
+        // A new card is not theirs to open at all, so the button cannot be reached that way either.
+        Livewire::test(FareCarForm::class)->assertForbidden();
+    }
+
     public function test_editors_get_a_bell_alert_while_a_draft_waits_and_viewers_do_not(): void
     {
         $car = $this->car(['seo_status' => 'requested']);

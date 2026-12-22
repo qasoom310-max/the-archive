@@ -268,6 +268,13 @@ final class Receipts extends Component
             return;
         }
 
+        $mailer = app(\App\Erp\Mail\CustomerMailer::class);
+        if ($mailer->held()) {
+            $this->addError('sendEmail', $mailer->heldMessage());
+
+            return;
+        }
+
         $pdf = app(LimoReceiptPdf::class);
         $email = trim($this->sendEmail);
 

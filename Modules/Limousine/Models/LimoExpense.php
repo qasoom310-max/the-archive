@@ -12,6 +12,7 @@ use App\Models\Concerns\HasReference;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -36,6 +37,9 @@ use Modules\Limousine\Services\PettyCash;
  * @property int|null $driver_id the driver whose bill this is; null for an office bill
  * @property-read LimoDriver|null $driver
  * @property-read string $driver_name
+ * @property-read LimoDriverBill|null $driverBill the photo the driver sent from his phone, when that is where this bill came from
+ * @property-read string $scan_from "Driver" or "Office" for the list; empty when it was typed by hand
+ * @property-read string $scan_approver who in the office answered for the figures
  * @property string|null $notes
  * @property string|null $bill_path the photo this expense was scanned from (private disk)
  * @property string|null $bill_no the number printed on the scanned bill
@@ -107,6 +111,91 @@ final class LimoExpense extends Model implements DefinesIrModel
     public function getDriverNameAttribute(): string
     {
         return (string) ($this->driver->name ?? '');
+    }
+
+    /**
+     * The photo the driver sent through his trip link, when this expense was
+     * saved from one. Its absence on an expense that has a photo means the
+     * bill was scanned in the office.
+     *
+     * @return HasOne<LimoDriverBill, $this>
+     */
+    public function driverBill(): HasOne
+    {
+        return $this->hasOne(LimoDriverBill::class, 'expense_id');
+    }
+
+    public const SCAN_DRIVER = 'driver';
+
+    public const SCAN_OFFICE = 'office';
+
+    /**
+     * Where the photo of this bill came from, so a driver's own photo is never
+     * mistaken for a scan made in the office: the Driver column alone says
+     * whose bill it is, not who put it in.
+     *
+     * Null when the expense was typed by hand and carries no photo.
+     *
+     * @return array{from: string, by: string, at: Carbon|null, approved_by: string, approved_at: Carbon|null}|null
+     */
+    public function scanSource(): ?array
+    {
+        $bill = $this->driverBill;
+        if ($bill instanceof LimoDriverBill) {
+            return [
+                'from' => self::SCAN_DRIVER,
+                'by' => (string) ($bill->driver->name ?? $this->driver_name),
+                'at' => $bill->created_at,
+                // The person who pressed Save on the driver's photo. Bills
+                // checked before the name was kept fall back to who holds the paper.
+                'approved_by' => (string) ($bill->handler->name ?? $this->original_received_by ?? ''),
+                'approved_at' => $bill->handled_at ?? $this->original_received_at,
+            ];
+        }
+
+        if ((string) $this->getAttribute('bill_path') === '') {
+            return null;
+        }
+
+        // An office scan records who holds the paper at the moment of the
+        // scan, so that name is the scanner's. A paper confirmed days later
+        // (petty cash) names someone else: then nobody is named.
+        $received = $this->original_received_at;
+        $created = $this->getAttribute('created_at');
+        $atTheScan = $received instanceof Carbon && $created instanceof Carbon && abs($received->diffInMinutes($created)) <= 5;
+
+        return [
+            'from' => self::SCAN_OFFICE,
+            'by' => $atTheScan ? (string) $this->original_received_by : '',
+            'at' => $created instanceof Carbon ? $created : null,
+            'approved_by' => '',
+            'approved_at' => null,
+        ];
+    }
+
+    /** "Scanned by" in the list: the driver's own phone, or the office. Empty when typed by hand. */
+    public function getScanFromAttribute(): string
+    {
+        return match ($this->scanSource()['from'] ?? null) {
+            self::SCAN_DRIVER => __('Driver'),
+            self::SCAN_OFFICE => __('Office'),
+            default => '',
+        };
+    }
+
+    /**
+     * "Approved by" in the list: who in the office answered for the figures.
+     * On a driver's photo, the person who checked and saved it; on an office
+     * scan, the person who scanned it.
+     */
+    public function getScanApproverAttribute(): string
+    {
+        $scan = $this->scanSource();
+        if ($scan === null) {
+            return '';
+        }
+
+        return $scan['from'] === self::SCAN_DRIVER ? $scan['approved_by'] : $scan['by'];
     }
 
     public function referencePrefix(): string
@@ -310,19 +399,23 @@ final class LimoExpense extends Model implements DefinesIrModel
                 new ViewDefinition('Expenses', 'list', [
                     'columns' => [
                         ['field' => 'reference', 'label' => 'Reference', 'sortable' => true],
-                        ['field' => 'date', 'label' => 'Date', 'format' => 'date', 'sortable' => true],
+                        ['field' => 'date', 'label' => 'Date', 'format' => 'date', 'sortable' => true, 'nowrap' => true],
                         ['field' => 'category', 'label' => 'Category', 'format' => 'badge', 'sortable' => true],
                         ['field' => 'payee', 'label' => 'Paid to'],
                         // An accessor through the driver; sorts by the id behind it.
                         ['field' => 'driver_name', 'label' => 'Driver', 'sort_field' => 'driver_id'],
-                        ['field' => 'net_amount', 'label' => 'Before VAT', 'format' => 'money', 'align' => 'right', 'sortable' => true, 'sum' => true],
-                        ['field' => 'vat_amount', 'label' => 'VAT', 'format' => 'money', 'align' => 'right', 'sortable' => true, 'sum' => true],
-                        ['field' => 'amount', 'label' => 'Total', 'format' => 'money', 'align' => 'right', 'sortable' => true, 'sum' => true],
+                        // The driver's own phone or a scan in the office: the
+                        // Driver column says whose bill, this says who put it in.
+                        ['field' => 'scan_from', 'label' => 'Scanned by', 'sortable' => false],
+                        ['field' => 'scan_approver', 'label' => 'Approved by', 'sortable' => false],
+                        ['field' => 'net_amount', 'label' => 'Before VAT', 'format' => 'money', 'align' => 'right', 'sortable' => true, 'sum' => true, 'nowrap' => true],
+                        ['field' => 'vat_amount', 'label' => 'VAT', 'format' => 'money', 'align' => 'right', 'sortable' => true, 'sum' => true, 'nowrap' => true],
+                        ['field' => 'amount', 'label' => 'Total', 'format' => 'money', 'align' => 'right', 'sortable' => true, 'sum' => true, 'nowrap' => true],
                     ],
                     'default_sort' => [['field' => 'id', 'dir' => 'desc']],
                     'per_page' => 20,
                     'searchable' => ['reference', 'payee'],
-                    'eager' => ['driver'],
+                    'eager' => ['driver', 'driverBill.driver', 'driverBill.handler'],
                     // "Whose bills are these": one dropdown, since drivers are many.
                     'filters_dynamic' => [
                         [

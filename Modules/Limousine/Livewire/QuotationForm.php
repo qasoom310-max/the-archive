@@ -47,6 +47,15 @@ final class QuotationForm extends Component
 
     use HandlesTripLegs;
 
+    /**
+     * One line of a quotation can be for several cars of the same kind
+     * ("30 Mercedes Vito"), each line with its own count.
+     */
+    protected function legsHaveOwnUnits(): bool
+    {
+        return true;
+    }
+
     /** The record being edited — server-set only; the browser must not repoint it. */
     #[Locked]
     public ?int $id = null;
@@ -285,6 +294,13 @@ final class QuotationForm extends Component
     public function save(): void
     {
         $this->guardSave($this->id === null);
+
+        // A page opened before lines had their own number of cars holds none
+        // for them: that is one car, not an error on a box nobody was shown.
+        foreach (array_keys($this->legs) as $i) {
+            $this->legs[$i]['units'] ??= '1';
+        }
+
         $this->validateFocusing();
 
         $isNew = $this->id === null;

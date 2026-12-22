@@ -62,6 +62,16 @@
                 </div>
             @endif
 
+            @if ($hints !== [])
+                {{-- Trips priced on another tab, and when the website shows this one. --}}
+                <div data-fare-hints class="rounded-xl bg-chrome-50 px-4 py-3 text-sm text-chrome-600 ring-1 ring-chrome-200">
+                    <span class="font-semibold text-chrome-800">{{ __('Before you type these fares') }}</span>
+                    @foreach ($hints as $hint)
+                        <span class="mt-1 block text-xs">{{ $hint }}</span>
+                    @endforeach
+                </div>
+            @endif
+
             {{-- The grid: options down, cars across --}}
             <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06] sm:p-5">
                 <div class="mb-3">

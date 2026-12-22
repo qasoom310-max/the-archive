@@ -382,7 +382,7 @@ final class SettingsPage extends Component
 
         // Customer emails — the switch, From address, terms and the wording —
         // all live on their own tab (Settings → Customer emails).
-        if (str_starts_with($key, 'mail.') || str_starts_with($key, 'email.') || $key === 'company.customer_terms') {
+        if (str_starts_with($key, 'mail.') || str_starts_with($key, 'documents.') || str_starts_with($key, 'email.') || $key === 'company.customer_terms') {
             return false;
         }
 

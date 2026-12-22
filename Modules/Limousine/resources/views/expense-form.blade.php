@@ -24,6 +24,25 @@
         </p>
     @endif
 
+    {{-- The driver's own phone or a scan in the office: never left to guess. --}}
+    @php $scan = $expense?->scanSource(); @endphp
+    @if ($scan !== null)
+        <p class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-white px-3 py-2 text-sm text-chrome-700 shadow-sm ring-1 ring-chrome-900/5" data-scan-source="{{ $scan['from'] }}">
+            @if ($scan['from'] === \Modules\Limousine\Models\LimoExpense::SCAN_DRIVER)
+                <span class="rounded-full px-2 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-400">{{ __('Scanned by the driver') }}</span>
+                <span>{{ __('Photographed by :name from his phone on :date.', ['name' => $scan['by'] !== '' ? $scan['by'] : '—', 'date' => $scan['at']?->format('j-M-Y') ?? '—']) }}</span>
+                @if ($scan['approved_by'] !== '')
+                    <span class="font-semibold text-chrome-900">{{ __('Approved by :name on :date.', ['name' => $scan['approved_by'], 'date' => $scan['approved_at']?->format('j-M-Y') ?? '—']) }}</span>
+                @endif
+            @else
+                <span class="rounded-full px-2 py-0.5 text-xs font-bold text-sky-700 ring-1 ring-sky-400">{{ __('Scanned in the office') }}</span>
+                @if ($scan['by'] !== '')
+                    <span>{{ __('Scanned by :name on :date.', ['name' => $scan['by'], 'date' => $scan['at']?->format('j-M-Y') ?? '—']) }}</span>
+                @endif
+            @endif
+        </p>
+    @endif
+
     @if ($expense?->original_received_at)
         <p class="mb-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100" data-original-received-line>
             ✓ {{ __('Original paper received by :name on :date', ['name' => $expense->original_received_by ?: '—', 'date' => $expense->original_received_at->format('j-M-Y')]) }}

@@ -54,6 +54,8 @@ final class CouponSender
      */
     public function send(LimoCoupon $coupon, string $email): array
     {
+        app(\App\Erp\Mail\CustomerMailer::class)->refuseWhileHeld();
+
         $coupon->loadMissing(['customer', 'redemptions']);
 
         $email = trim($email);

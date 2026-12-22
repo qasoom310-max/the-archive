@@ -30,7 +30,7 @@
         {{-- Bled to the true page edge via NEGATIVE margins matching the
              @page margin above — zeroing the page margin instead would
              silently break the fixed-position <x-document-footer /> below. --}}
-        .topbar { background: #FFC837; height: 40px; margin: -30px -34px 20px -34px; }
+        .topbar { {!! \App\Erp\Branding\DocumentBrand::bandCss() !!} height: 40px; margin: -30px -34px 20px -34px; }
         .sheet { padding: 0 0 4px; }
 
         table.head-meta { width: 100%; }

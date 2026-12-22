@@ -21,6 +21,7 @@ use Modules\Limousine\Models\LimoExtra;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoLocation;
 use Modules\Limousine\Models\LimoQuotation;
+use Modules\Limousine\Support\QuoteLineCars;
 use Modules\Rental\Models\Vehicle;
 
 /**
@@ -89,6 +90,9 @@ trait HandlesTripLegs
             'final_amount' => '',
             // Who brought the job and what we pay them; our cost, not the price.
             'agent_id' => '', 'agent_commission' => '',
+            // How many cars this one line is for, where each line has its own
+            // count (a quotation). A booking keeps one count for the whole job.
+            ...($this->legsHaveOwnUnits() ? ['units' => '1'] : []),
         ];
     }
 
@@ -132,7 +136,7 @@ trait HandlesTripLegs
         $days = $chauffeur || $basis === LimoLeg::BASIS_DAY ? max(1, (int) (($leg['days'] ?? '') === '' ? 1 : $leg['days'])) : 1;
         $vat = (float) (($leg['vat'] ?? '') === '' ? 0 : $leg['vat']);
         $extras = $this->legExtrasTotal($i);
-        $gross = LimoLeg::grossFor($basis, $rate, $hours, $days, $this->legUnits());
+        $gross = LimoLeg::grossFor($basis, $rate, $hours, $days, $this->legUnits($i));
         $final = $this->legFinal($leg);
 
         if ($final !== null) {
@@ -147,7 +151,7 @@ trait HandlesTripLegs
 
         return [
             'gross' => $gross, 'vat' => $vat, 'extras' => $extras, 'discount' => $discount,
-            'net' => round(LimoLeg::netFor($basis, $rate, $hours, $days, $discount, $vat, $this->legUnits()) + $extras, 3),
+            'net' => round(LimoLeg::netFor($basis, $rate, $hours, $days, $discount, $vat, $this->legUnits($i)) + $extras, 3),
             'final' => null,
         ];
     }
@@ -561,6 +565,7 @@ trait HandlesTripLegs
             'final_amount' => $l->final_amount !== null ? (string) $l->final_amount : '',
             'agent_id' => $l->agent_id !== null ? (string) $l->agent_id : '',
             'agent_commission' => $l->agent_commission !== null ? (string) $l->agent_commission : '',
+            ...($this->legsHaveOwnUnits() ? ['units' => (string) max(1, (int) $l->units)] : []),
         ];
     }
 
@@ -655,6 +660,23 @@ trait HandlesTripLegs
             // it stays optional there (see carDetailsRequired()).
             $rules["legs.$i.car_details"] = [$this->carDetailsRequired() ? 'required' : 'nullable', 'string', 'max:255'];
             $rules["legs.$i.rate"] = ['required', 'numeric', 'min:0'];
+            if ($this->legsHaveOwnUnits()) {
+                $rules["legs.$i.units"] = ['required', 'integer', 'min:1', 'max:'.QuoteLineCars::MAX_CARS];
+                // The ceiling is for the quotation, not the leg: two legs of
+                // thirty are sixty trips on the booking.
+                if ($this->legOverCarCeiling($i)) {
+                    $tooMany = $this->carCeilingMessage();
+                    $rules["legs.$i.units"][] = static function (string $attribute, mixed $value, \Closure $fail) use ($tooMany): void {
+                        $fail($tooMany);
+                    };
+                }
+                // Several cars and no word on which: the paper would offer
+                // "30" of nothing, and every one of their trips would reach
+                // the booking with the question still to answer.
+                if ($this->legNeedsCarNamed($i)) {
+                    $rules["legs.$i.car_details"] = ['required', 'string', 'max:255'];
+                }
+            }
             $rules["legs.$i.currency"] = ['required', 'string', Rule::in(array_keys(Currencies::all()))];
             // Only asked for once a currency other than BHD is picked — BHD
             // needs no conversion, so a rate typed straight into `rate` is
@@ -743,6 +765,10 @@ trait HandlesTripLegs
 
         return [
             'legs.*.car_details.required' => __('Say which car was asked for.'),
+            'legs.*.units.required' => __('Say how many cars: 1 or more.'),
+            'legs.*.units.integer' => __('Say how many cars: 1 or more.'),
+            'legs.*.units.min' => __('Say how many cars: 1 or more.'),
+            'legs.*.units.max' => $this->carCeilingMessage(),
             'legs.*.estimated_hours.required' => __('Choose roughly how long the trip takes.'),
             'legs.*.exchange_rate.required' => $lookupFailed,
             'legs.*.exchange_rate.numeric' => $lookupFailed,
@@ -754,13 +780,68 @@ trait HandlesTripLegs
     }
 
     /**
-     * How many of each trip are sold (two cars for the same trip = 2). Every
-     * leg's price is multiplied by it. One unless the host form asks for it —
-     * the booking form does, a quotation doesn't.
+     * A line for several cars has to say which car, unless one was picked
+     * from the fleet (its name answers). One car may still go unnamed.
      */
-    public function legUnits(): int
+    public function legNeedsCarNamed(int $i): bool
     {
-        return 1;
+        return $this->legUnits($i) > 1 && trim((string) ($this->legs[$i]['car_id'] ?? '')) === '';
+    }
+
+    /**
+     * Whether each trip carries its own number of cars. A quotation does: one
+     * line can be "30 Mercedes Vito" instead of thirty lines. A booking keeps
+     * one count for the whole job (its Units box), so its trips carry none.
+     */
+    protected function legsHaveOwnUnits(): bool
+    {
+        return false;
+    }
+
+    /**
+     * How many cars trip `$i` is sold for (two cars for the same trip = 2); its
+     * price is multiplied by it. The trip's own count where trips have one
+     * ({@see legsHaveOwnUnits()}), otherwise one. The booking form answers
+     * with its Units box for every trip.
+     *
+     * A count still being typed (empty, zero) prices as one car: the box is
+     * live, and the save refuses anything that is not 1 or more.
+     */
+    public function legUnits(?int $i = null): int
+    {
+        if ($i === null || ! $this->legsHaveOwnUnits()) {
+            return 1;
+        }
+
+        return max(1, min(QuoteLineCars::MAX_CARS, (int) ($this->legs[$i]['units'] ?? 1)));
+    }
+
+    /** The cars on every leg together: how many trips the booking will have. */
+    public function carsOnAllLines(): int
+    {
+        return array_sum(array_map(fn (int|string $i): int => $this->legUnits((int) $i), array_keys($this->legs)));
+    }
+
+    /**
+     * Whether leg `$i` asks for more cars than one quotation may have, on its
+     * own or together with the other legs. Said on the legs that are for
+     * several cars; a leg for one car is never the one to change. The form
+     * says so as it is typed, and the save refuses it.
+     */
+    public function legOverCarCeiling(int $i): bool
+    {
+        if (! $this->legsHaveOwnUnits()) {
+            return false;
+        }
+        $typed = (int) ($this->legs[$i]['units'] ?? 1);
+
+        return $typed > QuoteLineCars::MAX_CARS
+            || ($typed > 1 && $this->carsOnAllLines() > QuoteLineCars::MAX_CARS);
+    }
+
+    public function carCeilingMessage(): string
+    {
+        return __('One quotation can be for :max cars at most on all its legs together, because each car becomes its own trip on the booking. Make a second quotation for the rest.', ['max' => QuoteLineCars::MAX_CARS]);
     }
 
     /**
@@ -869,7 +950,8 @@ trait HandlesTripLegs
             $carId = ($leg['car_id'] ?? '') !== '' ? (int) $leg['car_id'] : null;
             $extras = $this->legExtrasForSave($i);
             $extrasTotal = LimoLeg::extrasTotalFor($extras);
-            $gross = LimoLeg::grossFor($basis, $rate, $hours, $days, $this->legUnits());
+            $units = $this->legUnits($i);
+            $gross = LimoLeg::grossFor($basis, $rate, $hours, $days, $units);
             // A final deal stands in for the discount, so the invoice and the
             // quotation still add up to the agreed price on their own.
             $final = $this->legFinal($leg);
@@ -890,7 +972,7 @@ trait HandlesTripLegs
                 'hours' => $hours,
                 'estimated_hours' => $estimated,
                 'days' => $days,
-                'units' => $this->legUnits(),
+                'units' => $units,
                 'vehicle_details' => $this->blankToNull($leg['car_details'] ?? ''),
                 'rate' => $rate,
                 'currency' => $currency,
@@ -904,7 +986,7 @@ trait HandlesTripLegs
                 'extras_total' => $extrasTotal,
                 // Extras are sold on top of the trip, after its discount and VAT.
                 // With a deal the trip costs exactly the deal.
-                'net_amount' => $final ?? round(LimoLeg::netFor($basis, $rate, $hours, $days, $discount, $vat, $this->legUnits()) + $extrasTotal, 3),
+                'net_amount' => $final ?? round(LimoLeg::netFor($basis, $rate, $hours, $days, $discount, $vat, $units) + $extrasTotal, 3),
                 'final_amount' => $final,
             ];
 
@@ -1104,6 +1186,7 @@ trait HandlesTripLegs
     {
         return [
             'carDetailsRequired' => $this->carDetailsRequired(),
+            'ownUnits' => $this->legsHaveOwnUnits(),
             'serviceTypes' => LimoLeg::serviceTypeOptions(),
             'rateBasisOptions' => LimoLeg::rateBasisOptions(),
             'carOptions' => $this->carOptions(),

@@ -48,6 +48,8 @@ final class ServiceOrderSender
      */
     public function send(LimoLeg $leg): ?array
     {
+        app(\App\Erp\Mail\CustomerMailer::class)->refuseWhileHeld();
+
         $leg->loadMissing('legable.customer');
 
         $booking = $leg->legable instanceof LimoBooking ? $leg->legable : null;

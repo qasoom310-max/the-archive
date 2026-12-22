@@ -1,0 +1,75 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Bulk invoices: an Excel sheet of the trips, ready for the customer",
+        "ar": "الفواتير المجمّعة: ملف Excel بالرحلات جاهز للعميل"
+    },
+    "points": {
+        "en": [
+            "Each bulk invoice has a new Excel button, next to Download.",
+            "The sheet has nine columns, in this order: Ref. #, Service type, Car Type, From, To, Service date, Company ref., Pax name, Total.",
+            "It holds the trips of that bulk invoice only, one row per trip, with the total at the bottom.",
+            "When the invoice list shows the invoices of one bulk invoice, the CSV, Excel, PDF and Print buttons now give that bulk invoice only, not every invoice."
+        ],
+        "ar": [
+            "لكل فاتورة مجمّعة زر Excel جديد بجانب زر التنزيل.",
+            "في الملف تسعة أعمدة بهذا الترتيب: رقم المرجع، نوع الخدمة، نوع السيارة، من، إلى، تاريخ الخدمة، مرجع الشركة، اسم الراكب، الإجمالي.",
+            "يحتوي رحلات تلك الفاتورة المجمّعة فقط، صفاً لكل رحلة، والإجمالي في الأسفل.",
+            "عندما تعرض قائمة الفواتير فواتير فاتورة مجمّعة واحدة، صارت أزرار CSV وExcel وPDF والطباعة تعطي تلك الفاتورة المجمّعة فقط، لا كل الفواتير."
+        ]
+    },
+    "details": {
+        "en": [
+            "Some customers want the trips of a bulk invoice as a spreadsheet that they load into their own system. Before, there was no such sheet. Pressing the number of invoices opened them in the list, but the Excel button there ignored that and downloaded every invoice in the system, with extra columns.",
+            "Now each bulk invoice has its own Excel button. Every detail is taken from the trip itself: the trip number (Ref. #), the service, the car type, where it started and ended, the date and time, the customer's own reference and the passenger. Each trip is matched to its trip number, so nothing is typed again.",
+            "The trips are listed in the order they ran. Extras such as waiting time sit on their own row under their trip. At the bottom are the Total, what has been paid and the Balance due, the same figures as the bulk invoice.",
+            "The same sheet comes out when you open a bulk invoice's invoices in the list and press CSV, Excel, PDF or Print there. Ticking rows still narrows the download to the ticked ones.",
+            "The pictures show a made-up bulk invoice from the demo copy."
+        ],
+        "ar": [
+            "بعض العملاء يريدون رحلات الفاتورة المجمّعة في جدول يُدخلونه في نظامهم. في السابق لم يكن هذا الجدول موجوداً. الضغط على عدد الفواتير كان يفتحها في القائمة، لكن زر Excel هناك كان يتجاهل ذلك وينزّل كل فواتير النظام بأعمدة زائدة.",
+            "الآن لكل فاتورة مجمّعة زر Excel خاص بها. كل تفصيل يؤخذ من الرحلة نفسها: رقم الرحلة (رقم المرجع)، والخدمة، ونوع السيارة، ومكان البداية والنهاية، والتاريخ والوقت، ومرجع العميل، والراكب. كل رحلة تُطابَق برقمها، فلا شيء يُكتب من جديد.",
+            "تظهر الرحلات بترتيب تنفيذها. الإضافات مثل وقت الانتظار في صف خاص تحت رحلتها. في الأسفل الإجمالي والمدفوع والرصيد المستحق، وهي نفس أرقام الفاتورة المجمّعة.",
+            "يخرج الجدول نفسه عندما تفتح فواتير فاتورة مجمّعة في القائمة وتضغط CSV أو Excel أو PDF أو الطباعة. تحديد صفوف ما زال يحصر التنزيل في الصفوف المحددة.",
+            "الصور تعرض فاتورة مجمّعة وهمية من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Invoices, then the Bulk invoices tab.",
+            "Find the bulk invoice. At the end of its row, press the second button, the small table, after the download arrow.",
+            "The Excel file downloads. Its name is the bulk invoice number, for example bulk-invoice-BINV-00019.",
+            "Open it and check the trips and the total, then send or upload it to the customer."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم الفواتير، ثم تبويب الفواتير المجمّعة.",
+            "ابحث عن الفاتورة المجمّعة. في آخر صفها اضغط الزر الثاني، الجدول الصغير، بعد سهم التنزيل.",
+            "يُنزَّل ملف Excel باسم رقم الفاتورة المجمّعة، مثل bulk-invoice-BINV-00019.",
+            "افتحه وراجع الرحلات والإجمالي، ثم أرسله أو ارفعه للعميل."
+        ]
+    },
+    "images": [
+        {
+            "before": "bulk-before.png",
+            "after": "bulk-after.png",
+            "caption": {
+                "en": "A bulk invoice row. After: the Excel button sits next to the download arrow.",
+                "ar": "صف فاتورة مجمّعة. بعد: زر Excel بجانب سهم التنزيل."
+            }
+        },
+        {
+            "after": "sheet-after.png",
+            "caption": {
+                "en": "What the sheet holds: the nine columns, one row per trip, the total at the bottom.",
+                "ar": "محتوى الملف: الأعمدة التسعة، صف لكل رحلة، والإجمالي في الأسفل."
+            }
+        },
+        {
+            "after": "bulk-after-ar.png",
+            "caption": {
+                "en": "The same row on the Arabic screen.",
+                "ar": "الصف نفسه في الشاشة العربية."
+            }
+        }
+    ]
+}

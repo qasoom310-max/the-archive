@@ -7168,3 +7168,15 @@ prints on the invoice and receipt. It is kept apart from the rental money everyw
 - `DriverBillDuplicates` (driver bill against driver bill, warning only) is unchanged and still feeds the amber "Looks like a bill already sent" lines.
 - **Not covered:** the typed "New expense" form does not check (it isn't scanning); two people saving the same bill at the same instant are not locked against each other.
 - Tests: `LimoScanDuplicateBillTest` (8). `LimoExpenseScanTest`'s fake reader now gives each photo its own number and `billPhoto()` makes each upload a different file, because the same blank test image is now refused.
+
+**Bulk invoice Excel sheet (shipped 2026-12-22).** Each bulk invoice row (Bulk
+invoices tab) has an Excel button (`data-bulk-excel`) → `/app/limousine/invoice/export/excel?bulk=ID`.
+`LimoInvoiceRows::query()/lines()` take a trailing `int $bulk`; with it the export
+uses `bulkLineHeadings()`: exactly Ref. # · Service type · Car Type · From · To ·
+Service date · Company ref. · Pax name · Total (the order a customer asked for, to
+load into their own system), one row per trip, then Total / Paid / Balance due.
+File name `bulk-invoice-BINV-00019`. The invoices list narrowed to a bulk invoice
+(`?bulk=`) now passes `bulk` to all four downloads; before, they ignored it and
+exported every invoice. An unknown bulk id exports nothing. "Service type", not
+"Service", because the Arabic for "Service" is the Rental workshop word. Tests:
+`LimoBulkInvoiceTest` (+2).

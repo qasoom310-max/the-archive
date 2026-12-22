@@ -5965,5 +5965,7 @@
     "It cannot be saved a second time.": "لا يمكن حفظها مرة ثانية.",
     "Open the saved bill and compare before you save.": "افتح الفاتورة المحفوظة وقارن قبل الحفظ.",
     "I checked: this is a different bill.": "تحققت: هذه فاتورة مختلفة.",
-    "The invoice or receipt number printed on the bill. It stops the same bill being entered twice.": "رقم الفاتورة أو الإيصال المطبوع عليها. يمنع إدخال الفاتورة نفسها مرتين."
+    "The invoice or receipt number printed on the bill. It stops the same bill being entered twice.": "رقم الفاتورة أو الإيصال المطبوع عليها. يمنع إدخال الفاتورة نفسها مرتين.",
+    "Download as Excel": "تنزيل كملف Excel",
+    "Service type": "نوع الخدمة"
 }

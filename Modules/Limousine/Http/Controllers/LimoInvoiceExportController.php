@@ -9,6 +9,7 @@ use App\Erp\Export\TabularRenderer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\Limousine\Models\LimoBulkInvoice;
 use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Services\LimoInvoiceRows;
 use Modules\Limousine\Services\LimoInvoicePdf;
@@ -46,7 +47,7 @@ final class LimoInvoiceExportController
 
         [$headings, $rows] = $this->table($request);
 
-        return $this->renderer->csv($headings, $rows, $this->exportFilename('limousine-invoices'));
+        return $this->renderer->csv($headings, $rows, $this->filename($request));
     }
 
     public function excel(Request $request): StreamedResponse
@@ -55,7 +56,7 @@ final class LimoInvoiceExportController
 
         [$headings, $rows] = $this->table($request);
 
-        return $this->renderer->excel($headings, $rows, $this->exportFilename('limousine-invoices'));
+        return $this->renderer->excel($headings, $rows, $this->filename($request));
     }
 
     public function pdf(Request $request): Response
@@ -69,7 +70,7 @@ final class LimoInvoiceExportController
 
         [$headings, $rows] = $this->table($request);
 
-        return $this->renderer->pdf($headings, $rows, __('Invoices'), $this->exportFilename('limousine-invoices'));
+        return $this->renderer->pdf($headings, $rows, $this->title($request), $this->filename($request));
     }
 
     /**
@@ -112,7 +113,36 @@ final class LimoInvoiceExportController
 
         [$headings, $rows] = $this->table($request);
 
-        return $this->renderer->print($headings, $rows, __('Invoices'));
+        return $this->renderer->print($headings, $rows, $this->title($request));
+    }
+
+    /**
+     * The bulk invoice the list was narrowed to (`?bulk=19`), if it still
+     * exists; null = the ordinary list.
+     */
+    private function bulk(Request $request): ?LimoBulkInvoice
+    {
+        $id = (int) $request->query('bulk', '0');
+
+        return $id > 0 ? LimoBulkInvoice::query()->find($id) : null;
+    }
+
+    private function title(Request $request): string
+    {
+        $bulk = $this->bulk($request);
+
+        return $bulk !== null ? (string) $bulk->reference : __('Invoices');
+    }
+
+    /** "bulk-invoice-BINV-00019" for a bulk invoice's sheet. */
+    private function filename(Request $request): string
+    {
+        $bulk = $this->bulk($request);
+        if ($bulk === null) {
+            return $this->exportFilename('limousine-invoices');
+        }
+
+        return 'bulk-invoice-' . str_replace(['/', '\\', ' '], '-', (string) $bulk->reference);
     }
 
     /**
@@ -128,12 +158,21 @@ final class LimoInvoiceExportController
             return [$this->rows->headings(), $this->rows->all('all', '', '', '', [], true)];
         }
 
-        return [$this->rows->lineHeadings(), $this->rows->lines(
+        // A bulk invoice that no longer exists exports nothing rather than
+        // falling back to every invoice.
+        $bulkId = (int) $request->query('bulk', '0');
+        $bulk = $this->bulk($request);
+        if ($bulkId > 0 && $bulk === null) {
+            return [$this->rows->bulkLineHeadings(), []];
+        }
+
+        return [$bulk !== null ? $this->rows->bulkLineHeadings() : $this->rows->lineHeadings(), $this->rows->lines(
             (string) $request->query('tab', 'all'),
             (string) $request->query('from', ''),
             (string) $request->query('to', ''),
             (string) $request->query('q', ''),
             $this->ids($request),
+            $bulkId,
         )];
     }
 

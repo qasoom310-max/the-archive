@@ -1012,40 +1012,61 @@ final class LimoPettyCashTest extends TestCase
         $this->assertBooksAddUp();
     }
 
-    /** Cash entered by mistake: the owner alone deletes it, with a reason; never with bills on it. */
     /**
      * The owner could not find Delete (it was only inside the cash's own page,
-     * under three dots). It now sits beside each cash given on the Driver
+     * under three dots). It sits beside each cash given on the Driver
      * statement and on the driver's page, and opens the delete box directly.
+     * For the owner and, on his word (2026-12-22), the accountant: she enters
+     * the cash, so she corrects a double entry herself. Nobody else.
      */
-    public function test_delete_sits_beside_each_cash_given_for_the_owner_only(): void
+    public function test_delete_sits_beside_each_cash_given_for_the_owner_and_the_accountant(): void
     {
-        $this->asAccountant();
+        $manager = $this->asManager();
         $petty = $this->petty();
         $petty->topUp(500, '2026-10-01', null, 'Qassim');
         $abbas = $this->driver('Abbas');
         $petty->setLimit($abbas->id, 400, 'Qassim');
         $cash = $petty->issue($abbas, 20, '2026-10-06', null, 'Amal');
         $this->assertNotNull($cash);
+        $cash->lines()->create(['date' => '2026-10-07', 'category' => 'Parking', 'amount' => 2]);
         $link = '/app/limousine/petty_cash/' . $cash->id . '?delete=1';
 
-        // The accountant sees no Delete, and the link opens nothing for her.
+        // A manager, and somebody granted the petty cash desk in full, see no
+        // Delete, and the link opens nothing for them.
+        $deskInFull = User::factory()->create(['is_admin' => true, 'petty_cash_full' => true, 'name' => 'Abbas H']);
+        foreach ([$manager, $deskInFull] as $other) {
+            $this->actingAs($other);
+            $this->assertFalse(PettyCashService::mayDeleteCash($other));
+            Livewire::test(PettyCash::class)->set('tab', 'driver')->set('statementDriver', $abbas->id)->set('statementMonth', 'all')
+                ->assertDontSee('data-statement-delete', false);
+            Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])->assertDontSee('data-account-delete-cash', false);
+            Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])
+                ->assertSet('deleting', false)->assertDontSeeHtml('data-delete-cash');
+        }
+
+        // The accountant sees it in all three places.
+        $this->asAccountant();
         Livewire::test(PettyCash::class)->set('tab', 'driver')->set('statementDriver', $abbas->id)->set('statementMonth', 'all')
-            ->assertDontSee('data-statement-delete', false);
-        Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])->assertDontSee('data-account-delete-cash', false);
-        Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])->assertSet('deleting', false);
+            ->assertSee('data-statement-delete', false)->assertSee($link, false);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])
+            ->assertSee('data-account-delete-cash', false)->assertSee($link, false)
+            // Only the Delete of a cash given: taking a bill off stays the owner's.
+            ->assertDontSee('data-remove-bill', false)->assertDontSee('data-void-move', false);
+        Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])
+            ->assertSet('deleting', true)->assertSeeHtml('data-delete-cash')
+            ->assertDontSeeHtml('data-remove-line');
 
         $this->asOwner();
         Livewire::test(PettyCash::class)->set('tab', 'driver')->set('statementDriver', $abbas->id)->set('statementMonth', 'all')
             ->assertSee('data-statement-delete', false)->assertSee($link, false);
         Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])
-            ->assertSee('data-account-delete-cash', false)->assertSee($link, false);
+            ->assertSee('data-account-delete-cash', false)->assertSee($link, false)->assertSee('data-remove-bill', false);
         Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])->assertSet('deleting', true);
     }
 
-    public function test_only_the_owner_deletes_cash_given_and_a_drivers_only_cash_stays_while_it_has_bills(): void
+    public function test_only_the_owner_and_the_accountant_delete_cash_given_and_a_drivers_only_cash_stays_while_it_has_bills(): void
     {
-        $this->asAccountant();
+        $this->asManager();
         $petty = $this->petty();
         $petty->topUp(500, '2026-10-01', null, 'Qassim');
         $abbas = $this->driver('Abbas');
@@ -1056,7 +1077,7 @@ final class LimoPettyCashTest extends TestCase
         $this->assertNotNull($twice);
         $real->lines()->create(['date' => '2026-10-06', 'category' => 'Tolls', 'amount' => 85]);
 
-        // The accountant neither sees the option nor can run it.
+        // A manager neither sees the option nor can run it.
         Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
             ->assertDontSeeHtml('data-delete-cash')
             ->call('openDelete')->assertForbidden();
@@ -1064,7 +1085,8 @@ final class LimoPettyCashTest extends TestCase
             ->set('deleteReason', 'Entered twice')->call('deleteCash')->assertForbidden();
         $this->assertNotNull($twice->fresh());
 
-        $this->asOwner();
+        // The accountant can (the owner's word, 2026-12-22), under her own name.
+        $this->asAccountant();
         // A reason is needed.
         Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
             ->assertSeeHtml('data-delete-cash')
@@ -1081,13 +1103,15 @@ final class LimoPettyCashTest extends TestCase
         $this->assertNull($twice->fresh());
         $this->assertSame(0.0, $petty->driverAccount($abbas->id)['holds']);
         $this->assertSame($office + 85.0, $petty->floatBalance());
-        $this->assertDatabaseHas('activity_logs', ['action' => 'petty_cash_deleted', 'description' => 'Entered twice']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'petty_cash_deleted', 'description' => 'Entered twice', 'user_name' => 'Amal']);
 
         // What is left is his only cash, and it has a bill: the bill has no
         // other cash to go to, so the box says so and offers no Delete.
+        $this->asOwner();
         Livewire::test(PettyAdvancePage::class, ['id' => $real->id])
             ->call('openDelete')
-            ->assertSeeHtml('data-delete-bills-stay')->assertDontSeeHtml('data-delete-confirm')
+            // No Delete button, and no reason is asked for what cannot be deleted.
+            ->assertSeeHtml('data-delete-bills-stay')->assertDontSeeHtml('data-delete-confirm')->assertDontSeeHtml('data-delete-reason')
             ->set('deleteReason', 'Entered twice')->call('deleteCash')->assertHasErrors('deleteReason');
         $this->assertNotNull($real->fresh());
         $this->assertSame(1, LimoPettyLine::query()->where('advance_id', $real->id)->count());

@@ -48,8 +48,8 @@ final class PettyAdvancePage extends Component
         abort_unless(LimoPettyAdvance::query()->whereKey($id)->exists(), 404);
 
         // Arrived from a Delete button beside this cash on a driver's statement
-        // or page: open the delete box at once (the owner only, as everywhere).
-        if (request()->query('delete') === '1' && $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user())) {
+        // or page: open the delete box at once (for who may delete, as everywhere).
+        if (request()->query('delete') === '1' && PettyCashService::mayDeleteCash(Auth::user())) {
             $this->deleting = true;
         }
     }
@@ -206,7 +206,7 @@ final class PettyAdvancePage extends Component
 
     public function openDelete(): void
     {
-        abort_unless(self::ownerIs(Auth::user()), 403);
+        abort_unless(PettyCashService::mayDeleteCash(Auth::user()), 403);
         $this->deleting = true;
         $this->deleteReason = '';
         $this->resetErrorBag();
@@ -218,7 +218,7 @@ final class PettyAdvancePage extends Component
     }
 
     /**
-     * Delete this cash given (the owner only, with a reason). Its bills are
+     * Delete this cash given (the owner or the accountant, with a reason). Its bills are
      * not deleted: they move to his other cash. What was deleted, by whom and
      * why stays in the activity log.
      */
@@ -226,7 +226,7 @@ final class PettyAdvancePage extends Component
     {
         $this->guardAccess(Permission::Write);
         $user = Auth::user();
-        abort_unless(self::ownerIs($user), 403);
+        abort_unless(PettyCashService::mayDeleteCash($user), 403);
 
         $this->validate(['deleteReason' => ['required', 'string', 'min:3', 'max:200']], [], ['deleteReason' => __('Reason')]);
 
@@ -282,8 +282,8 @@ final class PettyAdvancePage extends Component
             // Removing a bill is the owner's alone, and only while no closing locked it.
             'canRemove' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
             'unlinked' => app(PettyCashService::class)->unlinkedExpensesFor($advance),
-            // Deleting cash given is the owner's alone.
-            'canDelete' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
+            // Deleting cash given: the owner and the accountant.
+            'canDelete' => PettyCashService::mayDeleteCash(Auth::user()),
             // Said in the delete box before he presses: where its bills go
             // (his other cash), or null when this is his only cash given.
             'billsHome' => $this->deleting && $advance->lines->isNotEmpty()

@@ -21,7 +21,7 @@
             // The model's own arithmetic, not a copy of it: this figure is read
             // off the screen and agreed with a customer, so it must be the one
             // that gets saved rather than a second formula that can drift.
-            $units = $this->legUnits();
+            $units = $this->legUnits($i);
             $pricing = $this->legPricing($i);
             $gross = $pricing['gross'];
             $extrasTotal = $pricing['extras'];
@@ -175,12 +175,39 @@
                         @error('legs.'.$i.'.car_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                 @endif
+                {{-- Asked for on every booking trip, and on a quotation line for
+                     several cars (unless one was picked from the fleet). --}}
+                @php $carNamed = ($carDetailsRequired ?? false) || $this->legNeedsCarNamed($i); @endphp
                 <div>
-                    <label class="{{ $lbl }}">{{ __('Car details') }}{{ ($carDetailsRequired ?? false) ? ' *' : '' }}</label>
+                    <label class="{{ $lbl }}">{{ __('Car details') }}{{ $carNamed ? ' *' : '' }}</label>
                     <input type="text" wire:model="legs.{{ $i }}.car_details" class="o-input w-full"
-                           placeholder="{{ ($carDetailsRequired ?? false) ? __('Which car was asked for') : __('Any note about the car') }}">
+                           placeholder="{{ $carNamed ? __('Which car was asked for') : __('Any note about the car') }}">
                     @error('legs.'.$i.'.car_details') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
+
+                {{-- A quotation only ($ownUnits): one line can be for several cars
+                     of the same kind, so "30 Mercedes Vito" is one line and not
+                     thirty. A booking has one Units box for the whole job. --}}
+                @if ($ownUnits ?? false)
+                    {{-- Its own row, so Rate / Rate basis and Discount / VAT stay
+                         side by side under it. --}}
+                    <div wire:key="leg-{{ $i }}-units" class="sm:col-span-2" data-leg-cars>
+                        <label for="leg-{{ $i }}-units" class="{{ $lbl }}">{{ __('Number of cars') }} *</label>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <input id="leg-{{ $i }}-units" type="number" min="1" max="{{ \Modules\Limousine\Support\QuoteLineCars::MAX_CARS }}" step="1" inputmode="numeric"
+                                   wire:model.live.debounce.300ms="legs.{{ $i }}.units" class="o-input w-28">
+                            <p class="min-w-0 flex-1 basis-56 text-xs text-chrome-500">{{ __('The rate is the price of one car, and this leg costs that many times it: 30 cars of the same kind on the same trip = 30. The discount, VAT, extras and commission you type are for the whole leg.') }}</p>
+                        </div>
+                        {{-- Said as it is typed, not only at the save: the price beside it is already worked out for the most the quotation may have. --}}
+                        @error('legs.'.$i.'.units')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @else
+                            @if ($this->legOverCarCeiling($i))
+                                <p class="mt-1 text-xs text-red-600" data-too-many-cars>{{ $this->carCeilingMessage() }}</p>
+                            @endif
+                        @enderror
+                    </div>
+                @endif
 
                 <div>
                     @php $legCurrency = $leg['currency'] ?? 'BHD'; @endphp
@@ -421,7 +448,7 @@
 
             {{-- Live leg total + net --}}
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-chrome-100 pt-3 text-sm">
-                <span class="text-chrome-500">{{ __('Leg total') }} <span class="font-medium text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($gross) }}</span>@if ($units > 1) <span class="text-xs text-chrome-500">({{ __(':units units', ['units' => $units]) }})</span>@endif</span>
+                <span class="text-chrome-500">{{ __('Leg total') }} <span class="font-medium text-chrome-700">{{ \App\Erp\Views\ValueFormat::money($gross) }}</span>@if ($units > 1) <span class="text-xs text-chrome-500" data-leg-units-note>({{ ($ownUnits ?? false) ? __(':count cars, :price each', ['count' => $units, 'price' => \App\Erp\Views\ValueFormat::money(round($gross / $units, 3))]) : __(':units units', ['units' => $units]) }})</span>@endif</span>
                 <span class="flex items-center gap-2 rounded-lg bg-primary-50 px-3 py-1.5"><span class="font-semibold text-primary-800">{{ $hasDeal ? __('Final deal') : __('Net') }}</span><span class="font-bold text-primary-700">{{ \App\Erp\Views\ValueFormat::money($net) }}</span></span>
             </div>
         </fieldset>

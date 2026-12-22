@@ -234,7 +234,9 @@
                                  dispatched: an invoice issued with a booking
                                  already has its trip. --}}
                             @if ($invoice->booking_id === null && $invoice->quotation_id !== null)
+                                @php $tripsHere = ($tripsToMake ?? [])[(int) $invoice->quotation_id] ?? 0; @endphp
                                 <button type="button" wire:click="createTrip({{ $invoice->id }})"
+                                        @if ($tripsHere > 0) wire:confirm="{{ __('This quotation has a leg for more than one car. Each car gets its own trip, so :count trips will be made. Go on?', ['count' => $tripsHere]) }}" @endif
                                         title="{{ __('Create trip') }}" aria-label="{{ __('Create trip') }}"
                                         class="ms-1 inline-flex items-center justify-center rounded-lg border border-chrome-200 p-1.5 text-chrome-600 transition hover:bg-chrome-50">
                                     <svg class="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M4 5.75A1.75 1.75 0 0 1 5.75 4h4.5a1.75 1.75 0 0 1 1.66 1.2l.35 1.05h1.36c.6 0 1.15.31 1.47.81l1.2 1.9c.17.28.26.6.26.93v2.86c0 .69-.56 1.25-1.25 1.25h-.79a2.25 2.25 0 0 1-4.42 0H8.16a2.25 2.25 0 0 1-4.42 0h-.49C2.56 14 2 13.44 2 12.75v-3.5C2 8.56 2.56 8 3.25 8H4V5.75ZM5.95 13.5a.95.95 0 1 0 1.9 0 .95.95 0 0 0-1.9 0Zm7.15-.95a.95.95 0 1 0 0 1.9.95.95 0 0 0 0-1.9Z"/></svg>

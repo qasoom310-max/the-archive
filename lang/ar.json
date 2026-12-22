@@ -5927,5 +5927,11 @@
     "Emails to customers are on hold for this database. Nothing was sent.": "رسائل البريد إلى العملاء موقوفة في قاعدة البيانات هذه. لم يُرسل شيء.",
     "Emails to customers are ON HOLD for this database. Nothing is sent, not even with a Send button. Turn the hold off under \"Sending\".": "رسائل البريد إلى العملاء موقوفة في قاعدة البيانات هذه. لا يُرسل شيء، ولا حتى بزر الإرسال. أوقف الإيقاف من «الإرسال».",
     "Hold every email to customers": "إيقاف كل رسائل البريد إلى العملاء",
-    "While this is on, this database sends no email to a customer at all: not the automatic ones, and not with a Send button.": "ما دام هذا مفعّلاً، لا ترسل قاعدة البيانات هذه أي بريد إلى أي عميل: لا الرسائل التلقائية ولا بزر الإرسال."
+    "While this is on, this database sends no email to a customer at all: not the automatic ones, and not with a Send button.": "ما دام هذا مفعّلاً، لا ترسل قاعدة البيانات هذه أي بريد إلى أي عميل: لا الرسائل التلقائية ولا بزر الإرسال.",
+    ":count cars, :price each": ":count سيارة، :price للواحدة",
+    "Say how many cars: 1 or more.": "اكتب عدد السيارات: 1 أو أكثر.",
+    "The rate is the price of one car, and this leg costs that many times it: 30 cars of the same kind on the same trip = 30. The discount, VAT, extras and commission you type are for the whole leg.": "السعر هو سعر سيارة واحدة، وهذه المرحلة تكلّف السعر مضروباً في هذا العدد: 30 سيارة من النوع نفسه للرحلة نفسها = 30. الخصم والضريبة والإضافات والعمولة التي تكتبها هي للمرحلة كلها.",
+    "This quotation has a leg for more than one car. Each car gets its own trip, so :count trips will be made. Go on?": "في عرض السعر هذا مرحلة لأكثر من سيارة. كل سيارة تأخذ رحلة خاصة بها، لذلك سيتم إنشاء :count رحلة. هل تريد المتابعة؟",
+    ":count trips were made from this invoice, one for each car. Give each its car and driver in Bookings.": "تم إنشاء :count رحلة من هذه الفاتورة، رحلة لكل سيارة. عيّن لكل رحلة سيارتها وسائقها من الحجوزات.",
+    "One quotation can be for :max cars at most on all its legs together, because each car becomes its own trip on the booking. Make a second quotation for the rest.": "عرض السعر الواحد يكون لـ :max سيارة كحد أقصى في جميع مراحله معاً، لأن كل سيارة تصبح رحلة خاصة بها في الحجز. أنشئ عرض سعر ثانياً للباقي."
 }

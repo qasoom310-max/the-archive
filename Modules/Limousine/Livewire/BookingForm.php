@@ -354,7 +354,7 @@ final class BookingForm extends Component
             : 0.0;
     }
 
-    public function legUnits(): int
+    public function legUnits(?int $i = null): int
     {
         return max(1, min(100, (int) $this->units));
     }

@@ -59,7 +59,7 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. Lists the drivers' register and the entries that look like the same man.
+          // READ-ONLY. Lists cash given that looks entered twice for the same driver, with the bills under each.
           use Illuminate\Support\Facades\DB;
           use Illuminate\Support\Facades\Schema;
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
@@ -69,37 +69,45 @@ jobs:
           $only = getenv('LOOK_WS') ?: '';
           $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
           $look = function () {
-              if (! Schema::hasTable('rental_drivers')) { echo "  no drivers table here\n"; return; }
-              $count = fn (string $t) => Schema::hasTable($t) && Schema::hasColumn($t, 'driver_id') ? DB::table($t)->whereNotNull('driver_id')->selectRaw('driver_id, count(*) c')->groupBy('driver_id')->pluck('c', 'driver_id')->all() : [];
-              $legs = $count('limo_legs'); $exp = $count('limo_expenses'); $adv = $count('limo_petty_advances'); $bills = $count('limo_driver_bills'); $pay = $count('limo_driver_payments');
-              $rows = DB::table('rental_drivers')->orderBy('name')->get();
-              $norm = fn ($s) => preg_replace('/[^a-z ]/', '', strtolower(trim((string) $s)));
-              $digits = fn ($s) => substr(preg_replace('/\D/', '', (string) $s), -7);
-              echo "  drivers: " . count($rows) . "\n";
-              foreach ($rows as $r) {
-                  echo sprintf("  #%d | %s | %s | phone ..%s | trips %d, expenses %d, petty cash %d, phone bills %d, payments %d\n", $r->id, trim((string) $r->name), $r->active ? 'active' : 'OFF', substr($digits($r->phone ?? ''), -3) ?: '-', $legs[$r->id] ?? 0, $exp[$r->id] ?? 0, $adv[$r->id] ?? 0, $bills[$r->id] ?? 0, $pay[$r->id] ?? 0);
-              }
-              echo "  --- entries that look like the same man\n";
-              $petty = Schema::hasTable('limo_petty_advances') && Schema::hasTable('limo_petty_moves') ? app(Modules\Limousine\Services\PettyCash::class) : null;
-              $holds = function ($id) use ($petty) { try { return $petty ? number_format($petty->driverAccount((int) $id)['holds'], 3) : 'n/a'; } catch (\Throwable $e) { return 'error'; } };
-              $list = $rows->all(); $found = 0;
-              for ($i = 0; $i < count($list); $i++) for ($j = $i + 1; $j < count($list); $j++) {
-                  $a = $list[$i]; $b = $list[$j]; $na = $norm($a->name); $nb = $norm($b->name); if ($na === '' || $nb === '') continue;
-                  $why = [];
-                  if ($digits($a->phone ?? '') !== '' && strlen($digits($a->phone ?? '')) >= 7 && $digits($a->phone ?? '') === $digits($b->phone ?? '')) $why[] = 'same phone';
-                  if (trim((string) ($a->cpr ?? '')) !== '' && trim((string) $a->cpr) === trim((string) ($b->cpr ?? ''))) $why[] = 'same CPR';
-                  $ta = array_values(array_filter(explode(' ', $na))); $tb = array_values(array_filter(explode(' ', $nb)));
-                  $shared = count(array_intersect($ta, $tb));
-                  if ($na === $nb) $why[] = 'same name';
-                  elseif (levenshtein(str_replace(' ', '', $na), str_replace(' ', '', $nb)) <= 2) $why[] = 'spelling one or two letters apart';
-                  elseif ($shared >= 2) $why[] = 'two words of the name shared';
-                  elseif ($shared >= 1 && (count($ta) === 1 || count($tb) === 1)) $why[] = 'one is a single word found in the other';
-                  else { similar_text($na, $nb, $pct); if ($pct >= 82) $why[] = 'names ' . round($pct) . '% alike'; }
-                  if ($why === []) continue;
+              if (! Schema::hasTable('limo_petty_advances')) { echo "  no petty cash here\n"; return; }
+              $names = DB::table('rental_drivers')->pluck('name', 'id');
+              $adv = DB::table('limo_petty_advances')->orderBy('driver_id')->orderBy('date')->orderBy('id')->get();
+              $lines = DB::table('limo_petty_lines')->get()->groupBy('advance_id');
+              $closings = Schema::hasTable('limo_petty_closings') ? DB::table('limo_petty_closings')->get()->groupBy('driver_id') : collect();
+              $show = function ($a) use ($lines) {
+                  $l = $lines[$a->id] ?? collect();
+                  echo sprintf("    #%d %s | %s | %s | %s | closing %s | given by %s | entered %s | bills %d (%s), locked %d, with expense %d | notes: %s\n",
+                      $a->id, $a->reference, substr((string) $a->date, 0, 10), number_format((float) $a->amount, 3), $a->status, $a->closing_id ?? '-', $a->issued_by ?? '-', $a->created_at ?? '-',
+                      $l->count(), number_format((float) $l->sum('amount'), 3), $l->whereNotNull('locked_at')->count(), $l->whereNotNull('expense_id')->count(), substr((string) ($a->notes ?? ''), 0, 80));
+              };
+              echo "  --- cash given that looks entered twice (same driver, same amount, within 10 days)\n";
+              $found = 0;
+              foreach ($adv->groupBy('driver_id') as $driverId => $list) {
+                  $list = $list->values(); $hit = [];
+                  for ($i = 0; $i < count($list); $i++) for ($j = $i + 1; $j < count($list); $j++) {
+                      if (abs((float) $list[$i]->amount - (float) $list[$j]->amount) < 0.0005 && abs(strtotime((string) $list[$i]->date) - strtotime((string) $list[$j]->date)) <= 10 * 86400) { $hit[$list[$i]->id] = $list[$i]; $hit[$list[$j]->id] = $list[$j]; }
+                  }
+                  if ($hit === []) continue;
                   $found++;
-                  echo sprintf("  #%d \"%s\" (%s, holds %s)  <->  #%d \"%s\" (%s, holds %s)  : %s\n", $a->id, trim((string) $a->name), $a->active ? 'active' : 'OFF', $holds($a->id), $b->id, trim((string) $b->name), $b->active ? 'active' : 'OFF', $holds($b->id), implode(', ', $why));
+                  echo sprintf("  driver #%d \"%s\": %d cash given in all, closings %d\n", $driverId, trim((string) ($names[$driverId] ?? '?')), count($list), isset($closings[$driverId]) ? $closings[$driverId]->whereNull('reversed_at')->count() : 0);
+                  foreach ($hit as $a) $show($a);
               }
-              echo "  pairs: $found\n";
+              echo "  drivers with a look-alike pair: $found\n";
+              echo "  --- every cash given entered or changed in the last 3 days\n";
+              foreach ($adv as $a) {
+                  if (strtotime((string) ($a->updated_at ?? $a->created_at ?? '2000-01-01')) < time() - 3 * 86400) continue;
+                  echo sprintf("  driver #%d \"%s\"\n", $a->driver_id, trim((string) ($names[$a->driver_id] ?? '?'))); $show($a);
+              }
+              echo "  --- driver 119, all his cash given\n";
+              foreach ($adv->where('driver_id', 119) as $a) $show($a);
+              if (Schema::hasTable('activity_logs')) {
+                  echo "  --- activity log, petty cash, last 3 days\n";
+                  try {
+                      foreach (DB::table('activity_logs')->where('created_at', '>=', date('Y-m-d H:i:s', time() - 3 * 86400))->where(function ($q) { $q->where('action', 'like', '%petty%')->orWhere('action', 'like', '%cash%'); })->orderBy('id')->limit(60)->get() as $r) {
+                          echo '    ' . substr(json_encode($r, JSON_UNESCAPED_UNICODE), 0, 400) . "\n";
+                      }
+                  } catch (\Throwable $e) { echo '    error: ' . substr($e->getMessage(), 0, 200) . "\n"; }
+              }
           };
           foreach ($manager->all() as $w) {
               if ($only !== '' && (string) $w->id !== $only) continue;

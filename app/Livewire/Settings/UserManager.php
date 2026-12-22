@@ -873,20 +873,12 @@ final class UserManager extends Component
         abort_unless(array_key_exists($page, User::REPORT_PAGES) && \Illuminate\Support\Facades\Schema::hasColumn('users', 'report_pages'), 404);
 
         $target = User::query()->find($id);
-        if ($target === null || $target->isSuperAdmin()) {
+        $actor = $this->actor();
+        if ($target === null || $actor === null) {
             return;
         }
 
-        $pages = is_array($target->report_pages) ? $target->report_pages : [];
-        $on = ! in_array($page, $pages, true);
-        $pages = $on ? array_values(array_unique([...$pages, $page])) : array_values(array_diff($pages, [$page]));
-        $target->forceFill(['report_pages' => $pages === [] ? null : $pages])->save();
-
-        app(\App\Erp\Activity\ActivityLogger::class)->log(
-            'user_report_page',
-            (string) $target->email,
-            ($on ? 'Opened ' : 'Closed ') . User::REPORT_PAGES[$page] . ' for ' . $target->name,
-        );
+        app(\App\Erp\Admin\ReportPageAccess::class)->set($target, $page, ! $target->hasReportPage($page), $actor);
     }
 
     /**

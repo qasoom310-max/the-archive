@@ -45,6 +45,9 @@ final class FareCalculator
             ->with(['options' => fn ($q) => $q->where('active', true)->orderBy('sort'), 'vehicles'])
             ->orderBy('sort')
             ->get()
+            // A service with no row switched on has nothing to quote. Listing it
+            // would let an assistant offer a trip that has no price yet.
+            ->filter(static fn (PricingService $service): bool => $service->options->isNotEmpty())
             ->map(function (PricingService $service): array {
                 return [
                     'service' => $service->id,

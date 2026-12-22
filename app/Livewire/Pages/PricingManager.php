@@ -7,6 +7,7 @@ namespace App\Livewire\Pages;
 use App\Erp\Pricing\PricingPortalPing;
 use App\Erp\Pricing\PricingVersion;
 use App\Erp\Pricing\PricingWriter;
+use App\Erp\Pricing\WebsitePluginGate;
 use App\Livewire\Concerns\ScrollsToFirstError;
 use App\Models\Pricing\PricingCar;
 use App\Models\Pricing\PricingOption;
@@ -372,6 +373,47 @@ final class PricingManager extends Component
         return PricingCar::query()->where('active', true)->orderBy('sort')->orderBy('id')->get();
     }
 
+    /**
+     * Plain-word notes for a service whose trips connect to another tab: which
+     * trips are priced elsewhere (so one trip never has two prices), and when
+     * the website can show it.
+     *
+     * @return list<string>
+     */
+    private function hints(?PricingService $service): array
+    {
+        if ($service === null || ! in_array($service->id, ['qatar', 'kuwait'], true)) {
+            return [];
+        }
+
+        // Named as the tab and the row are named on this page, so they can be found.
+        $saudi = PricingService::query()->with('options')->find('ksa');
+        $riyadh = $saudi?->options->firstWhere('code', 'riyadh');
+        $shared = [
+            'row' => $riyadh instanceof PricingOption ? $riyadh->label_en : 'Riyadh / Qatar / Kuwait',
+            'page' => $saudi instanceof PricingService ? $saudi->name_en : 'Bahrain → Saudi Arabia',
+        ];
+
+        $hints = [__('Each price is for one way and is the same in both directions of the trip.')];
+
+        if ($service->id === 'qatar') {
+            $hints[] = __('Bahrain is not in this list. A trip between Bahrain and Qatar uses the price in the ":row" row of the ":page" tab, so it has one price everywhere.', $shared);
+            $hints[] = __('The Kuwait row here is also the price of a trip between Kuwait and Qatar on the Kuwait page of the website.');
+        } else {
+            $hints[] = __('Bahrain is not in this list. A trip between Bahrain and Kuwait uses the price in the ":row" row of the ":page" tab, so it has one price everywhere.', $shared);
+            $hints[] = __('Qatar is not in this list. A trip between Kuwait and Qatar uses the price in the Kuwait row of the ":page" tab.', [
+                'page' => (string) (PricingService::query()->whereKey('qatar')->value('name_en') ?? 'Transfers to and from Qatar'),
+            ]);
+        }
+
+        $needs = WebsitePluginGate::needs($service->id);
+        if ($needs !== null) {
+            $hints[] = __('The website shows these trips once its booking plugin is version :version or newer. Until then your prices wait here.', ['version' => $needs]);
+        }
+
+        return $hints;
+    }
+
     private function trim(float $value): string
     {
         return rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
@@ -380,13 +422,15 @@ final class PricingManager extends Component
     public function render(): View
     {
         $ready = Schema::hasTable('pricing_services');
+        $current = $this->currentService();
 
         return view('livewire.pages.pricing-manager', [
             'ready' => $ready,
             'services' => $ready
                 ? PricingService::query()->orderBy('sort')->orderBy('id')->get()
                 : collect(),
-            'current' => $this->currentService(),
+            'current' => $current,
+            'hints' => $this->hints($current),
             'cars' => $ready ? $this->cars() : collect(),
         ]);
     }

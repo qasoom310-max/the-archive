@@ -233,11 +233,14 @@ final class PettyDriverAccount extends Component
         $this->notice = __('Bills now counted as paid from the cash we gave him: :count', ['count' => $petty->addDriverBills($this->driverId, $this->me())]);
     }
 
-    /** The owner takes an open bill off his cash; with `$andExpense` the bill is deleted too. */
+    /**
+     * An open bill comes off his cash: the owner, and the accountant. With
+     * `$andExpense` the bill is deleted from Expenses too: the owner's alone.
+     */
     public function removeBill(int $lineId, bool $andExpense, PettyCashService $petty): void
     {
         $this->guardAccess(Permission::Write);
-        abort_unless(self::isOwner(), 403);
+        abort_unless($andExpense ? self::isOwner() : PettyCashService::mayRemoveBill(Auth::user()), 403);
 
         $line = LimoPettyLine::query()->whereKey($lineId)
             ->whereIn('advance_id', LimoPettyAdvance::query()->where('driver_id', $this->driverId)->select('id'))->first();
@@ -295,6 +298,8 @@ final class PettyDriverAccount extends Component
             'isOwner' => $write && self::isOwner(),
             // Delete beside a cash given: the owner and the accountant.
             'canDeleteCash' => PettyCashService::mayDeleteCash(Auth::user()),
+            // Taking a bill off his cash: the owner and the accountant.
+            'canRemoveBill' => PettyCashService::mayRemoveBill(Auth::user()),
         ]);
     }
 }

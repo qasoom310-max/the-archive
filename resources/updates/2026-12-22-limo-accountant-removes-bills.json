@@ -1,0 +1,65 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Petty cash: the accountant can also take a bill off a driver's cash",
+        "ar": "العهدة النقدية: المحاسب يستطيع أيضًا رفع فاتورة من عهدة السائق"
+    },
+    "points": {
+        "en": [
+            "The accountant now has \"Take it off his cash\" in the three dots beside each bill on a driver's page, and \"Remove\" beside each bill inside a cash given. Before, only the owner had them.",
+            "The bill is not deleted. It stays in Expenses and moves to the list \"bills marked: not from the cash we gave him\", where the person who took it off can press \"Put back\".",
+            "\"Delete the bill\", which also deletes it from Expenses, stays with the owner only.",
+            "Every bill taken off is now written in the activity log: who did it, which bill, and what happened to it."
+        ],
+        "ar": [
+            "أصبح لدى المحاسب «رفعها من عهدته» في النقاط الثلاث بجانب كل فاتورة في صفحة السائق، و«إزالة» بجانب كل فاتورة داخل النقد المسلَّم. سابقًا كانتا للمالك فقط.",
+            "الفاتورة لا تُحذف. تبقى في المصروفات وتنتقل إلى قائمة «فواتير مسجّلة: ليست من النقد الذي أعطيناه له»، وهناك يستطيع من رفعها أن يضغط «إرجاع».",
+            "«حذف الفاتورة»، الذي يحذفها من المصروفات أيضًا، يبقى للمالك فقط.",
+            "كل فاتورة تُرفع تُكتب الآن في سجل النشاط: من رفعها، وأي فاتورة، وماذا حدث لها."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, only the owner could take a bill off a driver's cash. A bill counted on a driver by mistake had to wait for him.",
+            "Now the accountant does it too. Taking a bill off means: this bill was not paid from the cash we gave him. The driver then holds more by that amount, because the bill no longer comes off his cash.",
+            "It can be undone. The bill is listed under \"bills marked: not from the cash we gave him\" with the name of who took it off. That person, or the owner, presses \"Put back\" and decides the bill again.",
+            "One kind of bill has no way back: a bill typed by hand inside a cash given, which is not in Expenses. Removing it removes it for good, and the question on screen now says so before you confirm. The activity log keeps what it was.",
+            "A bill locked by a closing cannot be taken off by anybody. The closing must be undone first, and that stays with the owner.",
+            "Managers, and staff who only hand cash to drivers, still do not see these buttons."
+        ],
+        "ar": [
+            "سابقًا كان المالك وحده يستطيع رفع فاتورة من عهدة السائق. الفاتورة المحسوبة على سائق بالخطأ كانت تنتظره.",
+            "الآن يفعل المحاسب ذلك أيضًا. رفع الفاتورة معناه: هذه الفاتورة لم تُدفع من النقد الذي أعطيناه له. فيصبح ما بيد السائق أكثر بذلك المبلغ، لأن الفاتورة لم تعد تُخصم من عهدته.",
+            "يمكن التراجع. الفاتورة تظهر تحت «فواتير مسجّلة: ليست من النقد الذي أعطيناه له» مع اسم من رفعها. ذلك الشخص، أو المالك، يضغط «إرجاع» ثم يقرّر الفاتورة من جديد.",
+            "نوع واحد من الفواتير لا رجعة فيه: الفاتورة المكتوبة يدويًا داخل النقد المسلَّم، وهي ليست في المصروفات. إزالتها تزيلها نهائيًا، والسؤال على الشاشة يقول ذلك الآن قبل أن تؤكد. وسجل النشاط يحفظ ما كانت.",
+            "الفاتورة المقفلة بإقفال لا يستطيع أحد رفعها. يجب التراجع عن الإقفال أولًا، وهذا يبقى للمالك.",
+            "المدراء، والموظفون الذين يسلّمون النقد للسائقين فقط، ما زالوا لا يرون هذه الأزرار."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press the driver's name.",
+            "In the table of his cash and bills, find the bill. Press the three dots on its row, then \"Take it off his cash\".",
+            "Read the question and confirm.",
+            "The bill leaves the table and appears lower down, under \"bills marked: not from the cash we gave him\".",
+            "Pressed it by mistake? Press \"Put back\" beside the bill in that list, then decide the bill again."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، ثم اضغط اسم السائق.",
+            "في جدول نقده وفواتيره ابحث عن الفاتورة. اضغط النقاط الثلاث في صفّها، ثم «رفعها من عهدته».",
+            "اقرأ السؤال ثم أكّد.",
+            "تغادر الفاتورة الجدول وتظهر في الأسفل تحت «فواتير مسجّلة: ليست من النقد الذي أعطيناه له».",
+            "ضغطت بالخطأ؟ اضغط «إرجاع» بجانب الفاتورة في تلك القائمة، ثم قرّر الفاتورة من جديد."
+        ]
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "page-after.png",
+            "caption": {
+                "en": "A driver's page as the accountant sees it. After: three dots beside each bill, with \"Take it off his cash\".",
+                "ar": "صفحة السائق كما يراها المحاسب. بعد: نقاط ثلاث بجانب كل فاتورة، وفيها «رفعها من عهدته»."
+            }
+        }
+    ]
+}

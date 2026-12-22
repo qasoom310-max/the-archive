@@ -770,32 +770,76 @@ final class LimoPettyCashTest extends TestCase
         $this->assertBooksAddUp();
     }
 
-    /** The owner takes an open bill off a driver's cash; a closed one stays. */
-    public function test_only_the_owner_takes_a_bill_off_a_drivers_cash(): void
+    /**
+     * The owner and, on his word (2026-12-22), the accountant take an open
+     * bill off a driver's cash. Deleting the bill from Expenses as well stays
+     * the owner's alone: the accountant holds no delete on expenses. A bill a
+     * closing locked stays for everybody.
+     */
+    public function test_the_owner_and_the_accountant_take_a_bill_off_a_drivers_cash_and_only_the_owner_deletes_it(): void
     {
-        $this->asAccountant();
+        $manager = $this->asManager();
         $sam = $this->driver('Sam');
         $petty = $this->petty();
         $petty->topUp(500, now()->toDateString(), null, 'Owner');
         $advance = $petty->issue($sam, 50, now()->toDateString(), null, 'Abbas');
         $this->assertNotNull($advance);
-        $wrong = $this->bill($sam, 12);
-        $kept = $this->bill($sam, 3);
+        // Dated today: his page reads his bills from a month before his first cash.
+        $wrong = $this->bill($sam, 12, date: now()->toDateString());
+        $kept = $this->bill($sam, 3, date: now()->toDateString());
         $petty->addExpenseAsReceipt($advance, $wrong);
         $petty->addExpenseAsReceipt($advance, $kept);
+        $typed = $advance->lines()->create(['date' => now()->toDateString(), 'category' => 'Parking', 'description' => 'Airport', 'amount' => 2]);
         $lines = LimoPettyLine::query()->orderBy('id')->get();
-        $this->assertCount(2, $lines);
+        $this->assertCount(3, $lines);
 
-        // The accountant (and a manager) see no Remove and cannot call it, on either page.
+        // A manager, and somebody granted the desk in full, see no Remove and cannot call it, on either page.
+        $deskInFull = User::factory()->create(['is_admin' => true, 'petty_cash_full' => true, 'name' => 'Abbas H']);
+        foreach ([$manager, $deskInFull] as $other) {
+            $this->actingAs($other);
+            $this->assertFalse(PettyCashService::mayRemoveBill($other));
+            Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
+                ->assertDontSeeHtml('data-remove-line')
+                ->call('removeLine', $lines[0]->id)->assertForbidden();
+            Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+                ->assertDontSeeHtml('data-remove-bill')
+                ->call('removeBill', $lines[0]->id, false)->assertForbidden();
+        }
+        $this->assertSame(3, LimoPettyLine::query()->count());
+
+        // The accountant sees "take it off", never "delete the bill", and cannot call the delete.
+        $this->asAccountant();
         Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->assertDontSeeHtml('data-remove-line')
+            ->assertSeeHtml('data-remove-line')->assertDontSeeHtml('data-delete-bill')
             ->call('removeLine', $lines[0]->id, true)->assertForbidden();
         Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
-            ->assertDontSeeHtml('data-remove-bill')
+            ->assertSeeHtml('data-remove-bill')->assertDontSeeHtml('data-delete-bill')->assertDontSeeHtml('data-void-move')
             ->call('removeBill', $lines[0]->id, true)->assertForbidden();
-        $this->asManager();
-        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $lines[0]->id)->assertForbidden();
+        $this->assertNotNull($wrong->fresh());
+        $this->assertSame(3, LimoPettyLine::query()->count());
+
+        // She takes a scanned bill off: the expense stays, marked under her name…
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->call('removeBill', $lines[1]->id, false)->assertSee('The bill is off his cash.');
         $this->assertSame(2, LimoPettyLine::query()->count());
+        $this->assertSame('Amal', $kept->fresh()?->getAttribute('petty_excluded_by'));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'petty_bill_removed', 'user_name' => 'Amal', 'description' => 'Taken off his cash: the expense stays in Expenses']);
+        // …so she can put it back herself: it waits to be decided again.
+        Livewire::test(PettyDriverAccount::class, ['driver' => $sam->id])
+            ->assertSeeHtml('data-put-back')
+            ->call('putBackBill', $kept->id);
+        $this->assertNull($kept->fresh()?->getAttribute('petty_excluded_at'));
+        $this->assertCount(1, $petty->unlinkedExpensesForDriver($sam->id));
+        $this->assertNotNull($petty->countWaitingBill($kept->fresh() ?? $kept, 'Amal'));
+
+        // A bill typed on the cash page has no expense: off it goes, and the log keeps what it was.
+        Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])->call('removeLine', $typed->id);
+        $this->assertNull($typed->fresh());
+        $log = \Illuminate\Support\Facades\DB::table('activity_logs')->where('action', 'petty_bill_removed')->where('description', 'like', 'Typed bill removed%')->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString('Parking Airport · 2.000', (string) $log->subject);
+        $this->assertSame('Amal', $log->user_name);
+        $this->assertSame(35.0, $petty->outstanding());
 
         // The owner: "Delete the bill" takes it off AND deletes the expense…
         $this->asOwner();
@@ -806,9 +850,10 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame(47.0, $petty->outstanding());
 
         // …"Remove" takes it off the cash, leaves the expense, and it is not offered back.
+        $keptLine = LimoPettyLine::query()->where('expense_id', $kept->id)->firstOrFail();
         Livewire::test(PettyAdvancePage::class, ['id' => $advance->id])
-            ->assertSeeHtml('data-remove-line')
-            ->call('removeLine', $lines[1]->id);
+            ->assertSeeHtml('data-remove-line')->assertSeeHtml('data-delete-bill')
+            ->call('removeLine', $keptLine->id);
         $this->assertNotNull($kept->fresh());
         $this->assertSame(0, LimoPettyLine::query()->count());
         $this->assertSame(50.0, $petty->outstanding());
@@ -1050,11 +1095,10 @@ final class LimoPettyCashTest extends TestCase
             ->assertSee('data-statement-delete', false)->assertSee($link, false);
         Livewire::test(PettyDriverAccount::class, ['driver' => $abbas->id])
             ->assertSee('data-account-delete-cash', false)->assertSee($link, false)
-            // Only the Delete of a cash given: taking a bill off stays the owner's.
-            ->assertDontSee('data-remove-bill', false)->assertDontSee('data-void-move', false);
+            // Cancelling a returned or not-collected entry stays the owner's.
+            ->assertDontSee('data-void-move', false);
         Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])
-            ->assertSet('deleting', true)->assertSeeHtml('data-delete-cash')
-            ->assertDontSeeHtml('data-remove-line');
+            ->assertSet('deleting', true)->assertSeeHtml('data-delete-cash');
 
         $this->asOwner();
         Livewire::test(PettyCash::class)->set('tab', 'driver')->set('statementDriver', $abbas->id)->set('statementMonth', 'all')

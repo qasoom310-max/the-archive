@@ -92,10 +92,17 @@
             </div>
             <p class="mt-1 text-xs text-chrome-500">{{ __('The office\'s Marketing Manager writes every box on the SEO and GEO tabs, from what is entered on this card and his SEO plan. His draft waits here; nothing changes until you approve it.') }}</p>
             @if ($seoStatus === 'requested' && $car?->seo_requested_at)
-                <p class="mt-1 text-xs text-sky-800" data-seo-waiting>{{ __('Asked :time.', ['time' => $car->seo_requested_at->diffForHumans()]) }}
-                    @if ($car->seo_requested_at->lt(now()->subDay())) {{ __('No draft yet: you can ask again.') }}
+                @php $seoLate = $car->seo_requested_at->lt(now()->subHour()); @endphp
+                <p class="mt-1 text-xs {{ $seoLate ? 'font-medium text-amber-700' : 'text-sky-800' }}" data-seo-waiting @if ($seoLate) data-seo-late @endif>{{ __('Asked :time.', ['time' => $car->seo_requested_at->diffForHumans()]) }}
+                    @if ($seoLate) {{ __('No draft after an hour. Press Ask again. If it still does not come, tell the owner: the office may not be answering.') }}
+                    @elseif ($officeRings) {{ __('He usually answers within a few minutes. The bell at the top tells you when the draft is ready, so you can carry on working.') }}
                     @else {{ __('He usually answers within half an hour. The bell at the top tells you when the draft is ready, so you can carry on working.') }}
                     @endif</p>
+                @if ($ringUrl !== null)
+                    {{-- Tells the office "someone just asked", once, so the draft does not wait for the office's timer. The call carries nothing; if it fails, the timer finds the request. --}}
+                    <span class="hidden" wire:key="seo-ring-{{ $car->id }}-{{ $car->seo_requested_at->timestamp }}" data-seo-ring="{{ $ringUrl }}" x-data
+                          x-init="(() => { const k = 'seoRing:{{ $car->id }}:{{ $car->seo_requested_at->timestamp }}'; try { if (sessionStorage.getItem(k)) { return; } sessionStorage.setItem(k, '1'); } catch (e) {} const u = $el.dataset.seoRing; try { if (navigator.sendBeacon) { navigator.sendBeacon(u); } else { fetch(u, { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {}); } } catch (e) {} })()"></span>
+                @endif
             @endif
 
             @if ($seoStatus === 'draft' && $draft !== [])
@@ -116,7 +123,7 @@
                         <button type="button" wire:click="approveSeoDraft" wire:confirm="{{ __('Put this draft into the SEO and GEO fields?') }}" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700">{{ __('Approve the draft') }}</button>
                         <button type="button" wire:click="discardSeoDraft" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50">{{ __('Discard the draft') }}</button>
                     @elseif ($seoStatus === 'requested')
-                        <button type="button" wire:click="askForSeo" wire:loading.attr="disabled" wire:target="askForSeo" class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50 disabled:opacity-60">{{ __('Ask again') }}</button>
+                        <button type="button" wire:click="askForSeo" wire:loading.attr="disabled" wire:target="askForSeo" data-ask-again class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-700 hover:bg-chrome-50 disabled:opacity-60">{{ __('Ask again') }}</button>
                     @else
                         <button type="button" wire:click="askForSeo" wire:loading.attr="disabled" wire:target="askForSeo" data-generate-with-manager class="rounded-lg bg-primary-400 px-3 py-1.5 text-xs font-semibold text-chrome-900 hover:bg-primary-500 disabled:opacity-60">{{ __('Generate with Marketing Manager') }}</button>
                     @endif

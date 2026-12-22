@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Erp\Office;
 
 use App\Models\OfficeToken;
+use App\Models\Workspace;
 use Illuminate\Support\Carbon;
 
 /**
@@ -43,6 +44,44 @@ final class OfficeTokens
         $token = OfficeToken::query()->where('token_hash', self::hash($plain))->first();
 
         return $token !== null && ! $token->isRevoked() ? $token : null;
+    }
+
+    /**
+     * Where this company's Rent Car Fares page rings the office the moment
+     * someone asks for a car's SEO: the address of a live key that may read the
+     * company and send its drafts, or null (then the office finds the request
+     * at the next beat of its own timer).
+     */
+    public function fareSeoRingUrlFor(Workspace $workspace): ?string
+    {
+        /** @var OfficeToken $token */
+        foreach (OfficeToken::query()->whereNull('revoked_at')->orderByDesc('id')->get() as $token) {
+            $url = $token->fareSeoRingUrl();
+            if ($url !== null && $token->mayRead($workspace)) {
+                return $url;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A ring address is a plain https address: no sign-in part, no question
+     * mark, nothing after a #. The page that rings it sends nothing with it.
+     */
+    public static function isRingUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        return strlen($url) <= 255
+            && filter_var($url, FILTER_VALIDATE_URL) !== false
+            && is_array($parts)
+            && ($parts['scheme'] ?? '') === 'https'
+            && ($parts['host'] ?? '') !== ''
+            && ! isset($parts['user'])
+            && ! isset($parts['pass'])
+            && ! isset($parts['query'])
+            && ! isset($parts['fragment']);
     }
 
     public function revoke(OfficeToken $token): void

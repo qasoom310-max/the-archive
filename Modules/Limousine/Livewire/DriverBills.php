@@ -92,7 +92,7 @@ final class DriverBills extends Component
                 ->where('status', LimoDriverBill::STATUS_REJECTED)->whereNull('told_at')
                 ->orderBy('handled_at')->get()
                 ->groupBy(static fn (LimoDriverBill $b): string => (string) ($b->driver->name ?? '—')),
-            'handled' => LimoDriverBill::query()->with(['driver:id,name', 'leg:id,reference,driver_id', 'expense:id,reference'])
+            'handled' => LimoDriverBill::query()->with(['driver:id,name', 'leg:id,reference,driver_id', 'expense:id,reference', 'handler:id,name'])
                 ->where('status', '!=', LimoDriverBill::STATUS_NEW)->latest('handled_at')->limit(30)->get(),
             'canSave' => $this->mayAccess(Permission::Create),
         ]);

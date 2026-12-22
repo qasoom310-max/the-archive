@@ -32,6 +32,10 @@ final readonly class ColumnDef
      *                               compliance details, low-traffic stats)
      *                               but still belong in the arch for
      *                               power users who care.
+     * @param bool $nowrap  When true, the cell keeps its value on one line on
+     *                      a desktop-wide screen (a date or an amount broken
+     *                      over two lines is hard to read). Phones are left
+     *                      alone: there the table scrolls sideways already.
      */
     public function __construct(
         public string $field,
@@ -43,6 +47,7 @@ final readonly class ColumnDef
         public string $format = 'text',
         public ?string $sortField = null,
         public bool $hiddenByDefault = false,
+        public bool $nowrap = false,
     ) {}
 
     /**

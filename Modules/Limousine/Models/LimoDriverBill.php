@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property-read LimoDriver|null $driver
  * @property-read LimoLeg|null $leg
  * @property-read LimoExpense|null $expense
+ * @property-read User|null $handler  who in the office checked it (saved or rejected)
  */
 final class LimoDriverBill extends Model
 {
@@ -83,6 +85,16 @@ final class LimoDriverBill extends Model
     public function expense(): BelongsTo
     {
         return $this->belongsTo(LimoExpense::class, 'expense_id');
+    }
+
+    /**
+     * Who in the office checked the bill: saved it as an expense or rejected it.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function handler(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'handled_by_user_id');
     }
 
     /** The total the reader found on the bill, in its own currency, or null. */

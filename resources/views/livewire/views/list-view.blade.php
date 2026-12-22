@@ -293,7 +293,7 @@
                             </td>
                             @foreach ($columns as $col)
                                 @php $value = $record->getAttribute($col->field); @endphp
-                                <td class="px-4 py-2 text-{{ $col->align }} text-chrome-700">
+                                <td class="px-4 py-2 text-{{ $col->align }} text-chrome-700 {{ $col->nowrap ? 'lg:whitespace-nowrap' : '' }}">
                                     @if ($loop->first && $openUrl)
                                         <a href="{{ str_replace('{id}', (string) $record->getKey(), $openUrl) }}"
                                             wire:navigate class="font-medium text-primary-700 hover:underline">
@@ -354,7 +354,7 @@
                         <tr>
                             <td class="px-4 py-2"></td>
                             @foreach ($columns as $col)
-                                <td class="px-4 py-2 text-{{ $col->align }}">
+                                <td class="px-4 py-2 text-{{ $col->align }} {{ $col->nowrap ? 'lg:whitespace-nowrap' : '' }}">
                                     @if (isset($aggregates[$col->field]))
                                         {{ $col->format === 'money'
                                             ? \App\Erp\Views\ValueFormat::money($aggregates[$col->field])

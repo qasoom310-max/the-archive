@@ -236,6 +236,54 @@ final class LimoDriverBillLinkTest extends TestCase
         Livewire::withQueryParams(['bill' => (string) $bill->id])->test(ExpenseScan::class)->assertHasErrors('scan');
     }
 
+    /**
+     * The owner: "put a mark, scanned by and approved by, so we know this is an
+     * office scan or a scan by the driver". The Driver column alone says whose
+     * bill it is, not who put it in.
+     */
+    public function test_a_saved_bill_says_the_driver_scanned_it_and_who_approved_it(): void
+    {
+        $approver = Auth::user();
+        $this->assertInstanceOf(User::class, $approver);
+        $bill = LimoDriverBill::query()->create(['driver_id' => $this->driver->id, 'leg_id' => $this->leg->id, 'photo_path' => 'limo_expense_bills/drivers/c.jpg',
+            'draft' => ['date' => now()->toDateString(), 'payee' => 'Demo Station', 'category' => 'fuel', 'currency' => 'BHD', 'net_amount' => 10, 'vat_rate' => 10, 'notes' => '', 'check' => []]]);
+
+        Livewire::withQueryParams(['bill' => (string) $bill->id])->test(ExpenseScan::class)
+            ->set('originalReceived', true)->call('save')->assertHasNoErrors();
+
+        $expense = LimoExpense::query()->sole();
+        $scan = $expense->scanSource();
+        $this->assertNotNull($scan);
+        $this->assertSame([LimoExpense::SCAN_DRIVER, 'Sam Driver', $approver->name], [$scan['from'], $scan['by'], $scan['approved_by']]);
+        $this->assertNotNull($scan['approved_at']);
+        $this->assertSame(['Driver', $approver->name], [$expense->scan_from, $expense->scan_approver]);
+
+        // On the expense itself, in the list, and on the checked bills.
+        $this->get('/app/limousine/expense/' . $expense->id)->assertOk()
+            ->assertSee('data-scan-source="driver"', false)
+            ->assertSee('Scanned by the driver')
+            ->assertSee('Approved by ' . $approver->name . ' on', false);
+        Livewire::test(\App\Livewire\Views\ListView::class, ['model' => LimoExpense::class, 'modelKey' => 'limousine.expense'])
+            ->assertSeeInOrder(['Scanned by', 'Approved by', 'Sam Driver', 'Driver', $approver->name])
+            // Two more columns: a date or an amount is not broken over two lines to make room.
+            ->assertSeeHtml('lg:whitespace-nowrap');
+        Livewire::test(DriverBills::class)->assertSee('approved by ' . $approver->name . ' on', false);
+    }
+
+    /** The checked bills stay one press away when nothing waits: the owner could not find them. */
+    public function test_the_way_to_the_drivers_bills_stays_when_none_waits(): void
+    {
+        Livewire::test(\Modules\Limousine\Livewire\Expenses::class)
+            ->assertSeeHtml('data-driver-bills-link')
+            ->assertDontSeeHtml('data-driver-bills-banner');
+
+        LimoDriverBill::query()->create(['driver_id' => $this->driver->id, 'leg_id' => $this->leg->id, 'photo_path' => 'w.jpg']);
+
+        Livewire::test(\Modules\Limousine\Livewire\Expenses::class)
+            ->assertSeeHtml('data-driver-bills-banner')
+            ->assertDontSeeHtml('data-driver-bills-link');
+    }
+
     public function test_a_rejected_bill_waits_under_the_drivers_name_until_he_is_told(): void
     {
         $bill = LimoDriverBill::query()->create(['driver_id' => $this->driver->id, 'leg_id' => $this->leg->id, 'photo_path' => 'p.jpg']);

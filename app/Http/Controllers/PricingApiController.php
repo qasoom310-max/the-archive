@@ -6,7 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Erp\Pricing\PricingPayload;
 use App\Erp\Pricing\PricingVersion;
+use App\Erp\Pricing\WebsitePluginGate;
 use App\Erp\Tenancy\WorkspaceManager;
+use App\Models\Pricing\PricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -93,8 +95,16 @@ final class PricingApiController
             return response()->json(['error' => 'pricing unavailable'], 503);
         }
 
+        // A service the website's plugin is too old to show is held back from
+        // it. The ETag says so, or a plugin updated between two saves would be
+        // told "nothing changed" and keep the shorter list it already has.
+        $withheld = WebsitePluginGate::withheld($request->userAgent());
+        if ($withheld !== [] && ! PricingService::query()->whereIn('id', $withheld)->exists()) {
+            $withheld = [];
+        }
+
         $version = PricingVersion::current();
-        $etag = '"' . $version . '"';
+        $etag = '"' . $version . ($withheld === [] ? '' : '-held') . '"';
 
         // The common case by far: nothing changed since the site last asked.
         if (trim((string) $request->header('If-None-Match', '')) === $etag) {
@@ -102,7 +112,7 @@ final class PricingApiController
         }
 
         return response()
-            ->json(app(PricingPayload::class)->build(), 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            ->json(app(PricingPayload::class)->build(withhold: $withheld), 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
             ->header('ETag', $etag)
             ->header('Cache-Control', 'no-cache, private');
     }

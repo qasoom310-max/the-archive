@@ -5940,5 +5940,13 @@
     "The Kuwait row here is also the price of a trip between Kuwait and Qatar on the Kuwait page of the website.": "صف الكويت هنا هو أيضًا سعر الرحلة بين الكويت وقطر في صفحة الكويت على الموقع.",
     "Bahrain is not in this list. A trip between Bahrain and Kuwait uses the price in the \":row\" row of the \":page\" tab, so it has one price everywhere.": "البحرين ليست في هذه القائمة. الرحلة بين البحرين والكويت تأخذ سعرها من صف «:row» في تبويب «:page»، فيكون لها سعر واحد في كل مكان.",
     "Qatar is not in this list. A trip between Kuwait and Qatar uses the price in the Kuwait row of the \":page\" tab.": "قطر ليست في هذه القائمة. الرحلة بين الكويت وقطر تأخذ سعرها من صف الكويت في تبويب «:page».",
-    "The website shows these trips once its booking plugin is version :version or newer. Until then your prices wait here.": "يعرض الموقع هذه الرحلات عندما تصبح إضافة الحجز فيه بالإصدار :version أو أحدث. وإلى ذلك الحين تبقى أسعارك محفوظة هنا."
+    "The website shows these trips once its booking plugin is version :version or newer. Until then your prices wait here.": "يعرض الموقع هذه الرحلات عندما تصبح إضافة الحجز فيه بالإصدار :version أو أحدث. وإلى ذلك الحين تبقى أسعارك محفوظة هنا.",
+    "Scanned by": "مُسحت بواسطة",
+    "Scanned by the driver": "مسحها السائق",
+    "Photographed by :name from his phone on :date.": "صوّرها :name من هاتفه في :date.",
+    "Approved by :name on :date.": "وافق عليها :name في :date.",
+    "Scanned in the office": "مُسحت في المكتب",
+    "Scanned by :name on :date.": "مسحها :name في :date.",
+    "Bills from drivers: none waiting. See the ones already checked.": "فواتير من السائقين: لا شيء بانتظار المراجعة. شاهد ما تمت مراجعته.",
+    "approved by :name on :date": "وافق عليها :name في :date"
 }

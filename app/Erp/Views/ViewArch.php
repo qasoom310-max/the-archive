@@ -331,6 +331,7 @@ final readonly class ViewArch
                     : 'text',
                 sortField: self::str($entry, 'sort_field'),
                 hiddenByDefault: ($entry['hidden_by_default'] ?? false) === true,
+                nowrap: ($entry['nowrap'] ?? false) === true,
             );
         }
 

@@ -498,4 +498,34 @@ final class LimoExpenseScanTest extends TestCase
         $this->assertNotNull($expense->original_received_at);
         $this->assertSame($this->admin->name, $expense->original_received_by);
     }
+
+    /** An office scan is marked as one, with the name of who scanned it; a typed expense carries no mark. */
+    public function test_an_office_scan_is_marked_as_scanned_in_the_office(): void
+    {
+        $driver = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sam Driver']);
+        // The office scans the paper a driver handed in: his name is on it, the scan is still the office's.
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->parkedBill())->call('saveAndNext')->assertHasNoErrors();
+
+        $expense = LimoExpense::query()->sole();
+        $this->assertSame($driver->id, $expense->driver_id);
+        $scan = $expense->scanSource();
+        $this->assertNotNull($scan);
+        $this->assertSame([LimoExpense::SCAN_OFFICE, $this->admin->name, ''], [$scan['from'], $scan['by'], $scan['approved_by']]);
+        $this->assertSame(['Office', $this->admin->name], [$expense->scan_from, $expense->scan_approver]);
+        $this->get('/app/limousine/expense/' . $expense->id)->assertOk()
+            ->assertSee('data-scan-source="office"', false)
+            ->assertSee('Scanned in the office')
+            ->assertDontSee('Scanned by the driver');
+
+        // The paper confirmed days after the scan names whoever confirmed it, not the scanner: nobody is named.
+        $expense->forceFill(['original_received_at' => now()->addDays(3), 'original_received_by' => 'Someone Else'])->saveQuietly();
+        $later = $expense->fresh()?->scanSource();
+        $this->assertSame([LimoExpense::SCAN_OFFICE, ''], [$later['from'] ?? null, $later['by'] ?? null]);
+
+        // Typed by hand: no photo, no mark.
+        $typed = LimoExpense::query()->create(['date' => now(), 'net_amount' => 5, 'payee' => 'Typed Shop']);
+        $this->assertNull($typed->scanSource());
+        $this->assertSame(['', ''], [$typed->scan_from, $typed->scan_approver]);
+        $this->get('/app/limousine/expense/' . $typed->id)->assertOk()->assertDontSee('data-scan-source', false);
+    }
 }

@@ -226,6 +226,15 @@
                 </p>
                 <p class="mt-2 rounded-lg border border-red-300 px-3 py-2 text-xs text-red-600">{{ __('Only for cash entered by mistake. The office cash goes back up by this amount and the driver holds that much less. It cannot be brought back; what was deleted and why is kept in the activity log.') }}</p>
 
+                {{-- Its bills: said before he presses. They move to his other
+                     cash; only a driver's ONLY cash cannot go while it has bills. --}}
+                @php $billCount = $advance->lines->count(); @endphp
+                @if ($billCount > 0 && $billsHome)
+                    <p class="mt-2 rounded-lg border border-amber-400 px-3 py-2 text-xs text-amber-600" data-delete-bills-move>{{ trans_choice('{1} This cash has :count bill (:total) filed under it. The bill is not deleted: it moves to :to, his other cash, and still counts on what he holds.|[2,*] This cash has :count bills (:total) filed under it. The bills are not deleted: they move to :to, his other cash, and still count on what he holds.', $billCount, ['count' => $billCount, 'total' => \App\Erp\Views\ValueFormat::money($linesTotal), 'to' => $billsHome->reference]) }}</p>
+                @elseif ($billCount > 0)
+                    <p class="mt-2 rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-600" data-delete-bills-stay>{{ __('This is the only cash given to this driver, so its bills have no other cash to go to. It cannot be deleted while it has bills.') }}</p>
+                @endif
+
                 <div class="mt-4">
                     <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Reason') }} *</label>
                     <input type="text" wire:model="deleteReason" class="o-input w-full" maxlength="200" data-delete-reason>
@@ -234,7 +243,9 @@
 
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeDelete" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
-                    <button type="button" wire:click="deleteCash" wire:loading.attr="disabled" class="rounded-lg border border-red-400 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-chrome-50" data-delete-confirm>{{ __('Delete') }}</button>
+                    @if ($billCount === 0 || $billsHome)
+                        <button type="button" wire:click="deleteCash" wire:loading.attr="disabled" class="rounded-lg border border-red-400 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-chrome-50" data-delete-confirm>{{ __('Delete') }}</button>
+                    @endif
                 </div>
             </div>
         </div>

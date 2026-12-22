@@ -1,0 +1,81 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Petty cash: a cash given entered twice can be deleted even when bills sit under it",
+        "ar": "العهدة النقدية: النقد المسلَّم المُدخل مرتين يُحذف حتى لو كانت تحته فواتير"
+    },
+    "points": {
+        "en": [
+            "Deleting a cash given no longer stops because bills are filed under it. The bills move by themselves to the driver's other cash.",
+            "The delete box says it before you press: how many bills, their total, and which cash they move to.",
+            "No bill is deleted and no bill stops counting. The driver holds less by the deleted amount only.",
+            "One case still stops: the driver's only cash given, while it has bills. The box says so and shows no Delete button."
+        ],
+        "ar": [
+            "حذف النقد المسلَّم لم يعد يتوقف بسبب الفواتير المسجّلة تحته. الفواتير تنتقل تلقائيًا إلى نقد السائق الآخر.",
+            "مربع الحذف يخبرك قبل أن تضغط: عدد الفواتير، مجموعها، وإلى أي نقد تنتقل.",
+            "لا تُحذف أي فاتورة ولا تتوقف أي فاتورة عن الاحتساب. ما بيد السائق ينقص بالمبلغ المحذوف فقط.",
+            "حالة واحدة ما زالت تتوقف: النقد الوحيد المسلَّم للسائق ما دامت عليه فواتير. المربع يقول ذلك ولا يعرض زر الحذف."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a cash given with bills under it could not be deleted. The message said \"Take its bills off first\".",
+            "That did not work for a cash entered twice. A driver's bills are filed by themselves under his oldest open cash, so the double entry was often the one holding all his bills. Taking a bill off marked it \"not from the cash we gave him\", which is wrong for a real bill and changes what he holds. And a bill locked by a closing had no button at all.",
+            "Now Delete does the work. The bills under the deleted cash move to the driver's other cash: his oldest one still open, or his newest one when all are closed. This is the same place a new bill of his would go.",
+            "Each bill moves as it is. A scanned bill stays tied to its expense. A bill locked by a closing stays locked, inside the same closing.",
+            "What the driver holds is one figure across all his cash, so moving a bill from one cash to another changes nothing in that figure. Only the deleted amount comes off it, and the office cash goes up by the same amount.",
+            "Deleting is still for the owner only and still needs a reason. The activity log keeps what was deleted, why, and where its bills went."
+        ],
+        "ar": [
+            "سابقًا لم يكن ممكنًا حذف نقد مسلَّم تحته فواتير. كانت الرسالة تقول «أزل فواتيره أولاً».",
+            "وهذا لم يكن ينفع مع النقد المُدخل مرتين. فواتير السائق تُسجَّل تلقائيًا تحت أقدم نقد مفتوح له، فكان الإدخال المكرر في الغالب هو الذي يحمل كل فواتيره. ورفع الفاتورة كان يسجّلها «ليست من النقد الذي أعطيناه له»، وهذا خطأ لفاتورة حقيقية ويغيّر ما بيده. والفاتورة المقفلة بإقفال لم يكن لها أي زر.",
+            "الآن الحذف يقوم بالعمل. الفواتير التي تحت النقد المحذوف تنتقل إلى نقد السائق الآخر: أقدم نقد مفتوح له، أو أحدث نقد له إذا كانت كلها مقفلة. وهو المكان نفسه الذي تذهب إليه أي فاتورة جديدة له.",
+            "كل فاتورة تنتقل كما هي. الفاتورة الممسوحة تبقى مرتبطة بمصروفها. والفاتورة المقفلة بإقفال تبقى مقفلة داخل الإقفال نفسه.",
+            "ما بيد السائق رقم واحد لكل نقده، فنقل فاتورة من نقد إلى آخر لا يغيّر شيئًا في هذا الرقم. ينقص منه المبلغ المحذوف فقط، ويرتفع نقد المكتب بالمبلغ نفسه.",
+            "الحذف ما زال للمالك فقط وما زال يحتاج إلى سبب. سجل النشاط يحفظ ما حُذف، ولماذا، وإلى أين ذهبت فواتيره."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press the driver's name.",
+            "Find the cash given that was entered twice. Press the three dots on its row, then \"Delete this cash given\".",
+            "Read the yellow line in the box. It says how many bills move and to which cash.",
+            "Write the reason, for example \"Entered twice\", and press Delete.",
+            "You return to the driver's page. The green line says the cash was deleted and where its bills went.",
+            "Check his figure at the top: it is lower by the deleted amount."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، ثم اضغط اسم السائق.",
+            "ابحث عن النقد المسلَّم المُدخل مرتين. اضغط النقاط الثلاث في صفّه، ثم «حذف هذا النقد المسلَّم».",
+            "اقرأ السطر الأصفر في المربع. يقول كم فاتورة تنتقل وإلى أي نقد.",
+            "اكتب السبب، مثلاً «أُدخل مرتين»، ثم اضغط حذف.",
+            "تعود إلى صفحة السائق. السطر الأخضر يقول إن النقد حُذف وإلى أين ذهبت فواتيره.",
+            "تحقق من رقمه في الأعلى: نقص بالمبلغ المحذوف."
+        ]
+    },
+    "images": [
+        {
+            "before": "delete-before.png",
+            "after": "delete-after.png",
+            "caption": {
+                "en": "The delete box on a cash given with three bills. Before: refused. After: it says where the bills go.",
+                "ar": "مربع الحذف على نقد مسلَّم عليه ثلاث فواتير. قبل: مرفوض. بعد: يقول إلى أين تذهب الفواتير."
+            }
+        },
+        {
+            "after": "done-after.png",
+            "caption": {
+                "en": "After pressing Delete: the driver's page says what was deleted and where its bills went.",
+                "ar": "بعد ضغط حذف: صفحة السائق تقول ما حُذف وإلى أين ذهبت فواتيره."
+            }
+        },
+        {
+            "after": "delete-phone.png",
+            "caption": {
+                "en": "The same box on a phone.",
+                "ar": "المربع نفسه على الهاتف."
+            }
+        }
+    ]
+}

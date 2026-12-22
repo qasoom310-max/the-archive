@@ -218,8 +218,9 @@ final class PettyAdvancePage extends Component
     }
 
     /**
-     * Delete this cash given (the owner only, with a reason). What was
-     * deleted, by whom and why stays in the activity log.
+     * Delete this cash given (the owner only, with a reason). Its bills are
+     * not deleted: they move to his other cash. What was deleted, by whom and
+     * why stays in the activity log.
      */
     public function deleteCash(PettyCashService $petty): void
     {
@@ -238,15 +239,22 @@ final class PettyAdvancePage extends Component
         $what = sprintf('%s · %s · %s · %s', (string) $advance->reference, (string) ($advance->driver->name ?? '—'),
             $advance->date?->toDateString() ?? '', number_format((float) $advance->amount, 3, '.', ''));
 
-        $refused = $petty->deleteAdvance($advance, (string) ($user->name ?? ''), trim($this->deleteReason));
+        $moved = null;
+        $refused = $petty->deleteAdvance($advance, (string) ($user->name ?? ''), trim($this->deleteReason), $moved);
         if ($refused !== null) {
             $this->addError('deleteReason', $refused);
 
             return;
         }
 
+        // The log keeps where its bills went, beside what was deleted and why.
+        if ($moved !== null) {
+            $what .= sprintf(' · %d bills (%s) moved to %s', $moved['count'], number_format($moved['total'], 3, '.', ''), $moved['to']);
+        }
         app(\App\Erp\Activity\ActivityLogger::class)->log('petty_cash_deleted', $what, trim($this->deleteReason));
-        session()->flash('toast', __(':reference was deleted.', ['reference' => (string) $advance->reference]));
+        session()->flash('toast', $moved === null
+            ? __(':reference was deleted.', ['reference' => (string) $advance->reference])
+            : trans_choice('{1} :reference was deleted. Its bill moved to :to and still counts on his cash.|[2,*] :reference was deleted. Its :count bills moved to :to and still count on his cash.', $moved['count'], ['reference' => (string) $advance->reference, 'count' => $moved['count'], 'to' => $moved['to']]));
 
         $this->redirect(url('/app/limousine/petty_cash/driver/' . $driverId), navigate: true);
     }
@@ -276,6 +284,11 @@ final class PettyAdvancePage extends Component
             'unlinked' => app(PettyCashService::class)->unlinkedExpensesFor($advance),
             // Deleting cash given is the owner's alone.
             'canDelete' => $this->mayAccess(Permission::Write) && self::ownerIs(Auth::user()),
+            // Said in the delete box before he presses: where its bills go
+            // (his other cash), or null when this is his only cash given.
+            'billsHome' => $this->deleting && $advance->lines->isNotEmpty()
+                ? app(PettyCashService::class)->filingAdvance((int) $advance->driver_id, (int) $advance->id)
+                : null,
         ]);
     }
 }

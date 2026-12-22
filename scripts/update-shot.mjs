@@ -13,6 +13,7 @@
 // Options:
 //   --selector=CSS   picture of one element only (the part that changed)
 //   --click=CSS      click this first (open a menu or a dialog); repeatable
+//   --type=CSS=TEXT  type TEXT into this box; repeatable. Clicks and typing run in the order given
 //   --wait=CSS       wait for this to appear before the picture
 //   --full           the whole page, not just the first screen
 //   --width=1280 --height=800
@@ -84,8 +85,22 @@ try {
     const response = await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0', timeout: 20000 });
     if (!response || response.status() >= 400) fail(`${path} answered ${response?.status() ?? 'nothing'} on the demo copy.`);
 
-    for (const selector of options('click')) {
-        const target = await page.waitForSelector(selector, { visible: true, timeout: 8000 });
+    // Clicks and typing, in the order they were given on the command line.
+    for (const step of args.filter((a) => a.startsWith('--click=') || a.startsWith('--type='))) {
+        const value = step.split('=').slice(1).join('=');
+        if (step.startsWith('--type=')) {
+            // The box is everything up to the LAST "=", so a selector such as
+            // input[name="x"] still works; the text after it is typed in.
+            const cut = value.lastIndexOf('=');
+            if (cut < 1) fail('--type needs a box and a text: --type=CSS=TEXT');
+            const box = await page.waitForSelector(value.slice(0, cut), { visible: true, timeout: 8000 });
+            await box.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+            await box.type(value.slice(cut + 1));
+            await new Promise((r) => setTimeout(r, 200));
+
+            continue;
+        }
+        const target = await page.waitForSelector(value, { visible: true, timeout: 8000 });
         // Clicked in the page, not at screen coordinates: the sticky top bar
         // can sit over an element scrolled to the top and take the click.
         await target.evaluate((el) => { el.scrollIntoView({ block: 'center' }); el.click(); });

@@ -1043,7 +1043,7 @@ final class LimoPettyCashTest extends TestCase
         Livewire::withQueryParams(['delete' => '1'])->test(PettyAdvancePage::class, ['id' => $cash->id])->assertSet('deleting', true);
     }
 
-    public function test_only_the_owner_deletes_cash_given_and_never_with_bills_on_it(): void
+    public function test_only_the_owner_deletes_cash_given_and_a_drivers_only_cash_stays_while_it_has_bills(): void
     {
         $this->asAccountant();
         $petty = $this->petty();
@@ -1069,14 +1069,12 @@ final class LimoPettyCashTest extends TestCase
         Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
             ->assertSeeHtml('data-delete-cash')
             ->call('openDelete')->call('deleteCash')->assertHasErrors('deleteReason');
-        // Cash with bills on it stays.
-        Livewire::test(PettyAdvancePage::class, ['id' => $real->id])
-            ->call('openDelete')->set('deleteReason', 'Entered twice')->call('deleteCash')->assertHasErrors('deleteReason');
-        $this->assertNotNull($real->fresh());
-
         $office = $petty->floatBalance();
         Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
-            ->call('openDelete')->set('deleteReason', 'Entered twice')->call('deleteCash')
+            ->call('openDelete')
+            // No bills on it: nothing is said about bills.
+            ->assertDontSeeHtml('data-delete-bills-move')->assertDontSeeHtml('data-delete-bills-stay')
+            ->set('deleteReason', 'Entered twice')->call('deleteCash')
             ->assertHasNoErrors()
             ->assertRedirect(url('/app/limousine/petty_cash/driver/' . $abbas->id));
 
@@ -1084,6 +1082,104 @@ final class LimoPettyCashTest extends TestCase
         $this->assertSame(0.0, $petty->driverAccount($abbas->id)['holds']);
         $this->assertSame($office + 85.0, $petty->floatBalance());
         $this->assertDatabaseHas('activity_logs', ['action' => 'petty_cash_deleted', 'description' => 'Entered twice']);
+
+        // What is left is his only cash, and it has a bill: the bill has no
+        // other cash to go to, so the box says so and offers no Delete.
+        Livewire::test(PettyAdvancePage::class, ['id' => $real->id])
+            ->call('openDelete')
+            ->assertSeeHtml('data-delete-bills-stay')->assertDontSeeHtml('data-delete-confirm')
+            ->set('deleteReason', 'Entered twice')->call('deleteCash')->assertHasErrors('deleteReason');
+        $this->assertNotNull($real->fresh());
+        $this->assertSame(1, LimoPettyLine::query()->where('advance_id', $real->id)->count());
+        $this->assertBooksAddUp();
+    }
+
+    /**
+     * A bill lands on a driver's oldest open cash by itself, so the cash typed
+     * twice is often the one holding his bills. Deleting it must not lose
+     * them, and must not ask the owner to move them one by one.
+     */
+    public function test_deleting_cash_given_moves_its_bills_to_his_other_cash(): void
+    {
+        $this->asOwner();
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-10-01', null, 'Qassim');
+        $hasan = $this->driver('Hasan');
+        $petty->setLimit($hasan->id, 400, 'Qassim');
+        $twice = $petty->issue($hasan, 100, '2026-10-04', null, 'Amal');
+        $real = $petty->issue($hasan, 100, '2026-10-05', null, 'Abbas');
+        $this->assertNotNull($twice);
+        $this->assertNotNull($real);
+
+        // A scanned bill files under his oldest open cash (the double entry),
+        // and one more is typed there by hand.
+        $scanned = $this->bill($hasan, 20, date: '2026-10-06');
+        $this->assertNotNull($petty->countWaitingBill($scanned, 'Amal'));
+        $twice->lines()->create(['date' => '2026-10-07', 'category' => 'Parking', 'amount' => 5]);
+        $this->assertSame(2, $twice->lines()->count());
+        $this->assertSame(175.0, $petty->driverAccount($hasan->id)['holds']);
+        $office = $petty->floatBalance();
+
+        Livewire::test(PettyAdvancePage::class, ['id' => $twice->id])
+            ->call('openDelete')
+            // Said before he presses: the bills move, and where to.
+            ->assertSeeHtml('data-delete-bills-move')->assertSee((string) $real->reference)
+            ->assertSeeHtml('data-delete-confirm')
+            ->set('deleteReason', 'Entered twice')->call('deleteCash')
+            ->assertHasNoErrors()
+            ->assertRedirect(url('/app/limousine/petty_cash/driver/' . $hasan->id));
+
+        $this->assertNull($twice->fresh());
+        // Both bills are on his other cash now, the scanned one still tied to its expense.
+        $this->assertSame(2, LimoPettyLine::query()->where('advance_id', $real->id)->count());
+        $this->assertSame(2, LimoPettyLine::query()->count());
+        $this->assertDatabaseHas('limo_petty_lines', ['expense_id' => $scanned->id, 'advance_id' => $real->id]);
+        // The bill still counts: it was not answered "not from his cash" and is not waiting again.
+        $this->assertNull($scanned->fresh()?->getAttribute('petty_excluded_at'));
+        $this->assertCount(0, $petty->unlinkedExpensesForDriver($hasan->id));
+        // He holds the deleted amount less, and nothing else moved.
+        $this->assertSame(75.0, $petty->driverAccount($hasan->id)['holds']);
+        $this->assertSame($office + 100.0, $petty->floatBalance());
+        // The log keeps where the bills went.
+        $log = \Illuminate\Support\Facades\DB::table('activity_logs')->where('action', 'petty_cash_deleted')->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString('2 bills (25.000) moved to ' . $real->reference, (string) $log->subject);
+        $this->assertBooksAddUp();
+    }
+
+    /** Bills a closing locked move too, as they are: still locked, still in that closing. */
+    public function test_deleting_closed_cash_keeps_its_bills_locked_on_his_other_cash(): void
+    {
+        $this->asOwner();
+        $petty = $this->petty();
+        $petty->topUp(500, '2026-10-01', null, 'Qassim');
+        $hasan = $this->driver('Hasan');
+        $petty->setLimit($hasan->id, 400, 'Qassim');
+        $twice = $petty->issue($hasan, 100, '2026-10-04', null, 'Amal');
+        $real = $petty->issue($hasan, 100, '2026-10-05', null, 'Abbas');
+        $this->assertNotNull($twice);
+        $this->assertNotNull($real);
+        $scanned = $this->bill($hasan, 20, date: '2026-10-06');
+        $this->assertNotNull($petty->countWaitingBill($scanned, 'Amal'));
+
+        $closing = $petty->close($hasan->id, 'Qassim');
+        $this->assertNotNull($closing);
+        $line = LimoPettyLine::query()->where('expense_id', $scanned->id)->firstOrFail();
+        $this->assertNotNull($line->locked_at);
+        $this->assertSame(180.0, $petty->driverAccount($hasan->id)['holds']);
+
+        $moved = null;
+        $this->assertNull($petty->deleteAdvance($twice, 'Qassim', 'Entered twice', $moved));
+        $this->assertSame(['count' => 1, 'total' => 20.0, 'to' => (string) $real->reference], $moved);
+
+        $line->refresh();
+        $this->assertSame((int) $real->id, (int) $line->advance_id);
+        $this->assertNotNull($line->locked_at);
+        $this->assertSame((int) $closing->id, (int) $line->closing_id);
+        $this->assertSame(80.0, $petty->driverAccount($hasan->id)['holds']);
+        $this->assertStringContainsString('Its 1 bills (20.000) moved to ' . $real->reference, (string) $closing->fresh()?->notes);
+        // His next closing opens on what he really holds.
+        $this->assertSame(80.0, $petty->closingPlan($hasan->id)['carried']);
         $this->assertBooksAddUp();
     }
 

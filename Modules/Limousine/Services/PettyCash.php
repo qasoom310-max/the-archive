@@ -291,13 +291,16 @@ final class PettyCash
     /**
      * The petty cash a new bill of this driver is filed under: his oldest one
      * still open, or his newest when all are closed (his account runs on).
-     * Null for a driver who was never given cash.
+     * Null for a driver who was never given cash. `$notThis` leaves one cash
+     * out of the choice: where its bills go when that cash is deleted.
      */
-    public function filingAdvance(int $driverId): ?LimoPettyAdvance
+    public function filingAdvance(int $driverId, ?int $notThis = null): ?LimoPettyAdvance
     {
-        return LimoPettyAdvance::query()->where('driver_id', $driverId)
-            ->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)->orderBy('date')->orderBy('id')->first()
-            ?? LimoPettyAdvance::query()->where('driver_id', $driverId)->orderByDesc('date')->orderByDesc('id')->first();
+        $his = static fn () => LimoPettyAdvance::query()->where('driver_id', $driverId)
+            ->when($notThis !== null, static fn ($q) => $q->whereKeyNot($notThis));
+
+        return $his()->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED)->orderBy('date')->orderBy('id')->first()
+            ?? $his()->orderByDesc('date')->orderByDesc('id')->first();
     }
 
     /**
@@ -580,20 +583,42 @@ final class PettyCash
      * Cash that was entered by mistake (the same cash typed twice, or cash
      * that was never handed over) is taken out. The owner's alone. The office
      * cash goes back up by its amount and the driver holds that much less.
-     * Cash with bills on it stays: the bills would be left with no cash to
-     * belong to. A closing it was in gets a note saying what left it. Returns
-     * why it was refused, or null when deleted.
+     *
+     * Its bills are never deleted with it and never stop counting: they move
+     * to another cash of the same driver ({@see filingAdvance()}), each as it
+     * is (a bill a closing locked stays locked, in that closing). A bill
+     * lands on a driver's oldest open cash by itself, so the cash typed twice
+     * is often the one holding his bills. Only a driver's ONLY cash stays
+     * while it has bills: they would have no cash to belong to.
+     *
+     * A closing it was in gets a note saying what left it. Returns why it was
+     * refused, or null when deleted. `$moved` then says which bills moved and
+     * where to, or stays null when the cash had none.
+     *
+     * @param  array{count: int, total: float, to: string}|null  $moved
+     *
+     * @param-out array{count: int, total: float, to: string}|null $moved
      */
-    public function deleteAdvance(LimoPettyAdvance $advance, string $byName, string $reason): ?string
+    public function deleteAdvance(LimoPettyAdvance $advance, string $byName, string $reason, ?array &$moved = null): ?string
     {
-        return DB::transaction(function () use ($advance, $byName, $reason): ?string {
+        $moved = null;
+
+        return DB::transaction(function () use ($advance, $byName, $reason, &$moved): ?string {
             $this->lockDriver((int) $advance->driver_id);
             $fresh = LimoPettyAdvance::query()->find($advance->id);
             if ($fresh === null) {
                 return (string) __('This cash was already deleted.');
             }
-            if ($fresh->lines()->exists()) {
-                return (string) __('This cash has bills on it, so it cannot be deleted. Take its bills off first.');
+
+            $bills = $fresh->lines()->count();
+            $went = null;
+            if ($bills > 0) {
+                $home = $this->filingAdvance((int) $fresh->driver_id, (int) $fresh->id);
+                if ($home === null) {
+                    return (string) __('This is the only cash given to this driver, so its bills have no other cash to go to. It cannot be deleted while it has bills.');
+                }
+                $went = ['count' => $bills, 'total' => $fresh->linesTotal(), 'to' => (string) $home->reference];
+                LimoPettyLine::query()->where('advance_id', $fresh->id)->update(['advance_id' => $home->id]);
             }
 
             if ($fresh->closing_id !== null) {
@@ -601,11 +626,15 @@ final class PettyCash
                 if ($closing !== null) {
                     $note = sprintf('%s (%s) deleted by %s on %s: %s.', (string) $fresh->reference,
                         number_format((float) $fresh->amount, 3, '.', ''), $byName, Carbon::now()->toDateString(), $reason);
+                    if ($went !== null) {
+                        $note .= sprintf(' Its %d bills (%s) moved to %s.', $went['count'], number_format($went['total'], 3, '.', ''), $went['to']);
+                    }
                     $closing->forceFill(['notes' => trim((string) $closing->notes . ' ' . $note)])->save();
                 }
             }
 
             $fresh->delete();
+            $moved = $went;
 
             return null;
         });

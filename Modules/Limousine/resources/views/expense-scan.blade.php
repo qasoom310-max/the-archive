@@ -114,6 +114,36 @@
                     <span class="text-xs text-chrome-400">{{ __('Given when you save.') }}</span>
                 </p>
 
+                @if ($duplicates !== [])
+                    {{-- Already entered: the same photo or bill number cannot be saved
+                         again; the same supplier, date and total needs a person's word. --}}
+                    <div @class([
+                            'mb-3 rounded-xl border-2 p-3 text-sm',
+                            'border-red-500 bg-red-50 text-red-900' => $duplicateBlocks,
+                            'border-amber-400 bg-amber-50 text-amber-900' => ! $duplicateBlocks,
+                         ]) role="alert" data-scan-duplicate="{{ $duplicateBlocks ? 'blocked' : 'confirm' }}">
+                        <p class="text-base font-bold">{{ $duplicateBlocks ? __('This bill has already been scanned.') : __('This bill may already have been scanned.') }}</p>
+                        <p class="mt-0.5 text-xs">{{ $duplicateBlocks ? __('It cannot be saved a second time.') : __('Open the saved bill and compare before you save.') }}</p>
+                        <ul class="mt-2 space-y-1">
+                            @foreach ($duplicates as $d)
+                                <li class="rounded-lg bg-white px-2 py-1.5 text-xs text-chrome-800 ring-1 ring-chrome-900/5">
+                                    <a href="{{ $d['url'] }}" target="_blank" rel="noopener" class="font-semibold text-primary-800 underline" dir="ltr">{{ $d['reference'] }}</a>
+                                    · <span dir="ltr">{{ $d['date'] }}</span> · {{ $d['payee'] }} · <span dir="ltr">{{ $money($d['amount'], 'BHD') }}</span>
+                                    <span class="block text-chrome-500">{{ $d['reason'] }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if (! $duplicateBlocks)
+                            <label class="mt-3 flex items-start gap-2 font-semibold" data-scan-not-duplicate>
+                                <input type="checkbox" wire:model="notDuplicate" class="mt-0.5 size-5 rounded border-amber-500 text-amber-600">
+                                <span>{{ __('I checked: this is a different bill.') }}</span>
+                            </label>
+                            @error('notDuplicate') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
+                        @endif
+                        @error('duplicate') <p class="mt-1 text-xs font-medium text-red-700">{{ $message }}</p> @enderror
+                    </div>
+                @endif
+
                 @if ($check !== [])
                     <div class="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" data-scan-check>
                         @foreach ($check as $line)<p>{{ $line }}</p>@endforeach
@@ -158,8 +188,14 @@
                     </div>
                     <div>
                         <label class="{{ $lbl }}">{{ __('Paid to') }}</label>
-                        <input type="text" wire:model="payee" class="o-input w-full">
+                        <input type="text" wire:model.blur="payee" class="o-input w-full">
                         @error('payee') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div data-scan-bill-no>
+                        <label class="{{ $lbl }}">{{ __('Bill number') }}</label>
+                        <input type="text" wire:model.blur="bill_no" maxlength="60" dir="ltr" class="o-input w-full">
+                        <p class="mt-1 text-xs text-chrome-500">{{ __('The invoice or receipt number printed on the bill. It stops the same bill being entered twice.') }}</p>
+                        @error('bill_no') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div class="grid grid-cols-2 gap-3" data-scan-currency>
                         <div>
@@ -230,9 +266,9 @@
                 @endif
 
                 <div class="sticky bottom-0 z-10 -mx-5 -mb-5 mt-4 space-y-2 rounded-b-2xl border-t border-chrome-100 bg-white p-3 md:static md:mx-0 md:mb-0 md:border-0 md:p-0" data-scan-actions>
-                    <button type="button" wire:click="saveAndNext" wire:loading.attr="disabled" wire:target="save,saveAndNext" class="o-btn-primary w-full justify-center py-3">{{ __('Save and scan next') }}</button>
+                    <button type="button" wire:click="saveAndNext" wire:loading.attr="disabled" wire:target="save,saveAndNext" @disabled($duplicateBlocks) class="o-btn-primary w-full justify-center py-3 disabled:opacity-40">{{ __('Save and scan next') }}</button>
                     <div class="flex gap-2">
-                        <button type="button" wire:click="save" wire:loading.attr="disabled" wire:target="save,saveAndNext" class="o-btn-ghost flex-1 justify-center py-2.5 ring-1 ring-chrome-200">{{ __('Save and open it') }}</button>
+                        <button type="button" wire:click="save" wire:loading.attr="disabled" wire:target="save,saveAndNext" @disabled($duplicateBlocks) class="o-btn-ghost flex-1 justify-center py-2.5 ring-1 ring-chrome-200 disabled:opacity-40">{{ __('Save and open it') }}</button>
                         @if ($billPhoto)
                             <button type="button" x-on:click="$refs.rejectBox.hidden = ! $refs.rejectBox.hidden" class="o-btn-ghost text-red-600" data-reject-toggle>{{ __('Reject') }}</button>
                         @else

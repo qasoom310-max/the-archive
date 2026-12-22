@@ -72,7 +72,9 @@ final class DriverBillController
             // The very same photo again (his own or another driver's): refused.
             $bytes = (string) $file->get();
             $hash = DriverBillDuplicates::hashes() ? DriverBillDuplicates::hash($bytes) : null;
-            if ($hash !== null && $duplicates->samePhoto($hash) !== null) {
+            // …or the very photo the office already scanned into an expense.
+            $scanned = $hash !== null && app(\Modules\Limousine\Services\ScannedBillDuplicates::class)->find($hash, '', '', '', 0.0) !== [];
+            if ($hash !== null && ($scanned || $duplicates->samePhoto($hash) !== null)) {
                 return response()->json(['message' => 'This photo was already sent. Each bill is sent once only. / هذه الصورة أُرسلت من قبل. كل فاتورة تُرسل مرة واحدة فقط.'], 422);
             }
 

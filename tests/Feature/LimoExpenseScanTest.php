@@ -53,6 +53,8 @@ final class LimoExpenseScanTest extends TestCase
         $answer = $read + ['readable' => true, 'date' => now()->toDateString(), 'payee' => 'Demo Station', 'category' => 'fuel', 'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => 0.0, 'currency' => 'BHD', 'description' => ''];
 
         app()->instance(BillReader::class, new class ($answer) implements BillReader {
+            private static int $read = 0;
+
             /** @param array<string, mixed> $answer */
             public function __construct(private array $answer)
             {
@@ -74,9 +76,19 @@ final class LimoExpenseScanTest extends TestCase
                     'total' => (float) $this->answer['total'],
                     'currency' => (string) $this->answer['currency'],
                     'description' => (string) $this->answer['description'],
+                    // Each photo is a different bill, with its own number.
+                    'bill_no' => 'BILL-' . (++self::$read),
                 ];
             }
         });
+    }
+
+    private int $photos = 0;
+
+    /** A photo no other upload in the test has (the very same photo is refused). */
+    private function billPhoto(): UploadedFile
+    {
+        return UploadedFile::fake()->image('bill.jpg', 600 + ++$this->photos, 800);
     }
 
     /** @return array<string, mixed> */
@@ -124,7 +136,7 @@ final class LimoExpenseScanTest extends TestCase
     {
         $this->readerReturning(['net_amount' => 20.0, 'vat_amount' => 2.0, 'total' => 22.0, 'description' => 'Petrol']);
 
-        $token = $this->post('/app/limousine/expense/scan', ['file' => UploadedFile::fake()->image('bill.jpg', 600, 800)])
+        $token = $this->post('/app/limousine/expense/scan', ['file' => $this->billPhoto()])
             ->assertOk()->json('token');
 
         $this->assertSame(0, LimoExpense::query()->count());
@@ -288,7 +300,7 @@ final class LimoExpenseScanTest extends TestCase
     public function test_save_and_scan_next_saves_and_returns_to_the_camera(): void
     {
         $this->readerReturning(['net_amount' => 20.0, 'vat_amount' => 2.0, 'total' => 22.0]);
-        $upload = fn (): string => (string) $this->post('/app/limousine/expense/scan', ['file' => UploadedFile::fake()->image('bill.jpg', 600, 800)])
+        $upload = fn (): string => (string) $this->post('/app/limousine/expense/scan', ['file' => $this->billPhoto()])
             ->assertOk()->json('token');
         $first = $upload();
 
@@ -306,7 +318,7 @@ final class LimoExpenseScanTest extends TestCase
         // The photo stays with the expense; "next" must not throw it away.
         Storage::disk(BillScanner::DISK)->assertExists((string) LimoExpense::query()->firstOrFail()->bill_path);
 
-        $page->set('driver', 'none')->call('review', $upload())->call('saveAndNext')->assertSee('Saved as RF/L/EXP124');
+        $page->set('driver', 'none')->call('review', $upload())->call('saveAndNext')->assertHasNoErrors()->assertSee('Saved as RF/L/EXP124');
         $this->assertSame(2, LimoExpense::query()->count());
     }
 
@@ -314,7 +326,7 @@ final class LimoExpenseScanTest extends TestCase
     public function test_a_run_of_bills_is_saved_under_the_chosen_driver(): void
     {
         $this->readerReturning(['net_amount' => 20.0, 'vat_amount' => 2.0, 'total' => 22.0]);
-        $upload = fn (): string => (string) $this->post('/app/limousine/expense/scan', ['file' => UploadedFile::fake()->image('bill.jpg', 600, 800)])
+        $upload = fn (): string => (string) $this->post('/app/limousine/expense/scan', ['file' => $this->billPhoto()])
             ->assertOk()->json('token');
         $ali = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Ali Driver']);
         $sami = \Modules\Limousine\Models\LimoDriver::query()->create(['name' => 'Sami Driver']);
@@ -349,7 +361,7 @@ final class LimoExpenseScanTest extends TestCase
     public function test_a_bill_is_not_saved_until_it_is_said_whose_it_is(): void
     {
         $this->readerReturning(['net_amount' => 20.0, 'vat_amount' => 2.0, 'total' => 22.0]);
-        $token = (string) $this->post('/app/limousine/expense/scan', ['file' => UploadedFile::fake()->image('bill.jpg', 600, 800)])->json('token');
+        $token = (string) $this->post('/app/limousine/expense/scan', ['file' => $this->billPhoto()])->json('token');
 
         $page = Livewire::test(ExpenseScan::class)->call('review', $token);
 
@@ -398,7 +410,7 @@ final class LimoExpenseScanTest extends TestCase
     {
         $this->readerReturning(['net_amount' => 10.0, 'vat_amount' => 1.0, 'total' => 11.0, 'category' => 'fuel']);
 
-        return (string) $this->post('/app/limousine/expense/scan', ['file' => UploadedFile::fake()->image('bill.jpg', 600, 800)])->assertOk()->json('token');
+        return (string) $this->post('/app/limousine/expense/scan', ['file' => $this->billPhoto()])->assertOk()->json('token');
     }
 
     /** The owner: a receipt scanned for a driver comes off the cash THAT driver was given. */

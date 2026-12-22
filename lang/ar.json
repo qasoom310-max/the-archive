@@ -5952,6 +5952,18 @@
     "Scanned by :name on :date.": "مسحها :name في :date.",
     "Bills from drivers: none waiting. See the ones already checked.": "فواتير من السائقين: لا شيء بانتظار المراجعة. شاهد ما تمت مراجعته.",
     "approved by :name on :date": "وافق عليها :name في :date",
+    "This bill has already been scanned.": "تم مسح هذه الفاتورة من قبل.",
+    "It was saved as expense :ref of :date.": "حُفظت كمصروف :ref بتاريخ :date.",
+    "The very same photo was scanned before.": "الصورة نفسها مُسحت من قبل.",
+    "The same bill number is already saved.": "رقم الفاتورة نفسه محفوظ من قبل.",
+    "Same supplier, date and total.": "نفس المورد والتاريخ والإجمالي.",
+    "A bill with the same supplier, date and total is already saved. Open it and compare. Tick the box only if this is a different bill.": "توجد فاتورة محفوظة بنفس المورد والتاريخ والإجمالي. افتحها وقارن. ضع علامة في المربع فقط إذا كانت هذه فاتورة مختلفة.",
+    "Bill number": "رقم الفاتورة",
+    "This bill may already have been scanned.": "قد تكون هذه الفاتورة مُسحت من قبل.",
+    "It cannot be saved a second time.": "لا يمكن حفظها مرة ثانية.",
+    "Open the saved bill and compare before you save.": "افتح الفاتورة المحفوظة وقارن قبل الحفظ.",
+    "I checked: this is a different bill.": "تحققت: هذه فاتورة مختلفة.",
+    "The invoice or receipt number printed on the bill. It stops the same bill being entered twice.": "رقم الفاتورة أو الإيصال المطبوع عليها. يمنع إدخال الفاتورة نفسها مرتين.",
     "Download as Excel": "تنزيل كملف Excel",
     "Service type": "نوع الخدمة"
 }

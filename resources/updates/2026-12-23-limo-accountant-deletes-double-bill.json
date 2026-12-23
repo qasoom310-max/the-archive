@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Petty cash: for now the accountant can also delete a bill entered twice",
+        "ar": "العهدة النقدية: مؤقتًا يستطيع المحاسب أيضًا حذف فاتورة مُدخلة مرتين"
+    },
+    "points": {
+        "en": [
+            "The accountant now has \"Delete the bill\" in the three dots beside a bill on a driver's page, and \"Delete bill\" beside a bill inside a cash given. Before, only the owner had them.",
+            "Deleting takes the bill off the driver's cash AND deletes it from Expenses, in one press. It cannot be undone.",
+            "This is for now, while the bills entered twice are being cleared. After that it goes back to the owner only.",
+            "Every delete is written in the activity log: who deleted, which bill, and the amount."
+        ],
+        "ar": [
+            "أصبح لدى المحاسب «حذف الفاتورة» في النقاط الثلاث بجانب الفاتورة في صفحة السائق، و«حذف الفاتورة» بجانب الفاتورة داخل النقد المسلَّم. سابقًا كانتا للمالك فقط.",
+            "الحذف يرفع الفاتورة من عهدة السائق ويحذفها من المصروفات أيضًا، بضغطة واحدة. ولا يمكن التراجع عنه.",
+            "هذا مؤقت، إلى أن تُنظَّف الفواتير المُدخلة مرتين. بعد ذلك يعود للمالك فقط.",
+            "كل حذف يُكتب في سجل النشاط: من حذف، وأي فاتورة، والمبلغ."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the accountant could only take a bill off a driver's cash. The bill itself stayed in Expenses, so a bill entered twice was still counted twice there until the owner deleted it himself, one by one.",
+            "There are many bills entered twice, so for now the accountant can delete them too. \"Delete the bill\" does both things together: the bill comes off the driver's cash and it is deleted from Expenses. The driver then holds more by that amount, because the bill no longer comes off his cash.",
+            "Be careful: there is no way back. Delete only the extra copy of a bill that is truly there twice, and keep the real one. If you are not sure, use \"Take it off his cash\" instead: that one can be put back.",
+            "A bill locked by a closing cannot be deleted by anybody. The closing must be undone first, and that stays with the owner.",
+            "The button is only on a bill that is counted on a driver's cash. A bill that is not on any driver's cash has no delete button here.",
+            "Managers, and staff who only hand cash to drivers, still do not see these buttons."
+        ],
+        "ar": [
+            "سابقًا كان المحاسب يستطيع فقط رفع الفاتورة من عهدة السائق. الفاتورة نفسها تبقى في المصروفات، فالفاتورة المُدخلة مرتين كانت تُحسب هناك مرتين إلى أن يحذفها المالك بنفسه، واحدة واحدة.",
+            "الفواتير المُدخلة مرتين كثيرة، لذلك يستطيع المحاسب مؤقتًا حذفها أيضًا. «حذف الفاتورة» يفعل الأمرين معًا: تُرفع الفاتورة من عهدة السائق وتُحذف من المصروفات. فيصبح ما بيد السائق أكثر بذلك المبلغ، لأن الفاتورة لم تعد تُخصم من عهدته.",
+            "انتبه: لا رجعة في الحذف. احذف فقط النسخة الزائدة من فاتورة موجودة فعلًا مرتين، وأبقِ الأصلية. إذا لم تكن متأكدًا استخدم «رفعها من عهدته» بدلًا من ذلك: هذه يمكن إرجاعها.",
+            "الفاتورة المقفلة بإقفال لا يستطيع أحد حذفها. يجب التراجع عن الإقفال أولًا، وهذا يبقى للمالك.",
+            "الزر يظهر فقط على فاتورة محسوبة على عهدة سائق. الفاتورة التي ليست على عهدة أي سائق ليس لها زر حذف هنا.",
+            "المدراء، والموظفون الذين يسلّمون النقد للسائقين فقط، ما زالوا لا يرون هذه الأزرار."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press \"Open\" beside the driver.",
+            "In the table of his cash and bills, find the bill that is there twice. Check the date, the amount and the bill number, so you delete the extra copy and keep the real one.",
+            "Press the three dots on the row of the extra copy, then \"Delete the bill\".",
+            "Read the question and confirm. The bill leaves his cash and is deleted from Expenses.",
+            "Look at \"He holds\": it is now higher by the amount of the deleted bill.",
+            "Not sure it is a double? Press \"Take it off his cash\" instead. That bill stays in Expenses and can be put back."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، ثم اضغط «فتح» بجانب السائق.",
+            "في جدول نقده وفواتيره ابحث عن الفاتورة الموجودة مرتين. تأكد من التاريخ والمبلغ ورقم الفاتورة، حتى تحذف النسخة الزائدة وتُبقي الأصلية.",
+            "اضغط النقاط الثلاث في صف النسخة الزائدة، ثم «حذف الفاتورة».",
+            "اقرأ السؤال ثم أكّد. تُرفع الفاتورة من عهدته وتُحذف من المصروفات.",
+            "انظر إلى «معه»: أصبح أعلى بمبلغ الفاتورة المحذوفة.",
+            "لست متأكدًا أنها مكررة؟ اضغط «رفعها من عهدته» بدلًا من ذلك. تلك الفاتورة تبقى في المصروفات ويمكن إرجاعها."
+        ]
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "page-after.png",
+            "caption": {
+                "en": "A driver's page as the accountant sees it. After: the three dots beside a bill also hold \"Delete the bill\".",
+                "ar": "صفحة السائق كما يراها المحاسب. بعد: النقاط الثلاث بجانب الفاتورة فيها أيضًا «حذف الفاتورة»."
+            }
+        }
+    ]
+}

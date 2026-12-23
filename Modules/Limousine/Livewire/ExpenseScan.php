@@ -7,6 +7,7 @@ namespace Modules\Limousine\Livewire;
 use App\Erp\Money\ExchangeRateService;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -503,8 +504,13 @@ final class ExpenseScan extends Component
 
             return null;
         }
+        if ($this->pileStop($matches) > 0) {
+            $this->addError('duplicate', __('Not saved: this pile of his bills was entered before.'));
+
+            return null;
+        }
         if ($matches !== [] && ! $this->notDuplicate) {
-            $this->addError('notDuplicate', __('A bill with the same supplier, date and total is already saved. Open it and compare. Tick the box only if this is a different bill.'));
+            $this->addError('notDuplicate', __('A bill with the same date and total is already saved. Open it and compare. Tick the box only if this is a different bill.'));
 
             return null;
         }
@@ -625,7 +631,28 @@ final class ExpenseScan extends Component
      */
     private function duplicates(?string $hash): array
     {
-        return app(ScannedBillDuplicates::class)->find($hash, $this->payee, $this->bill_no, $this->date, $this->bhdTotal());
+        return app(ScannedBillDuplicates::class)->find($hash, $this->payee, $this->bill_no, $this->date, $this->bhdTotal(), null, $this->driverId());
+    }
+
+    /**
+     * A pile entered again: how many bills saved for this driver today
+     * already repeat older bills of his, when that is a pile and the bill on
+     * screen is one more of them. Then a tick is not enough: only the owner
+     * saves it. 0 when nothing stops this bill.
+     *
+     * @param  list<array{kind: string, expense: LimoExpense}>  $matches
+     */
+    private function pileStop(array $matches): int
+    {
+        $driverId = $this->driverId();
+        $user = Auth::user();
+        if ($driverId === null || $matches === [] || ! ScannedBillDuplicates::repeatsAnEarlierDay($matches)
+            || ($user instanceof User && $user->isSuperAdmin())) {
+            return 0;
+        }
+        $repeats = app(ScannedBillDuplicates::class)->repeatsToday($driverId);
+
+        return $repeats >= ScannedBillDuplicates::PILE ? $repeats : 0;
     }
 
     public function render(): View
@@ -636,6 +663,7 @@ final class ExpenseScan extends Component
         // Already entered? Worked out from the boxes as they stand, so a
         // corrected supplier, number, date or amount updates the warning.
         $matches = ($this->token !== '' || $this->billId > 0) ? $this->duplicates($this->currentHash()) : [];
+        $pile = $this->pileStop($matches);
 
         return view('limousine::expense-scan', [
             'duplicates' => array_map(static fn (array $m): array => [
@@ -646,7 +674,9 @@ final class ExpenseScan extends Component
                 'url' => url('/app/limousine/expense/' . $m['expense']->id),
                 'reason' => ScannedBillDuplicates::reason($m['kind']),
             ], $matches),
-            'duplicateBlocks' => ScannedBillDuplicates::blocks($matches),
+            'duplicateBlocks' => ScannedBillDuplicates::blocks($matches) || $pile > 0,
+            // A pile of his papers is being entered a second time: how many repeats were saved today.
+            'duplicatePile' => $pile,
             'available' => BillScanner::isAvailable(),
             'drivers' => LimoDriver::query()->where('active', true)->orWhere('id', (int) $this->driver)->orderBy('name')->get(['id', 'name']),
             'driverChosen' => $this->driver === self::NO_DRIVER || $this->driverId() !== null,

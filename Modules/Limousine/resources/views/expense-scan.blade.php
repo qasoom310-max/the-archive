@@ -116,7 +116,8 @@
 
                 @if ($duplicates !== [])
                     {{-- Already entered: the same photo or bill number cannot be saved
-                         again; the same supplier, date and total needs a person's word. --}}
+                         again; the same date and total (same supplier, or same driver)
+                         needs a person's word; a pile entered again is stopped. --}}
                     <div @class([
                             'mb-3 rounded-xl border-2 p-3 text-sm',
                             'border-red-500 bg-red-50 text-red-900' => $duplicateBlocks,
@@ -124,6 +125,9 @@
                          ]) role="alert" data-scan-duplicate="{{ $duplicateBlocks ? 'blocked' : 'confirm' }}">
                         <p class="text-base font-bold">{{ $duplicateBlocks ? __('This bill has already been scanned.') : __('This bill may already have been scanned.') }}</p>
                         <p class="mt-0.5 text-xs">{{ $duplicateBlocks ? __('It cannot be saved a second time.') : __('Open the saved bill and compare before you save.') }}</p>
+                        @if ($duplicatePile > 0)
+                            <p class="mt-2 text-sm font-semibold" data-scan-pile>{{ __(':count bills saved for this driver today repeat bills that were entered before. This pile of his papers is already in the system: stop, and check his page under Petty Cash. Only the owner can save another one.', ['count' => $duplicatePile]) }}</p>
+                        @endif
                         <ul class="mt-2 space-y-1">
                             @foreach ($duplicates as $d)
                                 <li class="rounded-lg bg-white px-2 py-1.5 text-xs text-chrome-800 ring-1 ring-chrome-900/5">

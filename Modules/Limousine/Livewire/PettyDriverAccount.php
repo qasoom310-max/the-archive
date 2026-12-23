@@ -20,6 +20,8 @@ use Modules\Limousine\Models\LimoPettyClosing;
 use Modules\Limousine\Models\LimoPettyLine;
 use Modules\Limousine\Models\LimoPettyMove;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
+use Modules\Limousine\Services\PettyDoubleBills;
+use RuntimeException;
 
 /**
  * One driver's petty cash on one page (the owner, 2026-12-15): the one figure
@@ -250,6 +252,48 @@ final class PettyDriverAccount extends Component
             : __('That bill is locked by a closing. Undo the closing first.');
     }
 
+    /**
+     * The second entry of a bill listed as entered twice is deleted, from his
+     * cash and from Expenses. The line is looked up among the listed pairs
+     * again, so nothing else can be deleted through here.
+     */
+    public function deleteDouble(int $lineId, PettyDoubleBills $doubles): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(PettyCashService::mayDeleteBill(Auth::user()), 403);
+
+        $this->notice = $doubles->removeExtra($this->driverId, $lineId, $this->me())
+            ?? __('The second entry is deleted. The first one stays.');
+    }
+
+    /** Every second entry that is sure, in one go. */
+    public function deleteAllDoubles(PettyDoubleBills $doubles): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(PettyCashService::mayDeleteBill(Auth::user()), 403);
+
+        try {
+            $done = $doubles->removeSure($this->driverId, $this->me());
+        } catch (RuntimeException) {
+            $this->notice = __('This bill could not be deleted.') . ' ' . __('Nothing was deleted.');
+
+            return;
+        }
+        $this->notice = $done > 0
+            ? trans_choice('{1} :count second entry is deleted. The first one stays.|[2,*] :count second entries are deleted. The first ones stay.', $done, ['count' => $done])
+            : __('Nothing here is sure to be entered twice.');
+    }
+
+    /** "They are two different bills": it is not listed as entered twice again. */
+    public function notDouble(int $lineId, PettyDoubleBills $doubles): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(PettyCashService::mayRemoveBill(Auth::user()), 403);
+
+        $this->notice = $doubles->notDouble($this->driverId, $lineId, $this->me())
+            ?? __('Noted: they are two different bills.');
+    }
+
     /** The owner takes back a cash-returned or not-collected entry made by mistake. */
     public function voidMove(int $moveId, PettyCashService $petty): void
     {
@@ -274,7 +318,7 @@ final class PettyDriverAccount extends Component
             : __('Only the latest closing can be undone.');
     }
 
-    public function render(PettyCashService $petty): View
+    public function render(PettyCashService $petty, PettyDoubleBills $doubles): View
     {
         $driver = LimoDriver::query()->findOrFail($this->driverId);
         $write = $this->mayAccess(Permission::Write);
@@ -292,6 +336,8 @@ final class PettyDriverAccount extends Component
             // The marked bills this person may put back (the others are shown without the button).
             'putBack' => $canBills ? $marked->filter(fn (LimoExpense $e): bool => $this->mayPutBack($e))->modelKeys() : [],
             'open' => $petty->openItems($this->driverId),
+            // Bills that are on his cash twice: the same paper entered on two different days.
+            'doubles' => $doubles->forDriver($this->driverId),
             'closings' => LimoPettyClosing::query()->where('driver_id', $this->driverId)->orderByDesc('id')->limit(50)->get(),
             'lastClosingId' => $last?->id,
             'canGive' => $write && PettyCashService::mayManage(Auth::user()),

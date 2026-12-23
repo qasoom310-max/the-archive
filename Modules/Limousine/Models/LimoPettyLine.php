@@ -26,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $expense_id  The expense this receipt was scanned as; settling does not write it again
  * @property Carbon|null $locked_at  Set when its petty cash was closed; a locked bill no longer follows edits
  * @property int|null $closing_id
+ * @property Carbon|null $not_double_at  A person answered "they are two different bills" when it was listed as entered twice
+ * @property string|null $not_double_by
+ * @property Carbon|null $double_removed_on  On the bill that stayed: the day its deleted second entry had been entered
  * @property-read LimoExpense|null $expense
  * @property-read LimoPettyAdvance|null $advance
  */
@@ -52,6 +55,8 @@ final class LimoPettyLine extends Model
             'expense_id' => 'integer',
             'closing_id' => 'integer',
             'locked_at' => 'datetime',
+            'not_double_at' => 'datetime',
+            'double_removed_on' => 'date',
         ];
     }
 

@@ -340,4 +340,46 @@ final class LimoDriverBillLinkTest extends TestCase
         Auth::logout();
         $this->get('/app/limousine/expense/driver-bill/' . $bill->id . '/photo')->assertRedirect();
     }
+
+    /**
+     * The host refuses more than 20 new database connections a second, and
+     * every photo is a full request. A list that asked for all its photos at
+     * once gave the accountant "500 server error" (2026-12-23). So the list
+     * hands each photo to the queue instead of the browser, and the browser
+     * may keep a photo it was given by its versioned address.
+     */
+    public function test_the_office_list_queues_its_photos_and_the_browser_may_keep_them(): void
+    {
+        Storage::disk(BillScanner::DISK)->put('limo_expense_bills/drivers/q.jpg', 'x');
+        $waiting = LimoDriverBill::query()->create(['driver_id' => $this->driver->id, 'leg_id' => $this->leg->id, 'photo_path' => 'limo_expense_bills/drivers/q.jpg']);
+        $rejected = LimoDriverBill::query()->create(['driver_id' => $this->driver->id, 'leg_id' => $this->leg->id, 'photo_path' => 'limo_expense_bills/drivers/r.jpg']);
+        $rejected->reject('Not readable', (int) Auth::id());
+
+        $html = Livewire::test(DriverBills::class)->html();
+
+        // Both lists: the photo's address is on the queue's attribute, never
+        // on a plain src, which the browser would fetch all at once.
+        foreach ([$waiting, $rejected->fresh()] as $bill) {
+            $this->assertNotNull($bill);
+            $this->assertStringContainsString('data-photo-src="' . e($bill->photoUrl()) . '"', $html);
+        }
+        $this->assertSame(2, substr_count($html, 'data-photo-src='));
+        $this->assertSame(2, substr_count($html, 'window.queuePhoto($el)'));
+        $this->assertDoesNotMatchRegularExpression('/<img[^>]*\ssrc="[^"]*driver-bill/', $html);
+
+        // The address follows the stored file: another file, another address.
+        $this->assertStringContainsString('/driver-bill/' . $waiting->id . '/photo?v=', $waiting->photoUrl());
+        $before = $waiting->photoUrl();
+        $waiting->forceFill(['photo_path' => 'limo_expense_bills/drivers/q2.jpg']);
+        $this->assertNotSame($before, $waiting->photoUrl());
+
+        // By its versioned address this browser alone may keep it; by the
+        // bare address nothing is kept, as before.
+        $kept = (string) $this->get($before)->assertOk()->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $kept);
+        $this->assertStringContainsString('max-age=28800', $kept);
+        $this->assertStringNotContainsString('public', $kept);
+        $bare = (string) $this->get('/app/limousine/expense/driver-bill/' . $waiting->id . '/photo')->assertOk()->headers->get('Cache-Control');
+        $this->assertStringNotContainsString('max-age', $bare);
+    }
 }

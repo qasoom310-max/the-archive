@@ -58,6 +58,7 @@ if (window.Livewire) { renewOnRefusal(); } else { document.addEventListener('liv
 import './app-install';
 import './release-check';
 import './redraw-on-return';
+import './photo-queue';
 import { clip, limoTrip } from './trip-copy';
 import { pictureUpload } from './picture-upload';
 

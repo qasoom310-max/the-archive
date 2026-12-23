@@ -60,9 +60,9 @@
                         <section class="rounded-lg bg-chrome-50 p-3">
                             <h2 class="mb-2 text-sm font-bold text-chrome-800">{{ $stageLabel }}</h2>
                             @if ($run->getAttribute($stage . '_photo') && $source !== 'office')
-                                <a href="{{ route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => $stage]) }}" target="_blank" rel="noopener">
-                                    <img src="{{ route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => $stage]) }}" alt="{{ __('Dashboard photo') }}" loading="lazy"
-                                        class="h-56 w-full rounded-lg bg-black object-contain ring-1 ring-chrome-200">
+                                <a href="{{ $run->photoUrl($stage) }}" target="_blank" rel="noopener">
+                                    <x-queued-photo :src="$run->photoUrl($stage)" :alt="__('Dashboard photo')"
+                                        class="h-56 w-full rounded-lg bg-black object-contain ring-1 ring-chrome-200" />
                                 </a>
                                 <p class="mt-1 text-xs text-chrome-500">
                                     @if ($photoAt) {{ __('Photo taken :time', ['time' => $photoAt->isoFormat('DD-MMM-YY HH:mm')]) }} @endif

@@ -1,0 +1,51 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Bills from drivers: no more \"500 server error\" when the list is long",
+        "ar": "فواتير من السائقين: لا «خطأ 500 في الخادم» بعد الآن عندما تكون القائمة طويلة"
+    },
+    "points": {
+        "en": [
+            "With many bills waiting, the \"Bills from drivers\" page could answer \"500 server error\" when you opened it or pressed a button. This is fixed.",
+            "The bill photos now appear a few at a time, the ones on your screen first, instead of all together.",
+            "A photo you have already seen today is not downloaded again, so the page opens faster the next time.",
+            "The same was done for the dashboard photos on the trip photo checks page."
+        ],
+        "ar": [
+            "عند وجود فواتير كثيرة بالانتظار، كانت صفحة «فواتير من السائقين» تردّ أحيانًا بـ«خطأ 500 في الخادم» عند فتحها أو عند ضغط زر. تم إصلاح ذلك.",
+            "صور الفواتير تظهر الآن قليلًا قليلًا، ما على شاشتك أولًا، بدل أن تُطلب كلها معًا.",
+            "الصورة التي رأيتها اليوم لا تُنزَّل مرة أخرى، فتفتح الصفحة أسرع في المرة التالية.",
+            "وطُبّق الأمر نفسه على صور لوحة العدادات في صفحة فحص صور الرحلات."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the page asked the system for every bill photo at the same moment. With 30 or 40 bills waiting, that was 30 or 40 requests in one second.",
+            "Our hosting allows only a limited number of new connections each second. The requests over that limit were refused, and whoever pressed something in that second got \"500 server error\". The longer the list, the more often it happened.",
+            "Now the photos are asked for a few at a time. The ones on your screen come first; the ones further down come when you scroll to them. A photo that fails is tried again by itself.",
+            "Your browser also keeps each photo for the working day, so opening the page again does not download them all again.",
+            "Nothing else changes on the page: the same lists, the same buttons. You may see a photo appear a moment after its row. There is no before and after picture because the screen looks the same."
+        ],
+        "ar": [
+            "سابقًا كانت الصفحة تطلب من النظام كل صور الفواتير في اللحظة نفسها. مع 30 أو 40 فاتورة بالانتظار يصبح ذلك 30 أو 40 طلبًا في ثانية واحدة.",
+            "الاستضافة عندنا تسمح بعدد محدود من الاتصالات الجديدة في كل ثانية. الطلبات الزائدة عن الحد كانت تُرفض، ومن يضغط شيئًا في تلك الثانية يظهر له «خطأ 500 في الخادم». وكلما طالت القائمة تكرر ذلك أكثر.",
+            "الآن تُطلب الصور قليلًا قليلًا. ما على شاشتك يأتي أولًا، وما في الأسفل يأتي عندما تنزل إليه. والصورة التي تفشل تُعاد محاولتها تلقائيًا.",
+            "ومتصفحك يحتفظ بكل صورة طوال يوم العمل، ففتح الصفحة مرة أخرى لا ينزّلها كلها من جديد.",
+            "لا شيء آخر يتغير في الصفحة: القوائم نفسها والأزرار نفسها. قد ترى الصورة تظهر بعد صفّها بلحظة. لا توجد صورة قبل وبعد لأن الشاشة تبدو كما هي."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expense, then \"Bills from drivers\".",
+            "Work as before: check a bill, reject it, or mark that the driver was told.",
+            "A photo can take a moment to appear after its row. Scroll down and the next photos appear.",
+            "If you still see \"500 server error\", wait a few seconds, refresh the page, and tell the office which page and what time."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم «مصروفات»، ثم «فواتير من السائقين».",
+            "اعمل كما كنت: افحص الفاتورة، أو ارفضها، أو سجّل أن السائق أُبلغ.",
+            "قد تتأخر الصورة لحظة بعد ظهور صفّها. انزل في الصفحة فتظهر الصور التالية.",
+            "إذا ظهر لك «خطأ 500 في الخادم» مرة أخرى، انتظر بضع ثوانٍ ثم حدّث الصفحة، وأخبر المكتب بالصفحة والوقت."
+        ]
+    }
+}

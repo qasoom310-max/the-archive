@@ -162,7 +162,9 @@ final class DriverTripController
         }
         abort_unless($path !== '' && Storage::disk(LimoTripRun::DISK)->exists($path), 404);
 
-        return Storage::disk(LimoTripRun::DISK)->response($path);
+        // An old photo (?old=N) is never kept: its address has no file mark.
+        return Storage::disk(LimoTripRun::DISK)->response($path, null,
+            $old === null ? DriverBillController::keepHeaders($request) : []);
     }
 
     /**

@@ -115,6 +115,32 @@ final class LimoTripPhotoChecksTest extends TestCase
         $this->assertSame(LimoTripRun::SOURCE_CAMERA, LimoTripRun::query()->sole()->start_photo_source);
     }
 
+    /**
+     * The check list hands its dashboard photos to the queue (a few at a
+     * time), and the browser may keep one it got by its versioned address.
+     * A retake is another file, so another address: never the old photo.
+     */
+    public function test_the_check_list_queues_its_photos_and_a_retake_is_a_new_address(): void
+    {
+        $run = $this->driveTrip();
+
+        $html = Livewire::test(TripPhotoChecks::class)->html();
+        foreach (['start', 'end'] as $stage) {
+            $this->assertStringContainsString('data-photo-src="' . e($run->photoUrl($stage)) . '"', $html);
+        }
+        $this->assertDoesNotMatchRegularExpression('/<img[^>]*\ssrc="[^"]*trip-run/', $html);
+
+        $kept = (string) $this->get($run->photoUrl('end'))->assertOk()->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $kept);
+        $this->assertStringContainsString('max-age=28800', $kept);
+        $bare = (string) $this->get(route('limousine.trip_run.photo', ['run' => $run->id, 'stage' => 'end']))->assertOk()->headers->get('Cache-Control');
+        $this->assertStringNotContainsString('max-age', $bare);
+
+        $before = $run->photoUrl('end');
+        $run->forceFill(['end_photo' => 'another/file.jpg']);
+        $this->assertNotSame($before, $run->photoUrl('end'));
+    }
+
     public function test_an_ended_trip_waits_for_the_check_and_is_a_duty_until_approved(): void
     {
         $run = $this->driveTrip();

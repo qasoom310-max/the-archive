@@ -59,53 +59,93 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. The newest errors in the live log, to find a server error a member of staff reported.
-          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(120); ini_set('memory_limit', '512M');
+          // READ-ONLY. When the database refused connections, whose sign-in it hit, and what the host's limit log says.
+          use Illuminate\Support\Facades\DB;
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(150); ini_set('memory_limit', '512M');
           require 'vendor/autoload.php';
           $app = require 'bootstrap/app.php';
           $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-          echo 'now: ' . date('Y-m-d H:i:s') . ' ' . date_default_timezone_get() . "\n";
-          $hours = 8;
-          $cut = date('Y-m-d H:i:s', time() - $hours * 3600);
-          foreach (glob(storage_path('logs') . '/*') ?: [] as $f) { echo '  file ' . basename($f) . ' ' . filesize($f) . ' bytes, changed ' . date('Y-m-d H:i:s', (int) filemtime($f)) . "\n"; }
+          echo 'now: ' . date('Y-m-d H:i:s') . ' ' . date_default_timezone_get() . ' (UTC ' . gmdate('H:i:s') . ")\n";
           $file = storage_path('logs/laravel.log');
-          $size = (int) filesize($file); $take = min($size, 14 * 1024 * 1024);
+          $size = (int) filesize($file); $take = min($size, 40 * 1024 * 1024);
           $h = fopen($file, 'rb'); fseek($h, $size - $take); $text = (string) fread($h, $take); fclose($h);
           $parts = preg_split('/^(?=\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] )/m', $text) ?: [];
-          $kept = []; $warn = []; $counts = []; $oldest = null;
+          unset($text);
+          $byHour = []; $byMinute = []; $sessions = []; $other = []; $kinds = []; $oldest = null; $today = date('Y-m-d');
           foreach ($parts as $p) {
-              if (! preg_match('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] (\w+)\.(\w+): /', $p, $m)) continue;
-              if ($oldest === null) $oldest = $m[1];
-              if ($m[1] < $cut) continue;
-              $level = $m[3];
-              $first = (string) strtok($p, "\n");
-              $sig = $level . ' ' . substr((string) preg_replace('/\d+/', 'N', substr($first, 22)), 0, 120);
-              $counts[$sig] = ($counts[$sig] ?? 0) + 1;
-              if (in_array($level, ['ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY'], true)) { $kept[] = $p; } else { $warn[] = $first; }
+              if (! preg_match('/^\[(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}):\d{2}\] \w+\.(\w+): (.*)$/m', $p, $m)) continue;
+              if ($oldest === null) $oldest = $m[1] . ' ' . $m[2] . ':' . $m[3];
+              if (! in_array($m[4], ['ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY'], true)) continue;
+              if (str_contains($m[5], 'proc_open')) continue;
+              if (str_contains($m[5], 'Operation not permitted')) {
+                  $byHour[$m[1] . ' ' . $m[2]] = ($byHour[$m[1] . ' ' . $m[2]] ?? 0) + 1;
+                  if ($m[1] === $today) $byMinute[$m[2] . ':' . $m[3]] = ($byMinute[$m[2] . ':' . $m[3]] ?? 0) + 1;
+                  $table = preg_match('/SQL: (\w+) .*?`(\w+)`/', $m[5], $t) ? $t[1] . ' ' . $t[2] : 'other';
+                  $kinds[$table] = ($kinds[$table] ?? 0) + 1;
+                  if ($m[1] === $today && preg_match('/`sessions` where `id` = (\w{20,})/', $m[5], $s)) $sessions[$s[1]][] = $m[2] . ':' . $m[3];
+                  continue;
+              }
+              $other[] = $p;
           }
           echo "the part read starts at: $oldest\n";
-          echo "entries since $cut by kind:\n"; arsort($counts);
-          foreach (array_slice($counts, 0, 40, true) as $sig => $n) echo "  $n x $sig\n";
-          echo "\n=== errors, newest last (" . count($kept) . ")\n";
-          foreach (array_slice($kept, -30) as $p) {
-              $lines = explode("\n", $p);
-              echo substr($lines[0], 0, 1800) . "\n";
-              $shown = 0;
-              foreach (array_slice($lines, 1) as $l) {
-                  if ($shown >= 16) break;
-                  if (preg_match('/^#\d+ /', $l) || str_contains($l, '[previous exception]') || str_contains($l, '[stacktrace]')) { echo '   ' . substr($l, 0, 260) . "\n"; $shown++; }
+          echo "database refusals per hour:\n"; foreach ($byHour as $k => $n) echo "  $k:00  $n\n";
+          echo "today per minute:\n"; foreach ($byMinute as $k => $n) echo "  $k  $n\n";
+          echo "what was being read when refused:\n"; foreach ($kinds as $k => $n) echo "  $n x $k\n";
+          echo "\nsign-ins hit today (" . count($sessions) . "):\n";
+          foreach ($sessions as $id => $times) {
+              $row = null;
+              try { $row = DB::table('sessions')->where('id', $id)->first(); } catch (\Throwable $e) { echo '  lookup failed: ' . substr($e->getMessage(), 0, 120) . "\n"; }
+              $who = 'no row now';
+              if ($row !== null) {
+                  $hint = '';
+                  $payload = @unserialize((string) base64_decode((string) $row->payload));
+                  if (is_array($payload)) { foreach ($payload as $k => $v) { if (is_scalar($v) && stripos((string) $k, 'workspace') !== false) $hint .= " $k=$v"; } }
+                  $who = 'user ' . ($row->user_id ?? 'none') . $hint . ', last seen ' . date('H:i:s', (int) $row->last_activity) . ', ' . substr((string) ($row->user_agent ?? ''), 0, 90);
               }
-              echo "\n";
+              echo '  ' . substr($id, 0, 6) . '… ' . count($times) . ' refusals at ' . implode(' ', array_unique($times)) . ' | ' . $who . "\n";
           }
-          echo "=== the last 25 lines that are not errors\n";
-          foreach (array_slice($warn, -25) as $w) echo '  ' . substr($w, 0, 500) . "\n";
-          foreach ([base_path('error_log'), public_path('error_log'), dirname(base_path()) . '/error_log'] as $f) {
-              if (! is_file($f)) continue;
-              $s = (int) filesize($f); $t = min($s, 60000);
-              $h = fopen($f, 'rb'); fseek($h, $s - $t); $tail = (string) fread($h, $t); fclose($h);
-              echo "\n=== " . $f . ' (' . $s . ' bytes, changed ' . date('Y-m-d H:i:s', (int) filemtime($f)) . ")\n";
-              foreach (array_slice(explode("\n", trim($tail)), -30) as $l) echo '  ' . substr($l, 0, 600) . "\n";
+          echo "\n=== other errors that are not the scheduler (" . count($other) . "), newest last\n";
+          foreach (array_slice($other, -12) as $p) {
+              $lines = explode("\n", $p);
+              echo substr($lines[0], 0, 1500) . "\n";
+              $shown = 0;
+              foreach (array_slice($lines, 1) as $l) { if ($shown >= 8) break; if (preg_match('/^#\d+ /', $l)) { echo '   ' . substr($l, 0, 240) . "\n"; $shown++; } }
           }
+          // The host's own files: its database limit log, and any error_log changed today.
+          $home = getenv('HOME') ?: dirname(base_path(), 4);
+          echo "\n=== host files\n";
+          $found = [];
+          $walk = function (string $dir, int $depth) use (&$walk, &$found): void {
+              if ($depth > 5) return;
+              $items = @scandir($dir); if ($items === false) return;
+              foreach ($items as $i) {
+                  if ($i === '.' || $i === '..') continue;
+                  $path = $dir . '/' . $i;
+                  if (is_link($path)) continue;
+                  if (is_dir($path)) {
+                      if (in_array($i, ['vendor', 'node_modules', 'wp-content', 'wp-includes', 'wp-admin', 'storage', '.git', 'cache', '.cache', 'tmp', 'mail', '.trash', 'build'], true)) continue;
+                      $walk($path, $depth + 1); continue;
+                  }
+                  if (stripos($i, 'mysql') !== false && stripos($i, 'limit') !== false) $found['limit'][] = $path;
+                  if ($i === 'error_log' && (int) @filemtime($path) > time() - 86400) $found['error'][] = $path;
+              }
+          };
+          $walk($home, 0);
+          $tail = function (string $f, int $bytes): string { $s = (int) filesize($f); $t = min($s, $bytes); $h = fopen($f, 'rb'); fseek($h, $s - $t); $x = (string) fread($h, $t); fclose($h); return $x; };
+          foreach ($found['limit'] ?? [] as $f) {
+              echo 'limit log: ' . $f . ' (' . filesize($f) . ' bytes, changed ' . date('Y-m-d H:i:s', (int) filemtime($f)) . ")\n";
+              $lines = explode("\n", trim($tail($f, 400000)));
+              $utcDay = gmdate('Y-m-d'); $perHour = []; $todayLines = [];
+              foreach ($lines as $l) { if (str_contains($l, $utcDay) || str_contains($l, $today)) { $todayLines[] = $l; if (preg_match('/(\d{2}):\d{2}:\d{2}/', $l, $hm)) $perHour[$hm[1]] = ($perHour[$hm[1]] ?? 0) + 1; } }
+              echo '  lines today: ' . count($todayLines) . "\n  per hour (the log's own clock):"; foreach ($perHour as $k => $n) echo " $k:$n"; echo "\n";
+              foreach (array_slice($todayLines, -45) as $l) echo '  ' . substr($l, 0, 420) . "\n";
+              if ($todayLines === []) foreach (array_slice($lines, -12) as $l) echo '  (older) ' . substr($l, 0, 420) . "\n";
+          }
+          foreach ($found['error'] ?? [] as $f) {
+              echo 'error_log: ' . $f . ' (' . filesize($f) . ' bytes, changed ' . date('Y-m-d H:i:s', (int) filemtime($f)) . ")\n";
+              foreach (array_slice(explode("\n", trim($tail($f, 40000))), -12) as $l) echo '  ' . substr($l, 0, 500) . "\n";
+          }
+          if ($found === []) echo "none found under the home folder\n";
           echo "done\n";
           LOOKEOF
           CODE=0

@@ -5969,5 +5969,16 @@
     "I checked: this is a different bill.": "تحققت: هذه فاتورة مختلفة.",
     "The invoice or receipt number printed on the bill. It stops the same bill being entered twice.": "رقم الفاتورة أو الإيصال المطبوع عليها. يمنع إدخال الفاتورة نفسها مرتين.",
     "Download as Excel": "تنزيل كملف Excel",
-    "Service type": "نوع الخدمة"
+    "Service type": "نوع الخدمة",
+    "Its older copy is not on his cash: decide on the two bills themselves.": "نسختها الأقدم ليست على عهدته: قرّر في الفاتورتين نفسيهما.",
+    "This bill could not be deleted.": "تعذّر حذف هذه الفاتورة.",
+    "This bill is no longer listed as entered twice.": "هذه الفاتورة لم تعد مدرجة كمدخلة مرتين.",
+    "The very same photo, saved twice.": "الصورة نفسها تماماً، حُفظت مرتين.",
+    "Same amount and bill date, entered on two different days.": "المبلغ نفسه وتاريخ الفاتورة نفسه، أُدخلت في يومين مختلفين.",
+    "Same bill number.": "رقم الفاتورة نفسه.",
+    "Same bill date, the amount read a little differently.": "تاريخ الفاتورة نفسه، والمبلغ قُرئ باختلاف بسيط.",
+    "Same amount, the date read differently.": "المبلغ نفسه، والتاريخ قُرئ بشكل مختلف.",
+    "The older copy is in Expenses but not on his cash.": "النسخة الأقدم موجودة في المصروفات لكنها ليست على عهدته.",
+    "A closing has locked this bill.": "إقفال سابق قفل هذه الفاتورة.",
+    "A commission was paid through this expense.": "دُفعت عمولة من خلال هذا المصروف."
 }

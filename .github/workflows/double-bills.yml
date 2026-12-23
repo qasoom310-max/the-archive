@@ -1,0 +1,134 @@
+name: Driver bills entered twice (manual)
+
+# Runs `php artisan limo:double-bills` on the live server.
+#
+# A pile of a driver's papers entered a second time counts every bill twice on
+# his cash, and the office reads "we owe him" for money nobody owes. This
+# lists, per driver, the bills that are in twice: the ones that are sure (the
+# same amount and bill date, entered on another day, in a sitting that mostly
+# repeated older bills) and the ones a person must look at. With "change"
+# ticked it deletes the NEWER copy of every sure pair of the named drivers,
+# from his cash and from Expenses, all of them or none. A pair that needs a
+# look is deleted only when its line id is given in "also".
+#
+# Run it first WITHOUT "change" and read the report. Then run it again with
+# the drivers named, "change" ticked, who decided it, and the number of bills
+# the first run found: another number changes nothing.
+#
+# The report names drivers and carries amounts, so it is never printed in
+# this log. It is sealed with the REPORT_KEY secret and kept for one day as
+# the file "double-bills". To read it, on a machine that holds the same key:
+#   gh run download <run id> -n double-bills -D <an empty folder>
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+#     -pass file:<the key file> -in <that folder>/report.enc
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: 'Workspace id (7 = the limousine database)'
+        required: true
+        default: '7'
+      drivers:
+        description: 'Only these driver ids, comma separated ("" for every driver; needed with "change")'
+        required: false
+        default: ''
+      also:
+        description: 'With "change": line ids of extra copies that need a look, to delete as well, comma separated'
+        required: false
+        default: ''
+      change:
+        description: 'Delete the extra copies (left off: only list them)'
+        type: boolean
+        required: true
+        default: false
+      said_by:
+        description: 'With "change": the user id of who decided it'
+        required: false
+        default: ''
+      expect:
+        description: 'With "change": how many bills this must delete'
+        required: false
+        default: ''
+
+concurrency:
+  group: double-bills
+  cancel-in-progress: false
+
+jobs:
+  bills:
+    name: Run on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run limo:double-bills (sealed, never printed here)
+        env:
+          WS: ${{ inputs.workspace }}
+          DRIVERS: ${{ inputs.drivers }}
+          ALSO: ${{ inputs.also }}
+          CHANGE: ${{ inputs.change }}
+          SAID_BY: ${{ inputs.said_by }}
+          EXPECT: ${{ inputs.expect }}
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          set -euo pipefail
+
+          # Every value is checked before it goes anywhere near the server.
+          number() { case "$2" in (''|*[!0-9]*) echo "$1 must be a number"; exit 1;; esac; }
+          numbers() { case "$2" in (*[!0-9,]*) echo "$1 must be numbers with commas between them"; exit 1;; esac; }
+          number workspace "$WS"
+          numbers drivers "$DRIVERS"
+          numbers also "$ALSO"
+          if [ "$CHANGE" = "true" ]; then
+            number said_by "$SAID_BY"
+            number expect "$EXPECT"
+            if [ -z "$DRIVERS" ]; then echo "change needs the drivers"; exit 1; fi
+          elif [ -n "$ALSO" ]; then
+            echo "also only goes with change"; exit 1
+          fi
+          # No key, no report: without it the names would have to be printed.
+          if [ -z "${REPORT_KEY:-}" ]; then
+            echo "REPORT_KEY is not set, so nothing was run."
+            exit 1
+          fi
+
+          OPT="--workspace=$WS"
+          for id in $(printf '%s' "$DRIVERS" | tr ',' ' '); do OPT="$OPT --driver=$id"; done
+          if [ "$CHANGE" = "true" ]; then
+            OPT="$OPT --change --said-by=$SAID_BY --expect=$EXPECT"
+            for id in $(printf '%s' "$ALSO" | tr ',' ' '); do OPT="$OPT --also=$id"; done
+          fi
+
+          umask 077
+          CODE=0
+          # Everything the command says, errors included, goes into the file.
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:double-bills $OPT" \
+            > report.txt 2>&1 || CODE=$?
+
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
+            -pass env:REPORT_KEY -in report.txt -out report.enc
+          echo "Sealed $(wc -l < report.txt) lines. The command ended with code $CODE."
+          rm -f report.txt
+          exit "$CODE"
+
+      - name: Keep the sealed report for one day
+        if: always() && hashFiles('report.enc') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: double-bills
+          path: report.enc
+          if-no-files-found: error
+          retention-days: 1

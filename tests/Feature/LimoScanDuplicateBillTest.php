@@ -18,6 +18,8 @@ use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoDriverBill;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Models\LimoPettyAdvance;
+use Modules\Limousine\Models\LimoPettyLine;
 use Modules\Limousine\Services\BillScanner;
 use Modules\Limousine\Services\ScannedBillDuplicates;
 use Modules\Limousine\Support\BillReader;
@@ -27,8 +29,9 @@ use Tests\TestCase;
 
 /**
  * The same bill is never entered twice: the very same photo or the same bill
- * number is refused, and a bill with the same supplier, date and total is
- * saved only once somebody says it is a different bill.
+ * number is refused, and a bill with the same date and total (from the same
+ * supplier, or for the same driver) is saved only once somebody says it is a
+ * different bill. A pile entered again is stopped after two repeats.
  */
 final class LimoScanDuplicateBillTest extends TestCase
 {
@@ -162,6 +165,106 @@ final class LimoScanDuplicateBillTest extends TestCase
         Livewire::test(ExpenseScan::class)->set('driver', 'none')->call('review', $this->upload())
             ->assertSeeHtml('data-scan-duplicate="confirm"')
             ->call('save')->assertHasErrors('notDuplicate');
+    }
+
+    public function test_the_same_driver_date_and_total_is_caught_whatever_the_supplier_reads(): void
+    {
+        $driver = LimoDriver::query()->create(['name' => 'Sam Driver']);
+        $other = LimoDriver::query()->create(['name' => 'Tom Driver']);
+
+        // Entered once, the supplier read in Arabic.
+        $this->reads('', 'محطة تجريبية');
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(600))->call('save')->assertHasNoErrors();
+        $first = LimoExpense::query()->sole();
+
+        // The same paper again, the supplier now read in English: nothing but
+        // the driver, the date and the total says it is the same bill.
+        $this->reads('', 'Demo Station');
+        $page = Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(610))
+            ->assertSeeHtml('data-scan-duplicate="confirm"')
+            ->assertSee('This driver already has a bill with the same date and total.')
+            ->assertSee($first->reference)
+            ->call('save')->assertHasErrors('notDuplicate');
+        $this->assertSame(1, LimoExpense::query()->count());
+
+        // Another driver's bill for the same day and amount is not his.
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $other->id)->call('review', $this->upload(620))
+            ->assertDontSeeHtml('data-scan-duplicate');
+        // Nor is an office bill with no driver.
+        Livewire::test(ExpenseScan::class)->set('driver', 'none')->call('review', $this->upload(630))
+            ->assertDontSeeHtml('data-scan-duplicate');
+
+        // A real second bill (the toll back the same day) is saved on a person's word.
+        $page->set('notDuplicate', true)->call('save')->assertHasNoErrors();
+        $this->assertSame(2, LimoExpense::query()->count());
+    }
+
+    public function test_a_bill_on_the_drivers_cash_counts_as_his_even_without_his_name_on_it(): void
+    {
+        $driver = LimoDriver::query()->create(['name' => 'Sam Driver']);
+        $expense = LimoExpense::query()->create(['date' => now()->toDateString(), 'category' => 'fuel', 'payee' => 'محطة', 'net_amount' => 22, 'vat_rate' => 0]);
+        $advance = LimoPettyAdvance::query()->create(['driver_id' => $driver->id, 'amount' => 100, 'date' => now()->toDateString()]);
+        LimoPettyLine::query()->create(['advance_id' => $advance->id, 'expense_id' => $expense->id, 'date' => now()->toDateString(), 'amount' => 22]);
+
+        $guard = app(ScannedBillDuplicates::class);
+        $this->assertSame(ScannedBillDuplicates::DRIVER, $guard->find(null, 'Demo Station', '', now()->toDateString(), 22.0, null, (int) $driver->id)[0]['kind'] ?? null);
+        // Two different bill numbers are two bills, for a driver too.
+        $expense->forceFill(['bill_no' => 'A-100', 'bill_no_key' => 'a100'])->save();
+        $this->assertSame([], $guard->find(null, 'Demo Station', 'B-200', now()->toDateString(), 22.0, null, (int) $driver->id));
+    }
+
+    public function test_a_pile_entered_again_is_stopped_after_two_repeats(): void
+    {
+        $driver = LimoDriver::query()->create(['name' => 'Sam Driver']);
+        $day = now()->toDateString();
+
+        // His pile, entered three days ago: four bills of the same day.
+        $this->travel(-3)->days();
+        foreach ([11.0, 12.0, 13.0, 14.0] as $total) {
+            LimoExpense::query()->create(['date' => $day, 'category' => 'fuel', 'payee' => 'محطة', 'net_amount' => $total, 'vat_rate' => 0, 'driver_id' => $driver->id]);
+        }
+        $this->travelBack();
+
+        // Today the same papers come again. The first two pass on a tick.
+        foreach ([11.0, 12.0] as $i => $total) {
+            $this->reads('', 'Demo Station', $total);
+            Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(600 + $i))
+                ->assertSeeHtml('data-scan-duplicate="confirm"')
+                ->assertDontSeeHtml('data-scan-pile')
+                ->set('notDuplicate', true)->call('save')->assertHasNoErrors();
+        }
+        $this->assertSame(6, LimoExpense::query()->count());
+        $this->assertSame(2, app(ScannedBillDuplicates::class)->repeatsToday((int) $driver->id));
+
+        // The third repeat is refused, tick or no tick.
+        $this->reads('', 'Demo Station', 13.0);
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(610))
+            ->assertSeeHtml('data-scan-duplicate="blocked"')
+            ->assertSeeHtml('data-scan-pile')
+            ->assertDontSeeHtml('data-scan-not-duplicate')
+            ->set('notDuplicate', true)
+            ->call('save')->assertHasErrors('duplicate')
+            ->call('saveAndNext')->assertHasErrors('duplicate');
+        $this->assertSame(6, LimoExpense::query()->count());
+
+        // A bill of his that is new is still saved as usual.
+        $this->reads('', 'Demo Station', 99.0);
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(620))
+            ->assertDontSeeHtml('data-scan-duplicate')
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame(7, LimoExpense::query()->count());
+
+        // Only the owner saves one more: he is asked for his word, like any look-alike.
+        $owner = User::factory()->create(['is_admin' => true]);
+        $owner->forceFill(['is_super_admin' => true])->save();
+        $this->actingAs($owner);
+        $this->reads('', 'Demo Station', 13.0);
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(630))
+            ->assertSeeHtml('data-scan-duplicate="confirm"')
+            ->assertDontSeeHtml('data-scan-pile')
+            ->call('save')->assertHasErrors('notDuplicate')
+            ->set('notDuplicate', true)->call('save')->assertHasNoErrors();
+        $this->assertSame(8, LimoExpense::query()->count());
     }
 
     public function test_the_matching_rules(): void

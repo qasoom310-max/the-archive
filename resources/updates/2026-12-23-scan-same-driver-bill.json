@@ -1,0 +1,63 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Scan a bill: a driver's bill is caught even when the shop name reads differently",
+        "ar": "مسح فاتورة: فاتورة السائق تُكتشف حتى لو قُرئ اسم المحل بشكل مختلف"
+    },
+    "points": {
+        "en": [
+            "When you scan a bill for a driver, it is now compared with every bill that driver already has. The same date and the same total is enough for a warning, whatever the shop name reads.",
+            "The warning says \"This driver already has a bill with the same date and total.\" and shows the saved bill. It is saved only when you tick \"I checked: this is a different bill.\"",
+            "If two bills saved for a driver in one day already repeat his older bills, the next repeat is not saved at all: his pile of papers was entered before. Only the owner can save one more."
+        ],
+        "ar": [
+            "عند مسح فاتورة لسائق، تُقارن الآن مع كل فواتير هذا السائق المحفوظة. نفس التاريخ ونفس الإجمالي يكفيان للتنبيه، مهما قُرئ اسم المحل.",
+            "يقول التنبيه «لهذا السائق فاتورة محفوظة بنفس التاريخ والإجمالي.» ويعرض الفاتورة المحفوظة. تُحفظ فقط عندما تضع علامة على «تحققت: هذه فاتورة مختلفة.»",
+            "إذا كانت فاتورتان محفوظتان لسائق في يوم واحد تكرّران فواتير قديمة له، فالتكرار التالي لا يُحفظ أبدًا: مجموعة أوراقه أُدخلت من قبل. المالك فقط يستطيع حفظ واحدة أخرى."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a scanned bill was compared with saved bills by its photo, by its bill number, and by supplier, date and total together. The last check needed the supplier name to read the same both times.",
+            "That left a gap. The reader sometimes writes one shop in Arabic and the next time in English, or shortens it. Old bills also have no stored bill number or photo to compare. So a paper entered a second time could pass with no warning at all.",
+            "Now the driver is what ties two bills together. A bill scanned for a driver is compared with all the bills of that driver, including the ones counted on cash he was given. The same date and the same total brings the amber box, whatever the supplier reads.",
+            "It stays a question, not a refusal, because two real bills can match: the toll going and the toll coming back on the same day, or two equal fuel fills. Two different bill numbers still mean two different bills, and no warning is shown.",
+            "A whole pile is treated more strictly. When two bills saved for a driver today already repeat bills of his that were entered on an earlier day, the screen turns red on the next repeat and the save buttons are switched off. A new bill of his, one that repeats nothing, is still saved as usual.",
+            "Office bills with no driver are checked as before."
+        ],
+        "ar": [
+            "سابقًا كانت الفاتورة الممسوحة تُقارن بالفواتير المحفوظة بصورتها، وبرقمها، وبالمورد والتاريخ والإجمالي معًا. الفحص الأخير كان يحتاج أن يُقرأ اسم المورد بالشكل نفسه في المرتين.",
+            "هذا ترك ثغرة. القارئ يكتب أحيانًا اسم المحل بالعربية ومرة أخرى بالإنجليزية، أو يختصره. والفواتير القديمة ليس لها رقم فاتورة أو صورة محفوظة للمقارنة. فكانت الورقة المُدخلة مرة ثانية تمر دون أي تنبيه.",
+            "الآن السائق هو ما يربط الفاتورتين. الفاتورة الممسوحة لسائق تُقارن بكل فواتير هذا السائق، ومنها المحسوبة على النقد الذي أُعطي له. نفس التاريخ ونفس الإجمالي يُظهران المربع الأصفر، مهما قُرئ اسم المورد.",
+            "يبقى ذلك سؤالًا لا رفضًا، لأن فاتورتين حقيقيتين قد تتطابقان: رسوم الذهاب ورسوم العودة في اليوم نفسه، أو تعبئتا وقود متساويتان. رقمان مختلفان للفاتورة يعنيان فاتورتين مختلفتين، ولا يظهر أي تنبيه.",
+            "المجموعة الكاملة تُعامل بصرامة أكبر. عندما تكون فاتورتان محفوظتان لسائق اليوم تكرّران فواتير له أُدخلت في يوم سابق، تصبح الشاشة حمراء عند التكرار التالي وتتوقف أزرار الحفظ. فاتورة جديدة له لا تكرّر شيئًا تُحفظ كالمعتاد.",
+            "فواتير المكتب التي بلا سائق تُفحص كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expenses, then press \"Scan a bill\". Choose the driver and take the photo of the bill.",
+            "If an amber box says \"This bill may already have been scanned.\" with the line \"This driver already has a bill with the same date and total.\", press the expense number in the box to open the saved bill.",
+            "Compare the two. If it is the same paper, press \"Discard\". If it is a different bill, tick \"I checked: this is a different bill.\" and save as usual.",
+            "If the box is red and says his pile of papers is already in the system, stop scanning that pile. Open Petty Cash, open the driver's page, and look at the list of bills entered twice.",
+            "If one of those papers is really a new bill, give it to the owner: only the owner can save it."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم المصروفات، ثم اضغط «مسح فاتورة». اختر السائق وصوّر الفاتورة.",
+            "إذا ظهر مربع أصفر يقول «قد تكون هذه الفاتورة مُسحت من قبل.» مع السطر «لهذا السائق فاتورة محفوظة بنفس التاريخ والإجمالي.»، اضغط رقم المصروف في المربع لفتح الفاتورة المحفوظة.",
+            "قارن بين الاثنتين. إذا كانت الورقة نفسها، اضغط «تجاهل». إذا كانت فاتورة مختلفة، ضع علامة على «تحققت: هذه فاتورة مختلفة.» واحفظ كالمعتاد.",
+            "إذا كان المربع أحمر ويقول إن مجموعة أوراقه موجودة في النظام، توقّف عن مسح هذه المجموعة. افتح العهدة النقدية، ثم صفحة السائق، وانظر إلى قائمة الفواتير المُدخلة مرتين.",
+            "إذا كانت إحدى هذه الأوراق فاتورة جديدة فعلًا، أعطها للمالك: المالك فقط يستطيع حفظها."
+        ]
+    },
+    "images": [
+        {
+            "before": "review-before.png",
+            "after": "review-after.png",
+            "caption": {
+                "en": "The same paper scanned again for the same driver, the shop name read in another language. Before: no warning. After: an amber box shows the saved bill and asks you to check.",
+                "ar": "الورقة نفسها مُسحت مرة أخرى للسائق نفسه، واسم المحل قُرئ بلغة أخرى. قبل: لا تنبيه. بعد: مربع أصفر يعرض الفاتورة المحفوظة ويطلب منك التحقق."
+            }
+        }
+    ]
+}

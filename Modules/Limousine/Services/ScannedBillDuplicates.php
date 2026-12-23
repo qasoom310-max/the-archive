@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Services;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoExpense;
 
@@ -11,16 +15,25 @@ use Modules\Limousine\Models\LimoExpense;
  * Has this bill already been entered? The one place that decides it, for
  * every bill scanned into an expense (by the office or sent by a driver).
  *
- * Three ways a saved expense can be the same bill, strongest first:
+ * Four ways a saved expense can be the same bill, strongest first:
  *  - PHOTO: the very same photo file was scanned before.
  *  - NUMBER: the same bill number, from the same supplier or for the same
  *    total.
  *  - FIGURES: the same supplier, date and total, and no two different bill
  *    numbers that would tell them apart.
  *
- * PHOTO and NUMBER stop the bill being saved. FIGURES only asks the person to
- * confirm: two real bills can carry the same supplier, day and amount (two
- * fills of the same car at the same station), and the reader can misread.
+ *  - DRIVER: the same driver already has a bill with this date and total,
+ *    whatever the supplier reads. The reader spells one shop two ways (once
+ *    in Arabic, once in English), so the supplier cannot be what decides it.
+ *
+ * PHOTO and NUMBER stop the bill being saved. FIGURES and DRIVER only ask the
+ * person to confirm: two real bills can carry the same day and amount (two
+ * fills of the same car, the causeway toll there and back), and the reader
+ * can misread.
+ *
+ * A PILE is different: when bills saved for a driver today already repeat
+ * older bills of his {@see PILE} times, the pile was entered before, and the
+ * next repeat is not saved on a tick ({@see repeatsToday()}).
  */
 final class ScannedBillDuplicates
 {
@@ -29,6 +42,11 @@ final class ScannedBillDuplicates
     public const NUMBER = 'number';
 
     public const FIGURES = 'figures';
+
+    public const DRIVER = 'driver';
+
+    /** This many repeats saved for one driver in one day is a pile entered again. */
+    public const PILE = 2;
 
     /** The columns are there (the migration has run in this database). */
     public static function ready(): bool
@@ -76,7 +94,7 @@ final class ScannedBillDuplicates
      *
      * @return list<array{kind: string, expense: LimoExpense}>
      */
-    public function find(?string $hash, string $payee, string $billNo, string $date, float $total, ?int $ignoreExpenseId = null): array
+    public function find(?string $hash, string $payee, string $billNo, string $date, float $total, ?int $ignoreExpenseId = null, ?int $driverId = null): array
     {
         if (! self::ready()) {
             return [];
@@ -128,7 +146,25 @@ final class ScannedBillDuplicates
             }
         }
 
-        $order = [self::PHOTO => 0, self::NUMBER => 1, self::FIGURES => 2];
+        if ($driverId !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 && $total > 0.0 && Schema::hasColumn('limo_expenses', 'driver_id')) {
+            $candidates = LimoExpense::query()->whereDate('date', $date)
+                ->whereBetween('amount', [$total - 0.0005, $total + 0.0005])
+                ->where(static fn (Builder $mine) => self::ofDriver($mine, $driverId, 'limo_expenses'))
+                ->orderBy('id')->limit(50)->get();
+            foreach ($candidates as $expense) {
+                if (isset($found[(int) $expense->id]) || $skip($expense)) {
+                    continue;
+                }
+                // Two different bill numbers are two bills, whatever else matches.
+                $otherKey = (string) ($expense->getAttribute('bill_no_key') ?? '');
+                if ($key !== '' && $otherKey !== '' && $otherKey !== $key) {
+                    continue;
+                }
+                $found[(int) $expense->id] = ['kind' => self::DRIVER, 'expense' => $expense];
+            }
+        }
+
+        $order = [self::PHOTO => 0, self::NUMBER => 1, self::FIGURES => 2, self::DRIVER => 3];
         $out = array_values($found);
         usort($out, static fn (array $a, array $b): int => [$order[$a['kind']], (int) $a['expense']->id] <=> [$order[$b['kind']], (int) $b['expense']->id]);
 
@@ -143,7 +179,72 @@ final class ScannedBillDuplicates
     public static function blocks(array $matches): bool
     {
         foreach ($matches as $match) {
-            if ($match['kind'] !== self::FIGURES) {
+            if (in_array($match['kind'], [self::PHOTO, self::NUMBER], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * How many bills saved for this driver TODAY repeat an older bill of his
+     * (the same date and total, entered on an earlier day). From {@see PILE}
+     * on, a pile of his papers is being entered a second time.
+     */
+    public function repeatsToday(int $driverId): int
+    {
+        if (! Schema::hasColumn('limo_expenses', 'driver_id')) {
+            return 0;
+        }
+        $today = Carbon::today();
+
+        return DB::table('limo_expenses as n')
+            ->where('n.created_at', '>=', $today)
+            ->where(static fn (QueryBuilder $mine) => self::ofDriver($mine, $driverId, 'n'))
+            ->whereExists(static function (QueryBuilder $older) use ($driverId, $today): void {
+                $older->selectRaw('1')->from('limo_expenses as o')
+                    ->where('o.created_at', '<', $today)
+                    ->whereColumn('o.date', 'n.date')
+                    ->whereRaw('abs(o.amount - n.amount) < 0.0005')
+                    ->where(static fn (QueryBuilder $his) => self::ofDriver($his, $driverId, 'o'));
+            })
+            ->count();
+    }
+
+    /**
+     * Narrows to this driver's bills: marked with him, or counted on cash he
+     * was given (a bill can be on his cash without carrying his name).
+     *
+     * @param Builder<LimoExpense>|QueryBuilder $query
+     * @param string $expenses the name the expenses table goes by in this query
+     */
+    private static function ofDriver(Builder|QueryBuilder $query, int $driverId, string $expenses): void
+    {
+        $query->where($expenses . '.driver_id', $driverId);
+        if (! Schema::hasTable('limo_petty_lines') || ! Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+            return;
+        }
+        $query->orWhereExists(static function (QueryBuilder $onCash) use ($driverId, $expenses): void {
+            $onCash->selectRaw('1')->from('limo_petty_lines as pl')
+                ->join('limo_petty_advances as pa', 'pa.id', '=', 'pl.advance_id')
+                ->whereColumn('pl.expense_id', $expenses . '.id')
+                ->where('pa.driver_id', $driverId);
+        });
+    }
+
+    /**
+     * Whether one of these matches is an older bill (entered before today):
+     * the bill on screen would then be one more repeat of an earlier day.
+     *
+     * @param list<array{kind: string, expense: LimoExpense}> $matches
+     */
+    public static function repeatsAnEarlierDay(array $matches): bool
+    {
+        $today = Carbon::today();
+        foreach ($matches as $match) {
+            $created = $match['expense']->getAttribute('created_at');
+            if ($created instanceof \DateTimeInterface && $created < $today) {
                 return true;
             }
         }
@@ -157,6 +258,7 @@ final class ScannedBillDuplicates
         return match ($kind) {
             self::PHOTO => __('The very same photo was scanned before.'),
             self::NUMBER => __('The same bill number is already saved.'),
+            self::DRIVER => __('This driver already has a bill with the same date and total.'),
             default => __('Same supplier, date and total.'),
         };
     }

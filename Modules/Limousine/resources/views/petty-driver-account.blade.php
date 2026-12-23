@@ -195,8 +195,9 @@
                         <td class="px-3 py-2 text-end font-semibold {{ $r['balance'] < 0 ? 'text-red-600' : 'text-chrome-900' }}">{{ $m($r['balance']) }}</td>
                         <td class="px-5 py-2 text-end">
                             {{-- Deleting a cash given and taking a bill off his cash: the
-                                 owner and the accountant. Deleting the bill from Expenses
-                                 and cancelling an entry stay the owner's alone. --}}
+                                 owner and the accountant. Deleting the bill from Expenses:
+                                 the owner, and for now the accountant. Cancelling an entry
+                                 stays the owner's alone. --}}
                             @php $rowDelete = $canDeleteCash && $r['kind'] === 'given' && $r['advance_id']; @endphp
                             @if ($rowDelete || ($canRemoveBill && $r['line_id']) || ($isOwner && $r['move_id']))
                                 <x-dots-menu>
@@ -204,7 +205,7 @@
                                         <a href="{{ url('/app/limousine/petty_cash/' . $r['advance_id']) }}?delete=1" wire:navigate class="{{ $menuItem }} text-red-600" data-account-delete-cash>{{ __('Delete this cash given') }}</a>
                                     @elseif ($r['line_id'])
                                         <button type="button" @click="open = false" wire:click="removeBill({{ $r['line_id'] }}, false)" wire:confirm="{{ $r['expense_id'] ? __('Take this bill off his cash? The expense itself stays in Expenses.') : __('Remove this bill? It was typed here and is not in Expenses, so it is removed for good.') }}" class="{{ $menuItem }}" data-remove-bill>{{ __('Take it off his cash') }}</button>
-                                        @if ($r['expense_id'] && $isOwner)
+                                        @if ($r['expense_id'] && $canDeleteBill)
                                             <button type="button" @click="open = false" wire:click="removeBill({{ $r['line_id'] }}, true)" wire:confirm="{{ __('Delete this bill? It comes off his cash AND is deleted from Expenses. This cannot be undone.') }}" class="{{ $menuItem }} text-red-600" data-delete-bill>{{ __('Delete the bill') }}</button>
                                         @endif
                                     @else

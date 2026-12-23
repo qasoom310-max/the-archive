@@ -89,11 +89,30 @@ final class PettyCash
      * Who may take a bill off a driver's cash: the owner, and the accountant
      * (the owner's word, 2026-12-22). The expense stays in Expenses, marked
      * "not from the cash we gave him" under the name of who did it, and that
-     * person can put it back. DELETING the bill from Expenses as well stays
-     * the owner's alone: the accountant holds no delete on expenses, and this
-     * page must not be a way round that.
+     * person can put it back. DELETING the bill from Expenses as well is its
+     * own rule: {@see mayDeleteBill()}.
      */
     public static function mayRemoveBill(?Authenticatable $user): bool
+    {
+        return $user instanceof User
+            && ($user->isSuperAdmin() || $user->isAccountant())
+            && app(AccessControl::class)->allows($user, 'limousine.petty_cash', Permission::Write);
+    }
+
+    /**
+     * Who may DELETE a bill: off the driver's cash and out of Expenses in one
+     * press, with no way back. The owner. And FOR NOW the accountant: the
+     * owner's word of 2026-12-23, while the bills entered twice are cleared,
+     * so a double bill does not wait for him one by one. He takes it back
+     * when that is done: remove `isAccountant()` here and the button and the
+     * action go with it (both pages read this one rule).
+     *
+     * The accountant holds no delete on the Expenses list, and still does
+     * not: this reaches only a bill counted on a driver's cash, never one a
+     * closing has locked, and every delete is kept in the activity log under
+     * the name of who pressed it, with what the bill was.
+     */
+    public static function mayDeleteBill(?Authenticatable $user): bool
     {
         return $user instanceof User
             && ($user->isSuperAdmin() || $user->isAccountant())

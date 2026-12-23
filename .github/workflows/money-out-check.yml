@@ -59,56 +59,85 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. Which pages were asked for in the seconds the database refused connections, and how many bill photos one page loads.
+          // READ-ONLY. What was done on petty cash in the last hours, and the full petty cash account of the driver(s) we owe the most.
+          use Illuminate\Support\Carbon;
           use Illuminate\Support\Facades\DB;
           use Illuminate\Support\Facades\Schema;
-          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(150); ini_set('memory_limit', '768M');
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(150); ini_set('memory_limit', '512M');
           require 'vendor/autoload.php';
           $app = require 'bootstrap/app.php';
           $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-          echo 'now: ' . date('Y-m-d H:i:s') . ' ' . date_default_timezone_get() . ' (UTC ' . gmdate('H:i:s') . ")\n";
-          $home = getenv('HOME') ?: dirname(base_path(), 4);
           $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
+          $row = function ($r, array $skip = []): string { $a = (array) $r; foreach ($skip as $k) unset($a[$k]); foreach ($a as $k => $v) { if (is_string($v) && strlen($v) > 160) $a[$k] = substr($v, 0, 160) . '…'; if ($v === null) unset($a[$k]); } return json_encode($a, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); };
+          $look = function () use ($row) {
+              $now = Carbon::now();
+              echo 'clock here: ' . $now->toDateTimeString() . ' ' . date_default_timezone_get() . "\n";
+              $petty = app(Modules\Limousine\Services\PettyCash::class);
+
+              echo "\n=== activity in the last 4 hours (everyone), oldest first\n";
+              if (Schema::hasTable('activity_logs')) {
+                  foreach (DB::table('activity_logs')->where('created_at', '>=', $now->copy()->subHours(4))->orderBy('id')->get() as $a) {
+                      echo '  ' . substr((string) $a->created_at, 11) . ' | user ' . ($a->user_id ?? '-') . ' ' . $a->user_name . ' | ' . $a->action . ' | ' . substr((string) $a->subject, 0, 170) . ' | ' . substr((string) $a->description, 0, 220) . "\n";
+                  }
+              }
+
+              echo "\n=== every driver we owe (holds below zero), most owed first\n";
+              $ids = DB::table('limo_petty_advances')->distinct()->pluck('driver_id')->filter()->all();
+              $names = DB::table('rental_drivers')->whereIn('id', $ids)->pluck('name', 'id');
+              $accounts = [];
+              foreach ($ids as $id) { $accounts[$id] = $petty->driverAccount((int) $id); }
+              uasort($accounts, fn ($a, $b) => $a['holds'] <=> $b['holds']);
+              foreach ($accounts as $id => $a) { if ($a['holds'] < 0) echo "  driver $id " . ($names[$id] ?? '?') . ' holds ' . $a['holds'] . ' (given ' . $a['given'] . ', bills ' . $a['bills'] . ', returned ' . $a['returned'] . ', not collected ' . $a['written_off'] . ")\n"; }
+
+              $targets = array_keys(array_filter($accounts, fn ($a) => $a['holds'] <= -430 && $a['holds'] >= -540));
+              foreach ($targets as $id) {
+                  $id = (int) $id;
+                  echo "\n\n################ driver $id " . ($names[$id] ?? '?') . "\n";
+                  echo 'account: ' . json_encode($accounts[$id]) . "\n";
+                  echo 'closing plan: ' . json_encode($petty->closingPlan($id)) . "\n";
+                  $adv = DB::table('limo_petty_advances')->where('driver_id', $id)->orderBy('date')->orderBy('id')->get();
+                  echo "--- cash given (" . count($adv) . ")\n";
+                  foreach ($adv as $a) echo '  ' . $row($a, ['driver_id', 'updated_at', 'confirmed_at', 'confirmed_by', 'settled_at', 'settled_by']) . "\n";
+                  $advIds = $adv->pluck('id')->all() ?: [0];
+                  $refs = $adv->pluck('reference', 'id');
+                  $lines = DB::table('limo_petty_lines')->whereIn('advance_id', $advIds)->orderBy('date')->orderBy('id')->get();
+                  $exp = DB::table('limo_expenses')->whereIn('id', $lines->pluck('expense_id')->filter()->all() ?: [0])->get()->keyBy('id');
+                  echo "--- bills counted on his cash (" . count($lines) . ', total ' . round((float) $lines->sum('amount'), 3) . ")\n";
+                  foreach ($lines as $l) {
+                      $e = $l->expense_id !== null ? ($exp[$l->expense_id] ?? null) : null;
+                      echo '  line ' . $l->id . ' | ' . substr((string) $l->date, 0, 10) . ' | ' . number_format((float) $l->amount, 3) . ' | ' . $l->category . ' | ' . substr((string) $l->description, 0, 70)
+                          . ' | under ' . ($refs[$l->advance_id] ?? $l->advance_id) . ($l->locked_at ? ' | LOCKED closing ' . $l->closing_id : '')
+                          . ' | ' . ($e ? 'expense ' . $e->id . ' ' . $e->reference . ' payee ' . substr((string) ($e->payee ?? ''), 0, 30) . ' made ' . substr((string) $e->created_at, 0, 16) : ($l->expense_id ? 'expense ' . $l->expense_id . ' GONE' : 'typed, not in Expenses'))
+                          . ' | line made ' . substr((string) $l->created_at, 0, 16) . "\n";
+                  }
+                  echo "--- bills that look entered twice (same amount, dates within 3 days)\n";
+                  $arr = $lines->values()->all(); $pairs = 0; $sum = 0.0;
+                  for ($i = 0; $i < count($arr); $i++) for ($j = $i + 1; $j < count($arr); $j++) {
+                      if (abs((float) $arr[$i]->amount - (float) $arr[$j]->amount) > 0.0005) continue;
+                      $days = abs(strtotime((string) $arr[$i]->date) - strtotime((string) $arr[$j]->date)) / 86400;
+                      if ($days > 3) continue;
+                      $pairs++; $sum += (float) $arr[$j]->amount;
+                      echo '  lines ' . $arr[$i]->id . ' + ' . $arr[$j]->id . ' | ' . number_format((float) $arr[$i]->amount, 3) . ' | ' . substr((string) $arr[$i]->date, 0, 10) . ' / ' . substr((string) $arr[$j]->date, 0, 10) . ' | ' . $arr[$i]->category . ' / ' . $arr[$j]->category . ' | ' . substr((string) $arr[$i]->description, 0, 40) . ' / ' . substr((string) $arr[$j]->description, 0, 40) . "\n";
+                  }
+                  echo "  pairs: $pairs, second copies add up to " . round($sum, 3) . "\n";
+                  if (Schema::hasTable('limo_petty_moves')) { echo "--- cash returned / not collected\n"; foreach (DB::table('limo_petty_moves')->where('driver_id', $id)->orderBy('id')->get() as $m) echo '  ' . $row($m, ['driver_id', 'updated_at']) . "\n"; }
+                  if (Schema::hasTable('limo_petty_closings')) { echo "--- closings\n"; foreach (DB::table('limo_petty_closings')->where('driver_id', $id)->orderBy('id')->get() as $c) echo '  ' . $row($c, ['driver_id', 'updated_at']) . "\n"; }
+                  echo "--- his bills in Expenses that are NOT counted on his cash\n";
+                  $counted = $lines->pluck('expense_id')->filter()->all() ?: [0];
+                  foreach (DB::table('limo_expenses')->where('driver_id', $id)->whereNotIn('id', $counted)->orderBy('date')->get() as $e) echo '  ' . $row($e, ['driver_id', 'updated_at', 'net_amount', 'vat_rate', 'bill_draft', 'draft']) . "\n";
+                  if (Schema::hasTable('limo_driver_bills')) { echo "--- his photos in Bills from drivers\n"; foreach (DB::table('limo_driver_bills')->where('driver_id', $id)->orderBy('id')->get() as $b) echo '  ' . $row($b, ['driver_id', 'updated_at', 'draft', 'photo_path', 'photo_hash']) . "\n"; }
+                  if (Schema::hasTable('activity_logs') && isset($names[$id])) {
+                      echo "--- activity naming him, last 5 days\n";
+                      $n = '%' . $names[$id] . '%';
+                      foreach (DB::table('activity_logs')->where('created_at', '>=', $now->copy()->subDays(5))->where(function ($q) use ($n) { $q->where('subject', 'like', $n)->orWhere('description', 'like', $n); })->orderBy('id')->get() as $a) {
+                          echo '  ' . $a->created_at . ' | ' . $a->user_name . ' | ' . $a->action . ' | ' . substr((string) $a->subject, 0, 170) . ' | ' . substr((string) $a->description, 0, 200) . "\n";
+                      }
+                  }
+              }
+          };
           foreach ($manager->all() as $w) {
               if ((string) $w->id !== '7') continue;
-              $count = function () {
-                  if (! Schema::hasTable('limo_driver_bills')) { echo "  no driver bills table\n"; return; }
-                  foreach (DB::table('limo_driver_bills')->selectRaw('status, count(*) as n')->groupBy('status')->get() as $r) echo '  driver bills ' . $r->status . ': ' . $r->n . "\n";
-              };
-              try { $w->is_main ? $count() : $manager->withTenant((string) $w->databasePath(), $count); } catch (\Throwable $e) { echo '  error: ' . substr($e->getMessage(), 0, 200) . "\n"; }
-          }
-          echo "\n=== host log folder\n";
-          $files = [];
-          foreach ([$home . '/.logs', $home . '/logs', $home . '/access-logs', $home . '/domains/wanaan-bh.com/logs', $home . '/domains/erp.wanaan-bh.com/logs'] as $dir) {
-              foreach (@scandir($dir) ?: [] as $i) { $p = $dir . '/' . $i; if (is_file($p)) { $files[] = $p; echo '  ' . $p . ' ' . filesize($p) . ' bytes, changed ' . date('Y-m-d H:i:s', (int) filemtime($p)) . "\n"; } }
-          }
-          $marks = ['23/Dec/2026:11:31:1', '23/Dec/2026:11:31:2', '23/Dec/2026:12:57:4', '23/Dec/2026:12:56:5', '23/Dec/2026:14:31:1', '23/Dec/2026:14:31:2', '23/Dec/2026:15:57:4', '23/Dec/2026:15:56:5', '23/Dec/2026:10:43:0'];
-          foreach ($files as $f) {
-              if (stripos(basename($f), 'mysql') !== false) continue;
-              if ((int) filemtime($f) < time() - 86400) continue;
-              $s = (int) filesize($f); $t = min($s, 60 * 1024 * 1024);
-              $h = fopen($f, 'rb'); fseek($h, $s - $t);
-              $perSecond = []; $perPath = []; $samples = []; $n = 0;
-              while (($line = fgets($h)) !== false) {
-                  $hit = false; foreach ($marks as $mk) { if (str_contains($line, $mk)) { $hit = true; break; } }
-                  if (! $hit) continue;
-                  $n++;
-                  if (preg_match('/(\d{2}\/\w{3}\/\d{4}:\d{2}:\d{2}:\d{2})/', $line, $tm)) $perSecond[$tm[1]] = ($perSecond[$tm[1]] ?? 0) + 1;
-                  if (preg_match('/"(GET|POST|HEAD|PUT|DELETE|OPTIONS) (\S+) [^"]*" (\d{3})/', $line, $rq)) {
-                      $path = (string) preg_replace('/\d+/', 'N', (string) strtok($rq[2], '?'));
-                      $host = preg_match('/\b((?:erp|office|www)\.)?wanaan-bh\.com\b/', $line, $hm) ? $hm[0] : '';
-                      $key = $host . ' ' . $rq[1] . ' ' . substr($path, 0, 70) . ' -> ' . $rq[3];
-                      $perPath[$key] = ($perPath[$key] ?? 0) + 1;
-                  }
-                  if (count($samples) < 4) $samples[] = substr($line, 0, 420);
-              }
-              fclose($h);
-              echo "\n--- " . basename($f) . ": $n lines in the burst seconds\n";
-              if ($n === 0) continue;
-              ksort($perSecond); arsort($perPath);
-              echo "per second:"; foreach ($perSecond as $k => $v) { if ($v >= 5) echo ' ' . substr($k, 12) . '=' . $v; } echo "\n";
-              foreach (array_slice($perPath, 0, 30, true) as $k => $v) echo "  $v x $k\n";
-              foreach ($samples as $l) echo '  sample: ' . trim($l) . "\n";
+              try { $w->is_main ? $look() : $manager->withTenant((string) $w->databasePath(), $look); } catch (\Throwable $e) { echo '  error: ' . substr($e->getMessage(), 0, 400) . ' at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; }
           }
           echo "done\n";
           LOOKEOF

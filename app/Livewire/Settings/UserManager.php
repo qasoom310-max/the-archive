@@ -517,16 +517,26 @@ final class UserManager extends Component
     {
         $target = User::query()->find($id);
 
-        if ($target === null || ! $this->canDeleteHere($target, $workspaceId)) {
+        if ($target === null) {
             return;
         }
 
         $email = (string) $target->email;
         $name = (string) $target->name;
 
-        app(UserProvisioner::class)->deleteLocked($email, $workspaceId);
+        if ($this->canDeleteHere($target, $workspaceId)) {
+            app(UserProvisioner::class)->deleteLocked($email, $workspaceId);
 
-        app(\App\Erp\Activity\ActivityLogger::class)->log('user_deleted', $email, __('Deleted :name', ['name' => $name]));
+            app(\App\Erp\Activity\ActivityLogger::class)->log('user_deleted', $email, __('Deleted :name', ['name' => $name]));
+        } elseif ($this->canRemoveCopyHere($target, $workspaceId)) {
+            // Only this database's copy and its access here. The sign-in on
+            // Main and the copies in other databases are left alone.
+            app(UserProvisioner::class)->deleteUser($target);
+
+            app(\App\Erp\Activity\ActivityLogger::class)->log('user_deleted', $email, __('Removed :name from this database', ['name' => $name]));
+        } else {
+            return;
+        }
 
         if ($this->editingId === $id) {
             $this->cancelEdit();
@@ -539,6 +549,22 @@ final class UserManager extends Component
         return $this->actorCanManage($target)
             && $this->belongsHere($target, $workspaceId)
             && $target->getKey() !== Auth::id()
+            && ! ($target->isAdmin() && User::query()->where('is_admin', true)->count() <= 1);
+    }
+
+    /**
+     * May this database's COPY of an account that is not its own be removed
+     * from here? It is one that is shared with other databases, or one left
+     * behind after its sign-in was deleted on Main. A shared administrator's
+     * copy is the owner's alone to remove: without it that administrator can
+     * no longer work in this database.
+     */
+    private function canRemoveCopyHere(User $target, int $workspaceId): bool
+    {
+        return $this->actorCanManage($target)
+            && ! $this->belongsHere($target, $workspaceId)
+            && $target->getKey() !== Auth::id()
+            && (! $target->isAdmin() || $this->actorIsSuperAdmin())
             && ! ($target->isAdmin() && User::query()->where('is_admin', true)->count() <= 1);
     }
 
@@ -658,7 +684,8 @@ final class UserManager extends Component
         $workspaceId = $this->currentWorkspaceId();
         if ($workspaceId !== null) {
             $target = User::query()->find($id);
-            if ($target === null || ! $this->canDeleteHere($target, $workspaceId)) {
+            if ($target === null
+                || (! $this->canDeleteHere($target, $workspaceId) && ! $this->canRemoveCopyHere($target, $workspaceId))) {
                 return;
             }
 
@@ -720,9 +747,28 @@ final class UserManager extends Component
 
         $email = (string) $target->email;
         $name = (string) $target->name;
-        app(UserProvisioner::class)->deleteUser($target);
+        // Deleted on Main means deleted everywhere: a copy left in another
+        // database would come back as a second, different account the day the
+        // same email is added again. An account with no email (a cashier who
+        // signs in by name) has nothing to be matched by, so only this row goes.
+        $provisioner = app(UserProvisioner::class);
+        $removedFrom = [];
+        if (trim($email) !== '') {
+            $removedFrom = $provisioner->deleteEverywhere($email);
+        }
+        if (User::query()->whereKey($id)->exists()) {
+            $provisioner->deleteUser($target);
+        }
 
-        app(\App\Erp\Activity\ActivityLogger::class)->log('user_deleted', $email, __('Deleted :name', ['name' => $name]));
+        $others = array_values(array_filter($removedFrom, static fn (string $db): bool => $db !== 'Main' && $db !== 'this database'));
+
+        app(\App\Erp\Activity\ActivityLogger::class)->log(
+            'user_deleted',
+            $email,
+            $others === []
+                ? __('Deleted :name', ['name' => $name])
+                : __('Deleted :name, also from: :databases', ['name' => $name, 'databases' => implode(', ', $others)]),
+        );
 
         if ($this->editingId === $id) {
             $this->cancelEdit();

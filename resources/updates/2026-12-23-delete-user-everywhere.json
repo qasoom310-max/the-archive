@@ -1,0 +1,61 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Deleting a user removes them from every database",
+        "ar": "حذف المستخدم يزيله من كل قواعد البيانات"
+    },
+    "points": {
+        "en": [
+            "Deleting a user on the Main database now removes that person from every database, not only from Main.",
+            "Inside a company database, a shared user (\"Managed on Main\") now has \"Remove from this database\" in the three-dots menu.",
+            "\"Remove from this database\" takes away only that database. The person's sign-in and their other databases stay."
+        ],
+        "ar": [
+            "حذف مستخدم من قاعدة البيانات الرئيسية يزيله الآن من كل قواعد البيانات، لا من الرئيسية فقط.",
+            "داخل قاعدة بيانات شركة، صار للمستخدم المشترك («يُدار من الرئيسية») خيار «إزالة من قاعدة البيانات هذه» في قائمة النقاط الثلاث.",
+            "«إزالة من قاعدة البيانات هذه» تزيل تلك القاعدة فقط. تسجيل دخول الشخص وقواعد بياناته الأخرى تبقى."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, deleting a user on Main removed only the Main account. A copy of the same person stayed in every other database they had been given.",
+            "Those copies could not be deleted from inside their database: the menu showed only \"Managed on Main\". Adding the same email again later could then meet the old copy.",
+            "Now a delete on Main clears every copy with that email, in every database. The confirmation question says \"from every database\".",
+            "Inside a company database you can also remove one shared user from that database alone. A shared administrator can be removed this way only by the owner.",
+            "A user with no email (one who signs in by name) is deleted only where you press Delete, as before."
+        ],
+        "ar": [
+            "سابقًا كان حذف مستخدم من الرئيسية يزيل حساب الرئيسية فقط. وتبقى نسخة من الشخص نفسه في كل قاعدة بيانات أخرى أُعطيت له.",
+            "ولم يكن ممكنًا حذف تلك النسخ من داخل قاعدتها: القائمة تعرض «يُدار من الرئيسية» فقط. وإضافة البريد نفسه لاحقًا قد تصطدم بالنسخة القديمة.",
+            "الآن الحذف من الرئيسية يزيل كل نسخة بهذا البريد في كل قواعد البيانات. وسؤال التأكيد يقول «من كل قواعد البيانات».",
+            "وداخل قاعدة بيانات شركة يمكنك أيضًا إزالة مستخدم مشترك من تلك القاعدة وحدها. المدير المشترك لا يزيله بهذه الطريقة إلا المالك.",
+            "المستخدم الذي لا بريد له (يدخل باسمه) يُحذف فقط حيث تضغط «حذف»، كما كان."
+        ]
+    },
+    "guide": {
+        "en": [
+            "To delete a person everywhere: open the Main database, then Settings, then Users.",
+            "Press the three dots on the person's row, then \"Delete\", and confirm.",
+            "To remove a person from one database only: open that database, then Settings, then Users.",
+            "Press the three dots on the person's row, then \"Remove from this database\", and confirm.",
+            "If you are not the owner, the system emails you a code first. Type it to finish."
+        ],
+        "ar": [
+            "لحذف شخص من كل مكان: افتح قاعدة البيانات الرئيسية، ثم «الإعدادات»، ثم «المستخدمون».",
+            "اضغط النقاط الثلاث في صف الشخص، ثم «حذف»، وأكّد.",
+            "لإزالة شخص من قاعدة بيانات واحدة فقط: افتح تلك القاعدة، ثم «الإعدادات»، ثم «المستخدمون».",
+            "اضغط النقاط الثلاث في صف الشخص، ثم «إزالة من قاعدة البيانات هذه»، وأكّد.",
+            "إن لم تكن المالك، يرسل لك النظام رمزًا بالبريد أولًا. اكتبه لإتمام العملية."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The three-dots menu of a shared user inside a company database (demo data).",
+                "ar": "قائمة النقاط الثلاث لمستخدم مشترك داخل قاعدة بيانات شركة (بيانات تجريبية)."
+            }
+        }
+    ]
+}

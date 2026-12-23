@@ -243,7 +243,11 @@
                     // an owner's), set on every copy of it — see TripStaffSwitches.
                     $canTripReminders = $tripSwitches && $actorIsSuperAdmin;
                     $canTripLock = $canTripReminders && ! $user->is_super_admin;
-                    $showActionsMenu = $canManage && ($inScope || $canSetAccessHere || $user->is_paused || $canTogglePauseOn || $canTripReminders);
+                    // This database's copy of an account that is not its own can be
+                    // removed from here (a shared administrator's: the owner only).
+                    $canRemoveCopyHere = $workspaceId && ! $inScope && $canManage && ! $isSelf && ! $isLastAdmin
+                        && (! $user->is_admin || $actorIsSuperAdmin);
+                    $showActionsMenu = $canManage && ($inScope || $canSetAccessHere || $canRemoveCopyHere || $user->is_paused || $canTogglePauseOn || $canTripReminders);
                 @endphp
                 <li wire:key="user-{{ $user->id }}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                     <span class="flex min-w-0 items-center gap-2">
@@ -370,9 +374,15 @@
                                     @endif
                                     @if ($inScope && ! $isSelf && ! $isLastAdmin)
                                         <button type="button" @click="open = false" wire:click="deleteUser({{ $user->id }})"
-                                            wire:confirm="{{ __('Delete :name?', ['name' => $user->name]) }}"
+                                            wire:confirm="{{ $workspaceId ? __('Delete :name?', ['name' => $user->name]) : __('Delete :name from every database?', ['name' => $user->name]) }}"
                                             class="block w-full px-3 py-1.5 text-start text-xs font-medium text-red-600 hover:bg-red-50">
                                             {{ __('Delete') }}
+                                        </button>
+                                    @elseif ($canRemoveCopyHere)
+                                        <button type="button" data-remove-from-database @click="open = false" wire:click="deleteUser({{ $user->id }})"
+                                            wire:confirm="{{ __('Remove :name from this database? Their sign-in and their other databases stay.', ['name' => $user->name]) }}"
+                                            class="block w-full px-3 py-1.5 text-start text-xs font-medium text-red-600 hover:bg-red-50">
+                                            {{ __('Remove from this database') }}
                                         </button>
                                     @endif
                                 </div>

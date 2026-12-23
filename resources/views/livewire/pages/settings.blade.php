@@ -377,6 +377,9 @@
                 {{-- Staff-app account deletion requests, when any are waiting. --}}
                 @livewire(\App\Livewire\Settings\AppDeletionRequests::class)
                 @livewire(\App\Livewire\Settings\UserManager::class)
+                @if (auth()->user()?->isSuperAdmin())
+                    @livewire(\App\Livewire\Settings\MailCheck::class)
+                @endif
             </div>
         @endif
     @endif

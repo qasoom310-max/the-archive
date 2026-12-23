@@ -6009,5 +6009,15 @@
     "Delete the second entry": "احذف الإدخال الثاني",
     "They are two different bills": "هما فاتورتان مختلفتان",
     "Said two bills are different": "قال إن الفاتورتين مختلفتان",
-    "Nothing was deleted.": "لم يُحذف شيء."
+    "Nothing was deleted.": "لم يُحذف شيء.",
+    "Email check": "فحص البريد الإلكتروني",
+    "Sends one test email and shows what the mail server answered. Use it when a password email does not arrive.": "يرسل رسالة تجريبية واحدة ويعرض ما ردّ به خادم البريد. استخدمه عندما لا تصل رسالة كلمة المرور.",
+    "Sending method": "طريقة الإرسال",
+    "Mail server": "خادم البريد",
+    "Signs in as": "يدخل باسم",
+    "Sent from": "يُرسل من",
+    "This server is set to send no email at all. Emails are only written to a file. MAIL_MAILER must be \"smtp\" in the server settings file.": "هذا الخادم مضبوط على ألا يرسل أي بريد. الرسائل تُكتب في ملف فقط. يجب أن يكون MAIL_MAILER بقيمة \"smtp\" في ملف إعدادات الخادم.",
+    "The mail server refused the email.": "خادم البريد رفض الرسالة.",
+    "The mail server accepted the email for :email. If it does not arrive in a few minutes, open the mailbox it was sent from and look for a \"delivery failed\" reply.": "خادم البريد قبل الرسالة إلى :email. إذا لم تصل خلال دقائق، افتح صندوق البريد الذي أُرسلت منه وابحث عن ردّ «فشل التسليم».",
+    "What the mail server answered:": "ما ردّ به خادم البريد:"
 }

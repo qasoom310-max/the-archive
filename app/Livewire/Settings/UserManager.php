@@ -278,6 +278,12 @@ final class UserManager extends Component
      */
     private function welcome(string $name, string $email, #[\SensitiveParameter] string $password): string
     {
+        // A live server that only writes emails to a file would say "emailed"
+        // for ever while nothing leaves it.
+        if (app()->isProduction() && ! \App\Erp\Mail\SystemSender::delivers()) {
+            return __('User created, but the email could not be sent. Ask them to use “Forgot your password?” on the sign-in page.');
+        }
+
         try {
             Notification::route('mail', $email)->notify(new WelcomeCredentials($name, $email, $password));
         } catch (Throwable $e) {

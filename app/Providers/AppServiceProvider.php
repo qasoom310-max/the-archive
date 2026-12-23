@@ -44,6 +44,10 @@ final class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Reset links, new passwords and admin codes go out as the mailbox the
+        // server signs in to, or Gmail refuses them without anybody being told.
+        \App\Erp\Mail\SystemSender::align();
+
         // The person's own open duties on the bell (and so as a pop-up when the
         // number rises). Read from what the ten-minute check last saw: one query.
         $this->app->make(NotificationCenter::class)->register(

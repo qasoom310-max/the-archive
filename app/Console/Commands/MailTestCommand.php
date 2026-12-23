@@ -46,6 +46,8 @@ final class MailTestCommand extends Command
             $this->warn('This mailer does NOT deliver anything — it only writes to storage/logs/laravel.log (or holds it in memory). Set MAIL_MAILER=smtp in .env to actually send mail.');
         }
 
+        $this->line('From: ' . (string) config('mail.from.address'));
+
         if ($mailer === 'smtp') {
             $this->line('Host: ' . (string) config('mail.mailers.smtp.host'));
             $this->line('Port: ' . (string) config('mail.mailers.smtp.port'));

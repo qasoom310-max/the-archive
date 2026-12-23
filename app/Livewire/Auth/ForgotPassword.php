@@ -55,6 +55,17 @@ final class ForgotPassword extends Component
 
         RateLimiter::hit($key, 300);
 
+        // A live server that only writes emails to a file would show "Check
+        // your email" for ever while nothing is sent. Say so instead. It tells
+        // nothing about the account: it is the same for every address.
+        if (app()->isProduction() && ! \App\Erp\Mail\SystemSender::delivers()) {
+            Log::error('Password reset email not sent: MAIL_MAILER is "' . (string) config('mail.default') . '", which sends nothing.');
+
+            throw ValidationException::withMessages([
+                'email' => __("We couldn't send the email right now. Please try again in a few minutes."),
+            ]);
+        }
+
         // Never branch on the result: a missing account and a sent email must
         // look identical from out here. A genuine send failure (SMTP down) is
         // reported, because that is our fault, not a hint about the account.

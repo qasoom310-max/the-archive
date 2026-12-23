@@ -98,6 +98,16 @@ final class LimoDriverBill extends Model
     }
 
     /** The total the reader found on the bill, in its own currency, or null. */
+    /**
+     * Where the office sees this bill's photo. The "v" follows the stored
+     * file, so the browser may keep the photo (the controller allows that
+     * only when "v" is there) and still shows a new file at once.
+     */
+    public function photoUrl(): string
+    {
+        return url('/app/limousine/expense/driver-bill/' . $this->id . '/photo') . '?v=' . substr(md5((string) $this->photo_path), 0, 10);
+    }
+
     public function readTotal(): ?float
     {
         if (! is_array($this->draft) || ! is_numeric($this->draft['net_amount'] ?? null)) {

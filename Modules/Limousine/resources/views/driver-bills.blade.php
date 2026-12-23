@@ -14,8 +14,8 @@
         <ul class="divide-y divide-chrome-50">
             @forelse ($waiting as $bill)
                 <li class="flex flex-wrap items-center gap-4 px-5 py-3" wire:key="dbill-{{ $bill->id }}" data-driver-bill="{{ $bill->id }}">
-                    <a href="{{ url('/app/limousine/expense/driver-bill/' . $bill->id . '/photo') }}" target="_blank" rel="noopener" class="block size-16 shrink-0 overflow-hidden rounded-lg bg-chrome-100 ring-1 ring-chrome-900/10">
-                        <img src="{{ url('/app/limousine/expense/driver-bill/' . $bill->id . '/photo') }}" alt="{{ __('The bill') }}" class="size-full object-cover" loading="lazy">
+                    <a href="{{ $bill->photoUrl() }}" target="_blank" rel="noopener" class="block size-16 shrink-0 overflow-hidden rounded-lg bg-chrome-100 ring-1 ring-chrome-900/10">
+                        <x-queued-photo :src="$bill->photoUrl()" :alt="__('The bill')" class="size-full object-cover" />
                     </a>
                     <div class="min-w-0 flex-1 text-sm">
                         <div class="font-semibold text-chrome-900">{{ $bill->driver?->name ?? '—' }}</div>
@@ -84,8 +84,8 @@
                     <ul class="space-y-2">
                         @foreach ($bills as $bill)
                             <li class="flex flex-wrap items-center gap-3 text-sm" wire:key="tell-{{ $bill->id }}" data-tell-bill="{{ $bill->id }}">
-                                <a href="{{ url('/app/limousine/expense/driver-bill/' . $bill->id . '/photo') }}" target="_blank" rel="noopener" class="block size-10 shrink-0 overflow-hidden rounded bg-chrome-100 ring-1 ring-chrome-900/10">
-                                    <img src="{{ url('/app/limousine/expense/driver-bill/' . $bill->id . '/photo') }}" alt="{{ __('The bill') }}" class="size-full object-cover" loading="lazy">
+                                <a href="{{ $bill->photoUrl() }}" target="_blank" rel="noopener" class="block size-10 shrink-0 overflow-hidden rounded bg-chrome-100 ring-1 ring-chrome-900/10">
+                                    <x-queued-photo :src="$bill->photoUrl()" :alt="__('The bill')" class="size-full object-cover" />
                                 </a>
                                 <div class="min-w-0 flex-1">
                                     <div class="text-xs text-chrome-500">{{ __('Trip') }} {{ $bill->leg?->reference ?? '—' }} · {{ __('sent') }} {{ $bill->created_at?->format('j-M') }}@if ($bill->readTotal() !== null) · {{ $money($bill->readTotal(), (string) ($bill->draft['currency'] ?? 'BHD')) }}@endif</div>

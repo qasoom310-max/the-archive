@@ -126,6 +126,18 @@ final class LimoTripRun extends Model
     }
 
     /** Ended and not checked by the office yet. */
+    /**
+     * Where the office sees the start or end dashboard photo. The "v"
+     * follows the stored file: a retake is a new file, so it is a new
+     * address and the browser never shows the replaced photo from its own
+     * copy (the controller lets it keep a photo only when "v" is there).
+     */
+    public function photoUrl(string $stage): string
+    {
+        return route('limousine.trip_run.photo', ['run' => $this->id, 'stage' => $stage,
+            'v' => substr(md5((string) $this->getAttribute($stage . '_photo')), 0, 10)]);
+    }
+
     public function awaitsReview(): bool
     {
         return $this->isEnded() && $this->review_state === null;

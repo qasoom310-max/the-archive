@@ -112,14 +112,30 @@ final class DriverBillController
     }
 
     /** The photo, for the office (signed in, Read on expenses). */
-    public function photo(int $bill): StreamedResponse
+    public function photo(int $bill, Request $request): StreamedResponse
     {
         app(AccessControl::class)->authorize(Auth::user(), 'limousine.expense', Permission::Read);
 
         $model = LimoDriverBill::query()->findOrFail($bill);
         abort_unless(Storage::disk(BillScanner::DISK)->exists($model->photo_path), 404);
 
-        return Storage::disk(BillScanner::DISK)->response($model->photo_path);
+        return Storage::disk(BillScanner::DISK)->response($model->photo_path, null, self::keepHeaders($request));
+    }
+
+    /**
+     * A photo asked for by its versioned address (LimoDriverBill::photoUrl()):
+     * this browser alone may keep it for the working day, so opening the list
+     * again does not ask the server for every photo again. Each photo is a
+     * full request, and the host refuses more than 20 new database
+     * connections a second. Never a shared cache: "private".
+     *
+     * @return array<string, string>
+     */
+    public static function keepHeaders(Request $request): array
+    {
+        return is_string($request->query('v')) && $request->query('v') !== ''
+            ? ['Cache-Control' => 'private, max-age=28800']
+            : [];
     }
 
     /**

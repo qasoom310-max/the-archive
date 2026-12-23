@@ -82,6 +82,63 @@
         @endif
     </div>
 
+    {{-- 1b. Bills on his cash twice: the same paper entered on two different days. --}}
+    @if ($doubles !== [])
+        @php
+            $sureDoubles = count(array_filter($doubles, static fn (array $p): bool => $p['kind'] === 'sure' && $p['blocked'] === null));
+            $doubleSum = (float) array_sum(array_map(static fn (array $p): float => $p['extra']['amount'], $doubles));
+            $day = static fn (string $ymd): string => $ymd !== '' ? \Illuminate\Support\Carbon::parse($ymd)->isoFormat('DD-MMM-YYYY') : '';
+            $pill = 'whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] font-semibold';
+        @endphp
+        <div class="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-red-400/70" data-account-doubles>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-chrome-100 px-5 py-3">
+                <div class="min-w-0 flex-1 basis-72">
+                    <div class="text-sm font-semibold text-red-600">{{ trans_choice('{1} :count bill looks entered twice|[2,*] :count bills look entered twice', count($doubles), ['count' => count($doubles)]) }} · {{ $m($doubleSum) }}</div>
+                    <p class="text-xs text-chrome-500">{{ __('The same paper was entered on two different days, so it comes off what he holds twice. The first entry stays. Compare the two, then delete the second: it goes from his cash and from Expenses.') }}</p>
+                </div>
+                @if ($canDeleteBill && $sureDoubles > 1)
+                    <button type="button" wire:click="deleteAllDoubles" wire:loading.attr="disabled" wire:confirm="{{ __('Delete all :count second entries marked "Entered twice"? They go from his cash AND from Expenses. This cannot be undone.', ['count' => $sureDoubles]) }}" class="o-btn-primary shrink-0 text-xs" data-delete-all-doubles>{{ __('Delete all :count marked "Entered twice"', ['count' => $sureDoubles]) }}</button>
+                @endif
+            </div>
+            <ul class="max-h-[34rem] divide-y divide-chrome-50 overflow-auto">
+                @foreach ($doubles as $p)
+                    @php
+                        $sure = $p['kind'] === 'sure';
+                        $offCash = $p['why'] === 'off_cash';
+                    @endphp
+                    <li wire:key="double-{{ $p['extra']['line_id'] }}" class="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:gap-4" data-double="{{ $p['extra']['line_id'] }}" data-double-kind="{{ $p['kind'] }}">
+                        <div class="min-w-0 flex-1 space-y-1 text-sm">
+                            @foreach ([[$p['keep'], __('First entry'), 'border-emerald-400 text-emerald-600'], [$p['extra'], __('Second entry'), 'border-red-400 text-red-600']] as [$b, $label, $tone])
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <span class="{{ $pill }} {{ $tone }}">{{ $label }}</span>
+                                    <a href="{{ url('/app/limousine/expense/' . $b['expense_id']) }}" wire:navigate class="font-medium text-primary-700 hover:underline">{{ $b['reference'] }}</a>
+                                    <span class="font-semibold text-chrome-900">{{ $m($b['amount']) }}</span>
+                                    <span class="text-chrome-600">{{ __('bill of') }} <bdi class="whitespace-nowrap">{{ $day($b['date']) }}</bdi> · {{ $b['payee'] }}</span>
+                                    <span class="text-xs text-chrome-500">{{ __('entered') }} <bdi class="whitespace-nowrap">{{ $day($b['day']) }}</bdi></span>
+                                </div>
+                            @endforeach
+                            <div class="text-xs {{ $sure ? 'font-semibold text-red-600' : 'text-amber-600' }}">{{ $sure ? __('Entered twice.') : __('Maybe entered twice: compare the two first.') }} <span class="font-normal text-chrome-500">{{ \Modules\Limousine\Services\PettyDoubleBills::reason($p['why']) }}</span></div>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+                            @if ($p['blocked'] !== null)
+                                <span class="text-xs text-chrome-500" data-double-blocked>{{ \Modules\Limousine\Services\PettyDoubleBills::blockedReason($p['blocked']) }}</span>
+                            @elseif ($offCash)
+                                <span class="max-w-56 text-xs text-chrome-500" data-double-off-cash>{{ __('Open both and decide which one stays.') }}</span>
+                            @elseif ($canDeleteBill)
+                                <button type="button" wire:click="deleteDouble({{ $p['extra']['line_id'] }})" wire:loading.attr="disabled" wire:confirm="{{ __('Delete the second entry :ref? It goes from his cash AND from Expenses. This cannot be undone.', ['ref' => $p['extra']['reference']]) }}" class="{{ $sure ? 'o-btn-primary' : 'o-btn-ghost' }} text-xs" data-delete-double>{{ __('Delete the second entry') }}</button>
+                            @endif
+                            @if ($canRemoveBill)
+                                <x-dots-menu>
+                                    <button type="button" @click="open = false" wire:click="notDouble({{ $p['extra']['line_id'] }})" class="{{ $menuItem }}" data-not-double>{{ __('They are two different bills') }}</button>
+                                </x-dots-menu>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     {{-- 2. Bills in Expenses nobody decided yet. --}}
     @if ($waiting->isNotEmpty())
         <div class="mb-4 overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/5" data-account-waiting>

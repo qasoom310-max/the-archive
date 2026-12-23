@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Limousine\Services;
 
+use App\Erp\Activity\ActivityLogger;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoPettyLine;
+use RuntimeException;
 
 /**
  * Bills counted twice on a driver's cash: the same paper entered in two
@@ -34,7 +37,14 @@ use Modules\Limousine\Models\LimoPettyLine;
  * Only bills saved as an expense are compared (a bill typed on the petty cash
  * page has no entry day of its own to tell a second sitting by).
  *
- * @phpstan-type Bill array{line_id: int|null, expense_id: int, reference: string, date: string, amount: float, entered: string, day: string, payee: string, category: string, cash: string, number: string, hash: string, locked: bool}
+ * A bill a person answered "they are two different bills" for is never
+ * listed again as the second entry of an older one.
+ *
+ * Deleting a second entry through here writes its entry day on the bill that
+ * stayed, and that still counts as a repeat of that day: so the rest of a
+ * pile stays recognised while it is being cleared, one bill at a time.
+ *
+ * @phpstan-type Bill array{line_id: int|null, expense_id: int, reference: string, date: string, amount: float, entered: string, day: string, payee: string, category: string, cash: string, number: string, hash: string, locked: bool, cleared: bool, removed_day: string}
  * @phpstan-type Pair array{kind: string, why: string, keep: Bill, extra: Bill, blocked: string|null}
  */
 final class PettyDoubleBills
@@ -117,6 +127,9 @@ final class PettyDoubleBills
         /** @var list<array{0: int, 1: int, 2: string}> $same older position, newer position, why */
         $same = [];
         for ($j = 1; $j < $count; $j++) {
+            if ($bills[$j]['cleared']) {
+                continue;
+            }
             for ($i = 0; $i < $j; $i++) {
                 if (isset($used[$i])) {
                     continue;
@@ -134,11 +147,16 @@ final class PettyDoubleBills
         // Which days were a pile entered again.
         /** @var array<string, int> $perDay */
         $perDay = [];
-        foreach ($bills as $bill) {
-            $perDay[$bill['day']] = ($perDay[$bill['day']] ?? 0) + 1;
-        }
         /** @var array<string, int> $repeats */
         $repeats = [];
+        foreach ($bills as $bill) {
+            $perDay[$bill['day']] = ($perDay[$bill['day']] ?? 0) + 1;
+            // A second entry of this bill was deleted: it was a repeat of the day it had been entered.
+            if ($bill['removed_day'] !== '') {
+                $perDay[$bill['removed_day']] = ($perDay[$bill['removed_day']] ?? 0) + 1;
+                $repeats[$bill['removed_day']] = ($repeats[$bill['removed_day']] ?? 0) + 1;
+            }
+        }
         foreach ($same as [, $j]) {
             $repeats[$bills[$j]['day']] = ($repeats[$bills[$j]['day']] ?? 0) + 1;
         }
@@ -168,7 +186,7 @@ final class PettyDoubleBills
         // fils more): listed wherever it happens. The same amount under another date is
         // every second fuel bill, so that only counts inside a sitting entered again.
         for ($j = 1; $j < $count; $j++) {
-            if (isset($used[$j])) {
+            if (isset($used[$j]) || $bills[$j]['cleared']) {
                 continue;
             }
             $best = null;
@@ -198,7 +216,7 @@ final class PettyDoubleBills
         // Still left in such a sitting: the older copy may be in Expenses without being on his cash.
         $left = [];
         for ($j = 0; $j < $count; $j++) {
-            if (! isset($used[$j]) && $again($bills[$j]['day'])) {
+            if (! isset($used[$j]) && ! $bills[$j]['cleared'] && $again($bills[$j]['day'])) {
                 $left[] = $j;
             }
         }
@@ -244,15 +262,89 @@ final class PettyDoubleBills
             if ($pair['blocked'] !== null) {
                 return self::blockedReason($pair['blocked']);
             }
-            $line = LimoPettyLine::query()->find($extraLineId);
-            if (! $line instanceof LimoPettyLine || ! app(PettyCash::class)->removeBill($line, $byName, true)) {
-                return __('This bill could not be deleted.');
+            return $this->deletePair($pair, $byName) ? null : __('This bill could not be deleted.');
+        }
+
+        return __('This bill is no longer listed as entered twice.');
+    }
+
+    /**
+     * Delete the second entry of every sure pair of one driver, all of them
+     * or none. A bill a closing locked is left out.
+     *
+     * @return int how many were deleted
+     */
+    public function removeSure(int $driverId, string $byName): int
+    {
+        $pairs = array_values(array_filter($this->forDriver($driverId),
+            static fn (array $p): bool => $p['kind'] === self::SURE && $p['blocked'] === null && $p['extra']['line_id'] !== null));
+        if ($pairs === []) {
+            return 0;
+        }
+
+        return (int) DB::transaction(function () use ($pairs, $byName): int {
+            foreach ($pairs as $pair) {
+                if (! $this->deletePair($pair, $byName)) {
+                    // Half a correction is a second mistake: undo all of it.
+                    throw new RuntimeException('Bill ' . $pair['extra']['reference'] . ' could not be deleted.');
+                }
             }
+
+            return count($pairs);
+        });
+    }
+
+    /**
+     * Delete the second entry of this pair from his cash and from Expenses
+     * (the page's own "Delete the bill"), and write on the bill that stays
+     * which day the deleted one had been entered. The caller has checked the
+     * pair may be deleted.
+     *
+     * @param  Pair  $pair
+     */
+    public function deletePair(array $pair, string $byName): bool
+    {
+        $line = $pair['extra']['line_id'] !== null ? LimoPettyLine::query()->find($pair['extra']['line_id']) : null;
+        if (! $line instanceof LimoPettyLine || (int) $line->expense_id !== $pair['extra']['expense_id']
+            || ! app(PettyCash::class)->removeBill($line, $byName, true)) {
+            return false;
+        }
+        if ($pair['keep']['line_id'] !== null && $pair['extra']['day'] !== '' && self::marks()) {
+            LimoPettyLine::query()->whereKey($pair['keep']['line_id'])->update(['double_removed_on' => $pair['extra']['day']]);
+        }
+
+        return true;
+    }
+
+    /**
+     * A person says the two are different bills: the newer one is not listed
+     * again as a second entry.
+     *
+     * @return string|null null when it is recorded; otherwise why not
+     */
+    public function notDouble(int $driverId, int $extraLineId, string $byName): ?string
+    {
+        if (! self::marks()) {
+            return __('This cannot be recorded yet. Try again in a few minutes.');
+        }
+        foreach ($this->forDriver($driverId) as $pair) {
+            if ($pair['extra']['line_id'] !== $extraLineId) {
+                continue;
+            }
+            LimoPettyLine::query()->whereKey($extraLineId)->update(['not_double_at' => Carbon::now(), 'not_double_by' => mb_substr($byName, 0, 190)]);
+            app(ActivityLogger::class)->log('petty_bill_not_double', $pair['extra']['reference'],
+                sprintf('Listed as a second entry of %s: answered "they are two different bills".', $pair['keep']['reference']));
 
             return null;
         }
 
         return __('This bill is no longer listed as entered twice.');
+    }
+
+    /** The "two different bills" answer can be kept (the migration has run in this database). */
+    public static function marks(): bool
+    {
+        return Schema::hasColumn('limo_petty_lines', 'not_double_at');
     }
 
     /** Why two bills are listed together, in the words the office reads. */
@@ -339,7 +431,8 @@ final class PettyDoubleBills
             ->orderBy('e.created_at')->orderBy('l.id')
             // On his cash the line's own date, amount and category count: they are what his account adds up.
             ->get(['l.id as line_id', 'l.date as bill_date', 'l.amount as bill_amount', 'l.category as bill_category', 'l.locked_at as line_locked',
-                'a.reference as cash', ...self::expenseColumns()]);
+                'a.reference as cash', ...(self::marks() ? ['l.not_double_at as line_cleared', 'l.double_removed_on as line_removed_day'] : []),
+                ...self::expenseColumns()]);
 
         $bills = [];
         foreach ($rows as $row) {
@@ -416,6 +509,8 @@ final class PettyDoubleBills
             'number' => $text('bill_number'),
             'hash' => $text('photo_hash'),
             'locked' => $onCash && $text('line_locked') !== '',
+            'cleared' => $onCash && $text('line_cleared') !== '',
+            'removed_day' => $onCash ? substr($text('line_removed_day'), 0, 10) : '',
         ];
     }
 

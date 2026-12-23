@@ -13,7 +13,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Limousine\Models\LimoDriver;
-use Modules\Limousine\Models\LimoPettyLine;
 use Modules\Limousine\Services\PettyCash;
 use Modules\Limousine\Services\PettyDoubleBills;
 use RuntimeException;
@@ -251,11 +250,10 @@ final class DoubleBills extends Command
         $sum = 0.0;
 
         try {
-            DB::transaction(function () use ($chosen, $petty, $user, &$done, &$sum): void {
+            DB::transaction(function () use ($chosen, $user, &$done, &$sum): void {
+                $doubles = app(PettyDoubleBills::class);
                 foreach ($chosen as $pair) {
-                    $line = LimoPettyLine::query()->find((int) $pair['extra']['line_id']);
-                    if (! $line instanceof LimoPettyLine || (int) $line->expense_id !== $pair['extra']['expense_id']
-                        || ! $petty->removeBill($line, (string) $user->name, true)) {
+                    if (! $doubles->deletePair($pair, (string) $user->name)) {
                         // Half a correction is a second mistake: undo all of it.
                         throw new RuntimeException('Line ' . (string) $pair['extra']['line_id'] . ' (' . $pair['extra']['reference'] . ') could not be deleted.');
                     }

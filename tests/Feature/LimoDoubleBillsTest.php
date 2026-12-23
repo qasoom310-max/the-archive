@@ -10,7 +10,9 @@ use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Carbon;
+use Livewire\Livewire;
 use Modules\Limousine\Console\DoubleBills;
+use Modules\Limousine\Livewire\PettyDriverAccount;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Models\LimoPettyAdvance;
@@ -172,6 +174,40 @@ final class LimoDoubleBillsTest extends TestCase
         $this->enter($driver, 10.0, '2026-10-05', '2026-11-23');
         $this->enter($driver, 10.0, '2026-11-09', '2026-12-15');
         $this->assertSame([], app(PettyDoubleBills::class)->forDriver($driver->id));
+    }
+
+    public function test_the_rest_of_a_pile_stays_recognised_while_it_is_being_cleared(): void
+    {
+        $pile = $this->pileEnteredAgain();
+        $this->enter($pile['driver'], 11.231, '2026-11-18', '2026-11-18');
+        $reread = $this->enter($pile['driver'], 11.231, '2026-10-15', '2026-12-21');
+        $doubles = app(PettyDoubleBills::class);
+        $this->actingAs($this->owner);
+        $kinds = static function (array $pairs): array {
+            $out = [];
+            foreach ($pairs as $pair) {
+                $out[(int) $pair['extra']['line_id']] = $pair['kind'] . ':' . $pair['why'];
+            }
+
+            return $out;
+        };
+
+        // One by one: what is left of the pile is still sure after every delete.
+        foreach ($pile['again'] as $n => $line) {
+            $this->assertNull($doubles->removeExtra($pile['driver']->id, $line->id, 'Owner O'));
+            $left = $kinds($doubles->forDriver($pile['driver']->id));
+            foreach (array_slice($pile['again'], $n + 1) as $later) {
+                $this->assertSame('sure:figures', $left[$later->id] ?? null);
+            }
+        }
+
+        // The bill that stayed remembers which day its second entry had been entered.
+        $this->assertSame('2026-12-21', LimoPettyLine::query()->findOrFail($pile['first'][0]->id)->double_removed_on?->toDateString());
+        // And the ones that only read differently are still listed for a person to compare.
+        $left = $kinds($doubles->forDriver($pile['driver']->id));
+        $this->assertSame('look:date', $left[$reread->id] ?? null);
+        $this->assertSame('look:amount', $left[$pile['off']->id] ?? null);
+        $this->assertCount(2, $left);
     }
 
     public function test_an_older_bill_answers_for_one_newer_bill_only(): void
@@ -339,5 +375,111 @@ final class LimoDoubleBillsTest extends TestCase
         $this->assertNull($doubles->removeExtra($pile['driver']->id, $pile['again'][0]->id, 'Owner O'));
         $this->assertNull(LimoPettyLine::query()->find($pile['again'][0]->id));
         $this->assertNotNull(LimoPettyLine::query()->find($pile['first'][0]->id));
+    }
+
+    public function test_the_drivers_page_lists_them_and_deletes_the_second_entry(): void
+    {
+        $pile = $this->pileEnteredAgain();
+        $this->actingAs($this->owner);
+        $petty = app(PettyCash::class);
+        $before = $petty->driverAccount($pile['driver']->id)['holds'];
+
+        $page = Livewire::test(PettyDriverAccount::class, ['driver' => $pile['driver']->id])
+            ->assertSeeHtml('data-account-doubles')
+            ->assertSee('4 bills look entered twice')
+            ->assertSeeHtml('data-double="' . $pile['again'][0]->id . '"')
+            ->assertSeeHtml('data-delete-all-doubles')
+            ->assertDontSeeHtml('data-double="' . $pile['fresh']->id . '"');
+
+        // A line that is not a second entry cannot be deleted through this button.
+        $page->call('deleteDouble', $pile['first'][0]->id);
+        $page->call('deleteDouble', $pile['fresh']->id);
+        $this->assertNotNull(LimoPettyLine::query()->find($pile['first'][0]->id));
+        $this->assertNotNull(LimoPettyLine::query()->find($pile['fresh']->id));
+
+        $expense = (int) $pile['again'][0]->expense_id;
+        $page->call('deleteDouble', $pile['again'][0]->id)
+            ->assertSee('The second entry is deleted. The first one stays.')
+            ->assertDontSeeHtml('data-double="' . $pile['again'][0]->id . '"');
+        $this->assertNull(LimoPettyLine::query()->find($pile['again'][0]->id));
+        $this->assertNull(LimoExpense::query()->find($expense));
+        $this->assertNotNull(LimoPettyLine::query()->find($pile['first'][0]->id));
+        $this->assertEqualsWithDelta($before + 5.0, $petty->driverAccount($pile['driver']->id)['holds'], 0.001);
+    }
+
+    public function test_delete_all_takes_only_the_sure_ones(): void
+    {
+        $pile = $this->pileEnteredAgain();
+        $this->actingAs($this->owner);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $pile['driver']->id])
+            ->call('deleteAllDoubles')
+            ->assertSee('3 second entries are deleted.')
+            // The one that reads a little differently is still there for a person to compare.
+            ->assertSeeHtml('data-double="' . $pile['off']->id . '"')
+            ->assertDontSeeHtml('data-delete-all-doubles');
+
+        foreach ($pile['again'] as $line) {
+            $this->assertNull(LimoPettyLine::query()->find($line->id));
+        }
+        foreach ([...$pile['first'], $pile['off'], $pile['fresh']] as $line) {
+            $this->assertNotNull(LimoPettyLine::query()->find($line->id));
+        }
+    }
+
+    public function test_two_different_bills_is_remembered_and_never_listed_again(): void
+    {
+        $pile = $this->pileEnteredAgain();
+        $this->actingAs($this->owner);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $pile['driver']->id])
+            ->call('notDouble', $pile['off']->id)
+            ->assertSee('Noted: they are two different bills.')
+            ->assertDontSeeHtml('data-double="' . $pile['off']->id . '"')
+            ->assertSee('3 bills look entered twice');
+
+        $line = LimoPettyLine::query()->findOrFail($pile['off']->id);
+        $this->assertNotNull($line->not_double_at);
+        $this->assertSame('Owner O', $line->not_double_by);
+        // Nothing was deleted, and the command leaves it alone too.
+        $this->assertNotNull(LimoExpense::query()->find($line->expense_id));
+        $this->run_(['--change' => true, '--driver' => [(string) $pile['driver']->id], '--said-by' => (string) $this->owner->id, '--expect' => '4', '--also' => [(string) $pile['off']->id]])
+            ->assertFailed();
+        $this->assertNotNull(LimoPettyLine::query()->find($pile['off']->id));
+    }
+
+    public function test_only_who_may_delete_a_bill_gets_the_buttons(): void
+    {
+        $pile = $this->pileEnteredAgain();
+
+        // A manager sees the list, without the delete buttons, and cannot call them.
+        $manager = User::factory()->create(['name' => 'Manager M', 'is_admin' => true]);
+        $this->actingAs($manager);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $pile['driver']->id])
+            ->assertSeeHtml('data-account-doubles')
+            ->assertDontSeeHtml('data-delete-double')
+            ->assertDontSeeHtml('data-delete-all-doubles')
+            ->call('deleteDouble', $pile['again'][0]->id)
+            ->assertForbidden();
+        Livewire::test(PettyDriverAccount::class, ['driver' => $pile['driver']->id])->call('deleteAllDoubles')->assertForbidden();
+        $this->assertNotNull(LimoPettyLine::query()->find($pile['again'][0]->id));
+
+        // For now the accountant deletes a bill, so the buttons are hers too.
+        $accountant = User::factory()->create(['name' => 'Accountant A', 'is_admin' => true, 'is_accountant' => true]);
+        $this->actingAs($accountant);
+        Livewire::test(PettyDriverAccount::class, ['driver' => $pile['driver']->id])
+            ->assertSeeHtml('data-delete-double')
+            ->call('deleteDouble', $pile['again'][0]->id);
+        $this->assertNull(LimoPettyLine::query()->find($pile['again'][0]->id));
+    }
+
+    public function test_a_driver_with_nothing_entered_twice_has_no_list(): void
+    {
+        $driver = $this->driverWithCash('Karim');
+        $this->enter($driver, 10.0, '2026-10-05', '2026-11-23');
+        $this->enter($driver, 12.5, '2026-11-09', '2026-12-15');
+        $this->actingAs($this->owner);
+
+        Livewire::test(PettyDriverAccount::class, ['driver' => $driver->id])->assertDontSeeHtml('data-account-doubles');
     }
 }

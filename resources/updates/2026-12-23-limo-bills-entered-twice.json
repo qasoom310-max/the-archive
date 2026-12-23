@@ -1,0 +1,73 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Petty cash: a driver's page now shows his bills that were entered twice",
+        "ar": "العهدة النقدية: صفحة السائق تعرض الآن فواتيره المُدخلة مرتين"
+    },
+    "points": {
+        "en": [
+            "When the same paper bill was entered for a driver on two different days, his page now shows a red box at the top: \"bills look entered twice\", with the two entries side by side.",
+            "One button, \"Delete the second entry\", removes the newer one from his cash and from Expenses. The first entry stays.",
+            "When a whole pile of his papers was entered a second time, one button deletes all the second entries that are sure.",
+            "Two real bills that only look alike? Open the three dots and press \"They are two different bills\": they are not listed again.",
+            "The delete buttons are for whoever may delete a bill: the owner, and for now the accountant. Everybody else with the page sees the list only."
+        ],
+        "ar": [
+            "عندما تُدخَل ورقة الفاتورة نفسها لسائق في يومين مختلفين، تعرض صفحته الآن مربعًا أحمر في الأعلى: «فواتير تبدو مُدخلة مرتين»، وفيه الإدخالان جنبًا إلى جنب.",
+            "زر واحد، «احذف الإدخال الثاني»، يحذف الإدخال الأحدث من عهدته ومن المصروفات. الإدخال الأول يبقى.",
+            "عندما تُدخَل رزمة كاملة من أوراقه مرة ثانية، زر واحد يحذف كل الإدخالات الثانية المؤكدة.",
+            "فاتورتان حقيقيتان تتشابهان فقط؟ افتح النقاط الثلاث واضغط «هما فاتورتان مختلفتان»: لن تُعرضا مرة أخرى.",
+            "أزرار الحذف لمن يحق له حذف الفاتورة: المالك، ومؤقتًا المحاسب. كل من لديه الصفحة غيرهما يرى القائمة فقط."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a bill entered twice had to be found by eye in the driver's long table of cash and bills, and deleted from the three dots of the right row. When a whole pile of papers was entered again weeks later, every bill of it counted twice: the page said \"We owe him\" for money nobody owed, and nothing on the screen showed why.",
+            "Now the page finds them by itself. A bill is listed when an older bill of the same driver has the same amount and the same bill date, and the two were entered on different days. The older one is called \"First entry\" and stays. The newer one is called \"Second entry\" and is the one to delete.",
+            "Red words \"Entered twice\" mean it is sure: that day most of what was entered for him repeated older bills, so a pile was entered again. Amber words \"Maybe entered twice: compare the two first\" mean a person must look: for example the same date with an amount a few fils different, which is usually the same paper read twice, but can be two real bills.",
+            "Deleting the second entry does what \"Delete the bill\" does: the bill leaves his cash and is deleted from Expenses, and what he holds goes up by that amount. It cannot be undone, and every delete is written in the activity log.",
+            "A bill locked by a closing cannot be deleted from here. The closing must be undone first, and that stays with the owner.",
+            "Sometimes the older copy is in Expenses but not on his cash. Then there is no delete button: open both bills and decide which one should stay.",
+            "The list compares only bills saved in Expenses for that driver. A driver with nothing entered twice has no red box."
+        ],
+        "ar": [
+            "سابقًا كان يجب البحث بالعين عن الفاتورة المُدخلة مرتين في جدول السائق الطويل، ثم حذفها من النقاط الثلاث في الصف الصحيح. وعندما تُدخَل رزمة كاملة من الأوراق مرة ثانية بعد أسابيع، كانت كل فاتورة فيها تُحسب مرتين: فتقول الصفحة «له علينا» بمال لا يدين به أحد، ولا شيء على الشاشة يبيّن السبب.",
+            "الآن الصفحة تجدها بنفسها. تُعرض الفاتورة عندما توجد للسائق نفسه فاتورة أقدم بالمبلغ نفسه وتاريخ الفاتورة نفسه، وقد أُدخلت الاثنتان في يومين مختلفين. الأقدم تُسمّى «الإدخال الأول» وتبقى. الأحدث تُسمّى «الإدخال الثاني» وهي التي تُحذف.",
+            "الكلمات الحمراء «مُدخلة مرتين» تعني أن الأمر مؤكد: في ذلك اليوم كان معظم ما أُدخل له تكرارًا لفواتير أقدم، أي أن رزمة أُدخلت مرة ثانية. الكلمات الصفراء «ربما مُدخلة مرتين: قارن بين الاثنين أولًا» تعني أن على شخص أن ينظر: مثلًا التاريخ نفسه مع مبلغ يختلف بفلوس قليلة، وهذه غالبًا الورقة نفسها قُرئت مرتين، لكنها قد تكون فاتورتين حقيقيتين.",
+            "حذف الإدخال الثاني يفعل ما يفعله «حذف الفاتورة»: تُرفع الفاتورة من عهدته وتُحذف من المصروفات، ويرتفع ما معه بذلك المبلغ. لا يمكن التراجع عنه، وكل حذف يُكتب في سجل النشاط.",
+            "الفاتورة المقفلة بإقفال لا يمكن حذفها من هنا. يجب التراجع عن الإقفال أولًا، وهذا يبقى للمالك.",
+            "أحيانًا تكون النسخة الأقدم في المصروفات لكنها ليست على عهدته. عندها لا يوجد زر حذف: افتح الفاتورتين وقرّر أيهما تبقى.",
+            "القائمة تقارن فقط الفواتير المحفوظة في المصروفات لذلك السائق. السائق الذي لا شيء عنده مُدخل مرتين ليس له مربع أحمر."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press \"Open\" beside the driver.",
+            "If some of his bills were entered twice, a red box sits under the big figure: \"bills look entered twice\".",
+            "Each row shows two entries. Press a bill number to open it and compare the two: the date, the amount, the shop and the photo.",
+            "The same paper? Press \"Delete the second entry\" and confirm. The second entry is gone from his cash and from Expenses, and the first stays.",
+            "A whole pile entered again? Press \"Delete all … marked Entered twice\" at the top of the box and confirm. Rows marked \"Maybe entered twice\" are not touched by it: decide those one by one.",
+            "Two real bills? Press the three dots on that row, then \"They are two different bills\". The row leaves the list and nothing is deleted.",
+            "Look at the big figure again: it has gone up by what was deleted."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، ثم اضغط «فتح» بجانب السائق.",
+            "إذا أُدخلت بعض فواتيره مرتين، يظهر مربع أحمر تحت الرقم الكبير: «فواتير تبدو مُدخلة مرتين».",
+            "كل صف يعرض إدخالين. اضغط رقم الفاتورة لفتحها وقارن بين الاثنتين: التاريخ والمبلغ والمحل والصورة.",
+            "الورقة نفسها؟ اضغط «احذف الإدخال الثاني» ثم أكّد. يُحذف الإدخال الثاني من عهدته ومن المصروفات، ويبقى الأول.",
+            "رزمة كاملة أُدخلت مرة ثانية؟ اضغط «احذف كل … المعلَّمة مُدخلة مرتين» في أعلى المربع ثم أكّد. الصفوف المعلَّمة «ربما مُدخلة مرتين» لا يمسّها هذا الزر: قرّر فيها واحدًا واحدًا.",
+            "فاتورتان حقيقيتان؟ اضغط النقاط الثلاث في ذلك الصف، ثم «هما فاتورتان مختلفتان». يخرج الصف من القائمة ولا يُحذف شيء.",
+            "انظر إلى الرقم الكبير مرة أخرى: ارتفع بمقدار ما حُذف."
+        ]
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "page-after.png",
+            "caption": {
+                "en": "A driver's page (demo data). Before: only the long table of his cash and bills. After: the red box lists each bill entered twice, with one button to delete the second entry.",
+                "ar": "صفحة السائق (بيانات تجريبية). قبل: جدول نقده وفواتيره الطويل فقط. بعد: المربع الأحمر يعرض كل فاتورة مُدخلة مرتين، مع زر واحد لحذف الإدخال الثاني."
+            }
+        }
+    ]
+}

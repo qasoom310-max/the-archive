@@ -1035,20 +1035,101 @@ final class UserManagerTest extends TestCase
         });
     }
 
-    public function test_a_shared_account_still_cannot_be_deleted_from_inside_a_workspace(): void
+    public function test_a_shared_accounts_copy_can_be_removed_from_inside_a_workspace(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create(['is_admin' => true, 'is_super_admin' => true, 'email' => 'owner@erp.test']);
+        $this->actingAs($owner);
+        $this->installPos();
+
+        $workspace = app(WorkspaceManager::class)->provision('Kaleem', $owner, ['pos']);
+
+        Livewire::test(UserManager::class)
+            ->set('name', 'Shared Staff')
+            ->set('email', 'shared@example.com')
+            ->set('apps', ['pos'])
+            ->set('workspaces', [$this->mainId(), $workspace->id])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        app(WorkspaceManager::class)->withTenant((string) $workspace->databasePath(), function () use ($owner): void {
+            $tenantOwner = User::query()->where('email', $owner->email)->firstOrFail();
+            $tenantOwner->is_super_admin = true;
+            $tenantOwner->save();
+            $this->actingAs($tenantOwner);
+
+            $copy = User::query()->where('email', 'shared@example.com')->firstOrFail();
+
+            Livewire::test(UserManager::class)
+                ->assertSeeHtml('data-remove-from-database')
+                ->call('deleteUser', $copy->getKey());
+
+            $this->assertNull($copy->fresh(), 'The copy in this database is gone.');
+        });
+
+        $this->assertSame(1, User::query()->where('email', 'shared@example.com')->count(), 'The sign-in on Main stays.');
+    }
+
+    public function test_a_shared_administrators_copy_is_the_owners_alone_to_remove(): void
     {
         $this->insideWorkspace(function (): void {
-            $shared = User::factory()->create([
-                'name' => 'Shared Accountant',
-                'email' => 'shared@example.com',
-                'is_admin' => false,
+            $sharedAdmin = User::factory()->create([
+                'email' => 'shared-admin@example.com',
+                'is_admin' => true,
                 'home_workspace_id' => null,
             ]);
+            $regular = User::factory()->create(['is_admin' => true, 'home_workspace_id' => null]);
+            $this->actingAs($regular);
 
-            Livewire::test(UserManager::class)->call('deleteUser', $shared->getKey());
+            Livewire::test(UserManager::class)->call('deleteUser', $sharedAdmin->getKey());
 
-            $this->assertNotNull($shared->fresh(), 'A shared account is removed on Main, not from one database.');
+            $this->assertNotNull($sharedAdmin->fresh());
         });
+    }
+
+    public function test_deleting_on_main_removes_the_account_from_every_database(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create(['is_admin' => true, 'is_super_admin' => true, 'email' => 'owner@erp.test']);
+        $this->actingAs($owner);
+        $this->installPos();
+
+        $workspace = app(WorkspaceManager::class)->provision('Branch Two', $owner, ['pos']);
+
+        Livewire::test(UserManager::class)
+            ->set('name', 'Everywhere Staff')
+            ->set('email', 'everywhere@example.com')
+            ->set('apps', ['pos'])
+            ->set('workspaces', [$this->mainId(), $workspace->id])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $main = User::query()->where('email', 'everywhere@example.com')->firstOrFail();
+
+        Livewire::test(UserManager::class)->call('deleteUser', $main->getKey());
+
+        $this->assertSame(0, User::query()->where('email', 'everywhere@example.com')->count());
+
+        app(WorkspaceManager::class)->withTenant((string) $workspace->databasePath(), function () use ($owner): void {
+            $this->assertSame(0, User::query()->where('email', 'everywhere@example.com')->count(), 'No copy is left behind.');
+            $this->assertSame(1, User::query()->where('email', $owner->email)->count(), 'Nobody else is touched.');
+        });
+    }
+
+    public function test_deleting_a_user_with_no_email_on_main_removes_only_that_one(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));
+
+        $first = User::factory()->create(['name' => 'cashier-one', 'email' => null]);
+        $second = User::factory()->create(['name' => 'cashier-two', 'email' => null]);
+
+        Livewire::test(UserManager::class)->call('deleteUser', $first->getKey());
+
+        $this->assertNull($first->fresh());
+        $this->assertNotNull($second->fresh());
+
+        // A row with no email cannot survive the test database's rollback.
+        $second->delete();
     }
 
     public function test_a_user_can_be_added_from_inside_a_workspace(): void

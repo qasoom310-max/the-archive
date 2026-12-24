@@ -1338,59 +1338,160 @@
 
     {{-- ── A coupon instead of a refund already recorded ──
          The trip was cancelled early and the refund written down; this turns
-         it into a coupon. What it does to the money is said BEFORE the button,
-         and so is the one thing the system cannot know: whether the money has
-         already been sent back. No close-on-outside-click: a stray tap must
-         not look like an answer. --}}
-    @if ($refundCouponLeg)
+         it into a coupon. The box is about the trip's BOOKING: every other
+         cancelled trip of it with a refund still on record is listed and
+         ticked too, so a booking that lost four days is one press and not
+         four (the owner's request, 2026-12-24). What it does to the money is
+         said BEFORE the button, and so is the one thing the system cannot
+         know: whether the money has already been sent back. No
+         close-on-outside-click: a stray tap must not look like an answer. --}}
+    @if ($refundCoupon)
         @php
-            $rcAmount = $money((float) $refundCouponLeg->refund_amount);
-            $rcPart = (float) $refundCouponLeg->refund_amount + 0.0005 < (float) $refundCouponLeg->net_amount;
+            $rcLeg = $refundCoupon['leg'];
+            $rcTrips = $refundCoupon['trips'];
+            $rcMany = count($rcTrips) > 1;
+            $rcOne = count($rcTrips) === 1 ? $rcTrips[0] : null;
+            $rcTotal = $money($refundCoupon['total']);
+            $rcAfter = $money($refundCoupon['balance'] + $refundCoupon['total']);
         @endphp
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/40 p-4" wire:key="refund-coupon-{{ $refundCouponLeg->id }}"
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/40 p-4" wire:key="refund-coupon-{{ $rcLeg->id }}"
              x-data x-on:keydown.escape.window="$wire.closeRefundCoupon()">
             <div class="flex min-h-full items-start justify-center py-10">
                 <div class="w-full max-w-md rounded-2xl bg-white shadow-pop" data-refund-coupon-box>
-                    <div class="flex items-center justify-between gap-3 border-b border-chrome-200 px-5 py-3">
-                        <h2 class="text-base font-bold text-chrome-900">
-                            {{ __('Coupon instead of the refund') }} — {{ $refundCouponLeg->reference }}
-                        </h2>
+                    <div class="flex items-start justify-between gap-3 border-b border-chrome-200 px-5 py-3">
+                        <div class="min-w-0">
+                            <h2 class="text-base font-bold text-chrome-900">
+                                @if ($rcMany)
+                                    {{ __('Coupon instead of the refunds') }} — <bdi>{{ $refundCoupon['booking']->reference }}</bdi>
+                                @else
+                                    {{ __('Coupon instead of the refund') }} — <bdi>{{ $rcOne['reference'] ?? $rcLeg->reference }}</bdi>
+                                @endif
+                            </h2>
+                            @if ($refundCoupon['customer'] !== '')
+                                <p class="mt-0.5 truncate text-xs text-chrome-500" data-refund-coupon-customer><bdi>{{ $refundCoupon['customer'] }}</bdi></p>
+                            @endif
+                        </div>
                         <button type="button" wire:click="closeRefundCoupon"
                                 class="text-lg leading-none text-chrome-400 hover:text-chrome-700" aria-label="{{ __('Close') }}">&times;</button>
                     </div>
 
+                    @if ($rcTrips === [])
+                        {{-- Someone else got there first while this box was open. --}}
+                        <div class="px-5 py-4">
+                            <p class="text-sm text-chrome-700" data-refund-coupon-none>{{ __('No refund is on record for this booking any more.') }}</p>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 border-t border-chrome-200 px-5 py-3">
+                            <button type="button" wire:click="closeRefundCoupon" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
+                        </div>
+                    @else
                     <div class="px-5 py-4">
-                        <div class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
-                            <p class="font-semibold">{{ __('Refund on record: :amount', ['amount' => $rcAmount]) }}</p>
-                            <p class="mt-0.5 text-xs">
-                                {{ __('The customer gets a coupon for :amount instead, valid until :date.', [
-                                    'amount' => $rcAmount,
-                                    'date' => $refundCouponUntil?->isoFormat('DD-MMM-YYYY') ?? '—',
-                                ]) }}
+                        @if ($rcMany)
+                            <p class="text-sm text-chrome-700" data-refund-coupon-many>
+                                {{ __('This booking has :count cancelled trips with a refund on record. Each ticked trip\'s refund becomes a coupon for the customer.', ['count' => count($rcTrips)]) }}
                             </p>
-                            @if ($rcPart)
-                                <p class="mt-0.5 text-xs" data-refund-coupon-part>
-                                    {{ __('That is the part that was paid towards this trip, not its price of :price.', ['price' => $money((float) $refundCouponLeg->net_amount)]) }}
+                            <ul class="mt-3 divide-y divide-chrome-100 rounded-lg ring-1 ring-chrome-200" data-refund-coupon-trips>
+                                @foreach ($rcTrips as $rcTrip)
+                                    <li wire:key="refund-coupon-trip-{{ $rcTrip['id'] }}">
+                                        <label class="flex cursor-pointer items-start gap-3 px-3 py-2.5">
+                                            <input type="checkbox" wire:model.live="refundCouponPicked" value="{{ $rcTrip['id'] }}"
+                                                   class="mt-0.5 rounded border-chrome-300" data-refund-coupon-pick="{{ $rcTrip['id'] }}">
+                                            <span class="min-w-0 flex-1">
+                                                <span class="flex items-baseline justify-between gap-3">
+                                                    <span class="min-w-0 text-sm font-semibold text-chrome-900">
+                                                        <bdi>{{ $rcTrip['reference'] }}</bdi>
+                                                        @if ($rcTrip['when'])
+                                                            <span class="font-normal text-chrome-500">· <bdi class="whitespace-nowrap">{{ $rcTrip['when']->isoFormat('DD-MMM-YYYY') }}</bdi></span>
+                                                        @endif
+                                                    </span>
+                                                    <bdi class="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-chrome-900">{{ $money($rcTrip['amount']) }}</bdi>
+                                                </span>
+                                                @if ($rcTrip['route'] !== '')
+                                                    <bdi class="block truncate text-xs text-chrome-500">{{ $rcTrip['route'] }}</bdi>
+                                                @endif
+                                                @if ($rcTrip['part'])
+                                                    <span class="block text-xs text-chrome-500" data-refund-coupon-part>{{ __('Only part was paid towards this trip: its price was :price.', ['price' => $money($rcTrip['price'])]) }}</span>
+                                                @endif
+                                            </span>
+                                        </label>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            @error('refundCouponPicked') <p class="mt-1 text-xs font-medium text-red-600" data-refund-coupon-pick-error>{{ $message }}</p> @enderror
+                        @endif
+
+                        <div @class(['rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200', 'mt-3' => $rcMany]) data-refund-coupon-summary>
+                            <p class="font-semibold">
+                                @if ($rcMany)
+                                    {{ __('Refunds on record, ticked: :amount', ['amount' => $rcTotal]) }}
+                                @else
+                                    {{ __('Refund on record: :amount', ['amount' => $rcTotal]) }}
+                                @endif
+                            </p>
+                            @if ($refundCoupon['count'] > 0)
+                                <p class="mt-0.5 text-xs">
+                                    @if ($refundCoupon['noLimit'])
+                                        {{ __('The customer gets a coupon for :amount instead, with no last day.', ['amount' => $rcTotal]) }}
+                                    @else
+                                        {{ __('The customer gets a coupon for :amount instead, valid until :date.', [
+                                            'amount' => $rcTotal,
+                                            'date' => $refundCoupon['until']->isoFormat('DD-MMM-YYYY'),
+                                        ]) }}
+                                    @endif
                                 </p>
+                                @if ($rcOne && $rcOne['part'])
+                                    <p class="mt-0.5 text-xs" data-refund-coupon-part>
+                                        {{ __('That is the part that was paid towards this trip, not its price of :price.', ['price' => $money($rcOne['price'])]) }}
+                                    </p>
+                                @endif
+                                {{-- One balance per customer: the coupon joins what they hold. --}}
+                                @if ($refundCoupon['customer'] !== '')
+                                    <p class="mt-0.5 text-xs" data-refund-coupon-balance>
+                                        @if ($refundCoupon['balance'] > 0.001)
+                                            {{ __('The customer already has a coupon balance of :now. It becomes :after.', ['now' => $money($refundCoupon['balance']), 'after' => $rcAfter]) }}
+                                        @else
+                                            {{ __('The customer\'s coupon balance becomes :after.', ['after' => $rcAfter]) }}
+                                        @endif
+                                    </p>
+                                @endif
                             @endif
                         </div>
 
+                        {{-- No last day: the owner's choice, as in "Give a coupon". --}}
+                        @if ($refundCoupon['owner'])
+                            @include('limousine::partials.coupon-no-limit-tick', [
+                                'noLimitField' => 'refundCouponNoLimit',
+                                'noLimitOn' => $refundCoupon['noLimit'],
+                                'noLimitMark' => 'refund-coupon',
+                                'noLimitFixed' => $refundCoupon['mustNoLimit'],
+                            ])
+                        @endif
+
                         <p class="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200" data-refund-coupon-warning>
-                            {{ __('Do this only if the money has NOT been sent back to the customer. After this, no refund is owed for this trip.') }}
+                            @if ($rcMany)
+                                {{ __('Do this only for trips whose money has NOT been sent back to the customer: untick a trip whose refund was already paid. After this, no refund is owed for the ticked trips.') }}
+                            @else
+                                {{ __('Do this only if the money has NOT been sent back to the customer. After this, no refund is owed for this trip.') }}
+                            @endif
                         </p>
 
-                        <p class="mt-3 text-xs text-chrome-500">
-                            {{ __('The coupon is not sent by itself. Send it to the customer from the Coupons page.') }}
+                        <p class="mt-3 text-xs text-chrome-500" data-refund-coupon-send-note>
+                            @if ($refundCoupon['customer'] !== '')
+                                {{ __('Nothing is sent to the customer by itself. When this is done, press "Email the customer their new balance" at the top of the list.') }}
+                            @else
+                                {{ __('The coupon is not sent by itself. Send it to the customer from the Coupons page.') }}
+                            @endif
                         </p>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 border-t border-chrome-200 px-5 py-3">
-                        <button type="button" wire:click="closeRefundCoupon" class="o-btn-ghost text-sm">{{ __('Keep the refund') }}</button>
+                        <button type="button" wire:click="closeRefundCoupon" class="o-btn-ghost text-sm">{{ $rcMany ? __('Keep the refunds') : __('Keep the refund') }}</button>
                         <button type="button" wire:click="confirmRefundCoupon" wire:loading.attr="disabled" wire:target="confirmRefundCoupon"
-                                class="o-btn-primary text-sm" data-refund-coupon-give>
-                            {{ __('Give the coupon') }}
+                                @disabled($refundCoupon['count'] === 0)
+                                class="o-btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-50" data-refund-coupon-give>
+                            {{ $refundCoupon['count'] > 1 ? __('Give the coupons') : __('Give the coupon') }}
                         </button>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

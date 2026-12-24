@@ -1,0 +1,95 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: one press gives the coupon for all the cancelled trips of a booking",
+        "ar": "ليموزين: ضغطة واحدة تعطي القسيمة عن كل الرحلات الملغاة في الحجز"
+    },
+    "points": {
+        "en": [
+            "A booking that lost several trips: \"Give a coupon instead of the refund\" (the three dots on any one of its cancelled trips) now lists every cancelled trip of that booking that still has a refund on record, all ticked. One press gives the coupon for all of them, added to the customer's one balance.",
+            "Untick a trip whose money was already sent back to the customer: its refund stays as it is. The box shows the total of the ticked trips and what the customer's coupon balance becomes.",
+            "After the press, the top of the list has the button \"Email the customer their new balance\". Nothing is sent by itself.",
+            "The owner can tick \"No limit\" in that box too, so the coupon has no last day. The \"Give a coupon\" box on the Coupons page has the same choice: \"All cancelled trips of this booking\"."
+        ],
+        "ar": [
+            "حجز أُلغيت منه عدة رحلات: «إعطاء قسيمة بدلًا من الاسترداد» (النقاط الثلاث على أي رحلة ملغاة منه) يعرض الآن كل الرحلات الملغاة في ذلك الحجز التي ما زال لها استرداد مسجَّل، وكلها محدَّدة. ضغطة واحدة تعطي القسيمة عنها كلها، وتُضاف إلى رصيد العميل الواحد.",
+            "أزل العلامة عن أي رحلة أُرجع مبلغها إلى العميل فعلًا: يبقى استردادها كما هو. يعرض المربع مجموع الرحلات المحدَّدة وما يصبح عليه رصيد قسائم العميل.",
+            "بعد الضغط يظهر في أعلى القائمة زر «إرسال الرصيد الجديد إلى العميل بالبريد». ولا يُرسَل شيء تلقائيًا.",
+            "يستطيع المالك وضع علامة «بلا حد زمني» في هذا المربع أيضًا، فتكون القسيمة بلا آخر يوم. ومربع «إعطاء قسيمة» في صفحة القسائم فيه الخيار نفسه: «كل الرحلات الملغاة في هذا الحجز»."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: a booking with several days was cancelled in part. Each cancelled trip had its own refund written down, and \"Give a coupon instead of the refund\" worked on one trip at a time. Four cancelled trips meant opening four menus and pressing four times. It was easy to miss one, and a refund left behind still read as money owed back to the customer.",
+            "How it is now: the box is about the whole booking. It opens from any one of the cancelled trips and lists them all with their date, route and amount. They start ticked. The green part shows the total of the ticked trips, the last day, and what the customer's coupon balance becomes.",
+            "One thing the system cannot know is whether a refund was already paid back through the bank. That is why each trip has its own tick: untick the ones already paid back, and only the rest become a coupon. A trip you leave unticked keeps its refund exactly as it was.",
+            "When the press is done, the top of the list says how many trips and how much became coupons, and the customer's balance now, with the button \"Email the customer their new balance\". It sends the one paper with everything the customer holds.",
+            "\"No limit\" is the owner's choice only. The Accountant can give the coupons too, but always with the normal last day (one year from the booking). For a booking more than a year old a coupon with a last day would be out of date on the day it is made: the owner's box then gives it with no last day, and anyone else is told why it cannot be done.",
+            "Underneath, every cancelled trip still has its own coupon line; you see them inside \"Customer's coupons\". That is what lets one trip be put back later without touching the others. The customer sees one balance.",
+            "The same choice is in the owner's \"Give a coupon\" box. Choose one cancelled trip of the booking and keep \"Instead of the refund\": a tick \"All cancelled trips of this booking\" appears, on from the start, with the other trips named under it. Clear it to do only the chosen trip."
+        ],
+        "ar": [
+            "كيف كان: حجز لعدة أيام أُلغي جزء منه. كان لكل رحلة ملغاة استرداد مسجَّل خاص بها، و«إعطاء قسيمة بدلًا من الاسترداد» يعمل على رحلة واحدة في كل مرة. أربع رحلات ملغاة تعني فتح أربع قوائم والضغط أربع مرات. وكان من السهل نسيان واحدة، والاسترداد المتروك يبقى ظاهرًا كمبلغ مستحق الإرجاع للعميل.",
+            "كيف أصبح: المربع الآن عن الحجز كله. يُفتح من أي رحلة ملغاة ويعرضها كلها مع التاريخ والمسار والمبلغ. وتبدأ كلها محدَّدة. الجزء الأخضر يعرض مجموع الرحلات المحدَّدة، وآخر يوم، وما يصبح عليه رصيد قسائم العميل.",
+            "شيء واحد لا يستطيع النظام معرفته: هل أُرجع الاسترداد فعلًا عن طريق البنك. لهذا لكل رحلة علامتها: أزل العلامة عن الرحلات التي أُرجع مبلغها، ويصبح الباقي فقط قسيمة. والرحلة التي تتركها بلا علامة يبقى استردادها كما كان تمامًا.",
+            "بعد الضغط، يذكر أعلى القائمة عدد الرحلات والمبلغ الذي أصبح قسائم ورصيد العميل الآن، مع زر «إرسال الرصيد الجديد إلى العميل بالبريد». يرسل الكشف الواحد بكل ما لدى العميل.",
+            "«بلا حد زمني» خيار المالك وحده. المحاسب يستطيع إعطاء القسائم أيضًا، لكن دائمًا بآخر يوم عادي (سنة من الحجز). وإذا كان عمر الحجز أكثر من سنة فأي قسيمة لها آخر يوم ستكون منتهية يوم إصدارها: عندها يعطيها مربع المالك بلا حد زمني، ويُقال لغيره لماذا لا يمكن ذلك.",
+            "في الأساس، ما زال لكل رحلة ملغاة سطر قسيمة خاص بها، وتراها داخل «قسائم العميل». وهذا ما يسمح بإرجاع رحلة واحدة لاحقًا دون المساس بالبقية. أما العميل فيرى رصيدًا واحدًا.",
+            "الخيار نفسه موجود في مربع «إعطاء قسيمة» الخاص بالمالك. اختر رحلة ملغاة من الحجز وأبقِ «بدلًا من الاسترداد»: تظهر علامة «كل الرحلات الملغاة في هذا الحجز»، موضوعة من البداية، وتحتها أسماء الرحلات الأخرى. أزلها لتنفيذ الرحلة المختارة فقط."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Booking, then the \"Cancelled\" tab.",
+            "Find any cancelled trip of the booking that shows \"Refund due\". Press its three dots, then \"Give a coupon instead of the refund\".",
+            "The box lists every cancelled trip of that booking with a refund on record. All of them are ticked.",
+            "Untick any trip whose money was already sent back to the customer.",
+            "Owner only: tick \"No limit\" if the coupon should have no last day.",
+            "Check the total, then press \"Give the coupons\".",
+            "At the top of the list, press \"Email the customer their new balance\" if the customer should get the paper. Check the email address and press Send.",
+            "From the Coupons page instead (owner): press \"Give a coupon\", choose one of the booking's cancelled trips, keep \"Instead of the refund\" and the tick \"All cancelled trips of this booking\", then press \"Give the coupons\"."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم «حجز»، ثم تبويب «ملغى».",
+            "ابحث عن أي رحلة ملغاة من الحجز يظهر عليها «استرداد مستحق». اضغط النقاط الثلاث عليها، ثم «إعطاء قسيمة بدلًا من الاسترداد».",
+            "يعرض المربع كل الرحلات الملغاة في ذلك الحجز التي لها استرداد مسجَّل. وكلها محدَّدة.",
+            "أزل العلامة عن أي رحلة أُرجع مبلغها إلى العميل فعلًا.",
+            "للمالك فقط: ضع علامة «بلا حد زمني» إذا أردت أن تكون القسيمة بلا آخر يوم.",
+            "راجع المجموع، ثم اضغط «أعطِ القسائم».",
+            "في أعلى القائمة اضغط «إرسال الرصيد الجديد إلى العميل بالبريد» إذا أردت أن يصل الكشف إلى العميل. راجع عنوان البريد ثم اضغط إرسال.",
+            "أو من صفحة القسائم (للمالك): اضغط «إعطاء قسيمة»، واختر إحدى الرحلات الملغاة من الحجز، وأبقِ «بدلًا من الاسترداد» وعلامة «كل الرحلات الملغاة في هذا الحجز»، ثم اضغط «أعطِ القسائم»."
+        ]
+    },
+    "images": [
+        {
+            "before": "box-before.png",
+            "after": "box-after.png",
+            "caption": {
+                "en": "The box opened from one cancelled trip. Before: that one trip only. Now: every cancelled trip of the booking, ticked, with the total.",
+                "ar": "المربع عند فتحه من رحلة ملغاة واحدة. قبل: تلك الرحلة فقط. الآن: كل الرحلات الملغاة في الحجز، محدَّدة، مع المجموع."
+            }
+        },
+        {
+            "after": "bar-after.png",
+            "caption": {
+                "en": "After the press: what was done, the customer's balance now, and the button to email it.",
+                "ar": "بعد الضغط: ما تم، ورصيد العميل الآن، وزر إرساله بالبريد."
+            }
+        },
+        {
+            "before": "give-before.png",
+            "after": "give-after.png",
+            "caption": {
+                "en": "\"Give a coupon\" on the Coupons page: the new tick for all the cancelled trips of the booking.",
+                "ar": "«إعطاء قسيمة» في صفحة القسائم: العلامة الجديدة لكل الرحلات الملغاة في الحجز."
+            }
+        },
+        {
+            "after": "old-booking.png",
+            "caption": {
+                "en": "A booking more than a year old, as the owner sees it: \"No limit\" is already decided.",
+                "ar": "حجز عمره أكثر من سنة كما يراه المالك: «بلا حد زمني» محسوم مسبقًا."
+            }
+        }
+    ]
+}

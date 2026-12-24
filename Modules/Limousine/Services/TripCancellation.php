@@ -6,6 +6,7 @@ namespace Modules\Limousine\Services;
 
 use App\Erp\Activity\ActivityLogger;
 use App\Erp\Settings\SettingManager;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -523,6 +524,66 @@ final class TripCancellation
             );
 
             return $coupon;
+        });
+    }
+
+    /**
+     * The cancelled trips of a booking whose recorded refund can still be
+     * given as a coupon, in the booking's own order (2026-12-24).
+     *
+     * A booking that lost four days has four refunds on record, and the office
+     * had to turn them into coupons one press at a time. This is the list the
+     * "all of them" choice is made from. Each trip is asked the same question
+     * a single one is ({@see refundCouponRefusal()}), so a trip that already
+     * has its coupon, or a booking too old for a dated one, is not in it.
+     *
+     * @return EloquentCollection<int, LimoLeg>
+     */
+    public function refundsOnRecord(LimoBooking $booking, bool $noLimit = false): EloquentCollection
+    {
+        return $booking->legs()
+            ->where('status', LimoLeg::STATUS_CANCELLED)
+            ->where('refund_outcome', LimoLeg::REFUND_REFUNDED)
+            ->where('refund_amount', '>', 0.001)
+            ->orderBy('sequence')
+            ->orderBy('id')
+            ->get()
+            ->each(static fn (LimoLeg $leg): LimoLeg => $leg->setRelation('legable', $booking))
+            ->filter(fn (LimoLeg $leg): bool => $this->refundCouponRefusal($leg, $noLimit) === null)
+            ->values();
+    }
+
+    /**
+     * Several recorded refunds of ONE booking, each given as a coupon
+     * instead, in one go (2026-12-24, the owner's request).
+     *
+     * Only this booking's trips are read from `$legIds`: the id of another
+     * booking's trip is not looked at. Each trip goes through
+     * {@see refundToCoupon()}, so each is checked again under its own lock;
+     * one that cannot be done says why in `refused` while the others go
+     * through. The coupons stay one per trip (that is how a trip put back
+     * later finds its own); the customer reads them as one balance.
+     *
+     * @param  list<int>  $legIds
+     * @return array{coupons: list<LimoCoupon>, refused: list<string>}
+     */
+    public function refundsToCoupons(LimoBooking $booking, array $legIds, ?int $holderId = null, bool $noLimit = false): array
+    {
+        return DB::transaction(function () use ($booking, $legIds, $holderId, $noLimit): array {
+            $coupons = [];
+            $refused = [];
+
+            $legs = $booking->legs()->whereKey($legIds)->orderBy('sequence')->orderBy('id')->get();
+            foreach ($legs as $leg) {
+                $result = $this->refundToCoupon($leg, $holderId, $noLimit);
+                if (is_string($result)) {
+                    $refused[] = $result;
+                } else {
+                    $coupons[] = $result;
+                }
+            }
+
+            return ['coupons' => $coupons, 'refused' => $refused];
         });
     }
 

@@ -11,6 +11,7 @@ use App\Erp\Views\ValueFormat;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
@@ -179,6 +180,13 @@ final class Coupons extends Component
     /** "Give a coupon": this one has no last day. */
     public bool $giftNoLimit = false;
 
+    /**
+     * "Instead of the refund", for a trip whose booking has other cancelled
+     * trips with a refund on record: all of them in this one go (the owner's
+     * request, 2026-12-24). On from the start; cleared, only the chosen trip.
+     */
+    public bool $giftAllTrips = true;
+
     /** The "New customer" box, opened from the "Give a coupon" box (openCustomerModal()). */
     #[Locked]
     public bool $addingCustomer = false;
@@ -247,6 +255,7 @@ final class Coupons extends Component
         $this->giftTrip = '';
         $this->giftMode = self::MODE_GIFT;
         $this->giftNoLimit = false;
+        $this->giftAllTrips = true;
         // The same year a coupon from a cancelled trip gets; the owner may change it.
         $this->giftUntil = Carbon::now()->addMonths(LimoCoupon::VALID_MONTHS)->toDateString();
         $this->addingCustomer = false;
@@ -274,6 +283,8 @@ final class Coupons extends Component
 
         $this->resetErrorBag(['giftTrip', 'giftCustomer', 'giftAmount']);
         $this->giftMode = self::MODE_GIFT;
+        // Another trip, another booking: "all of them" starts on again.
+        $this->giftAllTrips = true;
 
         // An amount the box offered for the trip chosen before belongs to
         // that trip. Left in the field it would be given about this one.
@@ -354,6 +365,25 @@ final class Coupons extends Component
     private function refundOnRecord(array $facts): bool
     {
         return $facts['outcome'] === LimoLeg::REFUND_REFUNDED && $facts['amount'] > 0.001;
+    }
+
+    /**
+     * The OTHER cancelled trips of the chosen trip's booking whose refund can
+     * become a coupon as well, in the booking's order. Asked of the booking
+     * each time: what the box listed a minute ago is not what is read here.
+     *
+     * @return EloquentCollection<int, LimoLeg>
+     */
+    private function otherRefunds(LimoLeg $trip): EloquentCollection
+    {
+        $booking = $trip->legable;
+        if (! $booking instanceof LimoBooking) {
+            return new EloquentCollection();
+        }
+
+        return app(TripCancellation::class)->refundsOnRecord($booking, $this->giftNoLimit)
+            ->reject(static fn (LimoLeg $leg): bool => (int) $leg->id === (int) $trip->id)
+            ->values();
     }
 
     /**
@@ -543,6 +573,15 @@ final class Coupons extends Component
             $holder = (int) $this->giftCustomer;
         }
 
+        // The booking's other refunds too, while that tick is on: one press
+        // for "all the rest" instead of one coupon per visit to this box.
+        $others = $this->giftAllTrips ? $this->otherRefunds($trip) : new EloquentCollection();
+        if ($others->isNotEmpty() && $trip->legable instanceof LimoBooking) {
+            $this->giveInsteadOfRefunds($trip->legable, [(int) $trip->id, ...array_map('intval', $others->modelKeys())], $holder);
+
+            return;
+        }
+
         $result = app(TripCancellation::class)->refundToCoupon($trip, $holder, $this->giftNoLimit);
         if (is_string($result)) {
             $this->addError('giftTrip', $result);
@@ -561,6 +600,48 @@ final class Coupons extends Component
             'amount' => ValueFormat::money((float) $result->amount),
             'code' => (string) $result->code,
         ]) . $this->balanceNote($result->customer_id, (float) $result->amount));
+    }
+
+    /**
+     * The same for several trips of one booking: a coupon in place of each
+     * trip's recorded refund, one per trip underneath, all on the customer's
+     * one balance. A trip that cannot be done any more (someone gave its
+     * coupon meanwhile) says why and the others still go through.
+     *
+     * @param  list<int>  $tripIds
+     */
+    private function giveInsteadOfRefunds(LimoBooking $booking, array $tripIds, ?int $holder): void
+    {
+        $result = app(TripCancellation::class)->refundsToCoupons($booking, $tripIds, $holder, $this->giftNoLimit);
+        $made = $result['coupons'];
+        if ($made === []) {
+            $this->addError('giftTrip', implode(' ', $result['refused']));
+
+            return;
+        }
+
+        $this->closeGive();
+        $this->tab = 'active';
+        $this->search = '';
+        $this->resetPage();
+
+        $total = (float) array_sum(array_map(static fn (LimoCoupon $coupon): float => (float) $coupon->amount, $made));
+        $said = count($made) === 1
+            ? __('Trip :trip: the refund of :amount is now coupon :code. To send it to the customer, press the three dots on their line.', [
+                'trip' => (string) $made[0]->leg_reference,
+                'amount' => ValueFormat::money($total),
+                'code' => (string) $made[0]->code,
+            ])
+            : __('The refunds of :count trips (:trips), :amount in all, are now coupons. To send them to the customer, press the three dots on their line.', [
+                'count' => count($made),
+                'trips' => implode(', ', array_map(static fn (LimoCoupon $coupon): string => (string) $coupon->leg_reference, $made)),
+                'amount' => ValueFormat::money($total),
+            ]);
+
+        session()->flash('coupon_status', implode("\n", [
+            $said . $this->balanceNote($made[0]->customer_id, $total),
+            ...$result['refused'],
+        ]));
     }
 
     /**
@@ -1060,6 +1141,22 @@ final class Coupons extends Component
                 : null;
         }
 
+        // The booking's other cancelled trips with a refund on record, offered
+        // as "all of them" while "instead of the refund" is the choice.
+        $giftOtherTrips = [];
+        if ($giftTrip !== null && $giftRefund && $giftInsteadRefusal === null && $this->giftMode === self::MODE_INSTEAD) {
+            foreach ($this->otherRefunds($giftTrip) as $other) {
+                $otherFacts = CouponStory::trip($other);
+                $giftOtherTrips[] = [
+                    'reference' => $otherFacts['reference'],
+                    'when' => $otherFacts['when'],
+                    'amount' => $otherFacts['amount'],
+                    'part' => $otherFacts['amount'] + 0.0005 < $otherFacts['price'],
+                ];
+            }
+        }
+        $giftAllOn = $giftOtherTrips !== [] && $this->giftAllTrips;
+
         // What the customer in the "Give a coupon" box already holds: the new
         // coupon joins it, and the box says what the balance becomes.
         $giftHolding = $givingNow && ctype_digit($this->giftCustomer)
@@ -1087,6 +1184,12 @@ final class Coupons extends Component
             'giftInsteadRefusal' => $giftInsteadRefusal,
             'giftInsteadNeedsNoLimit' => $giftInsteadNeedsNoLimit,
             'giftInsteadUntil' => $giftInsteadUntil,
+            'giftOtherTrips' => $giftOtherTrips,
+            // Every trip's refund is given, not the chosen trip's alone.
+            'giftAllOn' => $giftAllOn,
+            'giftInsteadTotal' => $giftTripFacts !== null
+                ? round($giftTripFacts['amount'] + ($giftAllOn ? (float) array_sum(array_column($giftOtherTrips, 'amount')) : 0.0), 3)
+                : 0.0,
             'giftHoldingBalance' => $giftHolding?->balance() ?? 0.0,
             'couponRuleOn' => $cancellation->couponRuleOn(),
             'using' => $using,

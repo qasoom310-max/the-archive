@@ -43,9 +43,8 @@
     </x-page-header>
 
     @if (session('coupon_status'))
-        <div class="mb-4 rounded-lg bg-primary-50 px-4 py-2.5 text-sm font-medium text-chrome-800 ring-1 ring-primary-200" data-coupon-status>
-            {{ session('coupon_status') }}
-        </div>
+        {{-- pre-line: a trip that could not be done says why on its own line. --}}
+        <div class="mb-4 whitespace-pre-line rounded-lg bg-primary-50 px-4 py-2.5 text-sm font-medium text-chrome-800 ring-1 ring-primary-200" data-coupon-status>{{ session('coupon_status') }}</div>
     @endif
 
     {{-- The cancellation coupon rule: the owner and the Supervisor accountant only. --}}
@@ -907,19 +906,53 @@
                     @endif
 
                     @if ($giftRefund && $giftMode === \Modules\Limousine\Livewire\Coupons::MODE_INSTEAD && $giftInsteadRefusal === null)
+                        {{-- The booking lost more than this trip: its other cancelled trips
+                             with a refund on record go in the same press (the owner's
+                             request, 2026-12-24). Ticked from the start; cleared, only the
+                             chosen trip is done. --}}
+                        @if ($giftOtherTrips !== [])
+                            <label class="mt-4 flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 ring-1 {{ $giftAllOn ? 'bg-primary-50 ring-primary-300' : 'ring-chrome-200' }}" data-give-all-trips-row>
+                                <input type="checkbox" wire:model.live="giftAllTrips" class="mt-0.5 rounded border-chrome-300" data-give-all-trips>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-chrome-900">{{ __('All :count cancelled trips of this booking', ['count' => count($giftOtherTrips) + 1]) }}</span>
+                                    <span class="block text-xs text-chrome-600">{{ __('These trips of the same booking have a refund on record too. Ticked, this one press gives a coupon for each of them.') }}</span>
+                                    <span class="mt-1.5 block space-y-0.5 text-xs text-chrome-700" data-give-other-trips>
+                                        @foreach ($giftOtherTrips as $other)
+                                            <span class="flex items-baseline justify-between gap-3">
+                                                <span class="min-w-0">
+                                                    <bdi class="font-semibold">{{ $other['reference'] }}</bdi>
+                                                    @if ($other['when'])
+                                                        <span class="text-chrome-500">· <bdi class="whitespace-nowrap">{{ $other['when']->isoFormat('DD-MMM-YYYY') }}</bdi></span>
+                                                    @endif
+                                                    @if ($other['part'])
+                                                        <span class="text-chrome-500">· {{ __('part paid') }}</span>
+                                                    @endif
+                                                </span>
+                                                <bdi class="shrink-0 whitespace-nowrap font-semibold tabular-nums">{{ $money($other['amount']) }}</bdi>
+                                            </span>
+                                        @endforeach
+                                    </span>
+                                </span>
+                            </label>
+                        @endif
+
                         {{-- The amount and the last day are the refund's and the booking's: nothing to type. --}}
                         <div class="mt-4 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200" data-give-instead>
                             <p class="font-semibold">
                                 @if ($giftNoLimit)
-                                    {{ __('The customer gets a coupon for :amount instead, with no last day.', ['amount' => $money($giftTripFacts['amount'])]) }}
+                                    {{ __('The customer gets a coupon for :amount instead, with no last day.', ['amount' => $money($giftInsteadTotal)]) }}
                                 @else
                                     {{ __('The customer gets a coupon for :amount instead, valid until :date.', [
-                                        'amount' => $money($giftTripFacts['amount']),
+                                        'amount' => $money($giftInsteadTotal),
                                         'date' => $giftInsteadUntil?->isoFormat('DD-MMM-YYYY') ?? '—',
                                     ]) }}
                                 @endif
                             </p>
-                            @if ($giftTripFacts['amount'] + 0.0005 < $giftTripFacts['price'])
+                            @if ($giftAllOn)
+                                <p class="mt-0.5 text-xs" data-give-instead-all>
+                                    {{ __('That is the refunds of all :count trips together.', ['count' => count($giftOtherTrips) + 1]) }}
+                                </p>
+                            @elseif ($giftTripFacts['amount'] + 0.0005 < $giftTripFacts['price'])
                                 <p class="mt-0.5 text-xs" data-give-instead-part>
                                     {{ __('That is the part that was paid towards this trip, not its price of :price.', ['price' => $money($giftTripFacts['price'])]) }}
                                 </p>
@@ -927,7 +960,11 @@
                         </div>
                         @include('limousine::partials.coupon-no-limit-tick')
                         <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200" data-give-instead-warning>
-                            {{ __('Do this only if the money has NOT been sent back to the customer. After this, no refund is owed for this trip.') }}
+                            @if ($giftAllOn)
+                                {{ __('Do this only if the money has NOT been sent back to the customer for any of these trips. After this, no refund is owed for them.') }}
+                            @else
+                                {{ __('Do this only if the money has NOT been sent back to the customer. After this, no refund is owed for this trip.') }}
+                            @endif
                         </p>
                     @else
 
@@ -982,7 +1019,7 @@
 
                     <div class="mt-5 flex justify-end gap-2">
                         <button type="button" wire:click="closeGive" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
-                        <button type="submit" wire:loading.attr="disabled" wire:target="giveCoupon" class="o-btn-primary text-sm" data-give-save>{{ __('Give coupon') }}</button>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="giveCoupon" class="o-btn-primary text-sm" data-give-save>{{ $giftAllOn ? __('Give the coupons') : __('Give coupon') }}</button>
                     </div>
                 </form>
             </div>

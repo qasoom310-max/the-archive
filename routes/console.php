@@ -146,6 +146,20 @@ Schedule::call(function (): void {
     });
 })->everyFiveMinutes()->name('rental-website-request-reminders')->withoutOverlapping(10);
 
+// Car installments: on the day a payment is due, and every morning while it is
+// late, one email to the owner and the accountant of each database — see
+// CarInstallmentReminders. Every hour, so a missed run only delays it: each car
+// is stamped once a day, and nothing goes out at night.
+Schedule::call(function (): void {
+    \App\Erp\Tenancy\EachDatabase::run(static function (): void {
+        if (! \Modules\Rental\Services\CarInstallmentReminders::ready()) {
+            return;
+        }
+
+        app(\Modules\Rental\Services\CarInstallmentReminders::class)->run();
+    });
+})->hourlyAt(5)->name('car-installment-reminders')->withoutOverlapping(10);
+
 // A limousine trip booked on the website and paid only in part: about an hour
 // before pick-up the customer is emailed what is still owed — see
 // BalanceReminders. Once per booking; obeys the customer-email switch.

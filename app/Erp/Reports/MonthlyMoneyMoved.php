@@ -24,6 +24,7 @@ use Modules\Rental\Models\RentalMaintenance;
 use Modules\Rental\Models\RentalOrder;
 use Modules\Rental\Models\RentalOrderPayment;
 use Modules\Rental\Models\RentalReceipt;
+use Modules\Rental\Support\CarInstallmentsMoney;
 use Throwable;
 
 /**
@@ -82,6 +83,8 @@ final class MonthlyMoneyMoved
 
     /** @var array<string, bool> */
     private array $columns = [];
+
+    private ?CarInstallmentsMoney $carMoney = null;
 
     private readonly OtherCompanyPayments $otherCompanies;
 
@@ -152,6 +155,7 @@ final class MonthlyMoneyMoved
      *   paid_no_receipt: array{count: int, shortfall: float}|null,
      *   undated: array{in_count: int, in_amount: float, out_count: int, out_amount: float},
      *   car_bills_have_no_page: bool,
+     *   cars_not_answered: int,
      *   since: array<string, string|null>,
      *   set_up: array{salaries: bool, monthly_bills: bool}
      * }
@@ -205,6 +209,21 @@ final class MonthlyMoneyMoved
             $out[] = ['key' => 'maintenance', 'amount' => $maintenance];
         }
 
+        // Car installments (2026-12-24): what the Car installments page holds
+        // as paid, by the day each was paid. While no car is on installments
+        // there but owned cars still wait for their answer, the line has no
+        // figure: installments may be leaving the bank unseen. With every car
+        // answered "cash" there is no such cost, and no line.
+        $cars = $this->carInstallments();
+        $carsNotAnswered = 0;
+        if ($cars !== null) {
+            if ($cars->inUse()) {
+                $out[] = ['key' => 'car_installments', 'amount' => $cars->paidBetween($first, $last)];
+            } elseif (($carsNotAnswered = $cars->unanswered()) > 0) {
+                $out[] = ['key' => 'car_installments', 'amount' => null];
+            }
+        }
+
         $out[] = ['key' => 'salaries', 'amount' => $this->salaries($period)];
         $out[] = ['key' => 'monthly_bills', 'amount' => $this->monthlyBills($period)];
 
@@ -215,6 +234,7 @@ final class MonthlyMoneyMoved
             'drivers' => $sections['limousine'] ? $this->firstDriverPaymentMonth() : null,
             'salaries' => $this->firstPeriod('payslips'),
             'monthly_bills' => $this->firstPeriod('expense_payments'),
+            'car_installments' => $cars !== null && $cars->inUse() ? $cars->firstMonth() : null,
         ];
         foreach ($out as $index => $line) {
             $from = $since[$line['key']] ?? null;
@@ -253,6 +273,9 @@ final class MonthlyMoneyMoved
             // Rent A Car has a book for garage jobs only: fuel and washing of
             // its cars have nowhere to be typed unless Limousine is also run.
             'car_bills_have_no_page' => $sections['rental'] && ! $sections['limousine'],
+            // Owned cars nobody has answered on the Car installments page, when
+            // that is why the line has no figure.
+            'cars_not_answered' => $carsNotAnswered,
             'since' => $since,
             // Set up, but nothing in it was ever marked paid: the page says
             // exactly that, instead of "nobody is set up".
@@ -336,6 +359,18 @@ final class MonthlyMoneyMoved
         $rows = [...$rows, ...$vat['rows']];
         $rows[] = ['key' => 'monthly_bills'] + $this->monthlyBillsNotPaid($period);
         $rows[] = ['key' => 'salaries'] + $this->salariesNotPaid($period);
+
+        // Car installments not paid yet that fall due up to the end of this
+        // month, the late ones included: the same figure as "To pay this
+        // month" on the Car installments page.
+        $cars = $this->carInstallments();
+        if ($cars !== null && $cars->inUse()) {
+            $rows[] = [
+                'key' => 'car_installments',
+                'amount' => round($cars->dueFils($now->copy()->endOfMonth()) / 1000, 3),
+                'state' => self::COUNTED,
+            ];
+        }
 
         return ['period' => $period, 'rows' => $rows, 'deposits' => $deposits, 'vat_periods' => $vat['periods']];
     }
@@ -715,6 +750,19 @@ final class MonthlyMoneyMoved
         $first = DB::table($table)->min('period');
 
         return is_string($first) && strlen($first) >= 7 ? substr($first, 0, 7) : null;
+    }
+
+    /**
+     * The reader of the Car installments page; null in a database its tables
+     * have not reached.
+     */
+    private function carInstallments(): ?CarInstallmentsMoney
+    {
+        if (! $this->has('rental_car_finances') || ! $this->has('rental_car_finance_payments') || ! $this->has('rental_vehicles')) {
+            return null;
+        }
+
+        return $this->carMoney ??= new CarInstallmentsMoney();
     }
 
     /** The month of the first payment to a driver that was not cancelled; null when there is none. */

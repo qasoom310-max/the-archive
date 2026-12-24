@@ -145,8 +145,28 @@ final class CustomerMailer
      */
     public function send(?string $to, CustomerDocument $document): bool
     {
+        if ($this->held()) {
+            return false;
+        }
+
+        return $this->deliver($to, $document);
+    }
+
+    /**
+     * A note to our own people (a reminder to the owner and the accountant),
+     * in the same layout. The hold on emails to CUSTOMERS does not stop it:
+     * a payment reminder that went quiet because customer emails were paused
+     * would be missed without anyone knowing.
+     */
+    public function sendToStaff(?string $to, CustomerDocument $document): bool
+    {
+        return $this->deliver($to, $document);
+    }
+
+    private function deliver(?string $to, CustomerDocument $document): bool
+    {
         $to = trim((string) $to);
-        if ($this->held() || $to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+        if ($to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
             return false;
         }
 

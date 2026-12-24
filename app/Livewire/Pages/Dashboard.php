@@ -53,28 +53,37 @@ final class Dashboard extends Component
     }
 
     /**
-     * The money pages of the Limousine desk that get a button on Home (the
-     * owner's request, 2026-12-20): Money to pay and Petty cash. Each one is
-     * listed only for someone who may open it, and only where Limousine runs,
-     * so a button never leads to a page that refuses the person or is not
-     * there.
+     * The money pages that get a button on Home (the owner's request,
+     * 2026-12-20): Money to pay and Petty cash of the Limousine desk, and Car
+     * installments of Rent A Car (2026-12-24). Each one is listed only for
+     * someone who may open it, and only where its app runs, so a button never
+     * leads to a page that refuses the person or is not there.
      *
      * @return list<string>
      */
     private function moneyPages(): array
     {
         $user = Auth::user();
-        if (! $user instanceof User || ! Features::moduleAllowed('limousine')) {
+        if (! $user instanceof User) {
             return [];
         }
 
         $access = app(AccessControl::class);
         $pages = [];
-        if (Route::has('limousine.money_to_pay.index') && $access->allows($user, AccessControl::MONEY_TO_PAY_MODEL, Permission::Read)) {
-            $pages[] = 'money_to_pay';
+        if (Features::moduleAllowed('limousine')) {
+            if (Route::has('limousine.money_to_pay.index') && $access->allows($user, AccessControl::MONEY_TO_PAY_MODEL, Permission::Read)) {
+                $pages[] = 'money_to_pay';
+            }
+            if (Route::has('limousine.petty_cash.index') && $access->allows($user, 'limousine.petty_cash', Permission::Read)) {
+                $pages[] = 'petty_cash';
+            }
         }
-        if (Route::has('limousine.petty_cash.index') && $access->allows($user, 'limousine.petty_cash', Permission::Read)) {
-            $pages[] = 'petty_cash';
+        // The table check keeps the button away for the minute between the new
+        // code arriving on the server and its tables being created.
+        if (Features::moduleAllowed('rental') && Route::has('rental.car_installments.index')
+            && $access->allows($user, AccessControl::CAR_INSTALLMENTS_MODEL, Permission::Read)
+            && Schema::hasTable('rental_car_finances')) {
+            $pages[] = 'car_installments';
         }
 
         return $pages;

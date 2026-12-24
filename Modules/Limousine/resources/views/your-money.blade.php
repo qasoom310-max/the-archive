@@ -90,6 +90,8 @@
         'salaries' => __("This month's salaries not paid"),
         'bills_next' => __("Next month's bills that fall due in the next :count days", ['count' => \Modules\Limousine\Support\YourMoney::BILL_DAYS_AHEAD]),
         'petty' => __('Petty cash, one usual week'),
+        'car_installments' => __('Car installments not paid yet, up to the end of this month'),
+        'car_installments_next' => __("Next month's car installments that fall due in the next :count days", ['count' => \Modules\Limousine\Support\YourMoney::BILL_DAYS_AHEAD]),
     ];
 
     $waitingAbout = $waiting['blocked_trips'] > 0;

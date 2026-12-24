@@ -69,6 +69,7 @@ final class Vehicle extends Model implements DefinesIrModel
             'rental_quotations' => [['vehicle_id'], __('rental quotations')],
             'rental_replacements' => [['original_vehicle_id', 'replacement_vehicle_id'], __('replacements')],
             'rental_maintenance' => [['vehicle_id'], __('maintenance records')],
+            'rental_car_finances' => [['vehicle_id'], __('car installments')],
             'limo_legs' => [['car_id'], __('limousine trips')],
         ];
     }

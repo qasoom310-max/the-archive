@@ -30,7 +30,8 @@
         "Modules\\Rental\\Models\\FareCar",
         "Modules\\Rental\\Models\\DeliveryPlace",
         "Modules\\Rental\\Models\\RentalSupplier",
-        "Modules\\Rental\\Models\\RentalExtra"
+        "Modules\\Rental\\Models\\RentalExtra",
+        "Modules\\Rental\\Models\\CarFinance"
     ],
     "sequence": 11
 }

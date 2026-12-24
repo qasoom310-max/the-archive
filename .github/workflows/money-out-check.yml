@@ -57,13 +57,87 @@ jobs:
           if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
           umask 077
+          cat > look.php <<'LOOKEOF'
+          <?php
+          // READ-ONLY. The cars the company owns, and how car installments are written down today (if at all). Writes nothing.
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(150); ini_set('memory_limit', '512M');
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
+          echo '=== now: ' . now()->toDateTimeString() . ' (' . config('app.timezone') . ")\n";
+
+          $words = ['install', 'instal', 'loan', 'financ', 'lease', 'bank', 'emi', 'قسط', 'اقساط', 'أقساط', 'تمويل', 'قرض'];
+          $look = function () use ($words) {
+              if (! Schema::hasTable('rental_vehicles')) { echo "  no cars table\n"; return; }
+              $cols = Schema::getColumnListing('rental_vehicles');
+              echo '  car columns: ' . implode(', ', $cols) . "\n";
+              $legs = Schema::hasTable('limo_legs') ? DB::table('limo_legs')->whereNotNull('car_id')->selectRaw('car_id, count(*) as n, max(start_at) as last')->groupBy('car_id')->get()->keyBy('car_id') : collect();
+              $orders = Schema::hasTable('rental_orders') ? DB::table('rental_orders')->whereNotNull('vehicle_id')->selectRaw('vehicle_id, count(*) as n, max(created_at) as last')->groupBy('vehicle_id')->get()->keyBy('vehicle_id') : collect();
+              $branches = Schema::hasTable('rental_branches') ? DB::table('rental_branches')->pluck('name', 'id') : collect();
+              $cars = DB::table('rental_vehicles')->orderBy('is_outside')->orderByDesc('active')->orderBy('name')->get();
+              echo '  cars in all: ' . $cars->count() . ' | ours: ' . $cars->where('is_outside', 0)->count() . ' (switched on: ' . $cars->where('is_outside', 0)->where('active', 1)->count() . ') | other companies\': ' . $cars->where('is_outside', 1)->count() . "\n";
+              echo "\n  --- OUR cars (not ticked as an outside car)\n";
+              foreach ($cars->where('is_outside', 0) as $c) {
+                  $l = $legs[$c->id] ?? null; $o = $orders[$c->id] ?? null;
+                  echo '  #' . $c->id . ' | ' . $c->name . ' | plate ' . ($c->plate_no ?? '-') . ' | ' . trim(($c->make ?? '') . ' ' . ($c->model ?? '')) . ' ' . ($c->year ?? '') . ' | ' . ($c->color ?? '-') . ' | cat ' . ($c->category ?? '-')
+                      . ' | ' . ($c->active ? 'on' : 'OFF') . ' | status ' . $c->status . ' | branch ' . ($branches[$c->branch_id] ?? '-')
+                      . ' | price typed ' . ($c->purchase_price ?? 0) . ' | reg until ' . ($c->registration_expiry ?? '-') . ' | ins until ' . ($c->insurance_expiry ?? '-')
+                      . ' | limo trips ' . ($l->n ?? 0) . ' last ' . substr((string) ($l->last ?? '-'), 0, 10) . ' | rentals ' . ($o->n ?? 0) . ' last ' . substr((string) ($o->last ?? '-'), 0, 10)
+                      . ' | added ' . substr((string) $c->created_at, 0, 10) . "\n";
+              }
+              echo "\n  --- cars ticked as another company's (count by on/off): on " . $cars->where('is_outside', 1)->where('active', 1)->count() . ', off ' . $cars->where('is_outside', 1)->where('active', 0)->count() . "\n";
+
+              echo "\n  --- monthly bills list (table expenses)\n";
+              if (Schema::hasTable('expenses')) {
+                  echo '  columns: ' . implode(', ', Schema::getColumnListing('expenses')) . "\n";
+                  foreach (DB::table('expenses')->orderBy('id')->get() as $e) { echo '  ' . json_encode($e, JSON_UNESCAPED_UNICODE) . "\n"; }
+                  if (Schema::hasTable('expense_payments')) {
+                      echo '  payment columns: ' . implode(', ', Schema::getColumnListing('expense_payments')) . ' | rows: ' . DB::table('expense_payments')->count() . "\n";
+                  }
+              } else { echo "  none\n"; }
+
+              echo "\n  --- limousine expenses: by type, last 12 months\n";
+              if (Schema::hasTable('limo_expenses')) {
+                  echo '  columns: ' . implode(', ', Schema::getColumnListing('limo_expenses')) . "\n";
+                  foreach (DB::table('limo_expenses')->where('date', '>=', now()->subMonths(12)->toDateString())->selectRaw('category, count(*) as n, sum(amount) as total')->groupBy('category')->orderByDesc('total')->get() as $r) {
+                      echo '  ' . $r->category . ' | ' . $r->n . ' | ' . round((float) $r->total, 3) . "\n";
+                  }
+                  echo "  --- limousine expenses that read like an installment or a loan (payee or notes), newest 60\n";
+                  $q = DB::table('limo_expenses')->where(function ($w) use ($words) { foreach ($words as $x) { $w->orWhere('notes', 'like', "%$x%")->orWhere('payee', 'like', "%$x%"); } });
+                  echo '  found: ' . (clone $q)->count() . ' | total ' . round((float) (clone $q)->sum('amount'), 3) . "\n";
+                  foreach ($q->orderByDesc('date')->limit(60)->get() as $r) {
+                      echo '  ' . $r->date . ' | ' . $r->category . ' | ' . $r->amount . ' | ' . ($r->payee ?? '-') . ' | ' . mb_substr(str_replace(["\n", "\r"], ' ', (string) $r->notes), 0, 140) . "\n";
+                  }
+              }
+              if (Schema::hasTable('rental_maintenance')) { echo "\n  garage records: " . DB::table('rental_maintenance')->count() . "\n"; }
+
+              echo "\n  --- who would get the reminder\n";
+              if (Schema::hasTable('users')) {
+                  $ucols = Schema::getColumnListing('users');
+                  foreach (DB::table('users')->orderBy('id')->get() as $u) {
+                      $flags = [];
+                      foreach (['is_admin', 'is_super_admin', 'is_accountant', 'active'] as $f) { if (in_array($f, $ucols, true)) { $flags[] = $f . '=' . (int) ($u->{$f} ?? 0); } }
+                      echo '  user ' . $u->id . ' | ' . $u->name . ' | email ' . (($u->email ?? '') !== '' ? 'set' : 'MISSING') . ' | ' . implode(' ', $flags) . ' | role ' . ($u->role ?? '-') . "\n";
+                  }
+              }
+          };
+          $only = trim((string) getenv('LOOK_WS'));
+          foreach ($manager->all() as $w) {
+              if ($only !== '' && (string) $w->id !== $only) { continue; }
+              echo "\n=== database " . $w->id . ' ' . $w->name . "\n";
+              try { $w->is_main ? $look() : $manager->withTenant((string) $w->databasePath(), $look); } catch (\Throwable $e) { echo '  error: ' . substr($e->getMessage(), 0, 400) . ' at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; }
+          }
+          LOOKEOF
           CODE=0
-          # Everything the command says, errors included, goes into the file.
+          # Everything the script says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            "cd ${{ secrets.DEPLOY_PATH }} && LOOK_WS='$WS' php" < look.php \
             > report.txt 2>&1 || CODE=$?
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \

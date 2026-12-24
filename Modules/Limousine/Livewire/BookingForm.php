@@ -30,6 +30,7 @@ use Modules\Limousine\Services\CustomerDocumentEmails;
 use Modules\Limousine\Support\TripLock;
 use Modules\Limousine\Services\TripCancellation;
 use Modules\Limousine\Support\BookingMoney;
+use Modules\Limousine\Support\CouponBalance;
 use Modules\Limousine\Support\CouponStory;
 use Modules\Limousine\Support\TripDetailsLock;
 use Modules\Limousine\Models\LimoReceipt;
@@ -140,6 +141,26 @@ final class BookingForm extends Component
      */
     #[Locked]
     public ?string $couponAccepted = null;
+
+    /**
+     * "Use this customer's coupon balance": everything the customer on this
+     * booking holds, as one amount, taken from their coupons when the booking
+     * is saved ({@see CouponRedeemer::applyBalance()}).
+     *
+     * #[Locked]: it decides whose credit is spent, so it is switched by
+     * useCouponBalance() and never by a value sent from the browser. It is the
+     * balance of the customer on the form, and goes off when that changes.
+     */
+    #[Locked]
+    public bool $couponBalanceOn = false;
+
+    /**
+     * The customer's coupons as read for this request, with whose they are.
+     * Not kept between requests.
+     *
+     * @var array{int, ?CouponBalance}|null
+     */
+    private ?array $couponHolding = null;
 
     public string $payment_method = 'cash';
 
@@ -254,6 +275,12 @@ final class BookingForm extends Component
         if ($customer > 0 && LimoCustomer::query()->whereKey($customer)->exists()) {
             $this->customer_id = $customer;
             $this->updatedCustomerId();
+
+            // "Use" on a customer's balance, from the Coupons page: the whole
+            // of what they hold, with no code to carry.
+            if ($code === '' && (string) request()->query('balance', '') === '1') {
+                $this->useCouponBalance();
+            }
         }
     }
 
@@ -311,6 +338,10 @@ final class BookingForm extends Component
 
     public function updatedCustomerId(): void
     {
+        // The balance in use was the customer's who was on the form. Another
+        // customer's booking must not be paid with it.
+        $this->couponBalanceOn = false;
+
         if ($this->customer_id === null) {
             return;
         }
@@ -587,6 +618,10 @@ final class BookingForm extends Component
      */
     private function spendCarriedCoupon(LimoBooking $booking): array
     {
+        if ($this->couponBalanceOn) {
+            return $this->spendCouponBalance($booking);
+        }
+
         // The CHECKED code, not whatever is sitting in the box: a half-typed
         // one that was never applied must not be spent by pressing Save.
         $code = trim((string) ($this->couponAccepted ?? ''));
@@ -612,11 +647,112 @@ final class BookingForm extends Component
         $this->payment_status = (string) $booking->fresh()->payment_status;
         $applied = round((float) ($result['applied'] ?? 0), 3);
 
+        // One balance per customer: a coupon of theirs spent by its code moves
+        // that balance too, so the list offers to send them the new figure.
+        $holder = LimoCoupon::query()->where('code', $code)->value('customer_id');
+        if ($holder !== null && (int) $holder === (int) $booking->customer_id
+            && CouponBalance::ofCustomer((int) $holder) !== null) {
+            session()->flash('coupon_balance_customer', (int) $holder);
+        }
+
         return [(string) __('Coupon :code applied: :amount off, :left left on it.', [
             'code' => $code,
             'amount' => ValueFormat::money($applied),
             'left' => ValueFormat::money((float) ($result['remaining'] ?? 0)),
         ]), $applied];
+    }
+
+    /**
+     * Spend the customer's coupon balance on the saved booking: what is owed,
+     * from their coupons, the one that runs out first before the others.
+     *
+     * Switched off either way, like a carried code: used, it is spent; refused,
+     * it must not be tried again without a word the next time this form saves.
+     * The customer's id is flashed for the list's "Email the customer their
+     * new balance" button: the paper they hold now shows the old figure.
+     *
+     * @return array{string, float} what to say, and how much credit went on
+     */
+    private function spendCouponBalance(LimoBooking $booking): array
+    {
+        $this->couponBalanceOn = false;
+
+        $customerId = $booking->customer_id !== null ? (int) $booking->customer_id : null;
+        if ($customerId === null) {
+            return ['', 0.0];
+        }
+
+        $redeemer = app(CouponRedeemer::class);
+        $result = $redeemer->applyBalance($customerId, $booking);
+
+        if ($result['ok'] !== true) {
+            return [(string) __('Coupon balance not used — :why', [
+                'why' => $redeemer->errorMessage((string) ($result['error'] ?? '')),
+            ]), 0.0];
+        }
+
+        $this->payment_status = (string) $booking->fresh()->payment_status;
+        $applied = round((float) ($result['applied'] ?? 0), 3);
+
+        session()->flash('coupon_balance_customer', $customerId);
+
+        return [(string) __('Coupon balance used: :amount off. :left left for the customer.', [
+            'amount' => ValueFormat::money($applied),
+            'left' => ValueFormat::money((float) ($result['remaining'] ?? 0)),
+        ]), $applied];
+    }
+
+    /**
+     * Put the customer's whole coupon balance towards this booking.
+     *
+     * Like a checked code, nothing is taken here: the amount shows against the
+     * total, and it comes off their coupons when the booking is saved. A code
+     * typed before is dropped: one or the other, so the same credit is never
+     * counted twice on one form.
+     */
+    public function useCouponBalance(): void
+    {
+        $this->guardSave(false);
+
+        if ($this->customerCouponBalance() <= 0.001) {
+            $this->couponBalanceOn = false;
+
+            return;
+        }
+
+        $this->couponCode = '';
+        $this->couponAccepted = null;
+        $this->resetErrorBag('couponCode');
+        $this->couponBalanceOn = true;
+    }
+
+    public function dropCouponBalance(): void
+    {
+        $this->couponBalanceOn = false;
+    }
+
+    /** What the customer on this form can put towards it today. */
+    private function customerCouponBalance(): float
+    {
+        return $this->customerCoupons()?->balance() ?? 0.0;
+    }
+
+    /**
+     * Read once per request: the form asks for it several times while it
+     * draws (the offer, the amount that comes off, the total).
+     */
+    private function customerCoupons(): ?CouponBalance
+    {
+        if ($this->customer_id === null) {
+            return null;
+        }
+
+        $id = (int) $this->customer_id;
+        if ($this->couponHolding === null || $this->couponHolding[0] !== $id) {
+            $this->couponHolding = [$id, CouponBalance::ofCustomer($id)];
+        }
+
+        return $this->couponHolding[1];
     }
 
     /**
@@ -670,6 +806,8 @@ final class BookingForm extends Component
 
         $this->resetErrorBag('couponCode');
         $this->couponAccepted = $code;
+        // One or the other: a code, or the customer's whole balance.
+        $this->couponBalanceOn = false;
     }
 
     /**
@@ -681,6 +819,12 @@ final class BookingForm extends Component
      */
     public function couponCredit(): float
     {
+        if ($this->couponBalanceOn) {
+            $owed = max(0.0, $this->grandTotal() - (float) ($this->advance === '' ? '0' : $this->advance));
+
+            return round(min($this->customerCouponBalance(), $owed), 3);
+        }
+
         if ($this->couponAccepted === null) {
             return 0.0;
         }
@@ -1457,6 +1601,10 @@ final class BookingForm extends Component
             // Said as soon as the code is accepted, price or no price yet: it is
             // also the only sign on a new form that "Apply" took the code.
             'couponStory' => $this->couponStory(),
+            // What the customer on the form holds in coupons, as one amount:
+            // offered here so nobody has to know it is there, or type a code.
+            'customerCoupons' => $holding = $this->mayAccess(Permission::Write) ? $this->customerCoupons() : null,
+            'customerCouponBalance' => $holding?->balance() ?? 0.0,
             'balance' => round(max(0.0, $grand - (float) ($this->advance === '' ? '0' : $this->advance) - $credit), 3),
             'isEditing' => $this->id !== null,
             // The total and every payment, laid out, so a balance nobody

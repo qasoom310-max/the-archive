@@ -573,7 +573,7 @@ final class LimoCouponTripStoryTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('giving', false)
             // He is on the Coupons page already: the message says where on it.
-            ->assertSee('To send it to the customer, press the three dots on the coupon.');
+            ->assertSee('To send it to the customer, press the three dots on their line.');
 
         $coupon = LimoCoupon::query()->sole();
         $this->assertFalse($coupon->isGift());
@@ -838,18 +838,30 @@ final class LimoCouponTripStoryTest extends TestCase
         $this->grantEveryone('limousine.booking');
         $this->actingAs(User::factory()->create(['is_admin' => false]));
 
+        $line = 'c' . $coupon->customer_id;
+
         Livewire::test(Coupons::class)
+            // The list is one line per customer: a coupon's details are
+            // reached through "Customer's coupons".
+            ->assertSeeHtml('data-holder-open')
+            ->assertDontSeeHtml('data-coupon-details')
+            ->call('openHolder', $line)
+            ->assertSeeHtml('data-holder-box')
             ->assertSeeHtml('data-coupon-details')
             ->assertDontSeeHtml('data-coupon-details-box')
             ->call('openDetails', $coupon->id)
+            // One box at a time.
+            ->assertSet('holderKey', null)
             ->assertSeeHtml('data-coupon-details-box')
             ->assertSeeHtml('data-coupon-story')
             ->assertSee('Apology for the late car')
             ->assertSee('BK/00900')
-            // From the details straight to spending it: one box at a time.
-            ->call('openUse', $coupon->id)
+            // And the way back to everything the customer holds.
+            ->assertSeeHtml('data-coupon-details-back')
+            // From the details straight to spending: the customer's balance, as one.
+            ->call('openUseBalance', $line)
             ->assertSet('detailsId', null)
-            ->assertSeeHtml('data-coupon-use-box');
+            ->assertSeeHtml('data-coupon-balance-use-box');
 
         Livewire::test(Coupons::class)
             ->call('openDetails', 999999)

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Limousine\Http\Controllers\CouponBalanceController;
 use Modules\Limousine\Http\Controllers\CouponVoucherController;
 use Modules\Limousine\Http\Controllers\LimoBulkInvoiceController;
 use Modules\Limousine\Http\Controllers\LimoCombinedInvoiceController;
@@ -205,6 +206,9 @@ Route::middleware('auth')->group(function (): void {
     // The customer's copy, handed over or emailed by the office.
     Route::get('/app/limousine/coupon/{coupon}/pdf', CouponVoucherController::class)
         ->whereNumber('coupon')->name('limousine.coupon.pdf');
+    // One paper for everything a customer holds in coupons.
+    Route::get('/app/limousine/coupon/customer/{customer}/pdf', CouponBalanceController::class)
+        ->whereNumber('customer')->name('limousine.coupon.balance-pdf');
 
     // Quotations.
     Route::get('/app/limousine/quotation/export/csv', [LimoQuotationExportController::class, 'csv'])->name('limousine.quotation.export.csv');

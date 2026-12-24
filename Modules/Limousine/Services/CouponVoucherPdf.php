@@ -43,7 +43,9 @@ final class CouponVoucherPdf
             // for staff: the customer's paper of a gift stays the plain one.
             'fromTrip' => $coupon->isGift() ? '' : (string) ($coupon->leg_reference ?? ''),
             'issuedOn' => $coupon->created_at?->isoFormat('DD-MMM-YYYY') ?? '',
-            'expiresOn' => $coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? '',
+            // No last day at all (2026-12-24): said in words, never left blank.
+            'expiresOn' => $coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? (string) __('No limit'),
+            'noLimit' => $coupon->expires_at === null,
             'issued' => $issued,
             'used' => round($issued - $remaining, 3),
             'remaining' => $remaining,

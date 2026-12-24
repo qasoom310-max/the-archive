@@ -26,7 +26,8 @@ final class LockedRecordIdsTest extends TestCase
         \App\Livewire\WorkspacesPage::class => ['editingId', 'deletingId'],
         \Modules\Contacts\Livewire\PartnerForm::class => ['id'],
         \Modules\Limousine\Livewire\Bookings::class => ['editingId', 'cancellingId', 'assigningId', 'collectingId'],
-        \Modules\Limousine\Livewire\Coupons::class => ['usingId'],
+        \Modules\Limousine\Livewire\CouponBalanceSend::class => ['customerId'],
+        \Modules\Limousine\Livewire\Coupons::class => ['usingId', 'sendingId', 'detailsId', 'holderKey', 'usingKey', 'lastDayKey'],
         \Modules\Limousine\Livewire\CustomerForm::class => ['id'],
         \Modules\Limousine\Livewire\DriverForm::class => ['id'],
         \Modules\Limousine\Livewire\ExpenseForm::class => ['id'],
@@ -61,6 +62,7 @@ final class LockedRecordIdsTest extends TestCase
         \Modules\Rental\Livewire\ReceiptForm::class => ['id'],
         \Modules\Rental\Livewire\ReplacementForm::class => ['id', 'order_id'],
         \Modules\Rental\Livewire\OrderForm::class => ['id'],
+        \Modules\Rental\Livewire\Orders::class => ['savedOrderId', 'savedBalanceCustomerId'],
     ];
 
     public function test_every_server_set_record_id_is_locked(): void

@@ -64,6 +64,10 @@ final class Orders extends Component
         if (is_numeric($savedId) && is_string(session('order_status'))) {
             $this->savedOrderId = (int) $savedId;
             $this->savedMessage = (string) session('order_status');
+            // The order used the customer's coupon balance: the bar offers to
+            // send them the new figure. Kept with the bar for the same reason.
+            $balanceOf = session('coupon_balance_customer');
+            $this->savedBalanceCustomerId = is_numeric($balanceOf) ? (int) $balanceOf : null;
         }
     }
 
@@ -74,10 +78,15 @@ final class Orders extends Component
     #[Locked]
     public string $savedMessage = '';
 
+    /** The customer whose coupon balance the saved order used, for the bar's Send button. */
+    #[Locked]
+    public ?int $savedBalanceCustomerId = null;
+
     public function closeSaved(): void
     {
         $this->savedOrderId = null;
         $this->savedMessage = '';
+        $this->savedBalanceCustomerId = null;
     }
 
     /** What the last bulk action did, shown above the list. */

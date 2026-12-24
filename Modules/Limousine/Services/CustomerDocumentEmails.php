@@ -430,7 +430,9 @@ final class CustomerDocumentEmails
                 callout: $state === 'coupon' && $first !== null
                     ? ['title' => (string) $first->code, 'lines' => [
                         __('Value: :amount', ['amount' => Currencies::format((float) $first->amount)]),
-                        __('Valid until :date', ['date' => $first->expires_at?->format('d-M-Y') ?? '']),
+                        $first->expires_at !== null
+                            ? __('Valid until :date', ['date' => $first->expires_at->format('d-M-Y')])
+                            : __('No last day'),
                     ]]
                     : null,
             )->about($booking));

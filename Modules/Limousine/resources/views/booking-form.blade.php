@@ -283,18 +283,72 @@
                 {{-- Credit from a cancelled trip counts as money already taken, so
                      applying it raises the advance and the balance falls through the
                      same path a cash payment takes. --}}
-                <div class="mt-2 flex gap-2">
-                    <input type="text" wire:model="couponCode" wire:keydown.enter.prevent="applyCoupon"
-                           class="o-input w-full text-sm"
-                           placeholder="{{ __('Refund coupon code') }}">
-                    <button type="button" wire:click="applyCoupon" class="o-btn-ghost shrink-0 text-sm">{{ __('Apply') }}</button>
-                </div>
+                {{-- What the customer on this booking holds in coupons, as ONE
+                     amount (the owner's decision, 2026-12-24): offered here so
+                     nobody has to know it is there or type a code per trip. --}}
+                @if ($customerCouponBalance > 0.001)
+                    @php $holderName = $customerCoupons?->name() ?: __('This customer'); @endphp
+                    @if ($couponBalanceOn)
+                        <div class="mt-2 rounded-lg bg-emerald-50 px-3 py-2.5 ring-1 ring-emerald-200" data-coupon-balance="on">
+                            <div class="flex items-start justify-between gap-3">
+                                <p class="min-w-0 text-sm font-semibold text-emerald-800">
+                                    @if ($couponCredit > 0)
+                                        {{ __(':amount comes off this booking from the coupon balance.', ['amount' => \App\Erp\Views\ValueFormat::money($couponCredit)]) }}
+                                    @else
+                                        {{ __('The coupon balance will be used on this booking.') }}
+                                    @endif
+                                </p>
+                                <button type="button" wire:click="dropCouponBalance" class="shrink-0 text-xs font-medium text-chrome-600 underline hover:text-chrome-900" data-coupon-balance-drop>{{ __('Do not use') }}</button>
+                            </div>
+                            <p class="mt-0.5 text-xs text-emerald-800">
+                                @if ($couponCredit > 0)
+                                    {{ __('Taken when you save. :left stays with :customer for next time.', [
+                                        'left' => \App\Erp\Views\ValueFormat::money(max(0, $customerCouponBalance - $couponCredit)),
+                                        'customer' => $holderName,
+                                    ]) }}
+                                @else
+                                    {{ __('Nothing is owed here yet. It comes off as soon as there is a price to pay.') }}
+                                @endif
+                            </p>
+                        </div>
+                    @else
+                        <div class="mt-2 flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2.5 ring-1 ring-amber-200" data-coupon-balance="offer">
+                            <div class="min-w-0">
+                                <p class="break-words text-sm font-semibold text-amber-900">
+                                    {{ __(':customer has a coupon balance of :amount.', ['customer' => $holderName, 'amount' => \App\Erp\Views\ValueFormat::money($customerCouponBalance)]) }}
+                                </p>
+                                <p class="mt-0.5 text-xs text-amber-900">
+                                    @if ($customerCoupons?->hasNoLimit())
+                                        {{ __('It has no last day.') }}
+                                    @elseif ($customerCoupons?->lastDaysDiffer())
+                                        {{ __(':amount of it must be used by :date.', ['amount' => \App\Erp\Views\ValueFormat::money($customerCoupons->endingFirst()), 'date' => $customerCoupons->lastDayText()]) }}
+                                    @else
+                                        {{ __('It must be used by :date.', ['date' => $customerCoupons?->lastDayText()]) }}
+                                    @endif
+                                </p>
+                            </div>
+                            <button type="button" wire:click="useCouponBalance" wire:loading.attr="disabled" wire:target="useCouponBalance"
+                                    class="o-btn-primary shrink-0 text-sm" data-coupon-balance-use>{{ __('Use it') }}</button>
+                        </div>
+                    @endif
+                @endif
+                {{-- A single coupon by its code: for a coupon with nobody's name on
+                     it, or one the customer wants used on someone else's booking.
+                     Hidden while the balance is in use: one or the other. --}}
+                @unless ($couponBalanceOn)
+                    <div class="mt-2 flex gap-2">
+                        <input type="text" wire:model="couponCode" wire:keydown.enter.prevent="applyCoupon"
+                               class="o-input w-full text-sm"
+                               placeholder="{{ $customerCouponBalance > 0.001 ? __('Or one coupon by its code') : __('Refund coupon code') }}">
+                        <button type="button" wire:click="applyCoupon" class="o-btn-ghost shrink-0 text-sm">{{ __('Apply') }}</button>
+                    </div>
+                @endunless
                 @error('couponCode') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 {{-- Checked, and showing against the total. It is taken off the
                      coupon when the booking is saved — there is no bill to take
                      it off before then, and an abandoned form must not quietly
                      consume somebody's credit. --}}
-                @if ($couponCredit > 0)
+                @if ($couponCredit > 0 && ! $couponBalanceOn)
                     <p class="mt-1 text-xs font-medium text-emerald-700">
                         {{ __(':amount comes off this booking. Taken from the coupon when you save.', [
                             'amount' => \App\Erp\Views\ValueFormat::money($couponCredit),
@@ -338,7 +392,13 @@
             <div class="flex justify-between"><dt class="text-chrome-500">{{ __('Advance') }}</dt><dd class="text-chrome-600">− {{ \App\Erp\Views\ValueFormat::money((float) ($advance === '' ? '0' : $advance)) }}</dd></div>
             @if ($couponCredit > 0)
                 <div class="flex justify-between">
-                    <dt class="text-chrome-500">{{ __('Coupon') }} <span class="text-chrome-400">· {{ $couponAccepted }}</span></dt>
+                    <dt class="text-chrome-500">
+                        @if ($couponBalanceOn)
+                            {{ __('Coupon balance') }}
+                        @else
+                            {{ __('Coupon') }} <span class="text-chrome-400">· {{ $couponAccepted }}</span>
+                        @endif
+                    </dt>
                     <dd class="font-medium text-emerald-700">− {{ \App\Erp\Views\ValueFormat::money($couponCredit) }}</dd>
                 </div>
             @endif

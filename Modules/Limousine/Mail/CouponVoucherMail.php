@@ -46,15 +46,14 @@ final class CouponVoucherMail extends Mailable
         $value = ValueFormat::money($this->remaining);
         $until = $this->coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? '';
 
-        $lines = ['Value remaining: ' . $value];
-        if ($until !== '') {
-            $lines[] = 'Valid until ' . $until;
-        }
+        // A coupon with no last day says so: an empty "valid until" would
+        // read as a mistake in a template that names the date.
+        $lines = ['Value remaining: ' . $value, $until !== '' ? 'Valid until ' . $until : 'No last day'];
 
         return CustomerDocument::fromTemplate(
             type: $this->coupon->isGift() ? 'coupon_gift' : 'coupon',
             customerName: (string) ($this->coupon->customer->name ?? ''),
-            vars: ['code' => $code, 'value' => $value, 'valid_until' => $until],
+            vars: ['code' => $code, 'value' => $value, 'valid_until' => $until !== '' ? $until : 'No limit'],
             facts: [],
             attachments: [],
             label: 'Coupon ' . $code,

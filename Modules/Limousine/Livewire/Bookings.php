@@ -22,6 +22,7 @@ use Livewire\WithPagination;
 use App\Erp\Security\AccessControl;
 use Modules\Limousine\Livewire\Concerns\AssignsTripCrew;
 use Modules\Limousine\Models\LimoBooking;
+use Modules\Limousine\Models\LimoCoupon;
 use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoReceipt;
 use Modules\Limousine\Models\LimoLeg;
@@ -32,6 +33,8 @@ use Modules\Limousine\Services\LimoQueueRows;
 use Modules\Limousine\Services\ServiceOrderPortalClient;
 use Modules\Limousine\Services\ServiceOrderSender;
 use Modules\Limousine\Services\TripCancellation;
+use Modules\Limousine\Support\CouponBalance;
+use Modules\Limousine\Support\CouponStory;
 use Modules\Limousine\Support\TripDetailsLock;
 use Modules\Rental\Models\Vehicle;
 use Throwable;
@@ -174,6 +177,19 @@ final class Bookings extends Component
      */
     #[Locked]
     public ?int $refundCouponId = null;
+
+    /**
+     * The trips ticked in that box. Every cancelled trip of the booking that
+     * still has its refund on record starts ticked: "all the rest" in one
+     * press (the owner's request, 2026-12-24). Only a wish from the browser:
+     * read again against the booking when the button is pressed.
+     *
+     * @var array<int, mixed>
+     */
+    public array $refundCouponPicked = [];
+
+    /** The owner's tick in that box: the coupons get no last day. */
+    public bool $refundCouponNoLimit = false;
 
     /**
      * Quick-edit field values, keyed by column. A flat array keeps the dialog
@@ -1130,6 +1146,10 @@ final class Bookings extends Component
      * says what it means. A correction to a closed trip, so it is the owner's
      * or the Accountant's, like putting a trip back. Asked again on every
      * step: the menu item being hidden stops nobody.
+     *
+     * The box is about the trip's BOOKING: every other cancelled trip of it
+     * with a refund still on record is listed and ticked too, so a booking
+     * that lost four days is done in one press and not four.
      */
     public function openRefundCoupon(int $legId): void
     {
@@ -1141,23 +1161,51 @@ final class Bookings extends Component
             return;
         }
 
+        $rule = app(TripCancellation::class);
         // Said now, not after the button: a stale row may offer what is gone.
-        $refusal = app(TripCancellation::class)->refundCouponRefusal($leg);
-        if ($refusal !== null) {
+        $refusal = $rule->refundCouponRefusal($leg);
+        // A booking too old for a coupon with a last day: the owner can still
+        // give one with none, so the owner's box opens with that decided.
+        $noLimit = $refusal !== null && $this->viewerIsOwner() && $rule->refundCouponRefusal($leg, true) === null;
+        if ($refusal !== null && ! $noLimit) {
             session()->flash('booking_status', $refusal);
 
             return;
         }
 
+        $this->resetErrorBag('refundCouponPicked');
         $this->refundCouponId = $legId;
+        $this->refundCouponNoLimit = $noLimit;
+        $this->refundCouponPicked = $leg->legable instanceof LimoBooking
+            ? $this->tripIds($rule->refundsOnRecord($leg->legable, $noLimit)->modelKeys())
+            : [$legId];
     }
 
     public function closeRefundCoupon(): void
     {
         $this->refundCouponId = null;
+        $this->refundCouponPicked = [];
+        $this->refundCouponNoLimit = false;
+        $this->resetErrorBag('refundCouponPicked');
     }
 
-    /** Give the coupon and take the refund off the record. */
+    /**
+     * "No limit" was ticked or cleared in the box. The owner's alone (the
+     * tick is not drawn for anyone else), and not theirs to clear on a
+     * booking too old for a coupon with a last day: there the box shows it
+     * ticked and fixed, and a request that clears it is put right here.
+     */
+    public function updatedRefundCouponNoLimit(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $box = $this->refundCouponBox();
+        if ($box !== null && $box['mustNoLimit']) {
+            $this->refundCouponNoLimit = true;
+        }
+    }
+
+    /** Give the coupons and take the refunds off the record. */
     public function confirmRefundCoupon(): void
     {
         $this->guardAccess(Permission::Write);
@@ -1167,21 +1215,182 @@ final class Bookings extends Component
             return;
         }
 
-        $leg = LimoLeg::query()->with('legable')->find($this->refundCouponId);
-        $this->closeRefundCoupon();
-        if ($leg === null) {
+        $leg = LimoLeg::query()->with('legable.customer')->find($this->refundCouponId);
+        $booking = $leg?->legable;
+        if ($leg === null || ! $booking instanceof LimoBooking) {
+            $this->closeRefundCoupon();
+
             return;
         }
 
-        $result = app(TripCancellation::class)->refundToCoupon($leg);
+        $rule = app(TripCancellation::class);
+        // "No limit" is the owner's: anyone else's tick is not read.
+        $noLimit = $this->viewerIsOwner() && ($this->refundCouponNoLimit || $rule->couponValidUntil($booking)->isPast());
+        // The ticks come from the browser. Only this booking's own trips that
+        // still have their refund on record count, whatever was sent.
+        $open = $this->tripIds($rule->refundsOnRecord($booking, $noLimit)->modelKeys());
+        $picked = array_values(array_intersect($open, $this->tripIds($this->refundCouponPicked)));
 
-        session()->flash('booking_status', is_string($result)
-            ? $result
-            : __('Trip :trip: the refund of :amount is now coupon :code. Send it to the customer from the Coupons page.', [
-                'trip' => (string) $leg->reference,
-                'amount' => ValueFormat::money((float) $result->amount),
-                'code' => (string) $result->code,
-            ]));
+        if ($picked === [] && $open !== []) {
+            // Nothing ticked: the box stays, and says so.
+            $this->addError('refundCouponPicked', __('Tick at least one trip.'));
+
+            return;
+        }
+
+        $this->closeRefundCoupon();
+        if ($picked === []) {
+            // Nothing is left to give: someone else got there first.
+            session()->flash('booking_status', $rule->refundCouponRefusal($leg, $noLimit)
+                ?? __('Trip :trip has no refund on record.', ['trip' => (string) $leg->reference]));
+
+            return;
+        }
+
+        $result = $rule->refundsToCoupons($booking, $picked, null, $noLimit);
+        $made = $result['coupons'];
+        $lines = [];
+
+        if (count($made) === 1) {
+            $lines[] = __('Trip :trip: the refund of :amount is now coupon :code.', [
+                'trip' => (string) $made[0]->leg_reference,
+                'amount' => ValueFormat::money((float) $made[0]->amount),
+                'code' => (string) $made[0]->code,
+            ]);
+        } elseif ($made !== []) {
+            $lines[] = __('The refunds of :count trips (:trips), :amount in all, are now coupons.', [
+                'count' => count($made),
+                'trips' => implode(', ', array_map(static fn (LimoCoupon $coupon): string => (string) $coupon->leg_reference, $made)),
+                'amount' => ValueFormat::money(array_sum(array_map(static fn (LimoCoupon $coupon): float => (float) $coupon->amount, $made))),
+            ]);
+        }
+
+        if ($made !== []) {
+            $holder = $made[0]->customer_id !== null ? CouponBalance::ofCustomer((int) $made[0]->customer_id) : null;
+            if ($holder !== null) {
+                // One balance per customer: the figure that matters to them
+                // is what they hold now. The bar then offers to email it.
+                $lines[0] .= ' ' . __('The customer\'s coupon balance is now :amount.', [
+                    'amount' => ValueFormat::money($holder->balance()),
+                ]);
+                session()->flash('coupon_balance_customer', (int) $made[0]->customer_id);
+            } else {
+                // A booking with nobody on it: there is no balance to send.
+                $lines[0] .= ' ' . __('Nothing was sent to the customer: do that from the Coupons page.');
+            }
+        }
+
+        session()->flash('booking_status', implode("\n", [...$lines, ...$result['refused']]));
+    }
+
+    /**
+     * Whole trip numbers out of whatever a list holds (ticks from the
+     * browser, keys from the database), with anything else dropped.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return list<int>
+     */
+    private function tripIds(array $values): array
+    {
+        $ids = [];
+        foreach ($values as $value) {
+            if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+                $ids[] = (int) $value;
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /** The owner: the only one who may give a coupon with no last day. */
+    private function viewerIsOwner(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof \App\Models\User && $user->isSuperAdmin();
+    }
+
+    /**
+     * What the "coupon instead of the refund" box shows, or null while it is
+     * shut or its trip is gone.
+     *
+     * `trips` are the booking's cancelled trips whose refund can become a
+     * coupon right now, in the booking's order; `total` and `count` are of
+     * the ticked ones. `mustNoLimit` says the booking is too old for a
+     * coupon with a last day, so the owner's coupons have none.
+     *
+     * @return array{
+     *     leg: LimoLeg,
+     *     booking: LimoBooking,
+     *     trips: list<array{id: int, reference: string, when: ?Carbon, route: string, amount: float, price: float, part: bool, ticked: bool}>,
+     *     count: int,
+     *     total: float,
+     *     owner: bool,
+     *     mustNoLimit: bool,
+     *     noLimit: bool,
+     *     until: Carbon,
+     *     customer: string,
+     *     balance: float
+     * }|null
+     */
+    private function refundCouponBox(): ?array
+    {
+        if ($this->refundCouponId === null) {
+            return null;
+        }
+
+        $leg = LimoLeg::query()->with('legable.customer')->find($this->refundCouponId);
+        $booking = $leg?->legable;
+        if ($leg === null || ! $booking instanceof LimoBooking) {
+            return null;
+        }
+
+        $rule = app(TripCancellation::class);
+        $owner = $this->viewerIsOwner();
+        $until = $rule->couponValidUntil($booking);
+        $mustNoLimit = $until->isPast();
+        $noLimit = $owner && ($mustNoLimit || $this->refundCouponNoLimit);
+        $picked = $this->tripIds($this->refundCouponPicked);
+
+        $trips = [];
+        $total = 0.0;
+        $count = 0;
+        foreach ($rule->refundsOnRecord($booking, $noLimit) as $trip) {
+            $facts = CouponStory::trip($trip, Auth::user());
+            $ticked = in_array((int) $trip->id, $picked, true);
+            if ($ticked) {
+                $total += $facts['amount'];
+                $count++;
+            }
+            $trips[] = [
+                'id' => (int) $trip->id,
+                'reference' => $facts['reference'],
+                'when' => $facts['when'],
+                'route' => CouponStory::route($facts),
+                'amount' => $facts['amount'],
+                'price' => $facts['price'],
+                // Less than the trip's price: only part was paid towards it.
+                'part' => $facts['amount'] + 0.0005 < $facts['price'],
+                'ticked' => $ticked,
+            ];
+        }
+
+        $holder = $booking->customer_id !== null ? CouponBalance::ofCustomer((int) $booking->customer_id) : null;
+
+        return [
+            'leg' => $leg,
+            'booking' => $booking,
+            'trips' => $trips,
+            'count' => $count,
+            'total' => round($total, 3),
+            'owner' => $owner,
+            'mustNoLimit' => $mustNoLimit,
+            'noLimit' => $noLimit,
+            'until' => $until,
+            'customer' => (string) ($booking->customer->name ?? ''),
+            // What the customer holds already: the coupons join it.
+            'balance' => $holder?->balance() ?? 0.0,
+        ];
     }
 
     /** Mark a running trip finished. */
@@ -1652,10 +1861,6 @@ final class Bookings extends Component
             }
         }
 
-        $refundCouponLeg = $this->refundCouponId !== null
-            ? LimoLeg::query()->with('legable')->find($this->refundCouponId)
-            : null;
-
         return view('limousine::bookings', [
             'mayDeleteBookings' => $this->mayDeleteRecords(),
             'savedBooking' => $savedBooking,
@@ -1747,11 +1952,9 @@ final class Bookings extends Component
             // A recorded refund can be given as a coupon instead only while
             // the coupon rule is on: the switch that hides the tick above too.
             'couponRuleOn' => app(TripCancellation::class)->couponRuleOn(),
-            'refundCouponLeg' => $refundCouponLeg,
-            // The day the coupon would run out, shown before it is given.
-            'refundCouponUntil' => $refundCouponLeg !== null && $refundCouponLeg->legable instanceof LimoBooking
-                ? app(TripCancellation::class)->couponValidUntil($refundCouponLeg->legable)
-                : null,
+            // The open "coupon instead of the refund" box: the booking's
+            // trips it can be done for, the ticks, the total and the last day.
+            'refundCoupon' => $this->refundCouponBox(),
             'bookingTypes' => LimoBooking::bookingTypeOptions(),
             'rateTypes' => LimoBooking::rateTypeOptions(),
         ]);

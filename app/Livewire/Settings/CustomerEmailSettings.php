@@ -345,6 +345,12 @@ final class CustomerEmailSettings extends Component
                 ['title' => 'WAN-7K2Q9', 'lines' => ['Value remaining: 45.00 BD', 'Valid until 05-May-2027']],
                 null,
             ],
+            'coupon_balance' => [
+                ['value' => '138.00 BD', 'valid_until' => '05-May-2027'],
+                [],
+                ['title' => '138.00 BD', 'lines' => ['Your coupon balance', 'Valid until 05-May-2027']],
+                null,
+            ],
             'service_order' => [
                 ['reference' => '25512'],
                 [['Service date', '05-Nov-2026 08:30 AM'], ['Pick up', 'Bahrain International Airport'], ['Drop off', 'Four Seasons Hotel'], ['Vehicle', 'GMC Yukon'], ["Driver's Name", 'Habib Rahman']],
@@ -375,6 +381,7 @@ final class CustomerEmailSettings extends Component
             'invoice' => ['invoice-INV-01932.pdf', 'receipt-RCP-26056.pdf'],
             'receipt' => ['receipt-RCP-26056.pdf', 'invoice-INV-01932.pdf'],
             'coupon', 'coupon_gift' => ['coupon-WAN-7K2Q9.pdf'],
+            'coupon_balance' => ['coupon-balance-2026-11-05.pdf'],
             'trip_cancelled' => ['coupon-CPN-0042.pdf'],
             'agreement' => ['agreement-ro01677.pdf'],
             default => [],

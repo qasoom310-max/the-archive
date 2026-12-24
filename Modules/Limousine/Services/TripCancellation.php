@@ -382,7 +382,7 @@ final class TripCancellation
      * Credit for a cancelled trip, valid a year from the booking that paid for
      * it (not from today — the customer's year runs from when they booked).
      */
-    private function issueCoupon(LimoLeg $leg, ?LimoBooking $booking, float $amount, ?string $reason): LimoCoupon
+    private function issueCoupon(LimoLeg $leg, ?LimoBooking $booking, float $amount, ?string $reason, bool $noLimit = false): LimoCoupon
     {
         return LimoCoupon::query()->create([
             'code' => $this->nextCode(),
@@ -391,7 +391,8 @@ final class TripCancellation
             'leg_reference' => $leg->reference,
             'customer_id' => $booking?->customer_id,
             'amount' => $amount,
-            'expires_at' => $this->couponValidUntil($booking),
+            // No last day at all when the person giving it says so (2026-12-24).
+            'expires_at' => $noLimit ? null : $this->couponValidUntil($booking),
             'note' => $reason,
             'user_id' => Auth::id(),
         ]);
@@ -415,7 +416,7 @@ final class TripCancellation
      * Why the refund recorded for this trip cannot be given as a coupon
      * instead, or null when it can ({@see refundToCoupon()}).
      */
-    public function refundCouponRefusal(LimoLeg $leg): ?string
+    public function refundCouponRefusal(LimoLeg $leg, bool $noLimit = false): ?string
     {
         $trip = (string) $leg->reference;
         $booking = $leg->legable instanceof LimoBooking ? $leg->legable : null;
@@ -439,7 +440,8 @@ final class TripCancellation
 
         // Its year runs from the booking, so an old booking's coupon could be
         // dead on the day it is made. Said here, not found out at the counter.
-        if ($this->couponValidUntil($booking)->isPast()) {
+        // A coupon with no last day cannot be out of date.
+        if (! $noLimit && $this->couponValidUntil($booking)->isPast()) {
             return __('A coupon for trip :trip would already be out of date, because the booking is more than a year old.', ['trip' => $trip]);
         }
 
@@ -470,11 +472,14 @@ final class TripCancellation
      * name, unless the caller names one in `$holderId`. A booking that has
      * its customer keeps them, whatever is passed.
      *
+     * `$noLimit` gives the coupon no last day (2026-12-24). Without it the
+     * coupon ends a year from the booking, like one made at cancellation.
+     *
      * @return LimoCoupon|string the coupon, or why it cannot be done
      */
-    public function refundToCoupon(LimoLeg $leg, ?int $holderId = null): LimoCoupon|string
+    public function refundToCoupon(LimoLeg $leg, ?int $holderId = null, bool $noLimit = false): LimoCoupon|string
     {
-        return DB::transaction(function () use ($leg, $holderId): LimoCoupon|string {
+        return DB::transaction(function () use ($leg, $holderId, $noLimit): LimoCoupon|string {
             // Read under a lock, not from the copy in hand: two presses, or
             // two people, must not both hand out a coupon for one refund.
             $current = LimoLeg::query()->with('legable')->whereKey($leg->getKey())->lockForUpdate()->first();
@@ -482,7 +487,7 @@ final class TripCancellation
                 return __('Trip :trip has no refund on record.', ['trip' => (string) $leg->reference]);
             }
 
-            $refusal = $this->refundCouponRefusal($current);
+            $refusal = $this->refundCouponRefusal($current, $noLimit);
             $booking = $current->legable;
             if ($refusal !== null || ! $booking instanceof LimoBooking) {
                 return $refusal ?? __('Trip :trip has no refund on record.', ['trip' => (string) $current->reference]);
@@ -493,7 +498,7 @@ final class TripCancellation
             // the trip then stays on the bill for that part and no more.
             $part = $amount + 0.0005 < round((float) $current->net_amount, 3);
 
-            $coupon = $this->issueCoupon($current, $booking, $amount, $current->cancellation_reason);
+            $coupon = $this->issueCoupon($current, $booking, $amount, $current->cancellation_reason, $noLimit);
             if ($coupon->customer_id === null && $holderId !== null) {
                 $coupon->customer_id = $holderId;
                 $coupon->save();

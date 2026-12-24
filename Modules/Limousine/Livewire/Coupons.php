@@ -11,11 +11,15 @@ use App\Erp\Views\ValueFormat;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -28,6 +32,7 @@ use Modules\Limousine\Services\AbdullahBookingWatch;
 use Modules\Limousine\Services\CouponGiver;
 use Modules\Limousine\Services\CouponSender;
 use Modules\Limousine\Services\TripCancellation;
+use Modules\Limousine\Support\CouponBalance;
 use Modules\Limousine\Support\CouponStory;
 use Throwable;
 
@@ -38,6 +43,12 @@ use Throwable;
  * A coupon is spent in pieces, so what matters on this screen is the BALANCE,
  * not the face value — the office needs to answer "how much can this customer
  * still put towards a trip?" at a glance.
+ *
+ * The list is by CUSTOMER (the owner's decision, 2026-12-24): one line and one
+ * balance for everything a customer holds ({@see CouponBalance}), with the
+ * coupons it is made of inside "Customer's coupons". A coupon with nobody on
+ * it keeps a line of its own. The balance is used, emailed and printed as one;
+ * the owner alone can change its last day, or give it none.
  *
  * The owner (and nobody else) can also GIVE a coupon to any customer, and take
  * a given one back ({@see CouponGiver}). He may name the cancelled trip it is
@@ -63,6 +74,15 @@ final class Coupons extends Component
 
     /** How many cancelled trips the picker lists; a customer chosen first narrows it to theirs. */
     public const TRIP_LIST_LIMIT = 200;
+
+    /** The owner sets a new last day for what a customer holds. */
+    public const LAST_DAY_DATE = 'date';
+
+    /** The owner takes the last day away: the balance never runs out. */
+    public const LAST_DAY_NONE = 'none';
+
+    /** Customers on one page of the list. */
+    public const PER_PAGE = 20;
 
     /** all | active | used | expired */
     #[Url]
@@ -134,6 +154,31 @@ final class Coupons extends Component
     #[Locked]
     public ?int $detailsId = null;
 
+    /**
+     * The list row whose coupons are open ("Customer's coupons"): a key from
+     * {@see CouponBalance}. Locked like the others: a box opens through its
+     * own method, which checks who is asking.
+     */
+    #[Locked]
+    public ?string $holderKey = null;
+
+    /** The customer whose whole balance is being spent, while the office picks what on. */
+    #[Locked]
+    public ?string $usingKey = null;
+
+    /** The customer whose last day the owner is changing. */
+    #[Locked]
+    public ?string $lastDayKey = null;
+
+    /** date | none: a new last day, or no last day at all. */
+    public string $lastDayMode = self::LAST_DAY_DATE;
+
+    /** The new last day (Y-m-d), when the mode is a date. */
+    public string $lastDayDate = '';
+
+    /** "Give a coupon": this one has no last day. */
+    public bool $giftNoLimit = false;
+
     /** The "New customer" box, opened from the "Give a coupon" box (openCustomerModal()). */
     #[Locked]
     public bool $addingCustomer = false;
@@ -201,6 +246,7 @@ final class Coupons extends Component
         $this->giftReason = '';
         $this->giftTrip = '';
         $this->giftMode = self::MODE_GIFT;
+        $this->giftNoLimit = false;
         // The same year a coupon from a cancelled trip gets; the owner may change it.
         $this->giftUntil = Carbon::now()->addMonths(LimoCoupon::VALID_MONTHS)->toDateString();
         $this->addingCustomer = false;
@@ -254,12 +300,31 @@ final class Coupons extends Component
         // this trip's coupon.
         $this->giftCustomer = $facts['customer_id'] !== null ? (string) $facts['customer_id'] : '';
 
-        if ($this->refundOnRecord($facts) && app(TripCancellation::class)->refundCouponRefusal($trip) === null) {
+        if ($this->refundOnRecord($facts) && app(TripCancellation::class)->refundCouponRefusal($trip, $this->giftNoLimit) === null) {
             $this->giftMode = self::MODE_INSTEAD;
         } elseif ($facts['outcome'] === LimoLeg::REFUND_FORFEITED && $facts['amount'] > 0.001 && trim($this->giftAmount) === '') {
             // Paid and kept: the amount most likely meant is what was kept.
             // Offered, and his to change.
             $this->giftAmount = $this->giftAmountOffered = rtrim(rtrim(number_format($facts['amount'], 3, '.', ''), '0'), '.');
+        }
+    }
+
+    /**
+     * "No limit" was ticked or cleared.
+     *
+     * The tick decides whether an old booking's refund can become the coupon
+     * at all: a dated one would already be out of date. Cleared while
+     * "instead of the refund" is chosen for such a trip, the choice goes back
+     * to "extra": the box must not show one choice and hold another.
+     */
+    public function updatedGiftNoLimit(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $trip = $this->chosenTrip();
+        if ($trip !== null && $this->giftMode === self::MODE_INSTEAD
+            && app(TripCancellation::class)->refundCouponRefusal($trip, $this->giftNoLimit) !== null) {
+            $this->giftMode = self::MODE_GIFT;
         }
     }
 
@@ -393,7 +458,8 @@ final class Coupons extends Component
                 // A ceiling well above any real coupon: it catches a slipped
                 // decimal point (4500 for 45) before it becomes credit.
                 'giftAmount' => ['required', 'numeric', 'gt:0', 'max:10000'],
-                'giftUntil' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+                // "No limit" ticked: there is no last day to ask for.
+                'giftUntil' => $this->giftNoLimit ? ['nullable'] : ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
                 'giftReason' => ['required', 'string', 'max:500'],
             ],
             [],
@@ -409,7 +475,7 @@ final class Coupons extends Component
         $coupon = app(CouponGiver::class)->give(
             $customer,
             (float) $this->giftAmount,
-            Carbon::parse($this->giftUntil),
+            $this->giftNoLimit ? null : Carbon::parse($this->giftUntil),
             $this->giftReason,
             Auth::id() !== null ? (int) Auth::id() : null,
             $trip,
@@ -421,7 +487,7 @@ final class Coupons extends Component
             __('Given by the owner: :amount to :customer, valid until :date. Reason: :reason', [
                 'amount' => ValueFormat::money((float) $coupon->amount),
                 'customer' => (string) $customer->name,
-                'date' => $coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? '',
+                'date' => $coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? __('No limit'),
                 'reason' => (string) $coupon->note,
             ]) . ($trip !== null ? ' ' . __('About cancelled trip :trip.', ['trip' => (string) $trip->reference]) : ''),
         );
@@ -436,7 +502,21 @@ final class Coupons extends Component
             'code' => $coupon->code,
             'amount' => ValueFormat::money((float) $coupon->amount),
             'customer' => (string) $customer->name,
-        ]));
+        ]) . $this->balanceNote((int) $customer->id, (float) $coupon->amount));
+    }
+
+    /**
+     * " Their coupon balance is now X." when the customer holds more than the
+     * coupon just made: the list shows one line per customer, so the figure
+     * on it is the balance and not this coupon's amount.
+     */
+    private function balanceNote(?int $customerId, float $justAdded): string
+    {
+        $balance = $customerId !== null ? (CouponBalance::ofCustomer($customerId)?->balance() ?? 0.0) : 0.0;
+
+        return $balance > $justAdded + 0.001
+            ? ' ' . __('Their coupon balance is now :amount.', ['amount' => ValueFormat::money($balance)])
+            : '';
     }
 
     /**
@@ -463,7 +543,7 @@ final class Coupons extends Component
             $holder = (int) $this->giftCustomer;
         }
 
-        $result = app(TripCancellation::class)->refundToCoupon($trip, $holder);
+        $result = app(TripCancellation::class)->refundToCoupon($trip, $holder, $this->giftNoLimit);
         if (is_string($result)) {
             $this->addError('giftTrip', $result);
 
@@ -476,11 +556,11 @@ final class Coupons extends Component
         $this->resetPage();
 
         // He is on the Coupons page already, so the message says where on it.
-        session()->flash('coupon_status', __('Trip :trip: the refund of :amount is now coupon :code. To send it to the customer, press the three dots on the coupon.', [
+        session()->flash('coupon_status', __('Trip :trip: the refund of :amount is now coupon :code. To send it to the customer, press the three dots on their line.', [
             'trip' => (string) $trip->reference,
             'amount' => ValueFormat::money((float) $result->amount),
             'code' => (string) $result->code,
-        ]));
+        ]) . $this->balanceNote($result->customer_id, (float) $result->amount));
     }
 
     /**
@@ -511,7 +591,7 @@ final class Coupons extends Component
             ]),
         );
 
-        session()->flash('coupon_status', __('Coupon :code taken back. It can no longer be used. It stays on the list under "All".', ['code' => $coupon->code]));
+        session()->flash('coupon_status', __('Coupon :code taken back. It can no longer be used. It stays on file with the customer, marked "Taken back".', ['code' => $coupon->code]));
     }
 
     public function openCustomerModal(): void
@@ -589,11 +669,157 @@ final class Coupons extends Component
         $this->usingId = (int) $coupon->id;
         // Reached from "Coupon details" too: one box at a time.
         $this->detailsId = null;
+        $this->holderKey = null;
+        $this->usingKey = null;
     }
 
     public function closeUse(): void
     {
         $this->usingId = null;
+        $this->usingKey = null;
+    }
+
+    /**
+     * Spend a CUSTOMER's balance: everything they hold, as one amount.
+     *
+     * Nothing to carry but who they are: the new booking opens with their
+     * balance in use and takes what it owes from their coupons when it is
+     * saved ({@see \Modules\Limousine\Services\CouponRedeemer::applyBalance()}).
+     */
+    public function openUseBalance(string $key): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $holder = CouponBalance::find($key);
+        if ($holder === null || $holder->customerId() === null || $holder->balance() <= 0.001) {
+            return;
+        }
+
+        $this->usingKey = $holder->key;
+        $this->usingId = null;
+        $this->detailsId = null;
+        $this->holderKey = null;
+    }
+
+    /** Off to the right new-booking form, carrying whose balance it is. */
+    public function useBalanceFor(string $what): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $holder = $this->usingKey !== null ? CouponBalance::find($this->usingKey) : null;
+        $this->closeUse();
+        if ($holder === null || $holder->customerId() === null || $holder->balance() <= 0.001) {
+            return;
+        }
+
+        $path = match ($what) {
+            'rental' => '/app/rental/order/new',
+            default => '/app/limousine/booking/new',
+        };
+
+        $this->redirect(
+            $path . '?' . http_build_query(['customer' => $holder->customerId(), 'balance' => 1]),
+            navigate: true,
+        );
+    }
+
+    /** Everything one customer holds: the coupons the balance is made of, and where it was used. */
+    public function openHolder(string $key): void
+    {
+        $this->guardAccess(Permission::Read);
+
+        // A customer's line only: a coupon with nobody on it has its own
+        // "Coupon details" and no balance to gather.
+        $holder = CouponBalance::find($key);
+        $this->holderKey = $holder !== null && $holder->customerId() !== null ? $holder->key : null;
+        $this->detailsId = null;
+        $this->usingId = null;
+        $this->usingKey = null;
+    }
+
+    public function closeHolder(): void
+    {
+        $this->holderKey = null;
+    }
+
+    /**
+     * The owner changes the last day of what a customer holds, or takes it
+     * away ("no limit"). His decision alone, like giving a coupon.
+     */
+    public function openLastDay(string $key): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $holder = CouponBalance::find($key);
+        if ($holder === null || $holder->customerId() === null || $holder->balance() <= 0.001) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->lastDayKey = $holder->key;
+        $this->holderKey = null;
+        $this->detailsId = null;
+        // Opens on what it is today, so pressing Save by mistake changes nothing.
+        $this->lastDayMode = $holder->hasNoLimit() ? self::LAST_DAY_NONE : self::LAST_DAY_DATE;
+        $this->lastDayDate = ($holder->firstLastDay() ?? Carbon::now()->addMonths(LimoCoupon::VALID_MONTHS))->toDateString();
+    }
+
+    public function closeLastDay(): void
+    {
+        $this->lastDayKey = null;
+        $this->resetErrorBag();
+    }
+
+    public function saveLastDay(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $holder = $this->lastDayKey !== null ? CouponBalance::find($this->lastDayKey) : null;
+        $customerId = $holder?->customerId();
+        if ($holder === null || $customerId === null) {
+            $this->closeLastDay();
+
+            return;
+        }
+
+        $none = $this->lastDayMode === self::LAST_DAY_NONE;
+        $this->validate(
+            [
+                'lastDayMode' => ['required', Rule::in([self::LAST_DAY_DATE, self::LAST_DAY_NONE])],
+                'lastDayDate' => $none ? ['nullable'] : ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            ],
+            [],
+            ['lastDayDate' => __('Last day')],
+        );
+
+        $before = $holder->lastDayText() . ($holder->lastDaysDiffer() ? ' …' : '');
+        $until = $none ? null : Carbon::parse($this->lastDayDate);
+        $changed = app(CouponGiver::class)->changeLastDay($customerId, $until);
+        $after = $until === null ? (string) __('No limit') : $until->isoFormat('DD-MMM-YYYY');
+
+        if ($changed > 0) {
+            app(ActivityLogger::class)->log(
+                'updated',
+                __('Coupon balance of :customer', ['customer' => $holder->name()]),
+                __('Last day changed by the owner from :before to :after, for :amount still to use (:count coupons).', [
+                    'before' => $before,
+                    'after' => $after,
+                    'amount' => ValueFormat::money($holder->balance()),
+                    'count' => $changed,
+                ]),
+            );
+        }
+
+        $this->closeLastDay();
+        session()->flash('coupon_status', $until === null
+            ? __(':customer: the coupon balance of :amount now has no last day.', ['customer' => $holder->name(), 'amount' => ValueFormat::money($holder->balance())])
+            : __(':customer: the coupon balance of :amount is now valid until :date.', ['customer' => $holder->name(), 'amount' => ValueFormat::money($holder->balance()), 'date' => $after]));
+    }
+
+    /** The Send box sent a customer their paper: the list redraws its "sent" mark. */
+    #[On('coupon-balance-sent')]
+    public function balanceSent(): void
+    {
     }
 
     /** Off to the right new-booking form, carrying the code. */
@@ -658,6 +884,10 @@ final class Coupons extends Component
         $this->guardAccess(Permission::Read);
 
         $this->detailsId = LimoCoupon::query()->whereKey($couponId)->exists() ? $couponId : null;
+        // One box at a time: the coupon's own box says how to get back.
+        $this->holderKey = null;
+        $this->usingId = null;
+        $this->usingKey = null;
     }
 
     public function closeDetails(): void
@@ -735,29 +965,55 @@ final class Coupons extends Component
         $this->resetPage();
     }
 
+    /**
+     * The list's lines: everyone who holds a coupon, searched and cut to the
+     * tab. The search looks at the name, the phone, and the code and trip
+     * number of every coupon the customer holds, so a code read off an old
+     * paper still finds its customer.
+     *
+     * @param  Collection<int, CouponBalance>  $holders
+     * @return Collection<int, CouponBalance>
+     */
+    private function shownHolders(Collection $holders): Collection
+    {
+        $needle = mb_strtolower(trim($this->search));
+
+        return $holders
+            ->filter(function (CouponBalance $holder) use ($needle): bool {
+                if ($this->tab !== 'all' && $holder->state() !== $this->tab) {
+                    return false;
+                }
+                if ($needle === '') {
+                    return true;
+                }
+
+                $text = $holder->name() . ' ' . (string) ($holder->customer->phone ?? '');
+                foreach ($holder->coupons() as $coupon) {
+                    $text .= ' ' . $coupon->code . ' ' . (string) $coupon->leg_reference;
+                }
+
+                return str_contains(mb_strtolower($text), $needle);
+            })
+            ->values();
+    }
+
     public function render(): View
     {
-        $coupons = LimoCoupon::query()
-            ->with(['customer:id,name', 'redemptions'])
-            ->when($this->search !== '', function ($q): void {
-                $like = '%' . $this->search . '%';
-                $q->where(function ($w) use ($like): void {
-                    $w->where('code', 'like', $like)
-                        ->orWhere('leg_reference', 'like', $like)
-                        ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', $like));
-                });
-            })
-            ->latest('id')
-            ->paginate(20);
+        // Everyone who holds a coupon, read in three questions to the database
+        // however many coupons there are. State is worked out from what was
+        // used and the date, so the tabs are cut here and not in SQL: one
+        // definition of "used", not two that can drift.
+        $holders = CouponBalance::holders();
+        $shown = $this->shownHolders($holders);
 
-        // State is derived from the redemptions and the date, so filtering has
-        // to happen on the loaded page rather than in SQL. Fine at this volume,
-        // and it keeps one definition of "used" instead of two that can drift.
-        $rows = collect($coupons->items())
-            ->filter(fn (LimoCoupon $c): bool => $this->tab === 'all' || $c->state() === $this->tab)
-            ->values();
-
-        $all = LimoCoupon::query()->with('redemptions')->get();
+        $page = Paginator::resolveCurrentPage();
+        $rows = new LengthAwarePaginator(
+            $shown->forPage($page, self::PER_PAGE)->values(),
+            $shown->count(),
+            self::PER_PAGE,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()],
+        );
 
         $using = $this->usingId !== null
             ? LimoCoupon::query()->with('redemptions')->find($this->usingId)
@@ -765,9 +1021,19 @@ final class Coupons extends Component
         $details = $this->detailsId !== null
             ? LimoCoupon::query()->with(['customer:id,name', 'redemptions'])->find($this->detailsId)
             : null;
+        $holderOpen = $this->holderKey !== null ? CouponBalance::find($this->holderKey) : null;
+        $usingHolder = $this->usingKey !== null ? CouponBalance::find($this->usingKey) : null;
+        $lastDayHolder = $this->lastDayKey !== null && $this->viewerIsOwner() ? CouponBalance::find($this->lastDayKey) : null;
 
-        // One read for the page's rows and the open box together.
-        $stories = CouponStory::forMany($rows->concat(array_filter([$using, $details]))->unique('id'));
+        // One read for every coupon whose story a line or an open box tells.
+        $storied = collect(array_filter([$using, $details]));
+        foreach ($rows->items() as $holder) {
+            $storied = $storied->concat($holder->coupons());
+        }
+        foreach (array_filter([$holderOpen, $usingHolder]) as $holder) {
+            $storied = $storied->concat($holder->coupons());
+        }
+        $stories = CouponStory::forMany($storied->unique('id'));
 
         $givingNow = $this->giving && $this->viewerIsOwner();
         $giftTrip = $givingNow ? $this->chosenTrip() : null;
@@ -779,17 +1045,29 @@ final class Coupons extends Component
         // coupon (and why not, when it cannot), and the day that coupon ends.
         $giftRefund = false;
         $giftInsteadRefusal = null;
+        $giftInsteadNeedsNoLimit = false;
         $giftInsteadUntil = null;
         if ($giftTrip !== null && $giftTripFacts !== null && $this->refundOnRecord($giftTripFacts)) {
             $giftRefund = true;
-            $giftInsteadRefusal = $cancellation->refundCouponRefusal($giftTrip);
+            $giftInsteadRefusal = $cancellation->refundCouponRefusal($giftTrip, $this->giftNoLimit);
+            // Refused only because a dated coupon would already be out of
+            // date: the box then says the tick that makes it possible.
+            $giftInsteadNeedsNoLimit = $giftInsteadRefusal !== null
+                && ! $this->giftNoLimit
+                && $cancellation->refundCouponRefusal($giftTrip, true) === null;
             $giftInsteadUntil = $giftTrip->legable instanceof LimoBooking
                 ? $cancellation->couponValidUntil($giftTrip->legable)
                 : null;
         }
 
+        // What the customer in the "Give a coupon" box already holds: the new
+        // coupon joins it, and the box says what the balance becomes.
+        $giftHolding = $givingNow && ctype_digit($this->giftCustomer)
+            ? CouponBalance::ofCustomer((int) $this->giftCustomer)
+            : null;
+
         return view('limousine::coupons', [
-            'coupons' => $coupons,
+            'rows' => $rows,
             'stories' => $stories,
             'canWrite' => $this->mayAccess(Permission::Write),
             'canManageCouponRule' => $this->viewerManagesCouponRule(),
@@ -807,22 +1085,26 @@ final class Coupons extends Component
             'giftTripCoupons' => $giftTrip !== null ? $this->couponsAbout($giftTrip) : collect(),
             'giftRefund' => $giftRefund,
             'giftInsteadRefusal' => $giftInsteadRefusal,
+            'giftInsteadNeedsNoLimit' => $giftInsteadNeedsNoLimit,
             'giftInsteadUntil' => $giftInsteadUntil,
+            'giftHoldingBalance' => $giftHolding?->balance() ?? 0.0,
             'couponRuleOn' => $cancellation->couponRuleOn(),
             'using' => $using,
+            'usingHolder' => $usingHolder,
             'details' => $details,
+            'holderOpen' => $holderOpen,
+            'lastDayHolder' => $lastDayHolder,
             'sending' => $this->sendingId !== null
                 ? LimoCoupon::query()->with(['customer', 'redemptions'])->find($this->sendingId)
                 : null,
-            'rows' => $rows,
             'counts' => [
-                'all' => $all->count(),
-                'active' => $all->filter(fn (LimoCoupon $c): bool => $c->state() === 'active')->count(),
-                'used' => $all->filter(fn (LimoCoupon $c): bool => $c->state() === 'used')->count(),
-                'expired' => $all->filter(fn (LimoCoupon $c): bool => $c->state() === 'expired')->count(),
+                'all' => $holders->count(),
+                'active' => $holders->filter(static fn (CouponBalance $h): bool => $h->state() === CouponBalance::STATE_ACTIVE)->count(),
+                'used' => $holders->filter(static fn (CouponBalance $h): bool => $h->state() === CouponBalance::STATE_USED)->count(),
+                'expired' => $holders->filter(static fn (CouponBalance $h): bool => $h->state() === CouponBalance::STATE_EXPIRED)->count(),
             ],
             // What the business still owes in credit — the number worth knowing.
-            'outstanding' => round($all->sum(fn (LimoCoupon $c): float => $c->isExpired() ? 0.0 : $c->remaining()), 3),
+            'outstanding' => round((float) $holders->sum(static fn (CouponBalance $h): float => $h->balance()), 3),
         ]);
     }
 }

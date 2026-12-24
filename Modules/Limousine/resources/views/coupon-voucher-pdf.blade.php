@@ -113,7 +113,11 @@
 @endif
 
 <div class="doc-note">
-    {{ __('Quote this code when booking and the value is taken off your fare. It may be used across more than one trip until it runs out, and expires on the date above.') }}
+    @if ($noLimit)
+        {{ __('Quote this code when booking and the value is taken off your fare. It may be used across more than one trip until it runs out. It has no last day.') }}
+    @else
+        {{ __('Quote this code when booking and the value is taken off your fare. It may be used across more than one trip until it runs out, and expires on the date above.') }}
+    @endif
 </div>
 
 <x-document-footer />

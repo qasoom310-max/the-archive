@@ -1,0 +1,160 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: coupons by customer. One balance per customer, a Send button after each use, and \"No limit\"",
+        "ar": "ليموزين: القسائم حسب العميل. رصيد واحد لكل عميل، وزر إرسال بعد كل استخدام، و«بلا حد زمني»"
+    },
+    "points": {
+        "en": [
+            "The Coupons page now has one line per customer with ONE balance: what the customer was given, what was used and what is left. The coupons behind the balance are lines inside \"Customer's coupons\". The coupons you already had are grouped by customer by themselves.",
+            "A new limousine booking or rental order for a customer who holds a balance shows it with a \"Use it\" button. What the booking costs comes off the balance when you save, and the rest stays with the customer for next time. There is no code to type.",
+            "After a booking uses the balance, the saved message has a button \"Email the customer their new balance\". It sends one paper (PDF) with the balance left, where it came from and where it was used. Nothing is sent by itself.",
+            "The owner can give a coupon with \"No limit\" (no last day), and can change the last day of everything a customer holds with \"Change the last day\"."
+        ],
+        "ar": [
+            "صفحة القسائم فيها الآن سطر واحد لكل عميل برصيد واحد: ما أُعطي للعميل، وما استُخدم، وما بقي. والقسائم التي يتكوّن منها الرصيد سطور داخل «قسائم العميل». والقسائم الموجودة من قبل جُمعت حسب العميل تلقائيًا.",
+            "حجز الليموزين الجديد أو طلب الإيجار الجديد لعميل لديه رصيد يعرض الرصيد مع زر «استخدمه». تُخصم قيمة الحجز من الرصيد عند الحفظ، ويبقى الباقي لدى العميل للمرة القادمة. ولا حاجة لكتابة أي رمز.",
+            "بعد أن يستخدم الحجز الرصيد، يظهر في رسالة الحفظ زر «إرسال الرصيد الجديد إلى العميل بالبريد». يرسل كشفًا واحدًا (PDF) فيه الرصيد المتبقي، ومن أين جاء، وأين استُخدم. ولا يُرسَل شيء تلقائيًا.",
+            "يستطيع المالك إعطاء قسيمة «بلا حد زمني» (بلا آخر يوم)، ويستطيع تغيير آخر يوم لكل ما لدى العميل من «تغيير آخر يوم»."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: every cancelled trip made its own coupon with its own code, and the Coupons page listed the coupons one per line. A customer with several cancelled trips held several coupons. To use them, staff had to know each code and type one code per booking, and the customer held several papers, each with its own amount. After a coupon was used in part, the customer's paper still showed the old amount unless someone remembered to send it again.",
+            "How it is now: the page has one line per customer. It shows Issued, Used and Balance, the last day, the status, and the coupon codes and trips behind the balance. Search by the customer's name, their phone, a coupon code or a trip number. The tabs Active, Used, Expired and All now count customers.",
+            "\"Customer's coupons\": press the customer's name. The box shows the three figures, the last day, whether the balance was emailed and when, each coupon with where it came from and what is left of it, and every booking where the balance was used.",
+            "Using the balance: press \"Use\" on the customer's line and choose \"Limousine trip\" or \"Rental car\". The new booking opens for that customer with the balance in use. You can also start a booking the usual way: once the customer is chosen, the form says they have a coupon balance and offers \"Use it\". While the balance is in use, a green box says how much comes off this booking and how much stays with the customer. \"Do not use\" switches it off. Nothing is taken until you save.",
+            "If the booking costs more than the balance, the balance pays its part and the customer pays the rest. If it costs less, what is left stays with the customer. The booking shows one line, \"Coupon balance\".",
+            "Which coupon is spent first: the one whose last day comes first. A coupon with no limit is spent last. So credit is not left to run out while later credit is spent.",
+            "A coupon code still works. Use it for a coupon with nobody's name on it, or to spend one particular coupon. A code and the balance are never used on the same booking: it is one or the other.",
+            "Sending: after a booking or a rental order uses the balance, the saved message shows \"Email the customer their new balance\". The box fills in the customer's email. Correct it if needed, then press \"Send\". One paper goes out with everything the customer holds. On the Coupons page the line then shows \"sent\". If the balance changes after that, the line says \"Changed since it was sent\", so you know the customer's copy is old. You can also send or download the paper from the three dots on the customer's line. The words of this email are in Settings, on the Customer emails page, under \"Coupon balance\".",
+            "No limit and the last day: in \"Give a coupon\", tick \"No limit\" and the coupon has no last day. \"Change the last day\", under the three dots, sets one date or \"No limit\" for everything the customer can still use. Credit that already ran out stays as it is.",
+            "Who can do what: giving a coupon, taking one back, \"No limit\" and \"Change the last day\" are for the owner only. Everyone who can open the Coupons page sees the balances. Staff who write limousine bookings or rental orders can use a balance and send the paper.",
+            "What did not change: the 48-hour coupon rule, and how a cancelled trip makes a coupon. A coupon with no customer on it keeps its own line, its own code and its own paper. The email sent when a trip is cancelled still carries that trip's coupon."
+        ],
+        "ar": [
+            "كيف كان: كل رحلة ملغاة كانت تُنشئ قسيمة خاصة بها برمز خاص، وصفحة القسائم كانت تعرض القسائم واحدة في كل سطر. والعميل الذي أُلغيت له عدة رحلات كانت لديه عدة قسائم. ولاستخدامها كان على الموظف أن يعرف كل رمز ويكتب رمزًا واحدًا لكل حجز، وكان لدى العميل عدة أوراق، لكل ورقة مبلغها. وبعد استخدام جزء من القسيمة كانت ورقة العميل تعرض المبلغ القديم ما لم يتذكّر أحد إرسالها من جديد.",
+            "كيف صار: في الصفحة سطر واحد لكل عميل. يعرض «صدرت» و«المستخدم» و«الرصيد»، وآخر يوم، والحالة، ورموز القسائم والرحلات التي يتكوّن منها الرصيد. ابحث باسم العميل أو هاتفه أو رمز قسيمة أو رقم رحلة. والتبويبات «نشط» و«المستخدم» و«منتهي الصلاحية» و«الكل» تعدّ العملاء الآن.",
+            "«قسائم العميل»: اضغط اسم العميل. تعرض النافذة الأرقام الثلاثة، وآخر يوم، وهل أُرسل الرصيد بالبريد ومتى، وكل قسيمة مع مصدرها وما بقي منها، وكل حجز استُخدم فيه الرصيد.",
+            "استخدام الرصيد: اضغط «استخدم» على سطر العميل واختر «رحلة ليموزين» أو «سيارة للإيجار». يُفتح الحجز الجديد لذلك العميل والرصيد مستخدم فيه. ويمكنك أيضًا بدء الحجز بالطريقة المعتادة: بعد اختيار العميل يذكر النموذج أن لديه رصيد قسائم ويعرض زر «استخدمه». وما دام الرصيد مستخدمًا يبيّن مربع أخضر كم يُخصم من هذا الحجز وكم يبقى لدى العميل. و«لا تستخدمه» يوقف استخدامه. ولا يُخصم شيء قبل الحفظ.",
+            "إذا كانت قيمة الحجز أكبر من الرصيد، يدفع الرصيد حصته ويدفع العميل الباقي. وإذا كانت أقل، يبقى ما تبقّى لدى العميل. ويظهر في الحجز سطر واحد: «رصيد القسائم».",
+            "أي قسيمة تُصرف أولًا: التي يأتي آخر يوم لها أولًا. والقسيمة التي بلا حد زمني تُصرف أخيرًا. فلا يُترك رصيد تنتهي صلاحيته بينما يُصرف رصيد صلاحيته أطول.",
+            "رمز القسيمة ما زال يعمل. استخدمه لقسيمة ليس عليها اسم عميل، أو لصرف قسيمة بعينها. ولا يُستخدم الرمز والرصيد معًا في الحجز نفسه: إما هذا أو ذاك.",
+            "الإرسال: بعد أن يستخدم حجز أو طلب إيجار الرصيد، تعرض رسالة الحفظ زر «إرسال الرصيد الجديد إلى العميل بالبريد». تملأ النافذة بريد العميل. صحّحه عند الحاجة ثم اضغط «إرسال». يُرسَل كشف واحد بكل ما لدى العميل. وفي صفحة القسائم يظهر على السطر «أُرسلت». وإذا تغيّر الرصيد بعد ذلك يقول السطر «تغيّر بعد الإرسال»، لتعرف أن نسخة العميل قديمة. ويمكنك أيضًا إرسال الكشف أو تنزيله من النقاط الثلاث على سطر العميل. ونص هذه الرسالة موجود في الإعدادات، في صفحة رسائل العملاء، باسم «رصيد القسائم».",
+            "بلا حد زمني وآخر يوم: في «إعطاء قسيمة» ضع علامة على «بلا حد زمني» فتصير القسيمة بلا آخر يوم. و«تغيير آخر يوم»، تحت النقاط الثلاث، يحدّد تاريخًا واحدًا أو «بلا حد زمني» لكل ما يستطيع العميل استخدامه الآن. والرصيد الذي انتهت صلاحيته يبقى كما هو.",
+            "من يستطيع ماذا: إعطاء القسيمة وسحبها و«بلا حد زمني» و«تغيير آخر يوم» للمالك وحده. وكل من يستطيع فتح صفحة القسائم يرى الأرصدة. والموظفون الذين يكتبون حجوزات الليموزين أو طلبات الإيجار يستطيعون استخدام الرصيد وإرسال الكشف.",
+            "ما الذي لم يتغيّر: قاعدة القسائم (48 ساعة)، وطريقة إنشاء القسيمة عند إلغاء الرحلة. والقسيمة التي ليس عليها عميل تبقى في سطر خاص بها، برمزها وورقتها. والبريد الذي يُرسَل عند إلغاء الرحلة ما زال يحمل قسيمة تلك الرحلة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Coupons.",
+            "Find the customer: type their name, their phone, a coupon code or a trip number in the search field.",
+            "Read the line: Issued, Used, Balance and Last day.",
+            "Press the customer's name to open \"Customer's coupons\": the coupons behind the balance and every booking where it was used.",
+            "To use the balance, press \"Use\" on the line, then choose \"Limousine trip\" or \"Rental car\". The new booking opens for that customer with the balance in use.",
+            "Fill in the booking as usual. The green box says how much comes off and how much stays with the customer. Press \"Do not use\" if the customer wants to keep the balance.",
+            "Save. The message at the top says how much was used and how much is left.",
+            "Press \"Email the customer their new balance\" on that message. Check the email address, then press \"Send\".",
+            "Starting from a new booking instead: choose the customer. If they hold a balance, the form shows it. Press \"Use it\".",
+            "Owner, to give a coupon with no last day: press \"Give a coupon\" and tick \"No limit\".",
+            "Owner, to change the last day: press the three dots on the customer's line, then \"Change the last day\". Choose \"Until a date\" or \"No limit\", then press \"Save\"."
+        ],
+        "ar": [
+            "افتح ليموزين ثم القسائم.",
+            "ابحث عن العميل: اكتب اسمه أو هاتفه أو رمز قسيمة أو رقم رحلة في خانة البحث.",
+            "اقرأ السطر: «صدرت» و«المستخدم» و«الرصيد» و«آخر يوم».",
+            "اضغط اسم العميل لفتح «قسائم العميل»: القسائم التي يتكوّن منها الرصيد وكل حجز استُخدم فيه.",
+            "لاستخدام الرصيد اضغط «استخدم» على السطر، ثم اختر «رحلة ليموزين» أو «سيارة للإيجار». يُفتح الحجز الجديد لذلك العميل والرصيد مستخدم فيه.",
+            "املأ الحجز كالمعتاد. المربع الأخضر يبيّن كم يُخصم وكم يبقى لدى العميل. اضغط «لا تستخدمه» إذا أراد العميل الاحتفاظ بالرصيد.",
+            "احفظ. الرسالة في الأعلى تبيّن كم استُخدم وكم بقي.",
+            "اضغط «إرسال الرصيد الجديد إلى العميل بالبريد» في تلك الرسالة. تحقّق من عنوان البريد ثم اضغط «إرسال».",
+            "أو ابدأ من حجز جديد: اختر العميل. إذا كان لديه رصيد يعرضه النموذج. اضغط «استخدمه».",
+            "للمالك، لإعطاء قسيمة بلا آخر يوم: اضغط «إعطاء قسيمة» وضع علامة على «بلا حد زمني».",
+            "للمالك، لتغيير آخر يوم: اضغط النقاط الثلاث على سطر العميل، ثم «تغيير آخر يوم». اختر «حتى تاريخ» أو «بلا حد زمني»، ثم اضغط «حفظ»."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "The Coupons page. Before: one line per coupon. After: one line per customer with one balance.",
+                "ar": "صفحة القسائم. قبل: سطر لكل قسيمة. بعد: سطر لكل عميل برصيد واحد."
+            }
+        },
+        {
+            "after": "customer-box.png",
+            "caption": {
+                "en": "\"Customer's coupons\": the coupons behind the balance and where it was used.",
+                "ar": "«قسائم العميل»: القسائم التي يتكوّن منها الرصيد وأين استُخدم."
+            }
+        },
+        {
+            "before": "use-before.png",
+            "after": "use-after.png",
+            "caption": {
+                "en": "\"Use\". Before: one coupon at a time. After: the customer's whole balance.",
+                "ar": "«استخدم». قبل: قسيمة واحدة في كل مرة. بعد: رصيد العميل كله."
+            }
+        },
+        {
+            "before": "form-before.png",
+            "after": "form-after.png",
+            "caption": {
+                "en": "The limousine booking form. Before: a code to type. After: the customer's balance in use, with what comes off and what stays.",
+                "ar": "نموذج حجز الليموزين. قبل: رمز يُكتب. بعد: رصيد العميل مستخدم، مع ما يُخصم وما يبقى."
+            }
+        },
+        {
+            "after": "rental-form.png",
+            "caption": {
+                "en": "The rental order form offers the same balance.",
+                "ar": "نموذج طلب الإيجار يعرض الرصيد نفسه."
+            }
+        },
+        {
+            "after": "saved-bar.png",
+            "caption": {
+                "en": "After saving: how much was used, how much is left, and the button to email the customer.",
+                "ar": "بعد الحفظ: كم استُخدم وكم بقي، وزر إرسال الرصيد إلى العميل بالبريد."
+            }
+        },
+        {
+            "after": "send-box.png",
+            "caption": {
+                "en": "The Send box. It says when the balance was last sent and whether it changed since.",
+                "ar": "نافذة الإرسال. تبيّن متى أُرسل الرصيد آخر مرة وهل تغيّر بعدها."
+            }
+        },
+        {
+            "after": "paper.png",
+            "caption": {
+                "en": "The customer's paper: one balance, where it came from and where it was used.",
+                "ar": "كشف العميل: رصيد واحد، ومن أين جاء، وأين استُخدم."
+            }
+        },
+        {
+            "before": "give-before.png",
+            "after": "give-after.png",
+            "caption": {
+                "en": "\"Give a coupon\". After: the \"No limit\" tick.",
+                "ar": "«إعطاء قسيمة». بعد: خانة «بلا حد زمني»."
+            }
+        },
+        {
+            "after": "last-day.png",
+            "caption": {
+                "en": "\"Change the last day\", under the three dots. Owner only.",
+                "ar": "«تغيير آخر يوم»، تحت النقاط الثلاث. للمالك فقط."
+            }
+        },
+        {
+            "after": "phone-customer-box.png",
+            "caption": {
+                "en": "\"Customer's coupons\" on a phone.",
+                "ar": "«قسائم العميل» على الهاتف."
+            }
+        }
+    ]
+}

@@ -39,9 +39,9 @@ final class CouponGiver
      * gift is neither: it stands whatever happens to the trip, and nobody's
      * payment is behind it.
      *
-     * @param  CarbonInterface  $validUntil  the last DAY it can be used; it stays good to the end of that day
+     * @param  CarbonInterface|null  $validUntil  the last DAY it can be used (it stays good to the end of that day); null = no limit, it never runs out (2026-12-24)
      */
-    public function give(LimoCustomer $customer, float $amount, CarbonInterface $validUntil, string $reason, ?int $userId, ?LimoLeg $about = null): LimoCoupon
+    public function give(LimoCustomer $customer, float $amount, ?CarbonInterface $validUntil, string $reason, ?int $userId, ?LimoLeg $about = null): LimoCoupon
     {
         return DB::transaction(static function () use ($customer, $amount, $validUntil, $reason, $userId, $about): LimoCoupon {
             return LimoCoupon::query()->create([
@@ -50,7 +50,7 @@ final class CouponGiver
                 'leg_reference' => $about?->reference,
                 'customer_id' => $customer->id,
                 'amount' => round($amount, 3),
-                'expires_at' => Carbon::parse($validUntil->toDateString())->endOfDay(),
+                'expires_at' => $validUntil !== null ? Carbon::parse($validUntil->toDateString())->endOfDay() : null,
                 'note' => trim($reason),
                 'user_id' => $userId,
             ]);
@@ -83,6 +83,50 @@ final class CouponGiver
             $current->forceFill(['voided_at' => Carbon::now(), 'voided_by' => $userId])->save();
 
             return true;
+        });
+    }
+
+    /**
+     * Change the last day of everything a customer can still spend: a new
+     * date, or none at all (2026-12-24, the owner's "no limit").
+     *
+     * Only what can be spent today is touched. Credit that already ran out
+     * stays run out, and a coupon that was used up or taken back has nothing
+     * a date could change. Who may do this is the caller's question.
+     *
+     * @param  CarbonInterface|null  $validUntil  the last DAY; null = no limit
+     * @return int how many coupons were changed
+     */
+    public function changeLastDay(int $customerId, ?CarbonInterface $validUntil): int
+    {
+        $until = $validUntil !== null ? Carbon::parse($validUntil->toDateString())->endOfDay() : null;
+
+        return DB::transaction(static function () use ($customerId, $until): int {
+            $coupons = LimoCoupon::query()
+                ->where('customer_id', $customerId)
+                ->whereNull('voided_at')
+                ->lockForUpdate()
+                ->get();
+            $coupons->load('redemptions');
+
+            $changed = 0;
+            foreach (\Modules\Limousine\Support\CouponBalance::inSpendingOrder($coupons) as $coupon) {
+                // Compared by DAY, never by the second: a coupon from a cancelled
+                // trip ends at whatever hour its booking was made, and the box
+                // opens on that same date. Pressing Save without changing it must
+                // write nothing (no log line, no "changed since it was sent").
+                $same = $until === null
+                    ? $coupon->expires_at === null
+                    : $coupon->expires_at !== null && $coupon->expires_at->toDateString() === $until->toDateString();
+                if ($same) {
+                    continue;
+                }
+
+                $coupon->forceFill(['expires_at' => $until])->save();
+                $changed++;
+            }
+
+            return $changed;
         });
     }
 }

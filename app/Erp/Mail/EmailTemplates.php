@@ -159,6 +159,16 @@ final class EmailTemplates
             'intro' => 'We have added credit in your name, ready to use on a booking with us.',
             'outro' => "Quote this code when you book and the value comes off your fare. You can use it across more than one trip until it runs out.\n\nYour coupon is attached for your records.",
         ],
+        'coupon_balance' => [
+            'label' => 'Coupon balance',
+            'description' => 'Sent with everything a customer holds in coupons, as one balance: from the Coupons page, and after a booking used some of it (Email the customer their new balance).',
+            'apps' => ['limousine'],
+            'placeholders' => ['value', 'valid_until'],
+            'subject' => '{company} — Your coupon balance',
+            'heading' => 'Your coupon balance',
+            'intro' => 'Here is the credit we hold in your name, ready to use on a booking with us.',
+            'outro' => "Give your name when you book and the balance comes off your fare. You can use it on a limousine trip or a rental car, across more than one booking, until it runs out.\n\nThe details are attached for your records.",
+        ],
         'service_order' => [
             'label' => 'Service order to sign',
             'description' => 'Sent to a private customer after the trip, asking them to sign the service order.',

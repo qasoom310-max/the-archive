@@ -579,6 +579,66 @@
                     </div>
                 </header>
 
+                {{-- What the customer on this order holds in coupons, as ONE amount
+                     (the owner's decision, 2026-12-24): offered here so nobody has
+                     to know it is there. Nothing is taken until the order is saved. --}}
+                @if ($customerCouponBalance > 0.001)
+                    @php $holderName = $customerCoupons?->name() ?: __('This customer'); @endphp
+                    @if ($couponBalanceOn)
+                        <div class="mb-4 rounded-lg bg-emerald-50 px-3 py-2.5 ring-1 ring-emerald-200" data-coupon-balance="on">
+                            <div class="flex items-start justify-between gap-3">
+                                <p class="min-w-0 text-sm font-semibold text-emerald-800">
+                                    @if ($couponCredit > 0)
+                                        {{ __(':amount comes off this order from the coupon balance.', ['amount' => ValueFormat::money($couponCredit)]) }}
+                                    @else
+                                        {{ __('The coupon balance will be used on this order.') }}
+                                    @endif
+                                </p>
+                                <button type="button" wire:click="dropCouponBalance" class="shrink-0 text-xs font-medium text-chrome-600 underline hover:text-chrome-900" data-coupon-balance-drop>{{ __('Do not use') }}</button>
+                            </div>
+                            <p class="mt-0.5 text-xs text-emerald-800">
+                                @if ($couponCredit > 0)
+                                    {{ __('Taken when you save. :left stays with :customer for next time.', [
+                                        'left' => ValueFormat::money(max(0, $customerCouponBalance - $couponCredit)),
+                                        'customer' => $holderName,
+                                    ]) }}
+                                @else
+                                    {{ __('Nothing is owed here yet. It comes off as soon as there is a price to pay.') }}
+                                @endif
+                            </p>
+                        </div>
+                    @else
+                        <div class="mb-4 flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2.5 ring-1 ring-amber-200" data-coupon-balance="offer">
+                            <div class="min-w-0">
+                                <p class="break-words text-sm font-semibold text-amber-900">
+                                    {{ __(':customer has a coupon balance of :amount.', ['customer' => $holderName, 'amount' => ValueFormat::money($customerCouponBalance)]) }}
+                                </p>
+                                <p class="mt-0.5 text-xs text-amber-900">
+                                    @if ($customerCoupons?->hasNoLimit())
+                                        {{ __('It has no last day.') }}
+                                    @elseif ($customerCoupons?->lastDaysDiffer())
+                                        {{ __(':amount of it must be used by :date.', ['amount' => ValueFormat::money($customerCoupons->endingFirst()), 'date' => $customerCoupons->lastDayText()]) }}
+                                    @else
+                                        {{ __('It must be used by :date.', ['date' => $customerCoupons?->lastDayText()]) }}
+                                    @endif
+                                </p>
+                            </div>
+                            <button type="button" wire:click="useCouponBalance" wire:loading.attr="disabled" wire:target="useCouponBalance"
+                                    class="o-btn-primary shrink-0 text-sm" data-coupon-balance-use>{{ __('Use it') }}</button>
+                        </div>
+                    @endif
+                @endif
+                {{-- One coupon carried in by its code from the Coupons page: said
+                     here, because until now nothing on this form showed it. --}}
+                @if (! $couponBalanceOn && trim($couponCode) !== '')
+                    <div class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-2.5 ring-1 ring-emerald-200" data-coupon-carried>
+                        <p class="min-w-0 text-sm font-semibold text-emerald-800">
+                            {{ __('Coupon :code comes off this order when you save.', ['code' => trim($couponCode)]) }}
+                        </p>
+                        <button type="button" wire:click="dropCouponCode" class="shrink-0 text-xs font-medium text-chrome-600 underline hover:text-chrome-900" data-coupon-carried-drop>{{ __('Do not use') }}</button>
+                    </div>
+                @endif
+
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                         <label class="{{ $lbl }}">{{ __('Discount (BHD)') }}</label>
@@ -806,7 +866,11 @@
                             @endunless
                             <div class="mt-1 flex items-center justify-between border-t border-chrome-100 pt-3"><dt class="font-semibold text-chrome-700">{{ __('Net total') }}</dt><dd class="text-lg font-bold text-chrome-900">{{ ValueFormat::money($previewTotal) }}</dd></div>
                             <div class="flex justify-between"><dt class="text-chrome-500">{{ __('Advance') }}</dt><dd class="text-chrome-600">− {{ ValueFormat::money((float) ($advance_amount === '' ? '0' : $advance_amount)) }}</dd></div>
-                            <div class="flex items-center justify-between rounded-lg bg-primary-50 px-3 py-2"><dt class="font-semibold text-primary-800">{{ __('Balance') }}</dt><dd class="text-base font-bold text-primary-700">{{ ValueFormat::money($previewBalance) }}</dd></div>
+                            {{-- The customer's coupon balance, when it is in use: what it will take off on save. --}}
+                            @if ($couponCredit > 0)
+                                <div class="flex justify-between" data-summary-coupon-balance><dt class="text-emerald-700">{{ __('Coupon balance') }}</dt><dd class="text-emerald-700">− {{ ValueFormat::money($couponCredit) }}</dd></div>
+                            @endif
+                            <div class="flex items-center justify-between rounded-lg bg-primary-50 px-3 py-2"><dt class="font-semibold text-primary-800">{{ __('Balance') }}</dt><dd class="text-base font-bold text-primary-700" data-summary-balance>{{ ValueFormat::money($previewBalance - $couponCredit) }}</dd></div>
                             <div class="flex justify-between pt-1 text-xs"><dt class="text-chrome-400">{{ __('Deposit (refundable)') }}</dt><dd class="text-chrome-500">{{ ValueFormat::money((float) ($deposit === '' ? '0' : $deposit)) }}</dd></div>
                             @if ($savedOrder && $savedOrder->deposit > 0 && $savedOrder->deposit_status === 'held')
                                 <div class="flex justify-end text-[11px]" data-summary-deposit-state>

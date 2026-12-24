@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Modules\Limousine\Services\CouponRedeemer;
+use Modules\Limousine\Support\CouponBalance;
 use Modules\Rental\Services\RentalAgreementSender;
 use Modules\Rental\Services\ReturnCorrection;
 use Livewire\Attributes\Layout;
@@ -106,6 +107,24 @@ final class OrderForm extends Component
 
     /** A limousine refund coupon being spent on this rental, if any. */
     public string $couponCode = '';
+
+    /**
+     * The customer's whole coupon balance is going towards this order
+     * ({@see CouponRedeemer::applyBalance()}): one balance per customer (the
+     * owner's decision, 2026-12-24). Locked: switched on by useCouponBalance()
+     * or by the address the Coupons page opens, never by a value the browser
+     * sends.
+     */
+    #[Locked]
+    public bool $couponBalanceOn = false;
+
+    /**
+     * What the customer on this form holds, read once per request: the form
+     * asks for it several times while it draws.
+     *
+     * @var array{0: int, 1: ?CouponBalance}|null
+     */
+    private ?array $couponHolding = null;
 
     /** What we pay the outside vendor for this booking (outside cars only). */
     public string $outside_cost = '0';
@@ -294,7 +313,73 @@ final class OrderForm extends Component
         $customer = (int) request()->query('customer', 0);
         if ($customer > 0 && RentalCustomer::query()->whereKey($customer)->exists()) {
             $this->customer_id = $customer;
+
+            // "Use" on a customer's line of the Coupons page: the whole of
+            // what they hold, with no code to carry.
+            if ($code === '' && (string) request()->query('balance', '') === '1' && $this->maySpendCredit()) {
+                $this->useCouponBalance();
+            }
         }
+    }
+
+    /** Whoever may save this order may put the customer's credit on it. */
+    private function maySpendCredit(): bool
+    {
+        return $this->mayAccess($this->id === null ? Permission::Create : Permission::Write);
+    }
+
+    /**
+     * Put the customer's whole coupon balance towards this order.
+     *
+     * Nothing is taken here: the amount shows against the total, and it comes
+     * off their coupons when the order is saved. A code carried in is dropped:
+     * one or the other, so the same credit is never counted twice.
+     */
+    public function useCouponBalance(): void
+    {
+        $this->guardSave($this->id === null);
+
+        if ($this->customerCouponBalance() <= 0.001) {
+            $this->couponBalanceOn = false;
+
+            return;
+        }
+
+        $this->couponCode = '';
+        $this->couponBalanceOn = true;
+    }
+
+    public function dropCouponBalance(): void
+    {
+        $this->couponBalanceOn = false;
+    }
+
+    /** A code carried in from the Coupons page, set aside before the order is saved. */
+    public function dropCouponCode(): void
+    {
+        $this->couponCode = '';
+    }
+
+    /** What the customer on this form can put towards it today. */
+    private function customerCouponBalance(): float
+    {
+        return $this->customerCoupons()?->balance() ?? 0.0;
+    }
+
+    private function customerCoupons(): ?CouponBalance
+    {
+        if ($this->customer_id === null) {
+            return null;
+        }
+
+        $id = (int) $this->customer_id;
+        if ($this->couponHolding === null || $this->couponHolding[0] !== $id) {
+            // Coupons belong to the Limousine app. A database that runs Rent a
+            // Car without it has no coupons to read, and nothing to offer.
+            $this->couponHolding = [$id, CouponBalance::installed() ? CouponBalance::ofCustomer($id) : null];
+        }
+
+        return $this->couponHolding[1];
     }
 
     /**
@@ -417,6 +502,10 @@ final class OrderForm extends Component
     /** Picking a customer pre-fills their phone (a snapshot on the order). */
     public function updatedCustomerId(mixed $value): void
     {
+        // The balance belongs to the customer who was on the form: another
+        // customer's is offered afresh, never carried over.
+        $this->couponBalanceOn = false;
+
         $customer = $value !== null && $value !== '' ? RentalCustomer::query()->find((int) $value) : null;
         if ($customer !== null) {
             // Auto-fill the phone from the chosen customer (still editable, and
@@ -1401,6 +1490,13 @@ final class OrderForm extends Component
             'previewDeliveryTaxed' => $preview->delivery_taxed,
             'previewTotal' => $preview->total,
             'previewBalance' => $preview->balance,
+            // The customer's coupon balance: offered to whoever may save the
+            // order, and what it would take off (no more than is owed).
+            'customerCoupons' => $holding = $this->maySpendCredit() ? $this->customerCoupons() : null,
+            'customerCouponBalance' => $holdingBalance = $holding?->balance() ?? 0.0,
+            'couponCredit' => $this->couponBalanceOn
+                ? round(min($holdingBalance, $preview->couponBalanceDue()), 3)
+                : 0.0,
             'isEditing' => $this->id !== null,
             // A closed order is read-only for everyone except a super-admin.
             'locked' => $this->id !== null
@@ -1423,6 +1519,10 @@ final class OrderForm extends Component
      */
     private function spendCarriedCoupon(RentalOrder $order): string
     {
+        if ($this->couponBalanceOn) {
+            return $this->spendCouponBalance($order);
+        }
+
         $code = trim($this->couponCode);
         if ($code === '') {
             return '';
@@ -1442,8 +1542,51 @@ final class OrderForm extends Component
 
         $this->advance_amount = (string) $order->fresh()->advance_amount;
 
+        // One balance per customer: a coupon of theirs spent by its code moves
+        // that balance too, so the list offers to send them the new figure.
+        $holder = \Modules\Limousine\Models\LimoCoupon::query()->where('code', $code)->value('customer_id');
+        if ($holder !== null && (int) $holder === (int) $order->customer_id
+            && CouponBalance::ofCustomer((int) $holder) !== null) {
+            session()->flash('coupon_balance_customer', (int) $holder);
+        }
+
         return (string) __('Coupon :code applied: :amount off, :left left on it.', [
             'code' => $code,
+            'amount' => ValueFormat::money((float) ($result['applied'] ?? 0)),
+            'left' => ValueFormat::money((float) ($result['remaining'] ?? 0)),
+        ]);
+    }
+
+    /**
+     * Spend the customer's coupon balance on the saved order: what it owes,
+     * from their coupons, the one that runs out first before the others.
+     *
+     * Switched off either way, like a carried code. The customer's id is
+     * flashed for the list's "Email the customer their new balance" button:
+     * the paper they hold now shows the old figure.
+     */
+    private function spendCouponBalance(RentalOrder $order): string
+    {
+        $this->couponBalanceOn = false;
+
+        $customerId = $order->customer_id !== null ? (int) $order->customer_id : null;
+        if ($customerId === null) {
+            return '';
+        }
+
+        $redeemer = app(CouponRedeemer::class);
+        $result = $redeemer->applyBalance($customerId, $order);
+
+        if ($result['ok'] !== true) {
+            return (string) __('Coupon balance not used — :why', [
+                'why' => $redeemer->errorMessage((string) ($result['error'] ?? '')),
+            ]);
+        }
+
+        $this->advance_amount = (string) $order->fresh()->advance_amount;
+        session()->flash('coupon_balance_customer', $customerId);
+
+        return (string) __('Coupon balance used: :amount off. :left left for the customer.', [
             'amount' => ValueFormat::money((float) ($result['applied'] ?? 0)),
             'left' => ValueFormat::money((float) ($result['remaining'] ?? 0)),
         ]);

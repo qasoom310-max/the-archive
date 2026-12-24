@@ -24,6 +24,7 @@ use Modules\Limousine\Services\CouponGiver;
 use Modules\Limousine\Services\CouponRedeemer;
 use Modules\Limousine\Services\CouponSender;
 use Modules\Limousine\Services\CouponVoucherPdf;
+use Modules\Limousine\Support\CouponBalance;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -302,6 +303,9 @@ final class LimoGiveCouponTest extends TestCase
         Livewire::test(Coupons::class)
             ->assertOk()
             ->assertDontSeeHtml('data-give-coupon')
+            // Taking back lives inside "Customer's coupons": they may open it and read, no more.
+            ->call('openHolder', 'c' . $customer->id)
+            ->assertSeeHtml('data-holder-box')
             ->assertDontSeeHtml('data-coupon-take-back');
 
         Livewire::test(Coupons::class)->call('openGive')->assertForbidden();
@@ -375,18 +379,29 @@ final class LimoGiveCouponTest extends TestCase
         app(CouponRedeemer::class)->apply($coupon->code, $spentOn);
         $this->assertSame(35.0, $coupon->fresh()?->remaining());
 
+        $line = 'wire:key="holder-c' . $customer->id . '"';
+
         Livewire::test(Coupons::class)
+            // The list is one line per customer: taking back is inside
+            // "Customer's coupons", on the coupon it is about.
+            ->assertSeeHtml($line)
+            ->assertDontSeeHtml('data-coupon-take-back')
+            ->call('openHolder', 'c' . $customer->id)
             ->assertSeeHtml('data-coupon-take-back')
             ->call('takeBack', $coupon->id)
             ->assertHasNoErrors()
             ->assertSee('taken back')
-            // Gone from the Active list…
-            ->assertDontSeeHtml('wire:key="cpn-' . $coupon->id . '"')
-            // …and still on file under All, marked.
-            ->set('tab', 'all')
-            ->assertSeeHtml('wire:key="cpn-' . $coupon->id . '"')
+            // The box stays open on the coupon, now marked, with nothing left to take back.
+            ->assertSeeHtml('data-holder-box')
             ->assertSee('Taken back')
             ->assertDontSeeHtml('data-coupon-take-back')
+            ->call('closeHolder')
+            // It was all the customer held: gone from the Active list…
+            ->assertDontSeeHtml($line)
+            // …and still on file under All, marked, with nothing to use.
+            ->set('tab', 'all')
+            ->assertSeeHtml($line)
+            ->assertSee('Taken back')
             ->assertDontSeeHtml('data-coupon-use');
 
         $fresh = $coupon->fresh();
@@ -399,6 +414,14 @@ final class LimoGiveCouponTest extends TestCase
         // What was spent before stays spent on that booking.
         $this->assertSame(15.0, $fresh->used());
         $this->assertSame(0.0, $spentOn->fresh()?->balanceDue());
+
+        // The customer's line adds up: they were given what they spent, and nothing is left.
+        $holding = CouponBalance::ofCustomer((int) $customer->id);
+        $this->assertNotNull($holding);
+        $this->assertSame(15.0, $holding->issued());
+        $this->assertSame(15.0, $holding->used());
+        $this->assertSame(0.0, $holding->balance());
+        $this->assertSame(CouponBalance::STATE_VOID, $holding->state());
 
         $log = ActivityLog::query()->where('action', 'updated')->where('subject', 'Coupon ' . $coupon->code)->sole();
         $this->assertStringContainsString('35', (string) $log->description);
@@ -459,10 +482,13 @@ final class LimoGiveCouponTest extends TestCase
         $gone = $this->give($customer, 50);
         app(CouponGiver::class)->takeBack($gone, $this->owner->id);
 
+        // One customer, one line: it counts once, for what they can still use.
         Livewire::test(Coupons::class)
             ->assertViewHas('outstanding', 20.0)
-            ->assertViewHas('counts', fn (array $counts): bool => $counts['all'] === 2 && $counts['active'] === 1)
-            ->assertSee($kept->code);
+            ->assertViewHas('counts', fn (array $counts): bool => $counts['all'] === 1 && $counts['active'] === 1)
+            ->assertSee($kept->code)
+            // The one taken back stays on the customer's line, struck through.
+            ->assertSee($gone->code);
     }
 
     /* ── Codes ───────────────────────────────────────────────────────────── */

@@ -184,6 +184,23 @@
                 @if ($restLines !== [])
                     <div class="mt-3 border-t border-primary-200 pt-3 whitespace-pre-line">{{ implode("\n", $restLines) }}</div>
                 @endif
+                {{-- The booking just used the customer's coupon balance: their copy
+                     now shows an old figure. Nothing is sent by itself (the owner's
+                     choice); this opens the Send box, which is its own small
+                     component, so this bar stays on screen while it is used. --}}
+                @if (session('coupon_balance_customer'))
+                    <div class="mt-3" data-banner-balance>
+                        <button type="button"
+                                x-on:click="$dispatch('open-coupon-balance-send', { customerId: {{ (int) session('coupon_balance_customer') }} })"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-chrome-800 ring-1 ring-primary-300 transition hover:bg-primary-100"
+                                data-banner-send-balance>
+                            <svg class="size-4 shrink-0 text-chrome-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+                            </svg>
+                            {{ __('Email the customer their new balance') }}
+                        </button>
+                    </div>
+                @endif
             </div>
             <div class="flex shrink-0 items-center gap-1">
                 <button type="button"
@@ -1955,4 +1972,8 @@
             </div>
         </div>
     @endif
+
+    {{-- Email a customer their coupon balance: opened by the button on the
+         "saved" bar above (the `open-coupon-balance-send` event). --}}
+    @livewire(\Modules\Limousine\Livewire\CouponBalanceSend::class, [], key('coupon-balance-send'))
 </div>

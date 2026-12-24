@@ -7,8 +7,10 @@ namespace Modules\Limousine\Services;
 use App\Erp\Settings\Setting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Modules\Limousine\Mail\CouponBalanceMail;
 use Modules\Limousine\Mail\CouponVoucherMail;
 use Modules\Limousine\Models\LimoCoupon;
+use Modules\Limousine\Support\CouponBalance;
 
 /**
  * Sends a customer their coupon, with the voucher attached.
@@ -80,6 +82,72 @@ final class CouponSender
         // Learned for next time: the address the office corrected to is the one
         // this customer should be reached at.
         $customer = $coupon->customer;
+        if ($customer !== null && trim((string) $customer->email) === '') {
+            $customer->forceFill(['email' => $email])->save();
+        }
+
+        return ['email' => $email, 'resent' => $resent];
+    }
+
+    /**
+     * The address to offer for a customer's balance: where their paper last
+     * went, else the customer's own. Blank when we hold none.
+     */
+    public function suggestedBalanceEmail(CouponBalance $holding): string
+    {
+        $candidates = [
+            $holding->sentTo(),
+            $holding->customer?->email,
+            $holding->customer?->service_email,
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && trim($candidate) !== '') {
+                return trim($candidate);
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Send a customer ONE paper for everything they hold (2026-12-24), and
+     * remember that we did: every coupon of theirs that still stands is marked
+     * as sent, so the list can say whether the copy they hold is up to date
+     * ({@see CouponBalance::changedSinceSent()}).
+     *
+     * @return array{email: string, resent: bool}
+     */
+    public function sendBalance(CouponBalance $holding, string $email): array
+    {
+        app(\App\Erp\Mail\CustomerMailer::class)->refuseWhileHeld();
+
+        $email = trim($email);
+        $resent = $holding->sentAt() !== null;
+
+        $pdf = app(CouponBalancePdf::class);
+
+        Mail::to($email)->send(new CouponBalanceMail(
+            customerName: $holding->name(),
+            balance: $holding->balance(),
+            lastDay: $holding->lastDayText(),
+            noLimit: $holding->hasNoLimit(),
+            pdf: $pdf->render($holding),
+            filename: $pdf->filename($holding),
+            // Followed under the newest coupon that still stands: the email
+            // needs one record to be about, and a balance is not a record.
+            about: $holding->coupons()->first(static fn (LimoCoupon $coupon): bool => ! $coupon->isVoided()),
+        ));
+
+        $now = Carbon::now();
+        foreach ($holding->coupons() as $coupon) {
+            if (! $coupon->isVoided()) {
+                $coupon->forceFill(['sent_at' => $now, 'sent_to' => $email])->save();
+            }
+        }
+
+        // Learned for next time, as for a single coupon.
+        $customer = $holding->customer;
         if ($customer !== null && trim((string) $customer->email) === '') {
             $customer->forceFill(['email' => $email])->save();
         }

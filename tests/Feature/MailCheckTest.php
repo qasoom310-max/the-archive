@@ -172,6 +172,20 @@ final class MailCheckTest extends TestCase
         $page->set('host', 'smtp.demo-provider.test')->call('saveMailbox')->assertForbidden();
     }
 
+    public function test_it_sits_on_the_sending_tab_of_customer_emails_for_the_owner_only(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));
+        Livewire::test(\App\Livewire\Settings\CustomerEmailSettings::class)
+            ->assertDontSeeHtml('data-mail-check')
+            ->set('tab', 'delivery')
+            ->assertSeeHtml('data-mail-check');
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        Livewire::test(\App\Livewire\Settings\CustomerEmailSettings::class)
+            ->set('tab', 'delivery')
+            ->assertDontSeeHtml('data-mail-check');
+    }
+
     public function test_a_bad_address_is_refused(): void
     {
         $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));

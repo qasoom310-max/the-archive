@@ -155,6 +155,11 @@
                     <span class="mt-0.5 block text-xs text-chrome-500">{{ __('Attached as a PDF to every automatic quotation, invoice and receipt. Leave empty to attach nothing. Markdown: # heading, - list, **bold**.') }}</span>
                     <textarea wire:model.live.debounce.800ms="terms" rows="10" dir="ltr" class="o-input mt-1 font-mono text-xs"></textarea>
                 </label>
+
+                {{-- The mailbox every email leaves through, and a test: the owner's. --}}
+                @if (auth()->user()?->isSuperAdmin())
+                    @livewire(\App\Livewire\Settings\MailCheck::class, [], key('mail-check'))
+                @endif
             @elseif (isset($kinds[$tab]))
                 @php $kind = $kinds[$tab]; @endphp
                 <div class="flex items-start justify-between gap-3">

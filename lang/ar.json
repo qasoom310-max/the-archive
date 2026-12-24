@@ -6019,5 +6019,15 @@
     "This server is set to send no email at all. Emails are only written to a file. MAIL_MAILER must be \"smtp\" in the server settings file.": "هذا الخادم مضبوط على ألا يرسل أي بريد. الرسائل تُكتب في ملف فقط. يجب أن يكون MAIL_MAILER بقيمة \"smtp\" في ملف إعدادات الخادم.",
     "The mail server refused the email.": "خادم البريد رفض الرسالة.",
     "The mail server accepted the email for :email. If it does not arrive in a few minutes, open the mailbox it was sent from and look for a \"delivery failed\" reply.": "خادم البريد قبل الرسالة إلى :email. إذا لم تصل خلال دقائق، افتح صندوق البريد الذي أُرسلت منه وابحث عن ردّ «فشل التسليم».",
-    "What the mail server answered:": "ما ردّ به خادم البريد:"
+    "What the mail server answered:": "ما ردّ به خادم البريد:",
+    "Type the mailbox password before switching this on.": "اكتب كلمة مرور صندوق البريد قبل تشغيل هذا الخيار.",
+    "Saved. The system now sends through this mailbox. Send a test email below.": "تم الحفظ. النظام يرسل الآن عبر صندوق البريد هذا. أرسل رسالة تجريبية في الأسفل.",
+    "Saved. This mailbox is switched off, so the server settings are used.": "تم الحفظ. صندوق البريد هذا متوقف، فتُستخدم إعدادات الخادم.",
+    "Mailbox the system sends through": "صندوق البريد الذي يرسل النظام عبره",
+    "Type the mailbox details from your email provider. While this is switched on it replaces the server settings.": "اكتب بيانات صندوق البريد من مزوّد بريدك. ما دام هذا الخيار مشغّلًا فهو يحلّ محل إعدادات الخادم.",
+    "Port": "المنفذ",
+    "Mailbox address": "عنوان صندوق البريد",
+    "Mailbox password": "كلمة مرور صندوق البريد",
+    "Saved. Leave empty to keep it.": "محفوظة. اتركها فارغة لإبقائها.",
+    "Send through this mailbox": "الإرسال عبر صندوق البريد هذا"
 }

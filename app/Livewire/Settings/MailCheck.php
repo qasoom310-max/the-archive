@@ -6,6 +6,7 @@ namespace App\Livewire\Settings;
 
 use App\Erp\Activity\ActivityLogger;
 use App\Erp\Mail\SystemSender;
+use App\Models\MailServerConfiguration;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Mail\Message;
@@ -28,6 +29,17 @@ final class MailCheck extends Component
 {
     public string $to = '';
 
+    public string $host = '';
+
+    public string $port = '587';
+
+    public string $username = '';
+
+    /** Write-only: never filled from what is stored. Blank on save keeps it. */
+    public string $password = '';
+
+    public bool $enabled = false;
+
     /** @var array{ok: bool, summary: string, lines: list<string>}|null */
     #[Locked]
     public ?array $result = null;
@@ -35,6 +47,65 @@ final class MailCheck extends Component
     public function mount(): void
     {
         $this->guard();
+
+        try {
+            $mailbox = MailServerConfiguration::current();
+            $this->host = (string) $mailbox->host;
+            $this->port = (string) $mailbox->port;
+            $this->username = (string) $mailbox->username;
+            $this->enabled = (bool) $mailbox->enabled;
+        } catch (Throwable) {
+            // The table arrives with the next update; the box still shows.
+        }
+    }
+
+    /** Save the mailbox the system sends through. */
+    public function saveMailbox(): void
+    {
+        $this->guard();
+        $this->validate([
+            'host' => ['required', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'port' => 'required|integer|in:25,465,587,2525',
+            'username' => 'required|email|max:190',
+            'password' => 'nullable|string|max:500',
+        ]);
+
+        $mailbox = MailServerConfiguration::current();
+        $mailbox->host = strtolower(trim($this->host));
+        $mailbox->port = (int) $this->port;
+        $mailbox->username = trim($this->username);
+        if ($this->password !== '') {
+            $mailbox->password = $this->password;
+        }
+        $mailbox->enabled = $this->enabled;
+
+        if ($mailbox->enabled && ! $mailbox->isComplete()) {
+            $this->addError('password', __('Type the mailbox password before switching this on.'));
+
+            return;
+        }
+
+        $mailbox->save();
+        $this->password = '';
+        $this->result = null;
+
+        // Take effect for the test email in this same visit.
+        if ($mailbox->isInUse()) {
+            SystemSender::align();
+            Mail::purge('smtp');
+        }
+
+        app(ActivityLogger::class)->log(
+            'settings_updated',
+            'Email',
+            $mailbox->enabled
+                ? 'Sending mailbox set: ' . $mailbox->username . ' through ' . $mailbox->host . ':' . $mailbox->port
+                : 'Sending mailbox switched off',
+        );
+
+        session()->flash('mailbox_saved', $mailbox->enabled
+            ? __('Saved. The system now sends through this mailbox. Send a test email below.')
+            : __('Saved. This mailbox is switched off, so the server settings are used.'));
     }
 
     public function send(): void
@@ -114,12 +185,24 @@ final class MailCheck extends Component
     {
         return view('livewire.settings.mail-check', [
             'mailer' => (string) config('mail.default'),
-            'host' => (string) config('mail.mailers.smtp.host'),
-            'port' => (string) config('mail.mailers.smtp.port'),
+            // Not "host" / "port": a view value named like a public property
+            // is replaced by the property (the form's boxes).
+            'serverHost' => (string) config('mail.mailers.smtp.host'),
+            'serverPort' => (string) config('mail.mailers.smtp.port'),
             'mailbox' => (string) config('mail.mailers.smtp.username'),
             'from' => (string) config('mail.from.address'),
             'delivers' => SystemSender::delivers(),
+            'hasPassword' => $this->storedPassword(),
         ]);
+    }
+
+    private function storedPassword(): bool
+    {
+        try {
+            return (string) MailServerConfiguration::current()->getRawOriginal('password') !== '';
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function guard(): void

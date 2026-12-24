@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Erp\Mail\SystemSender;
 use App\Livewire\Settings\MailCheck;
+use App\Models\MailServerConfiguration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Mail;
@@ -79,6 +81,95 @@ final class MailCheckTest extends TestCase
         $this->assertContains('250 2.0.0 Ok: queued as ABC123', $lines);
         $this->assertNotContains('c2VjcmV0', $lines);
         $this->assertStringNotContainsString('c2VjcmV0', implode("\n", $lines));
+    }
+
+    public function test_the_owner_sets_the_mailbox_and_the_system_sends_through_it(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));
+        config(['mail.default' => 'log', 'mail.from.address' => 'hello@example.com']);
+
+        Livewire::test(MailCheck::class)
+            ->set('host', 'SMTP.Demo-Provider.test')
+            ->set('port', '587')
+            ->set('username', 'erp@demo-company.test')
+            ->set('password', 'demo-mailbox-password')
+            ->set('enabled', true)
+            ->call('saveMailbox')
+            ->assertHasNoErrors()
+            ->assertSet('password', '')
+            ->assertDontSee('demo-mailbox-password');
+
+        $row = \Illuminate\Support\Facades\DB::table('mail_server_configuration')->first();
+        $this->assertNotNull($row);
+        $this->assertSame('smtp.demo-provider.test', $row->host);
+        $this->assertNotSame('demo-mailbox-password', $row->password, 'The password is stored encrypted.');
+
+        // What every later request does when it starts.
+        config(['mail.default' => 'log', 'mail.mailers.smtp.host' => 'old.server.test', 'mail.from.address' => 'hello@example.com']);
+        SystemSender::align();
+
+        $this->assertSame('smtp', config('mail.default'));
+        $this->assertSame('smtp.demo-provider.test', config('mail.mailers.smtp.host'));
+        $this->assertSame('erp@demo-company.test', config('mail.mailers.smtp.username'));
+        $this->assertSame('demo-mailbox-password', config('mail.mailers.smtp.password'));
+        $this->assertSame('erp@demo-company.test', config('mail.from.address'));
+    }
+
+    public function test_a_saved_password_is_kept_when_the_box_is_left_empty(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));
+        MailServerConfiguration::query()->create([
+            'host' => 'smtp.demo-provider.test', 'port' => 587, 'username' => 'erp@demo-company.test',
+            'password' => 'kept-password', 'enabled' => true,
+        ]);
+
+        Livewire::test(MailCheck::class)
+            ->assertSet('password', '')
+            ->assertDontSee('kept-password')
+            ->set('port', '465')
+            ->call('saveMailbox')
+            ->assertHasNoErrors();
+
+        $mailbox = MailServerConfiguration::current();
+        $this->assertSame(465, $mailbox->port);
+        $this->assertSame('kept-password', $mailbox->password);
+    }
+
+    public function test_it_cannot_be_switched_on_without_a_password(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));
+
+        Livewire::test(MailCheck::class)
+            ->set('host', 'smtp.demo-provider.test')
+            ->set('username', 'erp@demo-company.test')
+            ->set('enabled', true)
+            ->call('saveMailbox')
+            ->assertHasErrors('password');
+
+        $this->assertSame(0, MailServerConfiguration::query()->count());
+    }
+
+    public function test_a_mailbox_switched_off_leaves_the_server_settings_alone(): void
+    {
+        MailServerConfiguration::query()->create([
+            'host' => 'smtp.demo-provider.test', 'port' => 587, 'username' => 'erp@demo-company.test',
+            'password' => 'kept-password', 'enabled' => false,
+        ]);
+        config(['mail.default' => 'log', 'mail.mailers.smtp.host' => 'old.server.test']);
+
+        SystemSender::align();
+
+        $this->assertSame('log', config('mail.default'));
+        $this->assertSame('old.server.test', config('mail.mailers.smtp.host'));
+    }
+
+    public function test_another_admin_cannot_set_the_mailbox(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_super_admin' => true]));
+        $page = Livewire::test(MailCheck::class);
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $page->set('host', 'smtp.demo-provider.test')->call('saveMailbox')->assertForbidden();
     }
 
     public function test_a_bad_address_is_refused(): void

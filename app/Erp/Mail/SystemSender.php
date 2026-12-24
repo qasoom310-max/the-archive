@@ -28,6 +28,8 @@ final class SystemSender
      */
     public static function align(): void
     {
+        self::useOwnersMailbox();
+
         $mailbox = trim((string) config('mail.mailers.smtp.username'));
 
         if (filter_var($mailbox, FILTER_VALIDATE_EMAIL) === false) {
@@ -44,6 +46,37 @@ final class SystemSender
 
         if (in_array(trim((string) config('mail.from.name')), self::PLACEHOLDER_NAMES, true)) {
             config(['mail.from.name' => (string) config('app.name')]);
+        }
+    }
+
+    /**
+     * Send through the mailbox the owner typed in Settings, when there is one
+     * and it is switched on. It replaces what the server's settings file says.
+     * Never stops the system from starting: with no table yet, or a password
+     * that can no longer be read, the settings file decides as before.
+     */
+    public static function useOwnersMailbox(): void
+    {
+        try {
+            $mailbox = \App\Models\MailServerConfiguration::current();
+
+            if (! $mailbox->isInUse()) {
+                return;
+            }
+
+            config([
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp.url' => null,
+                'mail.mailers.smtp.scheme' => null,
+                'mail.mailers.smtp.host' => trim((string) $mailbox->host),
+                'mail.mailers.smtp.port' => $mailbox->port,
+                'mail.mailers.smtp.username' => trim((string) $mailbox->username),
+                'mail.mailers.smtp.password' => (string) $mailbox->password,
+                // A wrong server name must fail in seconds, not hang a Save.
+                'mail.mailers.smtp.timeout' => 15,
+            ]);
+        } catch (\Throwable) {
+            // Not migrated yet, no database, or an unreadable password.
         }
     }
 

@@ -4,7 +4,7 @@
 
     <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
         <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Sending method') }}</dt><dd class="font-medium {{ $delivers ? 'text-chrome-900' : 'text-red-600' }}" dir="ltr">{{ $mailer }}</dd></div>
-        <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Mail server') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $host }}:{{ $port }}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Mail server') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $serverHost }}:{{ $serverPort }}</dd></div>
         <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Signs in as') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $mailbox !== '' ? $mailbox : '—' }}</dd></div>
         <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Sent from') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $from }}</dd></div>
     </dl>
@@ -14,6 +14,48 @@
             {{ __('This server is set to send no email at all. Emails are only written to a file. MAIL_MAILER must be "smtp" in the server settings file.') }}
         </p>
     @endunless
+
+    <form wire:submit="saveMailbox" class="mt-5 rounded-lg border border-chrome-200 p-4" data-mailbox-form>
+        <h4 class="text-xs font-semibold text-chrome-900">{{ __('Mailbox the system sends through') }}</h4>
+        <p class="mt-1 text-xs text-chrome-500">{{ __('Type the mailbox details from your email provider. While this is switched on it replaces the server settings.') }}</p>
+
+        @if (session('mailbox_saved'))
+            <p class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">{{ session('mailbox_saved') }}</p>
+        @endif
+
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label class="block text-xs text-chrome-600">{{ __('Mail server') }}
+                <input type="text" wire:model="host" dir="ltr" placeholder="smtp.office365.com" class="o-input mt-1 w-full">
+                @error('host') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600">{{ __('Port') }}
+                <select wire:model="port" dir="ltr" class="o-input mt-1 w-full">
+                    <option value="587">587</option>
+                    <option value="465">465</option>
+                    <option value="25">25</option>
+                    <option value="2525">2525</option>
+                </select>
+                @error('port') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600">{{ __('Mailbox address') }}
+                <input type="email" wire:model="username" dir="ltr" placeholder="name@example.com" autocomplete="off" class="o-input mt-1 w-full">
+                @error('username') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600">{{ __('Mailbox password') }}
+                <input type="password" wire:model="password" dir="ltr" autocomplete="new-password"
+                    placeholder="{{ $hasPassword ? __('Saved. Leave empty to keep it.') : '' }}" class="o-input mt-1 w-full">
+                @error('password') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <label class="flex items-center gap-2 text-xs font-medium text-chrome-800">
+                <input type="checkbox" wire:model="enabled" class="rounded border-chrome-300" data-mailbox-switch>
+                {{ __('Send through this mailbox') }}
+            </label>
+            <button type="submit" class="o-btn-primary" wire:loading.attr="disabled" wire:target="saveMailbox">{{ __('Save') }}</button>
+        </div>
+    </form>
 
     <form wire:submit="send" class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-start">
         <div class="flex-1">

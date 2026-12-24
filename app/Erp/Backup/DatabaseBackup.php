@@ -43,6 +43,9 @@ final class DatabaseBackup
         // bring deleted ones back pointing at files that are gone. It describes
         // the estate, not this database's business data.
         'workspaces',
+        // The mailbox the server sends through, with its password. Going back
+        // to an old one would silently stop every email.
+        'mail_server_configuration',
     ];
 
     private function disk(): \Illuminate\Contracts\Filesystem\Filesystem

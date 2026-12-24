@@ -105,6 +105,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marksFor($quotations); @endphp
                 @forelse ($quotations as $quote)
                     @php
                         $sb = [
@@ -124,13 +126,18 @@
                         <td class="px-4 py-2 font-medium">
                             <a href="{{ url('/app/limousine/quotation/' . $quote->id) }}" wire:navigate
                                class="text-primary-700 hover:underline">{{ $quote->reference }}</a>
+                            {{-- Under the number, so a phone shows it without a sideways swipe. --}}
+                            @if (isset($emailMarks[$quote->id]))
+                                <div class="mt-0.5"><x-email-seen :mark="$emailMarks[$quote->id]" /></div>
+                            @endif
                         </td>
                         <td class="px-4 py-2 text-chrome-700">{{ $quote->customer?->name ?? '—' }}</td>
                         <td class="px-4 py-2 text-chrome-600">{{ $quote->valid_until?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
                         <td class="px-4 py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($quote->fare) }}</td>
                         <td class="px-4 py-2">
                             <span class="rounded px-2 py-0.5 text-[11px] font-semibold uppercase {{ $sb }}">{{ __(ucfirst($quote->status)) }}</span>
-                            @if ($quote->sent_at)
+                            {{-- The mark under the number says more than this tick; never both. --}}
+                            @if ($quote->sent_at && ! isset($emailMarks[$quote->id]))
                                 <span class="ms-1 text-[11px] text-chrome-400"
                                       title="{{ __('Sent to :email on :date', ['email' => $quote->sent_to, 'date' => $quote->sent_at->isoFormat('DD-MMM-YY HH:mm')]) }}">✓ {{ __('sent') }}</span>
                             @endif

@@ -1,0 +1,72 @@
+{
+    "app": "system",
+    "title": {
+        "en": "See if a customer opened your email",
+        "ar": "اعرف إن كان العميل فتح بريدك"
+    },
+    "points": {
+        "en": [
+            "Emails to customers now tell us when they are opened. On the bookings, quotations, invoices and receipts lists, a small mark by the number says Emailed, Opened or Link pressed, with the day.",
+            "Opened is a hint, not proof. Some mail programs open emails by themselves, and some never tell us. An email with no Opened mark may still have been read.",
+            "Link pressed is the sure sign: the customer pressed the button inside the email, such as Pay now or the service order to sign."
+        ],
+        "ar": [
+            "رسائل البريد إلى العملاء تخبرنا الآن متى تُفتح. في قوائم الحجوزات وعروض الأسعار والفواتير والإيصالات تظهر علامة صغيرة بجانب الرقم تقول: أُرسل بالبريد، أو فُتح، أو ضُغط الرابط، مع اليوم.",
+            "«فُتح» إشارة وليست دليلًا. بعض برامج البريد تفتح الرسائل تلقائيًا، وبعضها لا يخبرنا أبدًا. الرسالة التي بلا علامة «فُتح» قد تكون قُرئت.",
+            "«ضُغط الرابط» هي العلامة المؤكدة: العميل ضغط الزر داخل الرسالة، مثل «ادفع الآن» أو أمر الخدمة للتوقيع."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the system only knew that an email was handed to the mail server. Nobody could tell whether the customer had seen the quotation, the invoice or the receipt, so nobody knew when to call.",
+            "Now every email to a customer about a booking, a quotation, an invoice, a receipt or a rental order carries a tiny picture that cannot be seen. When the customer's mail program shows the email, it asks our system for that picture, and the system writes down the time. The button in an email passes through our system for a moment, which counts the press, and then takes the customer to the same page as before.",
+            "The mark is shown by the number on the lists of Limousine (Bookings, Quotations, Invoices, Receipts) and Rent A Car (Orders, Quotations, Invoices, Receipts). Grey means sent and nothing heard yet. Blue means opened. Green means the button was pressed.",
+            "Please read the marks with care. iPhone Mail fetches pictures by itself, so it can show Opened before the person looks. Outlook and many company mailboxes hide pictures, so a read email can stay grey. The system never says an email was ignored, because it cannot know that. Opening an attached PDF cannot be seen at all.",
+            "A mail filter that checks an email in the first ten seconds after it is sent is not counted. The first open and the first press are also written in the Activity log. Emails to staff and test emails are not followed. Emails sent before this update have no mark."
+        ],
+        "ar": [
+            "سابقًا كان النظام يعرف فقط أن الرسالة سُلّمت إلى خادم البريد. لم يكن أحد يعرف إن كان العميل رأى عرض السعر أو الفاتورة أو الإيصال، فلم يكن أحد يعرف متى يتصل.",
+            "الآن كل رسالة إلى عميل عن حجز أو عرض سعر أو فاتورة أو إيصال أو طلب تأجير تحمل صورة صغيرة جدًا لا تُرى. عندما يعرض برنامج بريد العميل الرسالة يطلب تلك الصورة من نظامنا، فيسجّل النظام الوقت. والزر داخل الرسالة يمر عبر نظامنا للحظة، فيُحسب الضغط، ثم يأخذ العميل إلى الصفحة نفسها كما كان.",
+            "تظهر العلامة بجانب الرقم في قوائم الليموزين (الحجوزات، عروض الأسعار، الفواتير، الإيصالات) وتأجير السيارات (الطلبات، عروض الأسعار، الفواتير، الإيصالات). الرمادي يعني أُرسلت ولم يصلنا شيء بعد. الأزرق يعني فُتحت. الأخضر يعني ضُغط الزر.",
+            "اقرأ العلامات بحذر. بريد الآيفون يجلب الصور تلقائيًا، فقد يُظهر «فُتح» قبل أن ينظر الشخص. وأوتلوك وكثير من بريد الشركات يُخفي الصور، فقد تبقى الرسالة المقروءة رمادية. النظام لا يقول أبدًا إن الرسالة أُهملت، لأنه لا يستطيع معرفة ذلك. وفتح ملف PDF المرفق لا يمكن رؤيته إطلاقًا.",
+            "فلتر البريد الذي يفحص الرسالة في أول عشر ثوانٍ بعد إرسالها لا يُحسب. أول فتح وأول ضغط يُكتبان أيضًا في سجل النشاط. رسائل الموظفين ورسائل الاختبار لا تُتابع. الرسائل المُرسلة قبل هذا التحديث ليس لها علامة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Quotation. The same works on Booking, Invoice and Receipt, and in Rent A Car on Orders, Quotations, Invoices and Receipts.",
+            "Look under or beside the number of each line.",
+            "A grey mark \"Emailed\" with a day means the email was sent that day and nothing is known yet.",
+            "A blue mark \"Opened\" with a day means the customer's mail program showed the email that day. This is a good moment to call the customer.",
+            "A green mark \"Link pressed\" with a day means the customer pressed the button inside the email.",
+            "On a computer, rest the mouse on the mark to read the address the email went to and how many times it was opened.",
+            "A line with no mark means no email was sent for it since this update."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم عروض الأسعار. والأمر نفسه في الحجوزات والفواتير والإيصالات، وفي تأجير السيارات في الطلبات وعروض الأسعار والفواتير والإيصالات.",
+            "انظر تحت رقم كل سطر أو بجانبه.",
+            "علامة رمادية «أُرسل بالبريد» مع يوم تعني أن الرسالة أُرسلت في ذلك اليوم ولا يُعرف شيء بعد.",
+            "علامة زرقاء «فُتح» مع يوم تعني أن برنامج بريد العميل عرض الرسالة في ذلك اليوم. هذه لحظة مناسبة للاتصال بالعميل.",
+            "علامة خضراء «ضُغط الرابط» مع يوم تعني أن العميل ضغط الزر داخل الرسالة.",
+            "على الحاسوب، ضع المؤشر على العلامة لتقرأ العنوان الذي أُرسلت إليه الرسالة وكم مرة فُتحت.",
+            "السطر الذي بلا علامة يعني أنه لم تُرسل له رسالة منذ هذا التحديث."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "The quotations list (demo data). Before: nothing says what happened to the email. After: a mark under the number says Emailed, Opened or Link pressed.",
+                "ar": "قائمة عروض الأسعار (بيانات تجريبية). قبل: لا شيء يقول ماذا حدث للرسالة. بعد: علامة تحت الرقم تقول أُرسل بالبريد أو فُتح أو ضُغط الرابط."
+            }
+        },
+        {
+            "after": "phone-after.png",
+            "caption": {
+                "en": "The same list on a phone: the mark sits under the number, so no sideways swipe is needed.",
+                "ar": "القائمة نفسها على الهاتف: العلامة تحت الرقم، فلا حاجة للسحب جانبًا."
+            }
+        }
+    ]
+}

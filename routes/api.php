@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\App\AuthController;
 use App\Http\Controllers\Api\App\DeviceController;
+use App\Http\Controllers\Api\EmailTrackController;
 use App\Http\Controllers\Api\Office\OfficeAbdullahController;
 use App\Http\Controllers\Api\Office\OfficeAdCalendarController;
 use App\Http\Controllers\Api\Office\OfficeFareSeoController;
@@ -17,6 +18,19 @@ use App\Http\Middleware\AppWorkspace;
 use App\Http\Middleware\OfficeApi;
 use Illuminate\Support\Facades\Route;
 use Modules\Limousine\Http\Controllers\App\TripController;
+
+/*
+| Emails to customers: /api/mail/{database}/{token}/…
+|
+| No sign-in and no session on purpose: these are asked for by the customer's
+| mail program. The token (40 random characters, one per email) is the only
+| key, and it opens nothing: the picture is always the same empty dot, and
+| the button only ever goes where that one email's own button was pointing.
+*/
+Route::prefix('mail/{ws}/{token}')->where(['ws' => '[0-9]+', 'token' => '[A-Za-z0-9]{40}'])->group(function (): void {
+    Route::get('/seen.gif', [EmailTrackController::class, 'seen'])->middleware('throttle:60,1')->name('mail.seen');
+    Route::get('/go', [EmailTrackController::class, 'go'])->middleware('throttle:60,1')->name('mail.go');
+});
 
 /*
 | The staff app (Android / iPhone): /api/app/…

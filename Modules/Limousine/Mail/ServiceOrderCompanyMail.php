@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoLeg;
 
 /**
@@ -48,7 +49,7 @@ final class ServiceOrderCompanyMail extends Mailable
             facts: array_map(static fn (string $label, string $value): array => [$label, $value], array_keys($this->details), array_values($this->details)),
             attachments: [],
             label: 'Service order ' . $reference,
-        );
+        )->about($this->leg->legable instanceof LimoBooking ? $this->leg->legable : null);
     }
 
     public function envelope(): Envelope

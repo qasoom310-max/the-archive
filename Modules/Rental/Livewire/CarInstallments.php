@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -21,6 +22,7 @@ use Livewire\Component;
 use Modules\Rental\Models\CarFinance;
 use Modules\Rental\Models\CarFinancePayment;
 use Modules\Rental\Models\Vehicle;
+use Modules\Rental\Services\CarInstallmentReminders;
 
 /**
  * Car installments: every car the company owns, how it was bought (cash or
@@ -375,6 +377,57 @@ final class CarInstallments extends Component
         session()->flash('car_installments_status', __('The payment was taken back. That month is to pay again.'));
     }
 
+    /**
+     * Who the reminder reaches, by name, and who it cannot reach.
+     *
+     * @return array{reached: list<string>, no_email: list<string>}
+     */
+    private function reminderPeople(): array
+    {
+        $people = ['reached' => [], 'no_email' => []];
+        foreach (app(CarInstallmentReminders::class)->people() as $person) {
+            $email = trim((string) $person->email);
+            $people[$email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? 'reached' : 'no_email'][] = (string) $person->name;
+        }
+
+        return $people;
+    }
+
+    /**
+     * Send the reminder email, now, to the person pressing: the way to see
+     * that the ERP's email reaches them before a payment day depends on it.
+     */
+    public function sendTestReminder(CarInstallmentReminders $reminders): void
+    {
+        $user = $this->guard();
+        $this->resetErrorBag('reminder');
+
+        $email = trim((string) $user->email);
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $this->addError('reminder', __('Your account has no email address. Add one on your Profile page first.'));
+
+            return;
+        }
+
+        $key = 'car-installments-test:' . $user->id;
+        if (RateLimiter::tooManyAttempts($key, 3)) {
+            $this->addError('reminder', __('Three test emails were just sent. Wait ten minutes before the next one.'));
+
+            return;
+        }
+        RateLimiter::hit($key, 600);
+
+        if (! $reminders->sendTest($user)) {
+            $this->addError('reminder', __('The test email could not be sent. The reminder will not arrive either: tell IT that the ERP email is not working.'));
+
+            return;
+        }
+
+        // Said inside the Reminder box, beside the button: the box is at the
+        // bottom of the page and the notice at the top would be out of sight.
+        session()->flash('car_installments_test', __('A test email was sent to :email. If it is not there in a few minutes, look in the spam folder.', ['email' => $email]));
+    }
+
     public function render(): View
     {
         $user = $this->guard();
@@ -449,6 +502,7 @@ final class CarInstallments extends Component
             'payingNext' => $paying?->nextDue(),
             'statement' => $statement,
             'isOwner' => $user->isSuperAdmin(),
+            'reminderPeople' => $this->reminderPeople(),
         ]);
     }
 }

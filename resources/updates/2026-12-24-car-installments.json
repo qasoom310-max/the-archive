@@ -10,6 +10,7 @@
             "For a car on installments you type who we pay, the monthly payment, the next payment date and the last payment date. The page counts the payments left and the balance by itself.",
             "When an installment is paid, press \"Paid\" and type the bank's transaction number. The page saves who pressed it, the date and the time, and shows them on the car's statement.",
             "An installment marked \"Paid\" shows on Profit & Expenses in the month it was paid, on its own line \"Car installments\". Installments not paid yet are counted under \"Still owed today, do not spend\" and are put aside on \"Your money\".",
+            "On the day a payment is due, and every morning while it is late, the owner and the accountant get one email with every car that is to pay. The bell shows it too.",
             "Only the owner and the accountant can open the page. It has a button on Home and a tab in Rent A Car."
         ],
         "ar": [
@@ -17,6 +18,7 @@
             "للسيارة التي بالأقساط تكتب لمن ندفع، والقسط الشهري، وتاريخ القسط القادم، وتاريخ آخر قسط. الصفحة تحسب الأقساط المتبقية والمبلغ المتبقي بنفسها.",
             "عند دفع قسط، اضغط «مدفوع» واكتب رقم العملية من البنك. الصفحة تحفظ من ضغط، والتاريخ والوقت، وتعرضها في كشف السيارة.",
             "القسط المسجَّل «مدفوع» يظهر في الأرباح والمصروفات في الشهر الذي دُفع فيه، في سطر خاص «أقساط السيارات». والأقساط غير المدفوعة بعد تُحسب تحت «مستحق علينا اليوم، لا تصرفه» وتُحجز في صفحة «أموالك».",
+            "في يوم استحقاق القسط، وكل صباح ما دام متأخرًا، يستلم المالك والمحاسب رسالة واحدة فيها كل سيارة عليها قسط للدفع. والجرس يعرضه أيضًا.",
             "المالك والمحاسب فقط يستطيعان فتح الصفحة. لها زر في الصفحة الرئيسية وتبويب في تأجير السيارات."
         ]
     },
@@ -31,7 +33,9 @@
             "While no car is on installments yet and owned cars still wait for their answer, the line says \"not counted yet\" with the number of cars waiting. When every car is answered \"Cash\", there is no such cost and the line is not shown.",
             "Do not also type an installment as a bill or as a monthly bill: it would be counted twice.",
             "\"Still owed today, do not spend\" has a new row with the installments not paid yet up to the end of this month, the late ones included. It is the same figure as \"To pay this month\" on the Car installments page. \"Your money\" puts that amount aside under \"Put aside for bills\", and also next month's installments that fall due in the next 14 days, so a payment due on the first days of a month is not forgotten.",
-            "One part is not there yet and comes in the next update: the reminder on the day a payment is due."
+            "The reminder: every hour from 8 in the morning until 8 at night, the system looks for installments that are to pay today or are late. The first time it finds one that day, it sends one email to the owner and the accountant: each car, the amount, who we pay, and whether it is due today or late. It is sent once a day, and again every morning until \"Paid\" is pressed for that car.",
+            "The box \"Reminder\" at the bottom of the page names who gets the email. Someone who has no email address is named there too, because the reminder cannot reach them. \"Send me a test email\" sends the same email to you at once, so you can see that it arrives.",
+            "The bell shows \"Car installments to pay\" to the owner and the accountant for as long as an installment is due or late: amber when it is due today, red when one is late."
         ],
         "ar": [
             "سابقًا لم يكن في النظام مكان لأقساط السيارات. ما بقي للدفع على السيارة، وأي شهر دُفع، كان يُحفظ خارج النظام.",
@@ -43,7 +47,9 @@
             "ما دامت لا توجد سيارة بالأقساط بعد وهناك سيارات نملكها تنتظر الإجابة، يُكتب عند السطر «لم يُحسب بعد» مع عدد السيارات المنتظرة. وعندما تكون إجابة كل السيارات «نقدًا»، لا توجد هذه التكلفة ولا يظهر السطر.",
             "لا تكتب القسط أيضًا كفاتورة أو كفاتورة شهرية: سيُحسب مرتين.",
             "تحت «مستحق علينا اليوم، لا تصرفه» سطر جديد فيه الأقساط غير المدفوعة بعد حتى نهاية هذا الشهر، ومنها المتأخرة. هو نفس رقم «المطلوب دفعه هذا الشهر» في صفحة أقساط السيارات. وصفحة «أموالك» تحجز هذا المبلغ تحت «محجوز للفواتير»، وتحجز أيضًا أقساط الشهر القادم التي تستحق خلال 14 يومًا، حتى لا يُنسى قسط يستحق في أول أيام الشهر.",
-            "جزء واحد غير موجود بعد ويأتي في التحديث القادم: التذكير في يوم استحقاق القسط."
+            "التذكير: كل ساعة من 8 صباحًا حتى 8 مساءً يبحث النظام عن الأقساط المستحقة اليوم أو المتأخرة. أول مرة يجد قسطًا في ذلك اليوم، يرسل رسالة واحدة إلى المالك والمحاسب: كل سيارة، والمبلغ، ولمن ندفع، وهل هو مستحق اليوم أم متأخر. تُرسل مرة في اليوم، ثم كل صباح حتى يُضغط «مدفوع» لتلك السيارة.",
+            "مربع «تذكير» في أسفل الصفحة يذكر من يستلم الرسالة. ومن ليس له عنوان بريد إلكتروني يُذكر هناك أيضًا، لأن التذكير لا يصله. وزر «أرسل لي رسالة تجريبية» يرسل الرسالة نفسها إليك فورًا، لترى أنها تصل.",
+            "الجرس يعرض «أقساط سيارات للدفع» للمالك والمحاسب ما دام هناك قسط مستحق أو متأخر: بالأصفر إذا كان مستحقًا اليوم، وبالأحمر إذا كان هناك قسط متأخر."
         ]
     },
     "guide": {
@@ -56,7 +62,9 @@
             "To see what was paid, press the three dots beside the car, then \"Statement\".",
             "To correct an amount or a date, press the three dots, then \"Change the amounts or dates\".",
             "A payment marked by mistake: the owner opens \"Statement\" and presses \"Take back\" beside it.",
-            "To see what was paid in a month, open Profit & Expenses, choose the month, and look at the line \"Car installments\" under \"Money that went out this month\". \"Open Car installments\" under it takes you back to the page."
+            "To see what was paid in a month, open Profit & Expenses, choose the month, and look at the line \"Car installments\" under \"Money that went out this month\". \"Open Car installments\" under it takes you back to the page.",
+            "To check that the reminder reaches you: at the bottom of the page, in the box \"Reminder\", press \"Send me a test email\", then look in your inbox.",
+            "When the reminder email arrives: pay at the bank, press \"Open Car installments\" in the email, then press \"Paid\" beside the car and type the transaction number."
         ],
         "ar": [
             "في الصفحة الرئيسية اضغط «أقساط السيارات». أو افتح تأجير السيارات واضغط تبويب «أقساط السيارات».",
@@ -67,7 +75,9 @@
             "لرؤية ما دُفع، اضغط النقاط الثلاث بجانب السيارة ثم «الكشف».",
             "لتصحيح مبلغ أو تاريخ، اضغط النقاط الثلاث ثم «تغيير المبالغ أو التواريخ».",
             "دفعة سُجّلت بالخطأ: المالك يفتح «الكشف» ويضغط «تراجع» بجانبها.",
-            "لرؤية ما دُفع في شهر، افتح الأرباح والمصروفات، اختر الشهر، وانظر إلى سطر «أقساط السيارات» تحت «المال الذي خرج هذا الشهر». و«فتح أقساط السيارات» تحته يعيدك إلى الصفحة."
+            "لرؤية ما دُفع في شهر، افتح الأرباح والمصروفات، اختر الشهر، وانظر إلى سطر «أقساط السيارات» تحت «المال الذي خرج هذا الشهر». و«فتح أقساط السيارات» تحته يعيدك إلى الصفحة.",
+            "للتأكد من أن التذكير يصلك: في أسفل الصفحة، في مربع «تذكير»، اضغط «أرسل لي رسالة تجريبية» ثم انظر في بريدك.",
+            "عندما تصل رسالة التذكير: ادفع في البنك، اضغط «Open Car installments» في الرسالة، ثم اضغط «مدفوع» بجانب السيارة واكتب رقم العملية."
         ]
     },
     "images": [
@@ -129,6 +139,27 @@
             "caption": {
                 "en": "\"Your money\", the line \"Put aside for bills\" opened (demo data). After: this month's unpaid installments and next month's near ones are put aside.",
                 "ar": "«أموالك»، سطر «محجوز للفواتير» مفتوحًا (بيانات تجريبية). بعد: أقساط هذا الشهر غير المدفوعة وأقساط الشهر القادم القريبة محجوزة."
+            }
+        },
+        {
+            "after": "email-after.png",
+            "caption": {
+                "en": "The reminder email (demo data): the car, the amount, when it is due and who we pay, with a button to the page.",
+                "ar": "رسالة التذكير (بيانات تجريبية): السيارة، والمبلغ، وموعد الاستحقاق ولمن ندفع، مع زر يفتح الصفحة."
+            }
+        },
+        {
+            "after": "reminder-after.png",
+            "caption": {
+                "en": "The box \"Reminder\" at the bottom of the page (demo names): who gets the email, and \"Send me a test email\".",
+                "ar": "مربع «تذكير» في أسفل الصفحة (أسماء تجريبية): من يستلم الرسالة، وزر «أرسل لي رسالة تجريبية»."
+            }
+        },
+        {
+            "after": "bell-after.png",
+            "caption": {
+                "en": "The bell (demo data): \"Car installments to pay\" stays there until \"Paid\" is pressed.",
+                "ar": "الجرس (بيانات تجريبية): «أقساط سيارات للدفع» يبقى هناك حتى يُضغط «مدفوع»."
             }
         }
     ]

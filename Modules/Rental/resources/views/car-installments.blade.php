@@ -174,6 +174,33 @@
         </label>
     @endif
 
+    {{-- The reminder: when it comes, who it reaches, and a test. --}}
+    <section class="{{ $card }}" data-reminder-box>
+        <div class="{{ $groupHead }}">
+            <h2 class="text-sm font-semibold text-chrome-800">{{ __('Reminder') }}</h2>
+        </div>
+        <div class="space-y-2 px-4 py-3 text-sm text-chrome-700">
+            <p>{{ __('On the day a payment is due, and every morning while it is late, one email goes to the owner and the accountant with every car that is to pay. The bell shows it too.') }}</p>
+            @if ($reminderPeople['reached'] !== [])
+                <p data-reminder-people>{{ __('The email goes to: :names.', ['names' => implode(__(', '), $reminderPeople['reached'])]) }}</p>
+            @else
+                <p class="font-semibold text-red-600" data-reminder-nobody>{{ __('Nobody gets the email: no owner or accountant has an email address.') }}</p>
+            @endif
+            @foreach ($reminderPeople['no_email'] as $name)
+                <p class="font-medium text-amber-700" data-reminder-no-email>{{ __(':name has no email address and does not get the reminder. Add one on the Users page.', ['name' => $name]) }}</p>
+            @endforeach
+            @error('reminder')
+                <p class="font-medium text-red-600" data-reminder-error>{{ $message }}</p>
+            @enderror
+            @if (session('car_installments_test'))
+                <p class="font-medium text-emerald-600" data-reminder-sent>{{ session('car_installments_test') }}</p>
+            @endif
+            <div class="pt-1">
+                <button type="button" wire:click="sendTestReminder" wire:loading.attr="disabled" wire:target="sendTestReminder" class="o-btn-ghost px-3 py-1.5 text-xs ring-1 ring-chrome-200" data-reminder-test>{{ __('Send me a test email') }}</button>
+            </div>
+        </div>
+    </section>
+
     {{-- ── Cash or installments? ── --}}
     @if ($setting)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/50 p-4" wire:key="set-{{ $setting->id }}" x-on:keydown.escape.window="$wire.closeSet()" data-set-box>

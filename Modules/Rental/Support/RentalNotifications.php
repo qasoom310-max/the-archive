@@ -13,6 +13,7 @@ use Modules\Rental\Models\RentalMaintenance;
 use Modules\Rental\Services\FareSeoDrafts;
 use Modules\Rental\Models\RentalOrder;
 use Modules\Rental\Models\Vehicle;
+use Modules\Rental\Services\CarInstallmentReminders;
 
 /**
  * The car-rental module's contribution to the top-bar notification bell. Each
@@ -132,6 +133,22 @@ final class RentalNotifications
                     url: url('/app/rental'),
                     level: 'warning',
                     group: __('Deposits'),
+                );
+            }
+
+            // Car installments to pay today or late: the same list the morning
+            // email carries. Gone once each is marked Paid on the page.
+            $installments = app(CarInstallmentReminders::class)->due();
+            if ($installments !== []) {
+                $late = count(array_filter($installments, static fn (array $row): bool => $row['late'] > 0));
+                $items[] = new NotificationItem(
+                    title: __('Car installments to pay'),
+                    description: $late > 0
+                        ? __(':count to pay, late: :late', ['count' => count($installments), 'late' => $late])
+                        : __(':count to pay today', ['count' => count($installments)]),
+                    url: url('/app/rental/car_installments'),
+                    level: $late > 0 ? 'critical' : 'warning',
+                    group: __('Car installments'),
                 );
             }
         }

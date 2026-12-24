@@ -6127,5 +6127,18 @@
     "Next month's car installments that fall due in the next :count days": "أقساط سيارات الشهر القادم التي تستحق خلال :count يومًا",
     "No car is marked on installments yet. Cars we own that still wait for an answer on the Car installments page: :count.": "لا توجد سيارة مسجّلة بالأقساط بعد. سياراتنا التي ما زالت تنتظر إجابة في صفحة أقساط السيارات: :count.",
     "Open Car installments": "فتح أقساط السيارات",
-    "The same figure as \"To pay this month\" on the Car installments page. Late payments are in it.": "نفس رقم «المطلوب دفعه هذا الشهر» في صفحة أقساط السيارات. الأقساط المتأخرة ضمنه."
+    "The same figure as \"To pay this month\" on the Car installments page. Late payments are in it.": "نفس رقم «المطلوب دفعه هذا الشهر» في صفحة أقساط السيارات. الأقساط المتأخرة ضمنه.",
+    "Your account has no email address. Add one on your Profile page first.": "حسابك ليس له عنوان بريد إلكتروني. أضف واحدًا في صفحة ملفك الشخصي أولًا.",
+    "Three test emails were just sent. Wait ten minutes before the next one.": "أُرسلت ثلاث رسائل تجريبية للتو. انتظر عشر دقائق قبل التالية.",
+    "The test email could not be sent. The reminder will not arrive either: tell IT that the ERP email is not working.": "تعذّر إرسال الرسالة التجريبية. والتذكير لن يصل أيضًا: أخبر قسم التقنية أن بريد النظام لا يعمل.",
+    "A test email was sent to :email. If it is not there in a few minutes, look in the spam folder.": "أُرسلت رسالة تجريبية إلى :email. إذا لم تصل خلال دقائق، انظر في مجلد الرسائل غير المرغوبة.",
+    "Reminder": "تذكير",
+    "On the day a payment is due, and every morning while it is late, one email goes to the owner and the accountant with every car that is to pay. The bell shows it too.": "في يوم استحقاق القسط، وكل صباح ما دام متأخرًا، تُرسل رسالة واحدة إلى المالك والمحاسب فيها كل سيارة عليها قسط للدفع. والجرس يعرضه أيضًا.",
+    "The email goes to: :names.": "الرسالة تُرسل إلى: :names.",
+    "Nobody gets the email: no owner or accountant has an email address.": "لا أحد يستلم الرسالة: لا المالك ولا المحاسب له عنوان بريد إلكتروني.",
+    ":name has no email address and does not get the reminder. Add one on the Users page.": ":name ليس له عنوان بريد إلكتروني ولا يستلم التذكير. أضف واحدًا في صفحة المستخدمين.",
+    "Send me a test email": "أرسل لي رسالة تجريبية",
+    "Car installments to pay": "أقساط سيارات للدفع",
+    ":count to pay, late: :late": ":count للدفع، المتأخر منها: :late",
+    ":count to pay today": ":count للدفع اليوم"
 }

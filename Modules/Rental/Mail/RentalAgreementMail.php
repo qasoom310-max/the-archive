@@ -54,7 +54,7 @@ final class RentalAgreementMail extends Mailable
             facts: $facts,
             attachments: [],
             label: 'Agreement ' . $reference,
-        );
+        )->about($this->order);
     }
 
     public function envelope(): Envelope

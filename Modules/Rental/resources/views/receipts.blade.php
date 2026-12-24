@@ -121,6 +121,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marksFor($receipts); @endphp
                 @forelse ($receipts as $receipt)
                     <tr wire:key="rcpt-{{ $receipt->id }}" class="cursor-pointer hover:bg-chrome-50" data-row-selected="{{ $this->isSelected($receipt->id) ? 1 : 0 }}"
                         onclick="window.location='{{ url('/app/rental/receipt/' . $receipt->id) }}'">
@@ -137,6 +139,7 @@
                         @endphp
                         <td class="px-4 py-2">
                             <div class="font-medium text-chrome-800">{{ $receipt->reference }}</div>
+                            <x-email-seen :mark="$emailMarks[$receipt->id] ?? null" />
                             @if (trim((string) $receipt->notes) !== '')
                                 <div class="max-w-[14rem] truncate text-xs text-chrome-400" title="{{ $receipt->notes }}">{{ \Illuminate\Support\Str::of($receipt->notes)->replace("\n", ' · ') }}</div>
                             @endif

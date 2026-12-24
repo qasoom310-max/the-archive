@@ -66,7 +66,7 @@ final class CustomerDocumentEmails
                 facts: $facts,
                 attachments: [['data' => $pdf->render($quote), 'name' => $pdf->filename($quote)]],
                 label: __('Quotation') . ' ' . $reference,
-            ));
+            )->about($quote));
         }, $now);
     }
 
@@ -131,7 +131,7 @@ final class CustomerDocumentEmails
                 facts: $facts,
                 attachments: $attachments,
                 label: __('Receipt') . ' ' . $reference,
-            ));
+            )->about($receipt));
         }, $now);
     }
 
@@ -195,7 +195,7 @@ final class CustomerDocumentEmails
                 attachments: [],
                 label: __('Trip') . ' ' . $reference,
                 withTerms: false,
-            ));
+            )->about($booking));
         }, $now);
     }
 
@@ -251,7 +251,7 @@ final class CustomerDocumentEmails
                 attachments: [],
                 label: __('Trip') . ' ' . $reference,
                 withTerms: false,
-            ));
+            )->about($booking));
         }, $now);
     }
 
@@ -309,7 +309,7 @@ final class CustomerDocumentEmails
                 attachments: [],
                 label: __('Balance reminder') . ' ' . $reference,
                 withTerms: false,
-            ));
+            )->about($booking));
         }, $now);
     }
 
@@ -433,7 +433,7 @@ final class CustomerDocumentEmails
                         __('Valid until :date', ['date' => $first->expires_at?->format('d-M-Y') ?? '']),
                     ]]
                     : null,
-            ));
+            )->about($booking));
 
             // The coupon went out with it, so the Coupons page shows it as sent.
             if ($sent) {
@@ -480,7 +480,7 @@ final class CustomerDocumentEmails
             facts: $facts,
             attachments: $attachments,
             label: __('Tax Invoice') . ' ' . $reference,
-        ));
+        )->about($invoice));
     }
 
     /**

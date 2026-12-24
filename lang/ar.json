@@ -6029,5 +6029,13 @@
     "Mailbox address": "عنوان صندوق البريد",
     "Mailbox password": "كلمة مرور صندوق البريد",
     "Saved. Leave empty to keep it.": "محفوظة. اتركها فارغة لإبقائها.",
-    "Send through this mailbox": "الإرسال عبر صندوق البريد هذا"
+    "Send through this mailbox": "الإرسال عبر صندوق البريد هذا",
+    "Emailed": "أُرسل بالبريد",
+    "Opened": "فُتح",
+    "Link pressed": "ضُغط الرابط",
+    "Email opened": "فُتح البريد",
+    "Email link pressed": "ضُغط رابط البريد",
+    "Emailed to :to. The customer pressed the button in the email on :date.": "أُرسل بالبريد إلى :to. ضغط العميل الزر في الرسالة في :date.",
+    "Emailed to :to. Opened :count times, last on :date. A hint, not proof: some mail programs open emails by themselves.": "أُرسل بالبريد إلى :to. فُتح :count مرة، آخرها في :date. هذه إشارة وليست دليلًا: بعض برامج البريد تفتح الرسائل تلقائيًا.",
+    "Emailed to :to on :date. Not seen yet. Some mail programs never tell us, so this does not mean it was ignored.": "أُرسل بالبريد إلى :to في :date. لم يُشاهد بعد. بعض برامج البريد لا تخبرنا أبدًا، فهذا لا يعني أنه أُهمل."
 }

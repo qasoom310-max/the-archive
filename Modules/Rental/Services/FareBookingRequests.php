@@ -691,7 +691,7 @@ final class FareBookingRequests
         $return = $request->returnLocal();
         $car = $ar ? (string) ($request->quote['car_name']['ar'] ?? $request->car_name) : $request->car_name;
 
-        return new CustomerDocument(
+        return (new CustomerDocument(
             subject: $ar ? 'استلمنا طلب الحجز ' . $request->reference : 'We received your booking request ' . $request->reference,
             heading: $ar ? 'استلمنا طلبك' : 'We received your request',
             customerName: $request->customer_name,
@@ -710,7 +710,7 @@ final class FareBookingRequests
             label: 'Website request ' . $request->reference . ' (received)',
             withTerms: false,
             outro: [$ar ? 'هذا ليس تأكيداً للحجز بعد.' : 'This is not a confirmed booking yet.'],
-        );
+        ))->about($request);
     }
 
     /** @param  float|null  $quoted  the quote, when the price changed after the request (the email says so plainly) */
@@ -737,7 +737,7 @@ final class FareBookingRequests
         }
         $facts[] = [$ar ? 'المبلغ المستحق' : 'Amount due', Currencies::format($amount)];
         $facts[] = [$ar ? 'التأمين المسترد (عند الاستلام)' : 'Refundable deposit (at handover)', Currencies::format($request->deposit)];
-        $this->mailer->send($request->email, new CustomerDocument(
+        $this->mailer->send($request->email, (new CustomerDocument(
             subject: $ar ? 'تم تأكيد توفر السيارة — رابط الدفع ' . $request->reference : 'Your car is available — payment link ' . $request->reference,
             heading: $ar ? 'السيارة متوفرة' : 'Your car is available',
             customerName: $request->customer_name,
@@ -747,7 +747,7 @@ final class FareBookingRequests
             label: 'Website request ' . $request->reference . ' (payment link)',
             withTerms: true,
             button: ['label' => $ar ? 'ادفع الآن' : 'Pay now', 'url' => $url],
-        ));
+        ))->about($request));
     }
 
     private function sendDeclinedEmail(int $id): void
@@ -766,7 +766,7 @@ final class FareBookingRequests
         $paragraphs[] = $ar
             ? 'تواصل معنا عبر واتساب وسنساعدك في إيجاد سيارة أو موعد آخر.'
             : 'Message us on WhatsApp and we will help you find another car or time.';
-        $this->mailer->send($request->email, new CustomerDocument(
+        $this->mailer->send($request->email, (new CustomerDocument(
             subject: $ar ? 'بخصوص طلب الحجز ' . $request->reference : 'About your booking request ' . $request->reference,
             heading: $ar ? 'لم نتمكن من تأكيد طلبك' : 'We could not confirm your request',
             customerName: $request->customer_name,
@@ -775,7 +775,7 @@ final class FareBookingRequests
             attachments: [],
             label: 'Website request ' . $request->reference . ' (declined)',
             withTerms: false,
-        ));
+        ))->about($request));
     }
 
     private function sendConfirmedEmail(int $id): void
@@ -797,7 +797,7 @@ final class FareBookingRequests
         }
         $ar = $request->isArabic();
         $pickup = $request->pickupLocal();
-        $this->mailer->send($request->email, new CustomerDocument(
+        $this->mailer->send($request->email, (new CustomerDocument(
             subject: $ar ? 'تم تأكيد حجزك ' . $request->reference : 'Your booking is confirmed ' . $request->reference,
             heading: $ar ? 'تم تأكيد الحجز' : 'Booking confirmed',
             customerName: $request->customer_name,
@@ -813,7 +813,7 @@ final class FareBookingRequests
             attachments: $attachments,
             label: 'Website request ' . $request->reference . ' (confirmed)',
             withTerms: true,
-        ));
+        ))->about($request));
     }
 
     /** Money arrived where it should not have: the office is emailed at once (and the bell shows it). */

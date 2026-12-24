@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Erp\Activity\ActivityLogger;
+use App\Erp\Mail\EmailTracking;
 use App\Erp\Notifications\NotificationCenter;
 use App\Erp\Pdf\ShapedPdf;
 use App\Erp\Settings\CompanyTimezone;
@@ -14,6 +15,8 @@ use App\Models\PersonalAccessToken;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -37,6 +40,8 @@ final class AppServiceProvider extends ServiceProvider
         // Shared across the request so module service providers register their
         // notification providers into the one instance the bell reads.
         $this->app->singleton(NotificationCenter::class);
+        // One per request: it remembers an email between "about to go" and "gone".
+        $this->app->singleton(EmailTracking::class);
     }
 
     /**
@@ -82,6 +87,15 @@ final class AppServiceProvider extends ServiceProvider
 
         $this->applyConfiguredTimezone();
         $this->registerActivityListeners();
+
+        // "Opened" and "link pressed" for emails to customers. Closures that
+        // return nothing: a listener that answers false would cancel the email.
+        Event::listen(MessageSending::class, function (MessageSending $event): void {
+            $this->app->make(EmailTracking::class)->sending($event);
+        });
+        Event::listen(MessageSent::class, function (MessageSent $event): void {
+            $this->app->make(EmailTracking::class)->sent($event);
+        });
     }
 
     /**

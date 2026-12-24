@@ -59,7 +59,7 @@ final class RentalDocumentEmails
                 facts: $facts,
                 attachments: [['data' => $pdf->render($quote), 'name' => $pdf->filename($quote)]],
                 label: __('Quotation') . ' ' . $reference,
-            ));
+            )->about($quote));
         });
     }
 
@@ -101,7 +101,7 @@ final class RentalDocumentEmails
                 ],
                 attachments: $attachments,
                 label: __('Tax Invoice') . ' ' . $reference,
-            ));
+            )->about($invoice));
         });
     }
 
@@ -150,7 +150,7 @@ final class RentalDocumentEmails
                 attachments: [],
                 label: __('Order') . ' ' . $reference,
                 withTerms: false,
-            ));
+            )->about($order));
         });
     }
 
@@ -193,7 +193,7 @@ final class RentalDocumentEmails
                 facts: $facts,
                 attachments: $attachments,
                 label: __('Receipt') . ' ' . $reference,
-            ));
+            )->about($receipt));
         });
     }
 }

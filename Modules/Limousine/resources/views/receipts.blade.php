@@ -249,6 +249,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marksFor($receipts); @endphp
                 @forelse ($receipts as $receipt)
                     {{-- The row itself is not clickable — a receipt is a record
                          of money already taken, so there is nothing to open it
@@ -264,6 +266,7 @@
                         </td>
                         <td class="px-4 py-2">
                             <div class="font-medium text-chrome-800">{{ $receipt->reference }}</div>
+                            <x-email-seen :mark="$emailMarks[$receipt->id] ?? null" />
                             @if (trim((string) $receipt->notes) !== '')
                                 <div class="max-w-[14rem] truncate text-xs text-chrome-400" title="{{ $receipt->notes }}">{{ \Illuminate\Support\Str::of($receipt->notes)->replace("\n", ' · ') }}</div>
                             @endif

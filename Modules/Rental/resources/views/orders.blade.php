@@ -246,6 +246,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marksFor($orders); @endphp
                 @forelse ($orders as $order)
                     @php
                         $sb = [
@@ -266,6 +268,7 @@
                         </td>
                         <td class="px-4 py-2">
                             <div class="font-medium text-chrome-800">{{ $order->reference }}</div>
+                            <x-email-seen :mark="$emailMarks[$order->id] ?? null" />
                             @if (isset($fromWebsite[$order->id]))
                                 <span class="mt-0.5 inline-block rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700" data-from-website>{{ __('Website') }}</span>
                             @endif

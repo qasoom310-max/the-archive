@@ -1243,7 +1243,7 @@
     @if ($cancellingLeg && $cancelPreview)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/40 p-4" wire:key="cancel-{{ $cancellingLeg->id }}">
             <div class="flex min-h-full items-start justify-center py-10">
-                <div class="w-full max-w-md rounded-2xl bg-white shadow-pop">
+                <div class="w-full max-w-md rounded-2xl bg-white shadow-pop" data-cancel-trip-box>
                     <div class="flex items-center justify-between border-b border-chrome-200 px-5 py-3">
                         <h2 class="text-base font-bold text-chrome-900">
                             {{ __('Cancel trip') }} — {{ $cancellingLeg->reference }}
@@ -1259,6 +1259,18 @@
                             // Paid only in part: the amount is less than the trip's price.
                             $partPaid = $cancelPreview['part'] && $cancelPreview['amount'] + 0.0005 < $cancelPreview['price'];
                             $partLine = __('Only :amount of this trip\'s :price was paid, so that is the amount that counts.', ['amount' => $amt, 'price' => $money((float) $cancelPreview['price'])]);
+                            // The coupon this cancellation may make: no last day is the
+                            // owner's choice; on a booking more than a year old a dated
+                            // one would be out of date at once.
+                            $ccOwner = $cancelCoupon['owner'] ?? false;
+                            $ccTooOld = $cancelCoupon['tooOld'] ?? false;
+                            $ccNoLimit = $cancelCoupon['noLimit'] ?? false;
+                            // Non-breaking hyphens: the date must not be cut in two.
+                            $ccUntil = isset($cancelCoupon['until']) ? str_replace('-', "\u{2011}", $cancelCoupon['until']->isoFormat('DD-MMM-YYYY')) : '';
+                            // Only the owner can turn a refund into a coupon there.
+                            $ccMayChoose = $cancelPreview['coupons'] && ($ccOwner || ! $ccTooOld);
+                            $ccWillCoupon = $cancelPreview['paid'] && $cancelPreview['coupons']
+                                && (! $cancelPreview['refund_due'] || ($cancelAsCoupon && $ccMayChoose));
                         @endphp
 
                         <p class="text-sm text-chrome-600">
@@ -1290,12 +1302,23 @@
                                     {{ __('Cancelled more than :hours hours before the trip.', ['hours' => 48]) }}
                                     @if ($hrs !== null) ({{ __(':hours hours to go', ['hours' => number_format((float) $hrs, 1)]) }}) @endif
                                 </p>
-                                @if ($cancelPreview['coupons'])
-                                    <label class="mt-2 flex items-center gap-2 text-xs font-medium">
-                                        <input type="checkbox" wire:model="cancelAsCoupon"
-                                               class="size-4 rounded border-chrome-300 text-primary-600 focus:ring-primary-500">
+                                @if ($ccMayChoose)
+                                    {{-- Live: the box then says the coupon's last day, and the
+                                         owner's "No limit" tick appears. --}}
+                                    <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs font-medium">
+                                        <input type="checkbox" wire:model.live="cancelAsCoupon"
+                                               class="size-4 rounded border-chrome-300 text-primary-600 focus:ring-primary-500" data-cancel-as-coupon>
                                         {{ __('Give it as a coupon instead of refunding the money') }}
                                     </label>
+                                    @if ($cancelAsCoupon)
+                                        <p class="mt-1.5 text-xs" data-cancel-coupon-until>
+                                            @if ($ccNoLimit)
+                                                {{ __('The customer gets a coupon for :amount instead, with no last day.', ['amount' => $amt]) }}
+                                            @else
+                                                {{ __('The customer gets a coupon for :amount instead, valid until :date.', ['amount' => $amt, 'date' => $ccUntil]) }}
+                                            @endif
+                                        </p>
+                                    @endif
                                 @endif
                             </div>
                         @elseif (! $cancelPreview['coupons'])
@@ -1311,9 +1334,30 @@
                                 <p class="font-semibold">{{ __('No refund') }} — {{ __('a coupon for :amount will be issued', ['amount' => $amt]) }}</p>
                                 @if ($partPaid) <p class="mt-0.5 text-xs" data-cancel-part>{{ $partLine }}</p> @endif
                                 <p class="mt-0.5 text-xs">
-                                    {{ __('Cancelled within :hours hours of the trip. The customer keeps the value as credit, valid one year from the booking.', ['hours' => 48]) }}
+                                    @if ($ccNoLimit)
+                                        {{ __('Cancelled within :hours hours of the trip. The customer keeps the value as credit, with no last day.', ['hours' => 48]) }}
+                                    @else
+                                        {{ __('Cancelled within :hours hours of the trip. The customer keeps the value as credit, valid one year from the booking.', ['hours' => 48]) }}
+                                    @endif
                                 </p>
                             </div>
+                        @endif
+
+                        {{-- No last day: the owner's choice, as in "Give a coupon". --}}
+                        @if ($ccOwner && $ccWillCoupon)
+                            @include('limousine::partials.coupon-no-limit-tick', [
+                                'noLimitField' => 'cancelNoLimit',
+                                'noLimitOn' => $ccNoLimit,
+                                'noLimitMark' => 'cancel',
+                                'noLimitFixed' => $ccTooOld,
+                            ])
+                        @endif
+
+                        {{-- Said before the press: a coupon with a last day would be dead on arrival. --}}
+                        @if (! $ccOwner && $ccTooOld && $cancelPreview['paid'] && $cancelPreview['coupons'])
+                            <p class="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200" data-cancel-out-of-date>
+                                {{ __('This booking is more than a year old, so a coupon from it would already be out of date. Only the owner can give a coupon with no last day: let the owner cancel it if the customer is to get one.') }}
+                            </p>
                         @endif
 
                         <label class="mt-4 block text-xs font-medium text-chrome-600">{{ __('Reason (optional)') }}</label>
@@ -1326,8 +1370,8 @@
 
                     <div class="flex items-center justify-end gap-2 border-t border-chrome-200 px-5 py-3">
                         <button type="button" wire:click="closeCancel" class="o-btn-ghost text-sm">{{ __('Keep trip') }}</button>
-                        <button type="button" wire:click="confirmCancel" wire:loading.attr="disabled"
-                                class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
+                        <button type="button" wire:click="confirmCancel" wire:loading.attr="disabled" wire:target="confirmCancel"
+                                class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700" data-cancel-yes>
                             {{ __('Cancel trip') }}
                         </button>
                     </div>

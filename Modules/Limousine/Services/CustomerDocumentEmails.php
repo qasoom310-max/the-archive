@@ -16,6 +16,7 @@ use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoQuotation;
 use Modules\Limousine\Models\LimoReceipt;
+use Modules\Limousine\Support\CouponBalance;
 
 /**
  * Emails the customer each limousine document as it is made:
@@ -403,10 +404,29 @@ final class CustomerDocumentEmails
                 $state = 'mixed';
             }
 
-            $pdf = app(CouponVoucherPdf::class);
+            // One balance per customer (2026-12-24): the customer gets ONE
+            // paper with everything they hold, the new coupons included, not
+            // a paper per cancelled trip. A booking with nobody on it has no
+            // balance to show, so its coupons still go out one paper each;
+            // so does a coupon that cannot be spent (out of date the day it
+            // was made, on a very old booking): a paper saying "balance 0"
+            // would tell the customer nothing about it.
+            $holding = $coupons->isNotEmpty() && $booking->customer_id !== null
+                ? CouponBalance::ofCustomer((int) $booking->customer_id)
+                : null;
+            if ($holding !== null && $holding->balance() <= 0.001) {
+                $holding = null;
+            }
             $attachments = [];
-            foreach ($coupons as $coupon) {
-                $attachments[] = ['data' => $pdf->render($coupon), 'name' => $pdf->filename($coupon)];
+            if ($holding !== null) {
+                $paper = app(CouponBalancePdf::class);
+                $attachments[] = ['data' => $paper->render($holding), 'name' => $paper->filename($holding)];
+                $facts[] = [__('Coupon balance'), Currencies::format($holding->balance())];
+            } else {
+                $pdf = app(CouponVoucherPdf::class);
+                foreach ($coupons as $coupon) {
+                    $attachments[] = ['data' => $pdf->render($coupon), 'name' => $pdf->filename($coupon)];
+                }
             }
             $first = $coupons->first();
             $refund = (float) $legs->where('refund_outcome', LimoLeg::REFUND_REFUNDED)->sum('refund_amount');
@@ -438,8 +458,14 @@ final class CustomerDocumentEmails
             )->about($booking));
 
             // The coupon went out with it, so the Coupons page shows it as sent.
+            // The balance paper shows every coupon the customer holds, so each
+            // one that still stands is marked, as "Email the customer their
+            // new balance" does: the list can then say the copy is up to date.
             if ($sent) {
-                foreach ($coupons as $coupon) {
+                $shown = $holding !== null
+                    ? $holding->coupons()->reject(static fn (LimoCoupon $coupon): bool => $coupon->isVoided())
+                    : $coupons;
+                foreach ($shown as $coupon) {
                     $coupon->forceFill(['sent_at' => now(), 'sent_to' => trim((string) $address)])->save();
                 }
             }

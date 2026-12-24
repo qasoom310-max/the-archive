@@ -13,7 +13,7 @@
     @endphp
 
     @if ($isEditing)
-        <div x-data="{ askingCancel: false }"
+        <div x-data
             class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chrome-900/[0.06]">
             <div class="flex items-center gap-3">
                 <span class="text-sm font-semibold text-chrome-800">{{ $reference }}</span>
@@ -49,8 +49,11 @@
                          called "Cancel", the OS buttons read "Cancel" and "OK" —
                          one of which looks like it means "don't cancel". The
                          office asked for a plain Yes / No. Dismiss sits at the
-                         start, the action at the end, like every other dialog. --}}
-                    <button type="button" x-on:click="askingCancel = true" class="text-sm font-medium text-red-600 hover:underline">{{ __('Cancel') }}</button>
+                         start, the action at the end, like every other dialog.
+                         The box is drawn by the server when asked for: it says
+                         what each trip gets back, read from the booking then. --}}
+                    <button type="button" wire:click="openCancelBox" wire:loading.attr="disabled" wire:target="openCancelBox"
+                        class="text-sm font-medium text-red-600 hover:underline" data-cancel-booking-open>{{ __('Cancel') }}</button>
                 @endif
                 @if ($canEmailCancellation)
                     <button type="button" wire:click="emailCancellation"
@@ -71,23 +74,13 @@
             @error('restore')
                 <p class="w-full text-sm text-red-600">{{ $message }}</p>
             @enderror
+            {{-- Why "Cancel" did not open its box (a driver has started a trip). --}}
+            @error('cancel')
+                <p class="w-full text-sm text-red-600" data-cancel-refused>{{ $message }}</p>
+            @enderror
 
-            @if (! in_array($status, ['completed', 'cancelled'], true))
-                <div x-cloak x-show="askingCancel" class="fixed inset-0 z-50 flex items-center justify-center p-4"
-                    x-on:keydown.escape.window="askingCancel = false">
-                    <div class="absolute inset-0 bg-chrome-900/40" x-on:click="askingCancel = false"></div>
-                    <div class="relative w-full max-w-sm rounded-xl bg-white p-5 shadow-pop ring-1 ring-chrome-900/5">
-                        <h3 class="text-sm font-semibold text-chrome-800">{{ __('Cancel this booking?') }}</h3>
-                        @if (app(\App\Erp\Mail\CustomerMailer::class)->enabled())
-                            <p class="mt-2 text-xs text-chrome-500" data-cancel-email-note>{{ __('If the customer has an email address, they will be told by email.') }}</p>
-                        @endif
-                        <div class="mt-5 flex items-center justify-between gap-3">
-                            <button type="button" x-on:click="askingCancel = false" class="o-btn-ghost text-sm">{{ __('No') }}</button>
-                            <button type="button" x-on:click="askingCancel = false; $wire.cancelBooking()" wire:loading.attr="disabled"
-                                class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700">{{ __('Yes') }}</button>
-                        </div>
-                    </div>
-                </div>
+            @if ($cancelBox && ! in_array($status, ['completed', 'cancelled'], true))
+                @include('limousine::partials.cancel-booking-box')
             @endif
         </div>
     @endif

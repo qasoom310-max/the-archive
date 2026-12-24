@@ -1,0 +1,116 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: choose the cancelled trip when giving a coupon, and every coupon says where it came from",
+        "ar": "ليموزين: اختر الرحلة الملغاة عند إعطاء قسيمة، وكل قسيمة تبيّن من أين جاءت"
+    },
+    "points": {
+        "en": [
+            "The owner's \"Give a coupon\" box now starts with \"Cancelled trip\". Choose the trip from the list: the box shows its date, route, price, why it was cancelled and what happened to the money, and fills in the customer.",
+            "If the trip has a refund on record, the box asks one question: is this coupon instead of the refund, or extra on top of it.",
+            "Every coupon now says where it came from: the trip, why it was cancelled, who gave it and why. Staff see it in the \"Use this coupon\" box, in \"Coupon details\" under the three dots, and on the booking form when a coupon code is accepted."
+        ],
+        "ar": [
+            "نافذة «إعطاء قسيمة» الخاصة بالمالك تبدأ الآن بخانة «الرحلة الملغاة». اختر الرحلة من القائمة: تعرض النافذة تاريخها ومسارها وسعرها وسبب إلغائها وما حدث للمبلغ، وتملأ خانة العميل.",
+            "إذا كان للرحلة استرداد مسجَّل، تسأل النافذة سؤالًا واحدًا: هل هذه القسيمة بدلًا من الاسترداد، أم إضافية فوقه.",
+            "كل قسيمة تبيّن الآن من أين جاءت: الرحلة، وسبب إلغائها، ومن أعطاها ولماذا. يراها الموظفون في نافذة «استخدام هذه القسيمة»، وفي «تفاصيل القسيمة» تحت النقاط الثلاث، وفي نموذج الحجز عند قبول رمز القسيمة."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: the owner could give a coupon to any customer, but the box knew nothing about trips. To give one for a cancelled trip he had to look the trip up, remember the customer, and write the trip number into the reason by hand. Whoever used the coupon months later saw a code, an amount and at most a trip number. To learn why the customer held it they had to open the booking or ask someone.",
+            "How it is now: \"Give a coupon\" starts with \"Cancelled trip\". The list shows cancelled trips, the most recently cancelled first, each with its number, date, customer and route. Search it by any of those. Choosing a trip shows its details in a grey box and fills in the customer. While a trip is chosen the customer cannot be changed: the coupon is about their trip. The trip is optional. Leave it on \"— No trip —\" for a coupon with no trip behind it, as before.",
+            "A trip with a refund on record: the box asks what the coupon is. \"Instead of the refund\" turns the recorded refund into the coupon, for the refund's own amount, and no refund is owed any more. It does the same as \"Give a coupon instead of the refund\" in the three dots of a cancelled trip. Choose it only if the money has not been sent back to the customer. \"Extra, on top of the refund\" leaves the refund as it is and gives a coupon as the company's gift: you type the amount, the last day and the reason.",
+            "A trip where nothing was paid, or where the money was kept: the coupon is new credit from the company. For a trip whose money was kept, the amount kept is offered as the coupon's amount, and you can change it. The money kept for the trip stays as it is.",
+            "What naming a trip does and does not do: on a coupon you give, the trip is a note for staff. It does not change the trip's money. Putting the trip back in the queue later leaves the coupon as it is. A coupon made by the cancellation itself is still withdrawn when its trip is put back, as before.",
+            "If the trip already has a coupon, the box says so in yellow before you give another one. It does not stop you.",
+            "The list holds the 200 most recently cancelled trips. For an older one, choose the customer first: the list then shows all of that customer's cancelled trips.",
+            "Where the story shows: the \"Use this coupon\" box shows it before the coupon is spent. \"Coupon details\", under the three dots of a coupon, shows the amounts, the last day, the story and where the coupon was used. The limousine booking form shows it in one line under the coupon once the code is accepted. On the list, a coupon given about a trip shows \"About trip\" and the trip number, which opens the booking.",
+            "Who can do what: giving a coupon is still for the owner only. Everyone who can open the Coupons page can open \"Coupon details\". The rule that keeps a trip's exact places from some staff until it has a car and a driver holds here too.",
+            "The customer's own copy of a given coupon (the email and the PDF) does not print the trip or the reason. Those are for staff."
+        ],
+        "ar": [
+            "كيف كان: كان المالك يستطيع إعطاء قسيمة لأي عميل، لكن النافذة لم تكن تعرف شيئًا عن الرحلات. لإعطاء قسيمة عن رحلة ملغاة كان عليه أن يبحث عن الرحلة، ويتذكّر العميل، ويكتب رقم الرحلة في خانة السبب بيده. ومن يستخدم القسيمة بعد أشهر كان يرى رمزًا ومبلغًا ورقم رحلة على الأكثر. وليعرف لماذا يحملها العميل كان عليه أن يفتح الحجز أو يسأل أحدًا.",
+            "كيف صار: نافذة «إعطاء قسيمة» تبدأ بخانة «الرحلة الملغاة». تعرض القائمة الرحلات الملغاة، الأحدث إلغاءً أولًا، ومع كل رحلة رقمها وتاريخها وعميلها ومسارها. ابحث فيها بأي من ذلك. عند اختيار رحلة تظهر تفاصيلها في مربع رمادي وتُملأ خانة العميل. وما دامت الرحلة مختارة لا يمكن تغيير العميل: فالقسيمة عن رحلته. والرحلة اختيارية. اتركها على «— بدون رحلة —» لقسيمة ليست وراءها رحلة، كما في السابق.",
+            "رحلة لها استرداد مسجَّل: تسأل النافذة ما هي هذه القسيمة. «بدلًا من الاسترداد» يحوّل الاسترداد المسجَّل إلى القسيمة، بمبلغ الاسترداد نفسه، ولا يبقى أي استرداد مستحق. وهو يفعل ما يفعله «إعطاء قسيمة بدلًا من الاسترداد» في النقاط الثلاث للرحلة الملغاة. اختره فقط إذا لم يُرجَع المبلغ إلى العميل. أما «إضافية، فوق الاسترداد» فيترك الاسترداد كما هو ويعطي قسيمة هديةً من الشركة: تكتب المبلغ وآخر يوم والسبب.",
+            "رحلة لم يُدفع عنها شيء، أو احتُفظ بمبلغها: القسيمة رصيد جديد من الشركة. وفي الرحلة التي احتُفظ بمبلغها يُعرض المبلغ المحتفَظ به مبلغًا للقسيمة، ويمكنك تغييره. والمبلغ المحتفَظ به للرحلة يبقى كما هو.",
+            "ماذا يفعل ذكر الرحلة وماذا لا يفعل: في القسيمة التي تعطيها، الرحلة ملاحظة للموظفين. لا تغيّر مبلغ الرحلة. وإعادة الرحلة إلى قائمة الانتظار لاحقًا تترك القسيمة كما هي. أما القسيمة التي أنشأها الإلغاء نفسه فما زالت تُسحب عند إعادة رحلتها، كما في السابق.",
+            "إذا كانت للرحلة قسيمة من قبل، تقول النافذة ذلك بالأصفر قبل أن تعطي قسيمة أخرى. ولا تمنعك.",
+            "تضم القائمة آخر 200 رحلة أُلغيت. للرحلات الأقدم اختر العميل أولًا: تعرض القائمة عندها كل رحلات ذلك العميل الملغاة.",
+            "أين تظهر القصة: نافذة «استخدام هذه القسيمة» تعرضها قبل صرف القسيمة. و«تفاصيل القسيمة»، تحت النقاط الثلاث للقسيمة، تعرض المبالغ وآخر يوم والقصة وأين استُخدمت القسيمة. ونموذج حجز الليموزين يعرضها في سطر واحد تحت القسيمة عند قبول الرمز. وفي القائمة، القسيمة المعطاة عن رحلة تعرض «عن الرحلة» ورقم الرحلة، والضغط عليه يفتح الحجز.",
+            "من يستطيع ماذا: إعطاء القسيمة ما زال للمالك وحده. وكل من يستطيع فتح صفحة القسائم يستطيع فتح «تفاصيل القسيمة». والقاعدة التي تحجب الأماكن الدقيقة للرحلة عن بعض الموظفين إلى أن يُعيَّن لها سيارة وسائق تسري هنا أيضًا.",
+            "نسخة العميل من القسيمة المعطاة (البريد الإلكتروني وملف PDF) لا تطبع الرحلة ولا السبب. هذان للموظفين."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Coupons.",
+            "Press \"Give a coupon\" at the top of the page. Only the owner sees this button.",
+            "Press the \"Cancelled trip\" field and search by the trip number, the customer's name or a place. Choose the trip.",
+            "Read the grey box under it: the trip, its route and price, why it was cancelled and what happened to the money. The customer is filled in for you.",
+            "If the box asks \"What is this coupon?\", choose \"Instead of the refund\" if the money has not been sent back to the customer, or \"Extra, on top of the refund\" for a gift.",
+            "For a gift, type the amount, the last day the coupon can be used and the reason.",
+            "Press \"Give coupon\". The message at the top names the new coupon.",
+            "To read a coupon's story later: press the three dots on the coupon, then \"Coupon details\".",
+            "To spend a coupon: press \"Use\" on it. The box shows where it came from, then asks whether it is for a limousine trip or a rental car."
+        ],
+        "ar": [
+            "افتح ليموزين ثم القسائم.",
+            "اضغط «إعطاء قسيمة» في أعلى الصفحة. هذا الزر يراه المالك فقط.",
+            "اضغط خانة «الرحلة الملغاة» وابحث برقم الرحلة أو اسم العميل أو المكان. ثم اختر الرحلة.",
+            "اقرأ المربع الرمادي تحتها: الرحلة ومسارها وسعرها وسبب إلغائها وما حدث للمبلغ. خانة العميل تُملأ تلقائيًا.",
+            "إذا سألت النافذة «ما هي هذه القسيمة؟» فاختر «بدلًا من الاسترداد» إذا لم يُرجَع المبلغ إلى العميل، أو «إضافية، فوق الاسترداد» للهدية.",
+            "للهدية اكتب المبلغ وآخر يوم يمكن استخدام القسيمة فيه والسبب.",
+            "اضغط «أعطِ القسيمة». الرسالة في الأعلى تذكر رقم القسيمة الجديدة.",
+            "لقراءة قصة القسيمة لاحقًا: اضغط النقاط الثلاث على القسيمة، ثم «تفاصيل القسيمة».",
+            "لصرف القسيمة: اضغط «استخدم» عليها. تعرض النافذة من أين جاءت، ثم تسأل هل هي لرحلة ليموزين أم لسيارة للإيجار."
+        ]
+    },
+    "images": [
+        {
+            "before": "give-before.png",
+            "after": "give-after.png",
+            "caption": {
+                "en": "\"Give a coupon\". After: the cancelled trip is chosen first, its details are shown and the customer is filled in.",
+                "ar": "«إعطاء قسيمة». بعد: تُختار الرحلة الملغاة أولًا، فتظهر تفاصيلها وتُملأ خانة العميل."
+            }
+        },
+        {
+            "after": "give-refund.png",
+            "caption": {
+                "en": "A trip with a refund on record: one question, instead of the refund or extra.",
+                "ar": "رحلة لها استرداد مسجَّل: سؤال واحد، بدلًا من الاسترداد أم إضافية."
+            }
+        },
+        {
+            "before": "use-before.png",
+            "after": "use-after.png",
+            "caption": {
+                "en": "\"Use this coupon\". After: where the coupon came from, before it is spent.",
+                "ar": "«استخدام هذه القسيمة». بعد: من أين جاءت القسيمة، قبل صرفها."
+            }
+        },
+        {
+            "after": "details.png",
+            "caption": {
+                "en": "\"Coupon details\", under the three dots of a coupon.",
+                "ar": "«تفاصيل القسيمة»، تحت النقاط الثلاث للقسيمة."
+            }
+        },
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": {
+                "en": "The list. After: a coupon given about a trip names that trip.",
+                "ar": "القائمة. بعد: القسيمة المعطاة عن رحلة تذكر تلك الرحلة."
+            }
+        },
+        {
+            "after": "phone-details.png",
+            "caption": {
+                "en": "\"Coupon details\" on a phone.",
+                "ar": "«تفاصيل القسيمة» على الهاتف."
+            }
+        }
+    ]
+}

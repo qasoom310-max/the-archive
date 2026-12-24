@@ -30,6 +30,7 @@ use Modules\Limousine\Services\CustomerDocumentEmails;
 use Modules\Limousine\Support\TripLock;
 use Modules\Limousine\Services\TripCancellation;
 use Modules\Limousine\Support\BookingMoney;
+use Modules\Limousine\Support\CouponStory;
 use Modules\Limousine\Support\TripDetailsLock;
 use Modules\Limousine\Models\LimoReceipt;
 use Modules\Limousine\Models\LimoTripRun;
@@ -694,6 +695,22 @@ final class BookingForm extends Component
         // Never more than is owed, never more than is left — the same rule the
         // redeemer applies when it actually spends it.
         return round(min($coupon->remaining(), $owed), 3);
+    }
+
+    /**
+     * Where the accepted coupon came from, in one line: the trip it was made
+     * or given for and the reason written then. Whoever types a code here
+     * never passed the Coupons page, which tells the same story.
+     */
+    private function couponStory(): string
+    {
+        if ($this->couponAccepted === null) {
+            return '';
+        }
+
+        $coupon = LimoCoupon::query()->where('code', $this->couponAccepted)->first();
+
+        return $coupon === null ? '' : CouponStory::summary(CouponStory::for($coupon));
     }
 
     /**
@@ -1435,6 +1452,7 @@ final class BookingForm extends Component
             // comes off it here — the point of checking a coupon before saving
             // is to be able to say that number down the phone.
             'couponCredit' => $credit = $this->couponCredit(),
+            'couponStory' => $credit > 0 ? $this->couponStory() : '',
             'balance' => round(max(0.0, $grand - (float) ($this->advance === '' ? '0' : $this->advance) - $credit), 3),
             'isEditing' => $this->id !== null,
             // The total and every payment, laid out, so a balance nobody

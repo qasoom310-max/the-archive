@@ -39,7 +39,9 @@ final class CouponVoucherPdf
             'code' => (string) $coupon->code,
             'customerName' => (string) ($coupon->customer->name ?? ''),
             'customerPhone' => (string) ($coupon->customer->phone ?? ''),
-            'fromTrip' => (string) ($coupon->leg_reference ?? ''),
+            // A coupon the owner gave may name a trip too, but that is a note
+            // for staff: the customer's paper of a gift stays the plain one.
+            'fromTrip' => $coupon->isGift() ? '' : (string) ($coupon->leg_reference ?? ''),
             'issuedOn' => $coupon->created_at?->isoFormat('DD-MMM-YYYY') ?? '',
             'expiresOn' => $coupon->expires_at?->isoFormat('DD-MMM-YYYY') ?? '',
             'issued' => $issued,

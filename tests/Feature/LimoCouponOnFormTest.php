@@ -90,6 +90,19 @@ final class LimoCouponOnFormTest extends TestCase
             ->assertViewHas('balance', 25.0);
     }
 
+    /** Whoever types the code here reads why the customer holds it. */
+    public function test_the_form_says_where_the_applied_coupon_came_from(): void
+    {
+        $this->coupon(20)->update(['note' => 'Flight cancelled']);
+
+        $this->form($this->customer())
+            ->assertDontSeeHtml('data-coupon-story-line')
+            ->set('couponCode', 'CPN-0001')
+            ->call('applyCoupon')
+            ->assertSeeHtml('data-coupon-story-line')
+            ->assertSee('Made when trip 10000 was cancelled. Reason: Flight cancelled');
+    }
+
     /** A coupon bigger than the fare covers the fare, not more. */
     public function test_credit_never_exceeds_what_is_owed(): void
     {

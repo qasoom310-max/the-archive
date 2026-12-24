@@ -300,6 +300,11 @@
                             'amount' => \App\Erp\Views\ValueFormat::money($couponCredit),
                         ]) }}
                     </p>
+                    {{-- Why the customer holds it, for whoever typed the code
+                         here without passing the Coupons page. --}}
+                    @if ($couponStory !== '')
+                        <p class="mt-1 break-words text-xs text-chrome-500" data-coupon-story-line>{{ $couponAccepted }}: {{ $couponStory }}</p>
+                    @endif
                 @endif
                 <p class="mt-1 text-[11px]">
                     <a href="{{ url('/app/limousine/coupon') }}" class="text-primary-700 hover:underline">{{ __('Coupons') }}</a>

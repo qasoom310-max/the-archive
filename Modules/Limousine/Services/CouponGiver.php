@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Limousine\Models\LimoCoupon;
 use Modules\Limousine\Models\LimoCustomer;
+use Modules\Limousine\Models\LimoLeg;
 
 /**
  * A coupon the owner gives to a customer of his choice (2026-12-20).
@@ -29,14 +30,24 @@ use Modules\Limousine\Models\LimoCustomer;
 final class CouponGiver
 {
     /**
+     * `$about` is the cancelled trip the owner gives it for, when he names one
+     * (2026-12-24). Only the trip's NUMBER is kept, as a label for the staff
+     * who later spend the coupon ({@see \Modules\Limousine\Support\CouponStory}).
+     * The trip's id and its booking's id stay empty on purpose: those two are
+     * how a cancellation finds ITS coupon, to withdraw it when the trip is put
+     * back and to work out what the booking still holds for the customer. A
+     * gift is neither: it stands whatever happens to the trip, and nobody's
+     * payment is behind it.
+     *
      * @param  CarbonInterface  $validUntil  the last DAY it can be used; it stays good to the end of that day
      */
-    public function give(LimoCustomer $customer, float $amount, CarbonInterface $validUntil, string $reason, ?int $userId): LimoCoupon
+    public function give(LimoCustomer $customer, float $amount, CarbonInterface $validUntil, string $reason, ?int $userId, ?LimoLeg $about = null): LimoCoupon
     {
-        return DB::transaction(static function () use ($customer, $amount, $validUntil, $reason, $userId): LimoCoupon {
+        return DB::transaction(static function () use ($customer, $amount, $validUntil, $reason, $userId, $about): LimoCoupon {
             return LimoCoupon::query()->create([
                 'code' => LimoCoupon::nextCode(),
                 'kind' => LimoCoupon::KIND_GIFT,
+                'leg_reference' => $about?->reference,
                 'customer_id' => $customer->id,
                 'amount' => round($amount, 3),
                 'expires_at' => Carbon::parse($validUntil->toDateString())->endOfDay(),

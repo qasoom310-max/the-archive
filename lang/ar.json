@@ -6029,5 +6029,19 @@
     "Mailbox address": "عنوان صندوق البريد",
     "Mailbox password": "كلمة مرور صندوق البريد",
     "Saved. Leave empty to keep it.": "محفوظة. اتركها فارغة لإبقائها.",
-    "Send through this mailbox": "الإرسال عبر صندوق البريد هذا"
+    "Send through this mailbox": "الإرسال عبر صندوق البريد هذا",
+    "Give a coupon instead of the refund": "إعطاء قسيمة بدلًا من الاسترداد",
+    "Coupon instead of the refund": "قسيمة بدلًا من الاسترداد",
+    "Refund on record: :amount": "الاسترداد المسجَّل: :amount",
+    "The customer gets a coupon for :amount instead, valid until :date.": "يحصل العميل بدلًا منه على قسيمة بقيمة :amount، صالحة حتى :date.",
+    "That is the part that was paid towards this trip, not its price of :price.": "هذا هو الجزء المدفوع من هذه الرحلة، وليس سعرها البالغ :price.",
+    "Do this only if the money has NOT been sent back to the customer. After this, no refund is owed for this trip.": "افعل ذلك فقط إذا لم يُرجَع المبلغ إلى العميل. بعد ذلك لا يبقى أي استرداد مستحق لهذه الرحلة.",
+    "The coupon is not sent by itself. Send it to the customer from the Coupons page.": "القسيمة لا تُرسَل تلقائيًا. أرسلها إلى العميل من صفحة القسائم.",
+    "Keep the refund": "الإبقاء على الاسترداد",
+    "Give the coupon": "أعطِ القسيمة",
+    "Trip :trip: the refund of :amount is now coupon :code. Send it to the customer from the Coupons page.": "الرحلة :trip: أصبح الاسترداد بقيمة :amount القسيمة :code. أرسلها إلى العميل من صفحة القسائم.",
+    "Trip :trip has no refund on record.": "لا يوجد استرداد مسجَّل للرحلة :trip.",
+    "The coupon rule is switched off, so no coupon can be given for trip :trip.": "قاعدة القسائم متوقفة، لذلك لا يمكن إعطاء قسيمة للرحلة :trip.",
+    "Trip :trip already has coupon :code.": "للرحلة :trip قسيمة بالفعل: :code.",
+    "A coupon for trip :trip would already be out of date, because the booking is more than a year old.": "قسيمة الرحلة :trip ستكون منتهية الصلاحية من الآن، لأن عمر الحجز أكثر من سنة."
 }

@@ -384,12 +384,6 @@ final class TripCancellation
      */
     private function issueCoupon(LimoLeg $leg, ?LimoBooking $booking, float $amount, ?string $reason): LimoCoupon
     {
-        // The customer's year runs from when they booked, not from today.
-        $from = Carbon::now();
-        if ($booking !== null && $booking->created_at !== null) {
-            $from = $booking->created_at;
-        }
-
         return LimoCoupon::query()->create([
             'code' => $this->nextCode(),
             'limo_booking_id' => $booking?->id,
@@ -397,10 +391,125 @@ final class TripCancellation
             'leg_reference' => $leg->reference,
             'customer_id' => $booking?->customer_id,
             'amount' => $amount,
-            'expires_at' => $from->copy()->addMonths(LimoCoupon::VALID_MONTHS),
+            'expires_at' => $this->couponValidUntil($booking),
             'note' => $reason,
             'user_id' => Auth::id(),
         ]);
+    }
+
+    /**
+     * When a coupon for a trip of this booking runs out: a year from the
+     * booking, not from today (the customer's year runs from when they booked).
+     */
+    public function couponValidUntil(?LimoBooking $booking): Carbon
+    {
+        $from = Carbon::now();
+        if ($booking !== null && $booking->created_at !== null) {
+            $from = $booking->created_at;
+        }
+
+        return $from->copy()->addMonths(LimoCoupon::VALID_MONTHS);
+    }
+
+    /**
+     * Why the refund recorded for this trip cannot be given as a coupon
+     * instead, or null when it can ({@see refundToCoupon()}).
+     */
+    public function refundCouponRefusal(LimoLeg $leg): ?string
+    {
+        $trip = (string) $leg->reference;
+        $booking = $leg->legable instanceof LimoBooking ? $leg->legable : null;
+
+        if ($booking === null
+            || $leg->status !== LimoLeg::STATUS_CANCELLED
+            || $leg->refund_outcome !== LimoLeg::REFUND_REFUNDED
+            || (float) $leg->refund_amount <= 0.001) {
+            return __('Trip :trip has no refund on record.', ['trip' => $trip]);
+        }
+
+        // The same switch that hides the coupon tick when a trip is cancelled.
+        if (! $this->couponRuleOn()) {
+            return __('The coupon rule is switched off, so no coupon can be given for trip :trip.', ['trip' => $trip]);
+        }
+
+        $coupon = LimoCoupon::query()->where('limo_leg_id', $leg->id)->first();
+        if ($coupon !== null) {
+            return __('Trip :trip already has coupon :code.', ['trip' => $trip, 'code' => (string) $coupon->code]);
+        }
+
+        // Its year runs from the booking, so an old booking's coupon could be
+        // dead on the day it is made. Said here, not found out at the counter.
+        if ($this->couponValidUntil($booking)->isPast()) {
+            return __('A coupon for trip :trip would already be out of date, because the booking is more than a year old.', ['trip' => $trip]);
+        }
+
+        return null;
+    }
+
+    /**
+     * A refund already recorded, given as a coupon instead (2026-12-24).
+     *
+     * The trip was cancelled early and the refund written down; then the
+     * customer, or the office, would rather keep the value as credit. Until
+     * now nothing could do that: putting the trip back and cancelling again
+     * found "nothing paid", because the first cancellation had taken the money
+     * off the booking, and a coupon given by hand left the refund on record
+     * beside it.
+     *
+     * The result is what {@see cancel()} leaves when the coupon is chosen at
+     * the time: the coupon, the trip back on the bill (for its price, or for
+     * the part that was paid), and the money back on the booking's advance,
+     * which the refund had lowered. The amount is the refund's own, never
+     * worked out again: the booking has moved on since.
+     *
+     * Nothing here knows whether the money was really sent back. The caller
+     * asks the person; who may do it is the caller's question too.
+     *
+     * @return LimoCoupon|string the coupon, or why it cannot be done
+     */
+    public function refundToCoupon(LimoLeg $leg): LimoCoupon|string
+    {
+        return DB::transaction(function () use ($leg): LimoCoupon|string {
+            // Read under a lock, not from the copy in hand: two presses, or
+            // two people, must not both hand out a coupon for one refund.
+            $current = LimoLeg::query()->with('legable')->whereKey($leg->getKey())->lockForUpdate()->first();
+            if ($current === null) {
+                return __('Trip :trip has no refund on record.', ['trip' => (string) $leg->reference]);
+            }
+
+            $refusal = $this->refundCouponRefusal($current);
+            $booking = $current->legable;
+            if ($refusal !== null || ! $booking instanceof LimoBooking) {
+                return $refusal ?? __('Trip :trip has no refund on record.', ['trip' => (string) $current->reference]);
+            }
+
+            $amount = round((float) $current->refund_amount, 3);
+            // Less than the trip's price means only part was paid towards it:
+            // the trip then stays on the bill for that part and no more.
+            $part = $amount + 0.0005 < round((float) $current->net_amount, 3);
+
+            $coupon = $this->issueCoupon($current, $booking, $amount, $current->cancellation_reason);
+
+            $current->refund_outcome = self::OUTCOME_COUPON;
+            $current->charged_amount = $part ? $amount : null;
+            $current->save();
+
+            // The refund came off the advance when it was recorded. The money
+            // stays with the company after all, so it goes back on.
+            $booking->advance = round((float) $booking->advance + $amount, 3);
+            $booking->recalcTotal();
+            $booking->save();
+            $booking->syncPaymentFromAdvance();
+            $booking->syncInvoice();
+
+            app(ActivityLogger::class)->log(
+                'updated',
+                __('Trip :trip', ['trip' => (string) $current->reference]),
+                'Refund of ' . number_format($amount, 3) . ' given as coupon ' . $coupon->code . ' instead',
+            );
+
+            return $coupon;
+        });
     }
 
     private function nextCode(): string

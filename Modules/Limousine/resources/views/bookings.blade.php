@@ -1022,6 +1022,21 @@
                                         {{ __('Open full booking') }}
                                     </a>
 
+                                    {{-- A refund already recorded, given as a coupon instead: the owner
+                                         and the Accountant, the two who may also put a trip back. In the
+                                         menu, not beside the status, so it is there on a phone too. --}}
+                                    @if ($canCorrectPay && $couponRuleOn && $row['status'] === 'cancelled'
+                                        && $leg->refund_outcome === 'refunded' && (float) $leg->refund_amount > 0.001)
+                                        <button type="button" @click="open = false"
+                                                wire:click="openRefundCoupon({{ $leg->id }})"
+                                                class="{{ $item }}" data-refund-coupon="{{ $leg->id }}">
+                                            <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z"/>
+                                            </svg>
+                                            {{ __('Give a coupon instead of the refund') }}
+                                        </button>
+                                    @endif
+
                                     @if ($mayEdit)
                                         {{-- Phone only: the car and driver buttons in their own
                                              columns are out of reach at this width. --}}
@@ -1288,6 +1303,66 @@
                         <button type="button" wire:click="confirmCancel" wire:loading.attr="disabled"
                                 class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
                             {{ __('Cancel trip') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- ── A coupon instead of a refund already recorded ──
+         The trip was cancelled early and the refund written down; this turns
+         it into a coupon. What it does to the money is said BEFORE the button,
+         and so is the one thing the system cannot know: whether the money has
+         already been sent back. No close-on-outside-click: a stray tap must
+         not look like an answer. --}}
+    @if ($refundCouponLeg)
+        @php
+            $rcAmount = $money((float) $refundCouponLeg->refund_amount);
+            $rcPart = (float) $refundCouponLeg->refund_amount + 0.0005 < (float) $refundCouponLeg->net_amount;
+        @endphp
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/40 p-4" wire:key="refund-coupon-{{ $refundCouponLeg->id }}"
+             x-data x-on:keydown.escape.window="$wire.closeRefundCoupon()">
+            <div class="flex min-h-full items-start justify-center py-10">
+                <div class="w-full max-w-md rounded-2xl bg-white shadow-pop" data-refund-coupon-box>
+                    <div class="flex items-center justify-between gap-3 border-b border-chrome-200 px-5 py-3">
+                        <h2 class="text-base font-bold text-chrome-900">
+                            {{ __('Coupon instead of the refund') }} — {{ $refundCouponLeg->reference }}
+                        </h2>
+                        <button type="button" wire:click="closeRefundCoupon"
+                                class="text-lg leading-none text-chrome-400 hover:text-chrome-700" aria-label="{{ __('Close') }}">&times;</button>
+                    </div>
+
+                    <div class="px-5 py-4">
+                        <div class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
+                            <p class="font-semibold">{{ __('Refund on record: :amount', ['amount' => $rcAmount]) }}</p>
+                            <p class="mt-0.5 text-xs">
+                                {{ __('The customer gets a coupon for :amount instead, valid until :date.', [
+                                    'amount' => $rcAmount,
+                                    'date' => $refundCouponUntil?->isoFormat('DD-MMM-YYYY') ?? '—',
+                                ]) }}
+                            </p>
+                            @if ($rcPart)
+                                <p class="mt-0.5 text-xs" data-refund-coupon-part>
+                                    {{ __('That is the part that was paid towards this trip, not its price of :price.', ['price' => $money((float) $refundCouponLeg->net_amount)]) }}
+                                </p>
+                            @endif
+                        </div>
+
+                        <p class="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200" data-refund-coupon-warning>
+                            {{ __('Do this only if the money has NOT been sent back to the customer. After this, no refund is owed for this trip.') }}
+                        </p>
+
+                        <p class="mt-3 text-xs text-chrome-500">
+                            {{ __('The coupon is not sent by itself. Send it to the customer from the Coupons page.') }}
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 border-t border-chrome-200 px-5 py-3">
+                        <button type="button" wire:click="closeRefundCoupon" class="o-btn-ghost text-sm">{{ __('Keep the refund') }}</button>
+                        <button type="button" wire:click="confirmRefundCoupon" wire:loading.attr="disabled" wire:target="confirmRefundCoupon"
+                                class="o-btn-primary text-sm" data-refund-coupon-give>
+                            {{ __('Give the coupon') }}
                         </button>
                     </div>
                 </div>

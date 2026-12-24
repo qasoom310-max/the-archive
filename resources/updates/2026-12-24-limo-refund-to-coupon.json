@@ -1,0 +1,92 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: a refund already recorded can be given as a coupon instead",
+        "ar": "ليموزين: الاسترداد المسجَّل يمكن إعطاؤه قسيمة بدلًا منه"
+    },
+    "points": {
+        "en": [
+            "A trip cancelled early has a refund recorded. If the customer would rather have a coupon, the owner or the accountant can now change it afterwards: three dots on the cancelled trip, then \"Give a coupon instead of the refund\".",
+            "A box shows the amount and the date the coupon is valid until before anything is done. Do it only if the money has not been sent back to the customer.",
+            "After that the trip reads \"Coupon\" instead of \"Refund due\", the coupon is on the Coupons page, and no refund is owed for that trip."
+        ],
+        "ar": [
+            "الرحلة التي تُلغى مبكرًا يُسجَّل لها استرداد. إذا فضّل العميل قسيمة، يستطيع المالك أو المحاسب الآن تغيير ذلك لاحقًا: النقاط الثلاث على الرحلة الملغاة، ثم «إعطاء قسيمة بدلًا من الاسترداد».",
+            "تظهر نافذة تبيّن المبلغ والتاريخ الذي تبقى القسيمة صالحة حتى نهايته قبل تنفيذ أي شيء. افعل ذلك فقط إذا لم يُرجَع المبلغ إلى العميل.",
+            "بعدها يظهر على الرحلة «قسيمة» بدلًا من «استرداد مستحق»، وتجد القسيمة في صفحة القسائم، ولا يبقى أي استرداد مستحق لتلك الرحلة."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: money back or a coupon could only be chosen at the moment of cancelling, with the tick in the cancel window. Once a trip was cancelled with a refund, nothing could change it. Putting the trip back and cancelling again gave no coupon, because the first cancellation had already taken the money off the booking. A coupon given by hand left the refund on the record beside it, so on paper the customer was owed both.",
+            "How it is now: the three-dots menu of the cancelled trip has \"Give a coupon instead of the refund\". It makes a coupon for exactly the amount of the recorded refund, puts that money back on the booking and takes the refund off the record. The result is the same as if the coupon had been ticked when the trip was cancelled.",
+            "The coupon follows the usual rule: valid one year from the booking, and the customer can use it on a limousine trip or a rental car, in parts. If only part of the trip was paid, the coupon is for that part. Meet & greet, if the booking had it, stays charged, exactly as when the coupon is ticked while cancelling.",
+            "Who can do it: the owner and the accountant, the same two who can put a cancelled trip back in the queue. Other staff do not see it in the menu.",
+            "When it is not offered: the trip has no refund on record (nothing was paid, or it already has a coupon), or the coupon rule is switched off. A booking more than a year old is refused, because its coupon would already be out of date.",
+            "The system cannot know whether the money was really sent back to the customer. The box says so in yellow: do this only if it was not.",
+            "The coupon is not sent to the customer by itself. Send it from the Coupons page: three dots on the coupon, then the email or the PDF.",
+            "For the accountant: the VAT return follows the record. The trip counts again as a sale whose money was kept, and the adjustment for its refund goes away. If that refund was already inside a VAT return that was filed, that period's figures on the VAT page will change.",
+            "Putting the trip back in the queue afterwards still works: a coupon that was not used is withdrawn and the trip is on the bill again."
+        ],
+        "ar": [
+            "كيف كان: الاختيار بين ردّ المبلغ والقسيمة كان ممكنًا فقط لحظة الإلغاء، بوضع العلامة في نافذة الإلغاء. وبعد إلغاء الرحلة باسترداد لم يكن هناك ما يغيّر ذلك. إعادة الرحلة ثم إلغاؤها من جديد لم يعطِ قسيمة، لأن الإلغاء الأول كان قد خصم المبلغ من الحجز. والقسيمة التي تُعطى يدويًا كانت تترك الاسترداد مسجَّلًا بجانبها، فيظهر في السجلات أن العميل يستحق الاثنين.",
+            "كيف صار: في قائمة النقاط الثلاث للرحلة الملغاة يوجد «إعطاء قسيمة بدلًا من الاسترداد». ينشئ قسيمة بمبلغ الاسترداد المسجَّل نفسه، ويعيد ذلك المبلغ إلى الحجز، ويحذف الاسترداد من السجل. والنتيجة هي نفسها كما لو وُضعت علامة القسيمة عند إلغاء الرحلة.",
+            "القسيمة تتبع القاعدة المعتادة: صالحة سنة من تاريخ الحجز، ويستطيع العميل استخدامها في رحلة ليموزين أو سيارة إيجار، وعلى أجزاء. إذا كان المدفوع جزءًا من سعر الرحلة فقط، فالقسيمة بذلك الجزء. ورسوم الاستقبال والترحيب، إن كانت في الحجز، تبقى محتسبة، تمامًا كما يحدث عند وضع علامة القسيمة أثناء الإلغاء.",
+            "من يستطيع ذلك: المالك والمحاسب، وهما نفسهما من يستطيعان إعادة رحلة ملغاة إلى قائمة الانتظار. بقية الموظفين لا يرونه في القائمة.",
+            "متى لا يُعرض: إذا لم يكن للرحلة استرداد مسجَّل (لم يُدفع شيء، أو لها قسيمة بالفعل)، أو كانت قاعدة القسائم متوقفة. والحجز الذي مضى عليه أكثر من سنة يُرفض، لأن قسيمته ستكون منتهية الصلاحية من الآن.",
+            "النظام لا يستطيع أن يعرف هل أُرجع المبلغ فعلًا إلى العميل. والنافذة تقول ذلك بالأصفر: افعل ذلك فقط إذا لم يُرجَع.",
+            "القسيمة لا تُرسَل إلى العميل تلقائيًا. أرسلها من صفحة القسائم: النقاط الثلاث على القسيمة، ثم البريد الإلكتروني أو ملف PDF.",
+            "للمحاسب: إقرار ضريبة القيمة المضافة يتبع السجل. تُحتسب الرحلة من جديد مبيعةً احتُفظ بمبلغها، ويزول التعديل الخاص باستردادها. فإذا كان ذلك الاسترداد داخل إقرار ضريبي قُدِّم بالفعل، فستتغير أرقام تلك الفترة في صفحة الضريبة.",
+            "إعادة الرحلة إلى قائمة الانتظار بعد ذلك ما زالت تعمل: القسيمة التي لم تُستخدم تُسحب وتعود الرحلة إلى الفاتورة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, then the \"Cancelled\" tab.",
+            "Find the trip. On a computer, \"Refund due\" and the amount are written beside its status.",
+            "Press the three dots at the end of the row, then \"Give a coupon instead of the refund\".",
+            "Read the box: the amount, and the date the coupon is valid until. Make sure the money has not been sent back to the customer.",
+            "Press \"Give the coupon\". To leave everything as it is, press \"Keep the refund\".",
+            "The message at the top names the new coupon. Open Limousine, then Coupons, to send it to the customer."
+        ],
+        "ar": [
+            "افتح ليموزين ثم الحجوزات ثم تبويب «ملغاة».",
+            "ابحث عن الرحلة. على الكمبيوتر يظهر «استرداد مستحق» والمبلغ بجانب حالتها.",
+            "اضغط النقاط الثلاث في آخر السطر، ثم «إعطاء قسيمة بدلًا من الاسترداد».",
+            "اقرأ النافذة: المبلغ، والتاريخ الذي تبقى القسيمة صالحة حتى نهايته. وتأكد أن المبلغ لم يُرجَع إلى العميل.",
+            "اضغط «أعطِ القسيمة». ولترك كل شيء كما هو، اضغط «الإبقاء على الاسترداد».",
+            "الرسالة في الأعلى تذكر رقم القسيمة الجديدة. افتح ليموزين ثم القسائم لإرسالها إلى العميل."
+        ]
+    },
+    "images": [
+        {
+            "before": "menu-before.png",
+            "after": "menu-after.png",
+            "caption": {
+                "en": "The three-dots menu of a cancelled trip with a refund on record. After: \"Give a coupon instead of the refund\".",
+                "ar": "قائمة النقاط الثلاث لرحلة ملغاة لها استرداد مسجَّل. بعد: «إعطاء قسيمة بدلًا من الاسترداد»."
+            }
+        },
+        {
+            "after": "box.png",
+            "caption": {
+                "en": "The box says what will happen before anything is done.",
+                "ar": "النافذة تبيّن ما سيحدث قبل تنفيذ أي شيء."
+            }
+        },
+        {
+            "after": "coupon-list.png",
+            "caption": {
+                "en": "The new coupon on the Coupons page, with the trip it came from.",
+                "ar": "القسيمة الجديدة في صفحة القسائم، مع الرحلة التي جاءت منها."
+            }
+        },
+        {
+            "after": "phone-box.png",
+            "caption": {
+                "en": "The same box on a phone.",
+                "ar": "النافذة نفسها على الهاتف."
+            }
+        }
+    ]
+}

@@ -41,7 +41,7 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Run limo:money-out-check (sealed, never printed here)
+      - name: Read-only look at limousine coupons (sealed, never printed here)
         env:
           WS: ${{ inputs.workspace }}
           REPORT_KEY: ${{ secrets.REPORT_KEY }}
@@ -57,13 +57,143 @@ jobs:
           if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
           umask 077
+          cat > look.php <<'LOOKEOF'
+          <?php
+          // READ-ONLY. Limousine coupons as they stand: every coupon with what it is tied to, the customers who hold more than one, and the bookings that had a trip cancelled or a coupon made in the last days (each with all its trips). Writes nothing.
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(150); ini_set('memory_limit', '512M');
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
+          echo '=== now: ' . now()->toDateTimeString() . ' (' . config('app.timezone') . ")\n";
+
+          $pick = static function ($row, array $keys): string {
+              $out = [];
+              foreach ($keys as $k) {
+                  if (property_exists($row, $k) && $row->{$k} !== null && $row->{$k} !== '') {
+                      $out[] = $k . '=' . mb_substr(str_replace(["\n", "\r"], ' ', (string) $row->{$k}), 0, 90);
+                  }
+              }
+              return implode(' | ', $out);
+          };
+
+          $look = function () use ($pick) {
+              if (! Schema::hasTable('limo_coupons')) { echo "  no coupons table\n"; return; }
+              $bookingType = (new Modules\Limousine\Models\LimoBooking())->getMorphClass();
+              echo '  coupon columns: ';
+              foreach (Schema::getColumns('limo_coupons') as $c) { echo $c['name'] . '(' . $c['type_name'] . ($c['nullable'] ? ',null' : '') . ') '; }
+              echo "\n";
+
+              $T = [
+                  'customers' => (new Modules\Limousine\Models\LimoCustomer())->getTable(),
+                  'bookings' => (new Modules\Limousine\Models\LimoBooking())->getTable(),
+                  'legs' => (new Modules\Limousine\Models\LimoLeg())->getTable(),
+                  'invoices' => (new Modules\Limousine\Models\LimoInvoice())->getTable(),
+                  'receipts' => (new Modules\Limousine\Models\LimoReceipt())->getTable(),
+              ];
+              echo '  tables: ' . json_encode($T) . "\n";
+              $names = DB::table($T['customers'])->pluck('name', 'id');
+              $users = DB::table('users')->pluck('name', 'id');
+              $used = DB::table('limo_coupon_redemptions')->selectRaw('limo_coupon_id, sum(amount) as used, count(*) as n')->groupBy('limo_coupon_id')->get()->keyBy('limo_coupon_id');
+              $coupons = DB::table('limo_coupons')->orderBy('id')->get();
+              $left = static function ($c) use ($used): float {
+                  if (($c->voided_at ?? null) !== null) { return 0.0; }
+                  return round(max(0.0, (float) $c->amount - (float) ($used[$c->id]->used ?? 0)), 3);
+              };
+              $live = static fn ($c): bool => $left($c) > 0.001 && ($c->expires_at === null || $c->expires_at >= now()->toDateTimeString());
+
+              echo '  coupons in all: ' . $coupons->count() . ' | by kind: ' . json_encode($coupons->countBy(fn ($c) => $c->kind ?? '-')->all())
+                  . ' | usable now: ' . $coupons->filter($live)->count() . ' worth ' . round($coupons->filter($live)->sum($left), 3)
+                  . ' | with no last day: ' . $coupons->whereNull('expires_at')->count() . ' | with no customer: ' . $coupons->whereNull('customer_id')->count() . "\n";
+
+              echo "\n  --- every coupon (oldest first)\n";
+              foreach ($coupons as $c) {
+                  echo '  #' . $c->id . ' ' . $c->code . ' | ' . ($c->kind ?? '-') . ' | customer ' . ($c->customer_id ?? '-') . ' ' . ($names[$c->customer_id] ?? '')
+                      . ' | amount ' . $c->amount . ' | used ' . round((float) ($used[$c->id]->used ?? 0), 3) . ' in ' . ($used[$c->id]->n ?? 0) . ' | left ' . $left($c)
+                      . ' | until ' . ($c->expires_at ?? 'NO LAST DAY') . (($c->voided_at ?? null) !== null ? ' | TAKEN BACK ' . $c->voided_at : '')
+                      . ' | trip no ' . ($c->leg_reference ?? '-') . ' | leg id ' . ($c->limo_leg_id ?? '-') . ' | booking id ' . ($c->limo_booking_id ?? '-')
+                      . ' | made ' . $c->created_at . ' by ' . ($users[$c->user_id] ?? ($c->user_id ?? '-')) . ' | sent ' . ($c->sent_at ?? '-')
+                      . ' | note: ' . mb_substr(str_replace(["\n", "\r"], ' ', (string) $c->note), 0, 100) . "\n";
+              }
+
+              echo "\n  --- customers holding more than one coupon that still has something left\n";
+              $many = $coupons->filter($live)->whereNotNull('customer_id')->groupBy('customer_id')->filter(fn ($g) => $g->count() > 1);
+              echo '  such customers: ' . $many->count() . "\n";
+              foreach ($many as $cid => $g) {
+                  echo '  customer ' . $cid . ' ' . ($names[$cid] ?? '') . ' | coupons ' . $g->count() . ' | left in all ' . round($g->sum($left), 3)
+                      . ' | last days: ' . $g->map(fn ($c) => $c->expires_at === null ? 'none' : substr((string) $c->expires_at, 0, 10))->unique()->implode(', ')
+                      . ' | codes: ' . $g->pluck('code')->implode(', ') . "\n";
+              }
+
+              echo "\n  --- where coupons were used\n";
+              foreach (DB::table('limo_coupon_redemptions')->orderBy('id')->get() as $r) {
+                  echo '  ' . $pick($r, ['id', 'limo_coupon_id', 'redeemable_type', 'redeemable_id', 'limo_booking_id', 'booking_reference', 'amount', 'user_id', 'created_at']) . "\n";
+              }
+
+              // The bookings worth reading: a trip cancelled in the last 5 days, or a coupon made in the last 10.
+              $ids = DB::table($T['legs'])->where('legable_type', $bookingType)->where('cancelled_at', '>=', now()->subDays(5))->pluck('legable_id')->all();
+              foreach ($coupons->where('created_at', '>=', now()->subDays(10)->toDateTimeString()) as $c) {
+                  if ($c->limo_booking_id !== null) { $ids[] = $c->limo_booking_id; }
+                  if ($c->limo_leg_id !== null) { $ids[] = DB::table($T['legs'])->where('id', $c->limo_leg_id)->where('legable_type', $bookingType)->value('legable_id'); }
+                  if (($c->leg_reference ?? '') !== '') { foreach (DB::table($T['legs'])->where('reference', $c->leg_reference)->where('legable_type', $bookingType)->pluck('legable_id') as $b) { $ids[] = $b; } }
+              }
+              $ids = array_slice(array_values(array_unique(array_filter($ids))), 0, 40);
+              echo "\n  --- bookings with a trip cancelled in the last 5 days or a coupon made in the last 10: " . count($ids) . "\n";
+              foreach (DB::table($T['bookings'])->whereIn('id', $ids)->orderBy('id')->get() as $b) {
+                  $legs = DB::table($T['legs'])->where('legable_type', $bookingType)->where('legable_id', $b->id)->orderBy('sequence')->orderBy('id')->get();
+                  echo "\n  BOOKING " . $pick($b, ['id', 'reference', 'booking_type', 'customer_id', 'status', 'payment_status', 'fare', 'amount', 'discount', 'advance', 'meet_greet', 'meet_greet_price', 'payment_method', 'pickup_at', 'created_at', 'imported_at', 'requested_by', 'prepared_by'])
+                      . ' | customer: ' . ($names[$b->customer_id] ?? '-') . ' | trips ' . $legs->count() . ' (cancelled ' . $legs->where('status', 'cancelled')->count() . ")\n";
+                  foreach ($legs as $l) {
+                      echo '    TRIP ' . $pick($l, ['id', 'reference', 'sequence', 'status', 'service_type', 'start_at', 'from_location', 'to_location', 'units', 'rate', 'discount', 'vat', 'net_amount', 'charged_amount', 'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount']) . "\n";
+                  }
+                  if (Schema::hasTable($T['invoices'])) {
+                      foreach (DB::table($T['invoices'])->where('booking_id', $b->id)->get() as $i) {
+                          echo '    INVOICE ' . $pick($i, ['id', 'reference', 'status', 'subtotal', 'vat', 'total', 'amount_paid', 'balance', 'issue_date', 'created_at']) . "\n";
+                      }
+                  }
+                  if (Schema::hasTable($T['receipts'])) {
+                      $rcols = Schema::getColumnListing($T['receipts']);
+                      if (in_array('booking_id', $rcols, true)) {
+                          foreach (DB::table($T['receipts'])->where('booking_id', $b->id)->get() as $r) {
+                              echo '    RECEIPT ' . $pick($r, ['id', 'reference', 'amount', 'method', 'payment_method', 'date', 'receipt_date', 'invoice_id', 'created_at']) . "\n";
+                          }
+                      }
+                  }
+                  $refs = $legs->pluck('reference')->filter()->map(fn ($r) => (string) $r)->all();
+                  $about = $coupons->filter(fn ($c) => (int) ($c->limo_booking_id ?? 0) === (int) $b->id || in_array((int) ($c->limo_leg_id ?? 0), $legs->pluck('id')->all(), true) || in_array((string) ($c->leg_reference ?? ''), $refs, true));
+                  echo '    coupons tied to this booking or its trips: ' . ($about->isEmpty() ? 'none' : $about->map(fn ($c) => $c->code . ' (' . ($c->kind ?? '-') . ', trip ' . ($c->leg_reference ?? '-') . ', amount ' . $c->amount . ', left ' . $left($c) . ')')->implode('; ')) . "\n";
+                  $own = $coupons->where('customer_id', $b->customer_id)->filter($live);
+                  echo '    this customer holds in all: ' . $own->count() . ' usable coupons, left ' . round($own->sum($left), 3) . "\n";
+                  foreach (DB::table('limo_coupon_redemptions')->where('redeemable_type', $bookingType)->where('redeemable_id', $b->id)->get() as $r) {
+                      echo '    COUPON USED HERE ' . $pick($r, ['limo_coupon_id', 'amount', 'created_at']) . "\n";
+                  }
+              }
+
+              echo "\n  --- activity log about coupons and cancellations, last 3 days (newest 80)\n";
+              if (Schema::hasTable('activity_logs')) {
+                  $q = DB::table('activity_logs')->where('created_at', '>=', now()->subDays(3))
+                      ->where(function ($w) { foreach (['oupon', 'CPN', 'ancel', 'efund', 'put back', 'estor'] as $x) { $w->orWhere('description', 'like', "%$x%")->orWhere('subject', 'like', "%$x%"); } });
+                  foreach ($q->orderByDesc('id')->limit(80)->get() as $a) {
+                      echo '  ' . $a->created_at . ' | ' . ($a->user_name ?? '-') . ' | ' . $a->action . ' | ' . mb_substr((string) $a->subject, 0, 60) . ' | ' . mb_substr(str_replace(["\n", "\r"], ' ', (string) $a->description), 0, 260) . "\n";
+                  }
+              }
+          };
+          $only = trim((string) getenv('LOOK_WS'));
+          foreach ($manager->all() as $w) {
+              if ($only !== '' && (string) $w->id !== $only) { continue; }
+              echo "\n=== database " . $w->id . ' ' . $w->name . "\n";
+              try { $w->is_main ? $look() : $manager->withTenant((string) $w->databasePath(), $look); } catch (\Throwable $e) { echo '  error: ' . substr($e->getMessage(), 0, 400) . ' at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; }
+          }
+          LOOKEOF
           CODE=0
-          # Everything the command says, errors included, goes into the file.
+          # Everything the script says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            "cd ${{ secrets.DEPLOY_PATH }} && LOOK_WS='$WS' php" < look.php \
             > report.txt 2>&1 || CODE=$?
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \

@@ -103,6 +103,31 @@ final class LimoCouponOnFormTest extends TestCase
             ->assertSee('Made when trip 10000 was cancelled. Reason: Flight cancelled');
     }
 
+    /**
+     * Opened from the Coupons page the form has no price yet, so nothing
+     * comes off: the line about where the coupon came from is then the only
+     * sign that the code is in. It was missing there (seen in the browser,
+     * 2026-12-24): the form answered an accepted code with silence.
+     */
+    public function test_it_says_where_the_coupon_came_from_before_any_price_is_in(): void
+    {
+        $customer = $this->customer();
+        $coupon = $this->coupon(45, $customer->id);
+        $coupon->update(['note' => 'Flight cancelled']);
+
+        $form = Livewire::withQueryParams(['coupon' => 'CPN-0001', 'customer' => $customer->id])
+            ->test(BookingForm::class)
+            ->assertSet('couponAccepted', 'CPN-0001')
+            ->assertViewHas('couponCredit', 0.0)
+            ->assertDontSee('comes off this booking')
+            ->assertSeeHtml('data-coupon-story-line')
+            ->assertSee('Made when trip 10000 was cancelled. Reason: Flight cancelled');
+
+        // Taken back since: the line says the code is in, and it no longer is.
+        $coupon->update(['voided_at' => now()]);
+        $form->call('$refresh')->assertDontSeeHtml('data-coupon-story-line');
+    }
+
     /** A coupon bigger than the fare covers the fare, not more. */
     public function test_credit_never_exceeds_what_is_owed(): void
     {

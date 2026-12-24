@@ -248,9 +248,11 @@ final class Coupons extends Component
         }
 
         $facts = CouponStory::trip($trip);
-        if ($facts['customer_id'] !== null) {
-            $this->giftCustomer = (string) $facts['customer_id'];
-        }
+        // The customer is the trip's. A trip whose booking has no customer
+        // (their record was removed since) leaves the field empty for him to
+        // choose: a name left over from the trip chosen before would get
+        // this trip's coupon.
+        $this->giftCustomer = $facts['customer_id'] !== null ? (string) $facts['customer_id'] : '';
 
         if ($this->refundOnRecord($facts) && app(TripCancellation::class)->refundCouponRefusal($trip) === null) {
             $this->giftMode = self::MODE_INSTEAD;
@@ -446,7 +448,22 @@ final class Coupons extends Component
      */
     private function giveInsteadOfRefund(LimoLeg $trip): void
     {
-        $result = app(TripCancellation::class)->refundToCoupon($trip);
+        // The refund's coupon carries the trip's customer. A booking with
+        // nobody on it (the customer's record was removed since) has no name
+        // to give: the box then leaves the customer field open, and the one
+        // he chooses there is named on the coupon. Unread, his choice would
+        // be dropped without a word and the coupon would carry no name.
+        $holder = null;
+        if ($trip->legable instanceof LimoBooking && $trip->legable->customer_id === null) {
+            $this->validate(
+                ['giftCustomer' => ['required', 'integer', Rule::exists((new LimoCustomer())->getTable(), 'id')->where('active', true)]],
+                [],
+                ['giftCustomer' => __('Customer')],
+            );
+            $holder = (int) $this->giftCustomer;
+        }
+
+        $result = app(TripCancellation::class)->refundToCoupon($trip, $holder);
         if (is_string($result)) {
             $this->addError('giftTrip', $result);
 

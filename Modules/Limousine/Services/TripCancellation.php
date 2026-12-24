@@ -465,11 +465,16 @@ final class TripCancellation
      * Nothing here knows whether the money was really sent back. The caller
      * asks the person; who may do it is the caller's question too.
      *
+     * The coupon carries the booking's customer. A booking with nobody on it
+     * (the customer's record was removed since) leaves the coupon without a
+     * name, unless the caller names one in `$holderId`. A booking that has
+     * its customer keeps them, whatever is passed.
+     *
      * @return LimoCoupon|string the coupon, or why it cannot be done
      */
-    public function refundToCoupon(LimoLeg $leg): LimoCoupon|string
+    public function refundToCoupon(LimoLeg $leg, ?int $holderId = null): LimoCoupon|string
     {
-        return DB::transaction(function () use ($leg): LimoCoupon|string {
+        return DB::transaction(function () use ($leg, $holderId): LimoCoupon|string {
             // Read under a lock, not from the copy in hand: two presses, or
             // two people, must not both hand out a coupon for one refund.
             $current = LimoLeg::query()->with('legable')->whereKey($leg->getKey())->lockForUpdate()->first();
@@ -489,6 +494,10 @@ final class TripCancellation
             $part = $amount + 0.0005 < round((float) $current->net_amount, 3);
 
             $coupon = $this->issueCoupon($current, $booking, $amount, $current->cancellation_reason);
+            if ($coupon->customer_id === null && $holderId !== null) {
+                $coupon->customer_id = $holderId;
+                $coupon->save();
+            }
 
             $current->refund_outcome = self::OUTCOME_COUPON;
             $current->charged_amount = $part ? $amount : null;

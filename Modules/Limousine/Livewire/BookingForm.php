@@ -708,9 +708,11 @@ final class BookingForm extends Component
             return '';
         }
 
-        $coupon = LimoCoupon::query()->where('code', $this->couponAccepted)->first();
+        // Only a coupon that can still be spent: this line is also the sign
+        // that the code is in, and one taken back or used up since is not.
+        $coupon = LimoCoupon::query()->with('redemptions')->where('code', $this->couponAccepted)->first();
 
-        return $coupon === null ? '' : CouponStory::summary(CouponStory::for($coupon));
+        return $coupon === null || ! $coupon->isUsable() ? '' : CouponStory::summary(CouponStory::for($coupon));
     }
 
     /**
@@ -1452,7 +1454,9 @@ final class BookingForm extends Component
             // comes off it here — the point of checking a coupon before saving
             // is to be able to say that number down the phone.
             'couponCredit' => $credit = $this->couponCredit(),
-            'couponStory' => $credit > 0 ? $this->couponStory() : '',
+            // Said as soon as the code is accepted, price or no price yet: it is
+            // also the only sign on a new form that "Apply" took the code.
+            'couponStory' => $this->couponStory(),
             'balance' => round(max(0.0, $grand - (float) ($this->advance === '' ? '0' : $this->advance) - $credit), 3),
             'isEditing' => $this->id !== null,
             // The total and every payment, laid out, so a balance nobody

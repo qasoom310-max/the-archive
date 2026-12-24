@@ -437,6 +437,96 @@ final class LimoCouponTripStoryTest extends TestCase
             ->assertSet('giftTrip', '');
     }
 
+    /** The same trip once its booking has nobody on it: the customer's record was removed since. */
+    private function withNobodyOnItsBooking(LimoLeg $trip): LimoLeg
+    {
+        DB::table((new LimoBooking())->getTable())->where('id', $trip->legable_id)->update(['customer_id' => null]);
+
+        return LimoLeg::query()->with('legable')->findOrFail($trip->id);
+    }
+
+    public function test_a_trip_with_nobody_on_its_booking_leaves_the_customer_for_him_to_choose(): void
+    {
+        $first = $this->customer('Demo Guest One');
+        $second = $this->customer('Demo Guest Two');
+        $ofFirst = $this->unpaidCancelledTrip($first);
+        $nobodys = $this->withNobodyOnItsBooking($this->unpaidCancelledTrip($this->customer('Demo Guest Three')));
+
+        $box = Livewire::test(Coupons::class)
+            ->call('openGive')
+            ->set('giftTrip', (string) $ofFirst->id)
+            ->assertSet('giftCustomer', (string) $first->id)
+            // Straight on to the other trip. The first trip's customer must
+            // not stay in the box: this trip's coupon would go to them.
+            ->set('giftTrip', (string) $nobodys->id)
+            ->assertSet('giftCustomer', '')
+            ->assertSeeHtml('data-give-trip-facts')
+            // Nobody to take from the trip, so the field is his to fill.
+            ->assertDontSeeHtml('data-give-customer-locked')
+            ->assertSeeHtml('data-give-new-customer')
+            ->set('giftAmount', '20')
+            ->set('giftReason', 'Apology for the late car')
+            ->call('giveCoupon')
+            ->assertHasErrors('giftCustomer');
+        $this->assertSame(0, LimoCoupon::query()->count());
+
+        $box->set('giftCustomer', (string) $second->id)
+            ->call('giveCoupon')
+            ->assertHasNoErrors();
+
+        $coupon = LimoCoupon::query()->sole();
+        $this->assertSame($second->id, $coupon->customer_id);
+        $this->assertSame((string) $nobodys->reference, (string) $coupon->leg_reference);
+        // And its story still reads: the trip, with no customer of its own.
+        $story = CouponStory::for($coupon);
+        $this->assertSame(CouponStory::KIND_GIFT_TRIP, $story['kind']);
+        $this->assertSame('', $story['trip']['customer'] ?? null);
+    }
+
+    public function test_the_refund_of_a_trip_with_nobody_on_its_booking_goes_to_the_customer_he_chooses(): void
+    {
+        $guest = $this->customer('Demo Guest');
+        $trip = $this->withNobodyOnItsBooking($this->refundedTrip($this->customer('Demo Guest Three')));
+
+        $box = Livewire::test(Coupons::class)
+            ->call('openGive')
+            ->set('giftTrip', (string) $trip->id)
+            ->assertSet('giftMode', Coupons::MODE_INSTEAD)
+            ->assertSet('giftCustomer', '')
+            ->assertDontSeeHtml('data-give-customer-locked')
+            // No name to put on the coupon: it is not made without one.
+            ->call('giveCoupon')
+            ->assertHasErrors('giftCustomer')
+            ->assertSet('giving', true);
+        $this->assertSame(0, LimoCoupon::query()->count());
+        $this->assertSame(LimoLeg::REFUND_REFUNDED, LimoLeg::query()->findOrFail($trip->id)->refund_outcome);
+
+        $box->set('giftCustomer', (string) $guest->id)
+            ->call('giveCoupon')
+            ->assertHasNoErrors()
+            ->assertSet('giving', false);
+
+        $coupon = LimoCoupon::query()->sole();
+        // The one he chose, on the refund's own coupon.
+        $this->assertSame($guest->id, $coupon->customer_id);
+        $this->assertSame($trip->id, $coupon->limo_leg_id);
+        $this->assertEqualsWithDelta(45.0, (float) $coupon->amount, 0.0005);
+        $this->assertSame(LimoLeg::REFUND_COUPON, LimoLeg::query()->findOrFail($trip->id)->refund_outcome);
+    }
+
+    public function test_a_trip_that_has_its_customer_keeps_them_on_the_refunds_coupon(): void
+    {
+        $guest = $this->customer('Demo Guest');
+        $other = $this->customer('Demo Other');
+        $trip = $this->refundedTrip($guest);
+
+        // Whoever the caller names, the booking's own customer holds it.
+        $coupon = $this->cancellation()->refundToCoupon($trip, $other->id);
+
+        $this->assertInstanceOf(LimoCoupon::class, $coupon);
+        $this->assertSame($guest->id, $coupon->customer_id);
+    }
+
     public function test_a_trip_that_already_has_a_coupon_says_so_before_another_is_given(): void
     {
         // Cancelled the day before with the rule on: the coupon makes itself.

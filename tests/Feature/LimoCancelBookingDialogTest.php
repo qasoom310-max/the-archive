@@ -59,7 +59,14 @@ final class LimoCancelBookingDialogTest extends TestCase
 
     public function test_the_booking_page_asks_with_yes_and_no_not_the_browsers_dialog(): void
     {
-        $html = Livewire::test(BookingForm::class, ['id' => $this->booking()->id])->html();
+        $page = Livewire::test(BookingForm::class, ['id' => $this->booking()->id]);
+        // The Cancel button opens the page's own box, never the browser's dialog.
+        $this->assertStringContainsString('wire:click="openCancelBox"', $page->html());
+        $this->assertStringNotContainsString('wire:confirm', $page->html());
+
+        // The box is drawn when asked for: it says what each trip gets back,
+        // read from the booking at that moment.
+        $html = $page->call('openCancelBox')->html();
 
         $this->assertStringContainsString('Cancel this booking?', $html);
         $this->assertStringContainsString('>Yes<', $html);
@@ -82,8 +89,24 @@ final class LimoCancelBookingDialogTest extends TestCase
     /** A booking already cancelled has nothing to ask about. */
     public function test_a_cancelled_booking_offers_no_cancel_dialog(): void
     {
-        $html = Livewire::test(BookingForm::class, ['id' => $this->booking(LimoBooking::STATUS_CANCELLED)->id])->html();
+        $page = Livewire::test(BookingForm::class, ['id' => $this->booking(LimoBooking::STATUS_CANCELLED)->id]);
 
+        $this->assertStringNotContainsString('openCancelBox', $page->html());
+        // A request that asks for the box anyway gets none.
+        $html = $page->call('openCancelBox')->assertSet('cancelAsking', false)->html();
         $this->assertStringNotContainsString('Cancel this booking?', $html);
+    }
+
+    public function test_saying_no_closes_the_box_and_cancels_nothing(): void
+    {
+        $booking = $this->booking();
+
+        Livewire::test(BookingForm::class, ['id' => $booking->id])
+            ->call('openCancelBox')
+            ->assertSee('Cancel this booking?')
+            ->call('closeCancelBox')
+            ->assertDontSee('Cancel this booking?');
+
+        $this->assertSame(LimoBooking::STATUS_QUEUE, $booking->refresh()->status);
     }
 }

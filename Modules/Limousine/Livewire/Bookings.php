@@ -171,6 +171,9 @@ final class Bookings extends Component
     /** Give a due refund as credit instead of money back. */
     public bool $cancelAsCoupon = false;
 
+    /** The owner's tick in the cancel box: the coupon gets no last day. */
+    public bool $cancelNoLimit = false;
+
     /**
      * Cancelled trip whose recorded refund is being given as a coupon
      * instead, or null when that box is shut ({@see openRefundCoupon()}).
@@ -1011,6 +1014,9 @@ final class Bookings extends Component
         // Default to money back; the office can switch to credit when a full
         // refund is due.
         $this->cancelAsCoupon = false;
+        // A booking too old for a coupon with a last day: the owner's coupon
+        // has none, and the box shows that as decided.
+        $this->cancelNoLimit = $this->viewerIsOwner() && $this->couponWouldBeOutOfDate($leg);
         $this->resetErrorBag();
     }
 
@@ -1019,6 +1025,32 @@ final class Bookings extends Component
         $this->cancellingId = null;
         $this->cancelReason = '';
         $this->cancelAsCoupon = false;
+        $this->cancelNoLimit = false;
+    }
+
+    /**
+     * "No limit" was ticked or cleared in the cancel box. The owner's alone
+     * (the tick is not drawn for anyone else), and not theirs to clear on a
+     * booking too old for a coupon with a last day.
+     */
+    public function updatedCancelNoLimit(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $leg = $this->cancellingId !== null ? LimoLeg::query()->with('legable')->find($this->cancellingId) : null;
+        if ($leg !== null && $this->couponWouldBeOutOfDate($leg)) {
+            $this->cancelNoLimit = true;
+        }
+    }
+
+    /**
+     * A coupon for this trip with a last day would already be out of date:
+     * its year runs from the booking, and the booking is more than a year old.
+     */
+    private function couponWouldBeOutOfDate(LimoLeg $leg): bool
+    {
+        return $leg->legable instanceof LimoBooking
+            && app(TripCancellation::class)->couponValidUntil($leg->legable)->isPast();
     }
 
     /** Cancel the trip and settle what the customer gets back. */
@@ -1058,7 +1090,14 @@ final class Bookings extends Component
             return;
         }
 
-        $result = app(TripCancellation::class)->cancel($leg, $this->cancelReason, $this->cancelAsCoupon);
+        // A coupon with a last day would be out of date on a booking more
+        // than a year old. The owner's then has none; nobody else's choice of
+        // a coupon is taken, so the money stays due back.
+        $tooOld = $this->couponWouldBeOutOfDate($leg);
+        $noLimit = $this->viewerIsOwner() && ($this->cancelNoLimit || $tooOld);
+        $asCoupon = $this->cancelAsCoupon && ($noLimit || ! $tooOld);
+
+        $result = app(TripCancellation::class)->cancel($leg, $this->cancelReason, $asCoupon, $noLimit);
 
         $this->closeCancel();
 
@@ -1071,11 +1110,14 @@ final class Bookings extends Component
         // point of the rule is that the three outcomes differ.
         $coupon = $result['coupon'];
 
+        // One balance per customer: after a coupon, what they hold now.
+        $holding = $coupon !== null && $coupon->customer_id !== null ? CouponBalance::ofCustomer((int) $coupon->customer_id) : null;
+
         session()->flash('booking_status', match ($result['outcome']) {
             TripCancellation::OUTCOME_COUPON => __('Trip cancelled. Coupon :code issued for :amount BD.', [
                 'code' => $coupon !== null ? $coupon->code : '',
                 'amount' => number_format($result['amount'], 3),
-            ]),
+            ]) . ($holding !== null ? ' ' . __('The customer\'s coupon balance is now :amount.', ['amount' => ValueFormat::money($holding->balance())]) : ''),
             // Part paid: the refund is for what was paid towards the trip, not its price.
             TripCancellation::OUTCOME_REFUNDED => $result['part']
                 ? __('Trip cancelled. A refund of :amount BD is due for the part that was paid.', [
@@ -1308,6 +1350,33 @@ final class Bookings extends Component
         $user = Auth::user();
 
         return $user instanceof \App\Models\User && $user->isSuperAdmin();
+    }
+
+    /**
+     * What the cancel box says about the coupon it may make, or null while
+     * the box is shut. `tooOld` says a coupon with a last day would be out of
+     * date at once; `noLimit` is how the coupon would be given as the box
+     * stands; `until` is the last day it would otherwise have.
+     *
+     * @return array{owner: bool, tooOld: bool, noLimit: bool, until: Carbon}|null
+     */
+    private function cancelCouponFacts(): ?array
+    {
+        $leg = $this->cancellingId !== null ? LimoLeg::query()->with('legable')->find($this->cancellingId) : null;
+        if ($leg === null || ! $leg->legable instanceof LimoBooking) {
+            return null;
+        }
+
+        $owner = $this->viewerIsOwner();
+        $until = app(TripCancellation::class)->couponValidUntil($leg->legable);
+        $tooOld = $until->isPast();
+
+        return [
+            'owner' => $owner,
+            'tooOld' => $tooOld,
+            'noLimit' => $owner && ($tooOld || $this->cancelNoLimit),
+            'until' => $until,
+        ];
     }
 
     /**
@@ -1949,6 +2018,9 @@ final class Bookings extends Component
                     LimoLeg::query()->with('legable')->findOrFail($this->cancellingId)
                 )
                 : null,
+            // The cancel box's coupon: who may give it no last day, whether a
+            // dated one would be out of date at once, and the day it ends.
+            'cancelCoupon' => $this->cancelCouponFacts(),
             // A recorded refund can be given as a coupon instead only while
             // the coupon rule is on: the switch that hides the tick above too.
             'couponRuleOn' => app(TripCancellation::class)->couponRuleOn(),

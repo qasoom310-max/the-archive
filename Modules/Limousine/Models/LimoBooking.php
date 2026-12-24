@@ -305,17 +305,25 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
             return;
         }
 
-        $settledByReceipt = LimoInvoice::query()
-            ->where('booking_id', $this->id)
-            ->where('status', LimoInvoice::STATUS_PAID)
-            ->exists();
-
-        if (! $settledByReceipt && $this->payment_status === self::PAYMENT_PAID) {
+        if (! $this->settledByReceipt() && $this->payment_status === self::PAYMENT_PAID) {
             // The advance was lowered (a correction), and no receipt backs the
             // paid flag, so the booking owes money again.
             $this->payment_status = self::PAYMENT_UNPAID;
             $this->save();
         }
+    }
+
+    /**
+     * A paid invoice backs this booking's paid flag: money that did not come
+     * through the advance field. Such a booking stays paid when the advance
+     * says otherwise ({@see syncPaymentFromAdvance()}).
+     */
+    public function settledByReceipt(): bool
+    {
+        return LimoInvoice::query()
+            ->where('booking_id', $this->id)
+            ->where('status', LimoInvoice::STATUS_PAID)
+            ->exists();
     }
 
     /**

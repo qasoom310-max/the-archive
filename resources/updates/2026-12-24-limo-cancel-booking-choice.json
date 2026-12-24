@@ -1,0 +1,102 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine: \"Cancel\" on a booking now says what each trip gets back, and asks refund or coupon",
+        "ar": "ليموزين: «إلغاء» الحجز يوضّح الآن ما يعود عن كل رحلة، ويسأل: استرداد أم قسيمة"
+    },
+    "points": {
+        "en": [
+            "\"Cancel\" on a booking now shows, before you press Yes, every trip that will be cancelled and what each one gets: a refund, a coupon, or nothing.",
+            "One tick in the same box: \"Give it as a coupon instead of refunding the money\". With it, the money due back for all the trips goes to the customer's one coupon balance in the same press.",
+            "The owner can tick \"No limit\" in that box, and in the box for cancelling one trip in the Bookings list, so the coupon has no last day.",
+            "The cancellation email to the customer now carries one paper with their whole coupon balance, not one paper per cancelled trip."
+        ],
+        "ar": [
+            "«إلغاء» الحجز يعرض الآن، قبل الضغط على «نعم»، كل رحلة ستُلغى وما يعود عنها: استرداد، أو قسيمة، أو لا شيء.",
+            "علامة واحدة في المربع نفسه: «منحه كقسيمة بدلًا من استرداد المبلغ». معها يذهب المبلغ المستحق عن كل الرحلات إلى رصيد قسائم العميل الواحد في الضغطة نفسها.",
+            "يستطيع المالك وضع علامة «بلا حد زمني» في هذا المربع، وفي مربع إلغاء رحلة واحدة من قائمة الحجوزات، فتكون القسيمة بلا آخر يوم.",
+            "بريد الإلغاء المرسل إلى العميل يحمل الآن كشفًا واحدًا بكامل رصيد قسائمه، بدل كشف لكل رحلة ملغاة."
+        ]
+    },
+    "details": {
+        "en": [
+            "How it was: \"Cancel\" on a booking asked only Yes or No. Every trip was then cancelled by the 48-hour rule and you saw the result only afterwards. A trip more than 48 hours away had a refund written down. To give a coupon instead you had to go to the Cancelled tab afterwards and turn the refunds into coupons.",
+            "How it is now: the box lists the trips still to run, each with its date, its amount and one line saying what the rule gives it. Inside 48 hours: no refund, a coupon instead (or the payment is kept while the coupon rule is switched off). More than 48 hours away: the money is due back.",
+            "Under the list is the total refund due, with the tick to give it as a coupon instead. Tick it and the lines and totals change at once, so you read what will happen before you press Yes. The box also says what the customer's coupon balance becomes.",
+            "A booking paid only in part: the amounts cannot be known before the press, because each cancelled trip changes what is left for the next one. The box says how much was received and that the amounts are shown right after you press Yes. The coupon tick is there too.",
+            "A booking with nothing paid: the box says there is nothing to give back.",
+            "\"No limit\" is the owner's choice only. For a booking more than a year old, a coupon with a last day would be out of date on the day it is made: the owner's coupons are then given with no last day, and anyone else is told so in the box and cannot choose a coupon in place of a refund.",
+            "If a driver has already started one of the trips, staff are now told under the buttons as soon as they press Cancel: only the owner or the accountant can cancel it. Before, nothing appeared.",
+            "After Yes, the green message names each trip and what it got, then the customer's coupon balance now. When customer emails are on, the customer gets one email with one paper showing their whole balance."
+        ],
+        "ar": [
+            "كيف كان: «إلغاء» الحجز كان يسأل «نعم» أو «لا» فقط. ثم تُلغى كل رحلة حسب قاعدة 48 ساعة، ولا ترى النتيجة إلا بعدها. الرحلة التي يفصلها عن موعدها أكثر من 48 ساعة كان يُسجَّل لها استرداد. ولإعطاء قسيمة بدلًا منه كان عليك الذهاب بعدها إلى تبويب «ملغى» وتحويل الاستردادات إلى قسائم.",
+            "كيف أصبح: المربع يعرض الرحلات التي لم تُنفَّذ بعد، كل واحدة بتاريخها ومبلغها وسطر يوضّح ما تعطيه القاعدة. خلال 48 ساعة: بدون استرداد، قسيمة بدلًا منه (أو يُحتفظ بالمبلغ ما دامت قاعدة القسائم متوقفة). بعد أكثر من 48 ساعة: يستحق العميل استرداد المبلغ.",
+            "تحت القائمة مجموع الاسترداد المستحق، ومعه علامة منحه كقسيمة بدلًا منه. ضع العلامة فتتغيّر السطور والمجاميع فورًا، فتقرأ ما سيحدث قبل الضغط على «نعم». ويذكر المربع أيضًا ما يصبح عليه رصيد قسائم العميل.",
+            "حجز مدفوع جزئيًا: لا يمكن معرفة المبالغ قبل الضغط، لأن كل رحلة تُلغى تغيّر ما يبقى للرحلة التالية. يذكر المربع المبلغ المستلم وأن المبالغ تظهر مباشرة بعد الضغط على «نعم». وعلامة القسيمة موجودة هنا أيضًا.",
+            "حجز لم يُدفع فيه شيء: يذكر المربع أنه لا يوجد ما يُعاد للعميل.",
+            "«بلا حد زمني» خيار المالك وحده. وإذا كان عمر الحجز أكثر من سنة فأي قسيمة لها آخر يوم ستكون منتهية يوم إصدارها: عندها تُعطى قسائم المالك بلا حد زمني، ويُقال ذلك لغيره في المربع ولا يستطيع اختيار القسيمة بدل الاسترداد.",
+            "إذا كان سائق قد بدأ إحدى الرحلات، يُقال ذلك للموظف تحت الأزرار فور الضغط على «إلغاء»: المالك أو المحاسب فقط يستطيع إلغاءه. سابقًا لم يكن يظهر شيء.",
+            "بعد «نعم»، تذكر الرسالة الخضراء كل رحلة وما عاد عنها، ثم رصيد قسائم العميل الآن. وإذا كانت رسائل العملاء مفعَّلة يصل العميل بريد واحد فيه كشف واحد بكامل رصيده."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Booking, and open the booking you want to cancel.",
+            "Press \"Cancel\" at the top of the booking.",
+            "Read the list: each trip, its date, its amount and what it gets back.",
+            "If the customer should get credit instead of money, tick \"Give it as a coupon instead of refunding the money\".",
+            "Owner only: tick \"No limit\" if the coupon should have no last day.",
+            "Press \"Yes\". The green message says what each trip got and the customer's coupon balance now. Press \"No\" to leave the booking as it is.",
+            "To cancel one trip only: in the Bookings list press the red \"Cancel trip\" button on that trip. The same two ticks are in its box."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم «حجز»، وافتح الحجز الذي تريد إلغاءه.",
+            "اضغط «إلغاء» في أعلى الحجز.",
+            "اقرأ القائمة: كل رحلة وتاريخها ومبلغها وما يعود عنها.",
+            "إذا كان العميل سيأخذ رصيدًا بدل المال، ضع علامة «منحه كقسيمة بدلًا من استرداد المبلغ».",
+            "للمالك فقط: ضع علامة «بلا حد زمني» إذا أردت أن تكون القسيمة بلا آخر يوم.",
+            "اضغط «نعم». تذكر الرسالة الخضراء ما عاد عن كل رحلة ورصيد قسائم العميل الآن. اضغط «لا» لترك الحجز كما هو.",
+            "لإلغاء رحلة واحدة فقط: في قائمة الحجوزات اضغط زر «إلغاء الرحلة» الأحمر على تلك الرحلة. العلامتان نفساهما موجودتان في مربعها."
+        ]
+    },
+    "images": [
+        {
+            "before": "box-before.png",
+            "after": "box-after.png",
+            "caption": {
+                "en": "\"Cancel\" on a booking. Before: only Yes or No. Now: each trip and what it gets back, with the two choices.",
+                "ar": "«إلغاء» الحجز. قبل: «نعم» أو «لا» فقط. الآن: كل رحلة وما يعود عنها، مع الخيارين."
+            }
+        },
+        {
+            "after": "box-coupon.png",
+            "caption": {
+                "en": "With the tick: the refund becomes a coupon, and the box says what the customer's balance becomes.",
+                "ar": "مع العلامة: يصبح الاسترداد قسيمة، ويذكر المربع ما يصبح عليه رصيد العميل."
+            }
+        },
+        {
+            "after": "done-after.png",
+            "caption": {
+                "en": "After Yes: what each trip got, and the customer's coupon balance now.",
+                "ar": "بعد «نعم»: ما عاد عن كل رحلة، ورصيد قسائم العميل الآن."
+            }
+        },
+        {
+            "after": "part-paid.png",
+            "caption": {
+                "en": "A booking paid in part: the amounts are shown right after you press Yes.",
+                "ar": "حجز مدفوع جزئيًا: تظهر المبالغ مباشرة بعد الضغط على «نعم»."
+            }
+        },
+        {
+            "before": "trip-before.png",
+            "after": "trip-after.png",
+            "caption": {
+                "en": "Cancelling one trip from the Bookings list. Now the box says the coupon's last day, and the owner has \"No limit\".",
+                "ar": "إلغاء رحلة واحدة من قائمة الحجوزات. الآن يذكر المربع آخر يوم للقسيمة، وللمالك علامة «بلا حد زمني»."
+            }
+        }
+    ]
+}

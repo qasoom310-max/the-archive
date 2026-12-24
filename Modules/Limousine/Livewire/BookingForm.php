@@ -188,6 +188,19 @@ final class BookingForm extends Component
 
     public string $payment_status = LimoBooking::PAYMENT_UNPAID;
 
+    /**
+     * The "Cancel this booking?" box is open. It is drawn by the server, not
+     * kept hidden in the page, because it says what each trip gets back and
+     * that is read from the booking at the moment it is opened.
+     */
+    public bool $cancelAsking = false;
+
+    /** In that box: money due back is given as a coupon instead of refunded. */
+    public bool $cancelRefundsAsCoupon = false;
+
+    /** In that box, the owner's tick: the coupons get no last day. */
+    public bool $cancelNoLimit = false;
+
     /** Inline "New customer" modal (shared transport customer). */
     public bool $addingCustomer = false;
 
@@ -1038,11 +1051,177 @@ final class BookingForm extends Component
     }
 
     /**
+     * Open the "Cancel this booking?" box. Said here, before the box, when
+     * the booking is not this person's to cancel: a Yes that then refuses is
+     * a wasted press.
+     */
+    public function openCancelBox(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $booking = $this->id !== null ? LimoBooking::query()->find($this->id) : null;
+        // A booking already finished or cancelled has nothing to ask about.
+        if ($booking === null || in_array($booking->status, [LimoBooking::STATUS_COMPLETED, LimoBooking::STATUS_CANCELLED], true)) {
+            return;
+        }
+
+        $this->resetErrorBag('cancel');
+        if (TripLock::bookingHasActive($booking) && ! TripLock::mayCorrect(Auth::user())) {
+            // On the page, under the buttons. A toast set here was never seen:
+            // this page only shows one after it reloads.
+            $this->addError('cancel', __('A driver has started a trip of this booking, so it cannot be cancelled here. Only the owner or the accountant can do it.'));
+
+            return;
+        }
+
+        $this->cancelAsking = true;
+        // Money back is the answer until someone chooses the coupon.
+        $this->cancelRefundsAsCoupon = false;
+        // A booking too old for a coupon with a last day: the owner's coupons
+        // have none, and the box shows that as decided.
+        $this->cancelNoLimit = $this->viewerIsOwner() && app(TripCancellation::class)->couponValidUntil($booking)->isPast();
+    }
+
+    public function closeCancelBox(): void
+    {
+        $this->cancelAsking = false;
+        $this->cancelRefundsAsCoupon = false;
+        $this->cancelNoLimit = false;
+    }
+
+    /**
+     * "No limit" was ticked or cleared in the box. The owner's alone (the
+     * tick is not drawn for anyone else), and not theirs to clear on a
+     * booking too old for a coupon with a last day.
+     */
+    public function updatedCancelNoLimit(): void
+    {
+        abort_unless($this->viewerIsOwner(), 403);
+
+        $booking = $this->id !== null ? LimoBooking::query()->find($this->id) : null;
+        if ($booking !== null && app(TripCancellation::class)->couponValidUntil($booking)->isPast()) {
+            $this->cancelNoLimit = true;
+        }
+    }
+
+    /** The owner: the only one who may give a coupon with no last day. */
+    private function viewerIsOwner(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof \App\Models\User && $user->isSuperAdmin();
+    }
+
+    /**
+     * What the "Cancel this booking?" box shows, or null while it is shut.
+     *
+     * `rows` are the trips that will be cancelled and what each gets, with
+     * the choices in the box already applied (money due back that is given
+     * as a coupon reads as a coupon). `refund` and `coupon` are the totals
+     * the same way. A row's `amount` is null on a booking paid in part,
+     * where it cannot be known beforehand
+     * ({@see TripCancellation::bookingForecast()}); `known` says which.
+     *
+     * `offered` says the "coupon instead of refunding" tick is drawn: the
+     * coupon rule is on, a trip has money due back, and the coupon would not
+     * be out of date at once. `outOfDate` warns someone who is not the owner
+     * that a coupon from this booking would be.
+     *
+     * @return array{
+     *     reference: string,
+     *     customer: string,
+     *     state: 'paid'|'part'|'none',
+     *     known: bool,
+     *     received: float,
+     *     rows: list<array{reference: string, when: ?Carbon, amount: ?float, outcome: string, within: bool}>,
+     *     dueBack: float,
+     *     refund: float,
+     *     refundTrips: int,
+     *     coupon: float,
+     *     couponTrips: int,
+     *     offered: bool,
+     *     asCoupon: bool,
+     *     owner: bool,
+     *     mustNoLimit: bool,
+     *     noLimit: bool,
+     *     until: Carbon,
+     *     outOfDate: bool,
+     *     balance: float
+     * }|null
+     */
+    private function cancelBox(): ?array
+    {
+        if (! $this->cancelAsking || $this->id === null) {
+            return null;
+        }
+
+        $booking = LimoBooking::query()->with('customer')->find($this->id);
+        if ($booking === null) {
+            return null;
+        }
+
+        $rule = app(TripCancellation::class);
+        $forecast = $rule->bookingForecast($booking);
+        $owner = $this->viewerIsOwner();
+        $until = $rule->couponValidUntil($booking);
+        $tooOld = $until->isPast();
+        $noLimit = $owner && ($tooOld || $this->cancelNoLimit);
+
+        $offered = $forecast['coupons'] && $forecast['refund_trips'] > 0 && ($owner || ! $tooOld);
+        $asCoupon = $offered && $this->cancelRefundsAsCoupon;
+
+        $rows = [];
+        foreach ($forecast['trips'] as $trip) {
+            $rows[] = [
+                'reference' => (string) $trip['leg']->reference,
+                'when' => $trip['leg']->start_at,
+                'amount' => $trip['amount'],
+                'outcome' => $asCoupon && $trip['outcome'] === TripCancellation::OUTCOME_REFUNDED
+                    ? TripCancellation::OUTCOME_COUPON
+                    : $trip['outcome'],
+                'within' => $trip['within_window'],
+            ];
+        }
+
+        $couponTrips = $forecast['coupon_trips'] + ($asCoupon ? $forecast['refund_trips'] : 0);
+        $holder = $booking->customer_id !== null ? CouponBalance::ofCustomer((int) $booking->customer_id) : null;
+
+        return [
+            'reference' => (string) $booking->reference,
+            'customer' => (string) ($booking->customer->name ?? ''),
+            'state' => $forecast['state'],
+            'known' => $forecast['state'] !== 'part',
+            'received' => $forecast['received'],
+            'rows' => $rows,
+            // Money due back, whichever way it is then given.
+            'dueBack' => $forecast['refund'],
+            'refund' => $asCoupon ? 0.0 : $forecast['refund'],
+            'refundTrips' => $asCoupon ? 0 : $forecast['refund_trips'],
+            'coupon' => round($forecast['coupon'] + ($asCoupon ? $forecast['refund'] : 0.0), 3),
+            'couponTrips' => $couponTrips,
+            'offered' => $offered,
+            'asCoupon' => $asCoupon,
+            'owner' => $owner,
+            'mustNoLimit' => $tooOld,
+            'noLimit' => $noLimit,
+            'until' => $until,
+            // A coupon will be made, dated, and dead on arrival: said before the press.
+            'outOfDate' => ! $owner && $tooOld && $forecast['coupons'] && $forecast['state'] !== 'none',
+            // What the customer holds already: the coupons join it.
+            'balance' => $holder?->balance() ?? 0.0,
+        ];
+    }
+
+    /**
      * Cancel every trip still to run, each the way the Bookings list cancels
      * one (TripCancellation): the refund or coupon rule applied, the trip off
      * the bill, the invoice following. A trip already driven stays completed.
      * Setting the statuses directly used to leave the fare, the invoice and
      * any refund exactly as they were.
+     *
+     * The two choices of the box are read here: money due back given as a
+     * coupon instead (anyone who may cancel), and no last day on the coupons
+     * (the owner alone). Pressed with neither, it does what it always did.
      */
     public function cancelBooking(): void
     {
@@ -1056,18 +1235,34 @@ final class BookingForm extends Component
         // Completed trips are never cancelled (TripCancellation skips them); a
         // trip its driver has started is the owner's or the Accountant's to cancel.
         if (TripLock::bookingHasActive($booking) && ! TripLock::mayCorrect(Auth::user())) {
-            session()->flash('toast', __('A driver has started a trip of this booking, so it cannot be cancelled here. Only the owner or the accountant can do it.'));
+            // The driver set off while the box was open. Said on the page: a
+            // toast set here was never seen (it shows only after a reload).
+            $this->closeCancelBox();
+            $this->addError('cancel', __('A driver has started a trip of this booking, so it cannot be cancelled here. Only the owner or the accountant can do it.'));
 
             return;
         }
 
         $cancellation = app(TripCancellation::class);
+        // A coupon with a last day would be out of date on a booking more
+        // than a year old. The owner's then has none; nobody else's choice of
+        // a coupon is taken, so the money stays due back.
+        $tooOld = $cancellation->couponValidUntil($booking)->isPast();
+        $noLimit = $this->viewerIsOwner() && ($this->cancelNoLimit || $tooOld);
+        $asCoupon = $this->cancelRefundsAsCoupon && ($noLimit || ! $tooOld);
+        $this->closeCancelBox();
+
         $said = [];
-        $legs = $booking->legs()->whereIn('status', LimoLeg::OPEN_STATUSES)->orderBy('sequence')->get();
+        $made = [];
+        $legs = $cancellation->openTrips($booking);
         foreach ($legs as $leg) {
             // Each trip reads the booking afresh: the one before may have
             // changed what is paid and owed.
-            $result = $cancellation->cancel($leg);
+            $leg->unsetRelation('legable');
+            $result = $cancellation->cancel($leg, null, $asCoupon, $noLimit);
+            if ($result['coupon'] !== null) {
+                $made[] = $result['coupon'];
+            }
             $said[] = match ($result['outcome']) {
                 TripCancellation::OUTCOME_COUPON => __('Trip :trip: coupon :code issued for :amount BD.', [
                     'trip' => (string) $leg->reference,
@@ -1089,6 +1284,14 @@ final class BookingForm extends Component
             ->map(static fn (LimoLeg $leg): int => (int) $leg->id)
             ->values()
             ->all());
+
+        // One balance per customer: after coupons, what they hold now.
+        if ($made !== [] && $made[0]->customer_id !== null) {
+            $holding = CouponBalance::ofCustomer((int) $made[0]->customer_id);
+            if ($holding !== null) {
+                $said[] = __('The customer\'s coupon balance is now :amount.', ['amount' => ValueFormat::money($holding->balance())]);
+            }
+        }
 
         // This page follows at once, then reloads so the trips below show their
         // new status and price.
@@ -1582,6 +1785,8 @@ final class BookingForm extends Component
 
         return view('limousine::booking-form', [
             'lock' => $this->lockState(),
+            // The open "Cancel this booking?" box: the trips and what each gets back.
+            'cancelBox' => $this->cancelBox(),
             'canEmailCancellation' => $this->id !== null
                 && app(CustomerMailer::class)->enabled()
                 && $this->mayAccess(Permission::Write)

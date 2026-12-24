@@ -112,16 +112,7 @@ final class TripCancellation
         }
         $paid = ($flagPaid || $part) && $amount > 0.001;
 
-        $hours = null;
-        if ($leg->start_at !== null) {
-            // Signed, so it goes negative once the trip time has passed — which
-            // still counts as inside the window, as it should.
-            $hours = round(Carbon::now()->diffInHours($leg->start_at, false), 2);
-        }
-
-        // No start time at all → treat as inside the window rather than handing
-        // out a refund the rule may not support.
-        $withinWindow = $hours === null || $hours < self::REFUND_WINDOW_HOURS;
+        ['hours' => $hours, 'within' => $withinWindow] = $this->window($leg);
 
         return [
             'paid' => $paid,
@@ -133,6 +124,139 @@ final class TripCancellation
             'part' => $part,
             'price' => $price,
             'received' => round($received, 3),
+        ];
+    }
+
+    /**
+     * How far off the trip is, and whether that is inside the 48 hours in
+     * which a cancellation earns no refund.
+     *
+     * @return array{hours: ?float, within: bool}
+     */
+    private function window(LimoLeg $leg): array
+    {
+        $hours = null;
+        if ($leg->start_at !== null) {
+            // Signed, so it goes negative once the trip time has passed — which
+            // still counts as inside the window, as it should.
+            $hours = round(Carbon::now()->diffInHours($leg->start_at, false), 2);
+        }
+
+        // No start time at all → treat as inside the window rather than handing
+        // out a refund the rule may not support.
+        return ['hours' => $hours, 'within' => $hours === null || $hours < self::REFUND_WINDOW_HOURS];
+    }
+
+    /**
+     * The trips "Cancel booking" cancels: every one still to run, in the
+     * booking's order. A trip already driven or already cancelled is not one.
+     *
+     * @return EloquentCollection<int, LimoLeg>
+     */
+    public function openTrips(LimoBooking $booking): EloquentCollection
+    {
+        return $booking->legs()
+            ->whereIn('status', LimoLeg::OPEN_STATUSES)
+            ->orderBy('sequence')
+            ->orderBy('id')
+            ->get()
+            ->each(static fn (LimoLeg $leg): LimoLeg => $leg->setRelation('legable', $booking));
+    }
+
+    /**
+     * What "Cancel booking" would mean for each trip still to run, said
+     * before anyone presses (2026-12-24). Nothing is written.
+     *
+     * Each trip follows the rule a single one does ({@see preview()}): paid
+     * and more than 48 hours away, the money is due back (or a coupon, when
+     * the office chooses that); paid and inside 48 hours, a coupon, or the
+     * payment kept while the coupon rule is off; nothing paid, nothing back.
+     *
+     * `amount` is a figure only where it can be known beforehand:
+     *   - `paid`: the money on the booking covers its bill (on the advance,
+     *     or on a paid invoice), so each trip gets its own price back, in
+     *     order, while money is left;
+     *   - `none`: nothing was paid.
+     * On a booking paid in part (`part`), or one marked paid by hand with
+     * less money on it than its bill (`part` too, with `received` at what is
+     * recorded, which can be nothing), the trips are worked out one after the
+     * other as they are cancelled, each changing what is left for the next.
+     * `amount` is null there, `outcome` is what the rule gives IF money was
+     * paid towards the trip, and the real answer is given after the press.
+     * Working it out here would mean writing a second copy of the money rules.
+     *
+     * @return array{
+     *     state: 'paid'|'part'|'none',
+     *     received: float,
+     *     coupons: bool,
+     *     trips: list<array{leg: LimoLeg, within_window: bool, outcome: string, amount: ?float}>,
+     *     refund: float,
+     *     refund_trips: int,
+     *     coupon: float,
+     *     coupon_trips: int
+     * }
+     */
+    public function bookingForecast(LimoBooking $booking): array
+    {
+        $coupons = $this->couponRuleOn();
+        $received = round($booking->amountReceived(), 3);
+        $settled = $booking->payment_status === LimoBooking::PAYMENT_PAID;
+        // "Paid" with the money to show for it, on the advance or on a paid
+        // invoice: such a booking stays paid as its trips go, so each trip is
+        // read the same way. The flag set by hand with neither is dropped at
+        // the first refund, and the trips after it are worked out as part paid.
+        $covered = $settled && ($booking->balanceDue() <= 0.0005 || $booking->settledByReceipt());
+        $state = $covered ? 'paid' : ($settled || $received > 0.0005 ? 'part' : 'none');
+        // Each trip's money comes out of what is left after the one before.
+        $held = $covered ? $this->stillHeld($booking) : 0.0;
+
+        $trips = [];
+        $refund = 0.0;
+        $coupon = 0.0;
+        $refundTrips = 0;
+        $couponTrips = 0;
+
+        foreach ($this->openTrips($booking) as $leg) {
+            $within = $this->window($leg)['within'];
+            $outcome = self::OUTCOME_NONE;
+            $amount = 0.0;
+
+            if ($state !== 'none') {
+                $outcome = match (true) {
+                    ! $within => self::OUTCOME_REFUNDED,
+                    $coupons => self::OUTCOME_COUPON,
+                    default => self::OUTCOME_FORFEITED,
+                };
+                $amount = $state === 'paid' ? round(min((float) $leg->net_amount, $held), 3) : null;
+                if ($amount !== null && $amount <= 0.001) {
+                    // The money ran out before this trip: nothing was paid for it.
+                    $outcome = self::OUTCOME_NONE;
+                    $amount = 0.0;
+                }
+            }
+
+            if ($outcome === self::OUTCOME_REFUNDED) {
+                $refundTrips++;
+                $refund += (float) $amount;
+                $held -= (float) $amount;
+            } elseif ($outcome === self::OUTCOME_COUPON) {
+                $couponTrips++;
+                $coupon += (float) $amount;
+                $held -= (float) $amount;
+            }
+
+            $trips[] = ['leg' => $leg, 'within_window' => $within, 'outcome' => $outcome, 'amount' => $amount];
+        }
+
+        return [
+            'state' => $state,
+            'received' => $received,
+            'coupons' => $coupons,
+            'trips' => $trips,
+            'refund' => round($refund, 3),
+            'refund_trips' => $refundTrips,
+            'coupon' => round($coupon, 3),
+            'coupon_trips' => $couponTrips,
         ];
     }
 
@@ -172,9 +296,12 @@ final class TripCancellation
      * `part` in the answer says the amount is what had been paid towards the
      * trip on a booking not yet settled, not the trip's price.
      *
+     * `$noLimit` gives the coupon, if one is made, no last day (2026-12-24).
+     * Who may ask for that is the caller's question (the owner alone).
+     *
      * @return array{outcome: string, amount: float, coupon: ?LimoCoupon, part: bool}
      */
-    public function cancel(LimoLeg $leg, ?string $reason = null, bool $refundAsCoupon = false): array
+    public function cancel(LimoLeg $leg, ?string $reason = null, bool $refundAsCoupon = false, bool $noLimit = false): array
     {
         // Read from the database, not the copy in hand: cancelling twice (two
         // people, a stale screen) would settle the money twice, and a trip
@@ -187,7 +314,7 @@ final class TripCancellation
         $preview = $this->preview($leg);
         $booking = $leg->legable instanceof LimoBooking ? $leg->legable : null;
 
-        return DB::transaction(function () use ($leg, $booking, $preview, $reason, $refundAsCoupon): array {
+        return DB::transaction(function () use ($leg, $booking, $preview, $reason, $refundAsCoupon, $noLimit): array {
             $outcome = self::OUTCOME_NONE;
             $amount = 0.0;
             $coupon = null;
@@ -213,7 +340,7 @@ final class TripCancellation
                     // a full refund the office chose to give as credit.
                     $outcome = self::OUTCOME_COUPON;
                     $charged = $preview['part'] ? $amount : null;
-                    $coupon = $this->issueCoupon($leg, $booking, $amount, $reason);
+                    $coupon = $this->issueCoupon($leg, $booking, $amount, $reason, $noLimit);
                 }
             }
 

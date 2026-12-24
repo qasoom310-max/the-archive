@@ -9,12 +9,14 @@
             "A new page lists every car the company owns. For each car you answer once: bought in cash, or on installments.",
             "For a car on installments you type who we pay, the monthly payment, the next payment date and the last payment date. The page counts the payments left and the balance by itself.",
             "When an installment is paid, press \"Paid\" and type the bank's transaction number. The page saves who pressed it, the date and the time, and shows them on the car's statement.",
+            "An installment marked \"Paid\" shows on Profit & Expenses in the month it was paid, on its own line \"Car installments\". Installments not paid yet are counted under \"Still owed today, do not spend\" and are put aside on \"Your money\".",
             "Only the owner and the accountant can open the page. It has a button on Home and a tab in Rent A Car."
         ],
         "ar": [
             "صفحة جديدة تعرض كل سيارة تملكها الشركة. لكل سيارة تجيب مرة واحدة: اشتُريت نقدًا أم بالأقساط.",
             "للسيارة التي بالأقساط تكتب لمن ندفع، والقسط الشهري، وتاريخ القسط القادم، وتاريخ آخر قسط. الصفحة تحسب الأقساط المتبقية والمبلغ المتبقي بنفسها.",
             "عند دفع قسط، اضغط «مدفوع» واكتب رقم العملية من البنك. الصفحة تحفظ من ضغط، والتاريخ والوقت، وتعرضها في كشف السيارة.",
+            "القسط المسجَّل «مدفوع» يظهر في الأرباح والمصروفات في الشهر الذي دُفع فيه، في سطر خاص «أقساط السيارات». والأقساط غير المدفوعة بعد تُحسب تحت «مستحق علينا اليوم، لا تصرفه» وتُحجز في صفحة «أموالك».",
             "المالك والمحاسب فقط يستطيعان فتح الصفحة. لها زر في الصفحة الرئيسية وتبويب في تأجير السيارات."
         ]
     },
@@ -25,7 +27,11 @@
             "You type only what the bank paper says: the monthly payment and two dates. The payment is counted on the same day of every month. If the last payment is a different amount, type it in its own box. The three figures at the top add all cars: what is to pay this month, the balance on all cars, and how many cars are on installments.",
             "\"Paid\" always closes the oldest installment that is not paid yet. The transaction number is a must, and the same number cannot be used twice on one car. If the amount you type is not the installment's amount, the page asks you once to check it. A late installment is written in red.",
             "A payment is never deleted. The owner can take one back from the statement with \"Take back\": that month becomes to pay again, and the line stays at the bottom of the statement with who took it back and when. After the last installment the car moves to \"Finished\" by itself.",
-            "Two parts are not there yet and come in the next updates: the payment showing in Profit & Expenses, and the reminder on the day a payment is due."
+            "Profit & Expenses has a new line under \"Money that went out this month\": \"Car installments\". It adds the installments marked \"Paid\", by the day each was paid. A payment taken back is not in it. A month before the page was first used says \"not counted yet\", because nothing was written down for it.",
+            "While no car is on installments yet and owned cars still wait for their answer, the line says \"not counted yet\" with the number of cars waiting. When every car is answered \"Cash\", there is no such cost and the line is not shown.",
+            "Do not also type an installment as a bill or as a monthly bill: it would be counted twice.",
+            "\"Still owed today, do not spend\" has a new row with the installments not paid yet up to the end of this month, the late ones included. It is the same figure as \"To pay this month\" on the Car installments page. \"Your money\" puts that amount aside under \"Put aside for bills\", and also next month's installments that fall due in the next 14 days, so a payment due on the first days of a month is not forgotten.",
+            "One part is not there yet and comes in the next update: the reminder on the day a payment is due."
         ],
         "ar": [
             "سابقًا لم يكن في النظام مكان لأقساط السيارات. ما بقي للدفع على السيارة، وأي شهر دُفع، كان يُحفظ خارج النظام.",
@@ -33,7 +39,11 @@
             "تكتب فقط ما في ورقة البنك: القسط الشهري وتاريخين. يُحسب القسط في نفس اليوم من كل شهر. إذا كان آخر قسط بمبلغ مختلف، اكتبه في خانته. الأرقام الثلاثة في الأعلى تجمع كل السيارات: المطلوب دفعه هذا الشهر، والمتبقي على كل السيارات، وعدد السيارات التي بالأقساط.",
             "«مدفوع» يغلق دائمًا أقدم قسط لم يُدفع. رقم العملية إلزامي، ولا يُستخدم الرقم نفسه مرتين على سيارة واحدة. إذا كان المبلغ الذي كتبته ليس مبلغ القسط، تسألك الصفحة مرة واحدة أن تراجعه. القسط المتأخر يُكتب بالأحمر.",
             "الدفعة لا تُحذف أبدًا. المالك يستطيع التراجع عنها من الكشف بزر «تراجع»: يعود ذلك الشهر مستحقًا للدفع، ويبقى السطر في أسفل الكشف مع اسم من تراجع ومتى. بعد آخر قسط تنتقل السيارة إلى «منتهية» بنفسها.",
-            "جزءان غير موجودين بعد ويأتيان في التحديثات القادمة: ظهور الدفعة في الأرباح والمصروفات، والتذكير في يوم استحقاق القسط."
+            "في الأرباح والمصروفات سطر جديد تحت «المال الذي خرج هذا الشهر»: «أقساط السيارات». يجمع الأقساط المسجَّلة «مدفوع»، بحسب يوم دفع كل قسط. الدفعة التي تم التراجع عنها لا تُحسب. والشهر الذي يسبق أول استخدام للصفحة يُكتب عنده «لم يُحسب بعد»، لأن لا شيء سُجِّل عنه.",
+            "ما دامت لا توجد سيارة بالأقساط بعد وهناك سيارات نملكها تنتظر الإجابة، يُكتب عند السطر «لم يُحسب بعد» مع عدد السيارات المنتظرة. وعندما تكون إجابة كل السيارات «نقدًا»، لا توجد هذه التكلفة ولا يظهر السطر.",
+            "لا تكتب القسط أيضًا كفاتورة أو كفاتورة شهرية: سيُحسب مرتين.",
+            "تحت «مستحق علينا اليوم، لا تصرفه» سطر جديد فيه الأقساط غير المدفوعة بعد حتى نهاية هذا الشهر، ومنها المتأخرة. هو نفس رقم «المطلوب دفعه هذا الشهر» في صفحة أقساط السيارات. وصفحة «أموالك» تحجز هذا المبلغ تحت «محجوز للفواتير»، وتحجز أيضًا أقساط الشهر القادم التي تستحق خلال 14 يومًا، حتى لا يُنسى قسط يستحق في أول أيام الشهر.",
+            "جزء واحد غير موجود بعد ويأتي في التحديث القادم: التذكير في يوم استحقاق القسط."
         ]
     },
     "guide": {
@@ -45,7 +55,8 @@
             "When an installment is paid, press \"Paid\" beside the car. Check the amount and the day, type the transaction number from the bank, and press \"Paid\".",
             "To see what was paid, press the three dots beside the car, then \"Statement\".",
             "To correct an amount or a date, press the three dots, then \"Change the amounts or dates\".",
-            "A payment marked by mistake: the owner opens \"Statement\" and presses \"Take back\" beside it."
+            "A payment marked by mistake: the owner opens \"Statement\" and presses \"Take back\" beside it.",
+            "To see what was paid in a month, open Profit & Expenses, choose the month, and look at the line \"Car installments\" under \"Money that went out this month\". \"Open Car installments\" under it takes you back to the page."
         ],
         "ar": [
             "في الصفحة الرئيسية اضغط «أقساط السيارات». أو افتح تأجير السيارات واضغط تبويب «أقساط السيارات».",
@@ -55,7 +66,8 @@
             "عند دفع قسط، اضغط «مدفوع» بجانب السيارة. راجع المبلغ واليوم، اكتب رقم العملية من البنك، واضغط «مدفوع».",
             "لرؤية ما دُفع، اضغط النقاط الثلاث بجانب السيارة ثم «الكشف».",
             "لتصحيح مبلغ أو تاريخ، اضغط النقاط الثلاث ثم «تغيير المبالغ أو التواريخ».",
-            "دفعة سُجّلت بالخطأ: المالك يفتح «الكشف» ويضغط «تراجع» بجانبها."
+            "دفعة سُجّلت بالخطأ: المالك يفتح «الكشف» ويضغط «تراجع» بجانبها.",
+            "لرؤية ما دُفع في شهر، افتح الأرباح والمصروفات، اختر الشهر، وانظر إلى سطر «أقساط السيارات» تحت «المال الذي خرج هذا الشهر». و«فتح أقساط السيارات» تحته يعيدك إلى الصفحة."
         ]
     },
     "images": [
@@ -93,6 +105,30 @@
             "caption": {
                 "en": "Home, for the owner. After: the button \"Car installments\" sits with the money buttons.",
                 "ar": "الصفحة الرئيسية للمالك. بعد: زر «أقساط السيارات» مع أزرار المال."
+            }
+        },
+        {
+            "before": "profit-before.png",
+            "after": "profit-after.png",
+            "caption": {
+                "en": "Profit & Expenses (demo data), \"Money that went out this month\". After: the line \"Car installments\" with what was paid this month.",
+                "ar": "الأرباح والمصروفات (بيانات تجريبية)، «المال الذي خرج هذا الشهر». بعد: سطر «أقساط السيارات» وما دُفع هذا الشهر."
+            }
+        },
+        {
+            "before": "owed-before.png",
+            "after": "owed-after.png",
+            "caption": {
+                "en": "\"Still owed today, do not spend\" (demo data). After: the installments not paid yet are in it.",
+                "ar": "«مستحق علينا اليوم، لا تصرفه» (بيانات تجريبية). بعد: الأقساط غير المدفوعة بعد ضمنه."
+            }
+        },
+        {
+            "before": "your-money-before.png",
+            "after": "your-money-after.png",
+            "caption": {
+                "en": "\"Your money\", the line \"Put aside for bills\" opened (demo data). After: this month's unpaid installments and next month's near ones are put aside.",
+                "ar": "«أموالك»، سطر «محجوز للفواتير» مفتوحًا (بيانات تجريبية). بعد: أقساط هذا الشهر غير المدفوعة وأقساط الشهر القادم القريبة محجوزة."
             }
         }
     ]

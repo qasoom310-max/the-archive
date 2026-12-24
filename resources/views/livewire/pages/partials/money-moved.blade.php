@@ -19,6 +19,7 @@
         'other_companies' => __('Other companies (their cars)'),
         'bills' => __('Bills (fuel, tolls, parts, food, wash and the rest)'),
         'maintenance' => __('Car maintenance (Rent A Car)'),
+        'car_installments' => __('Car installments'),
         'salaries' => __('Salaries'),
         'monthly_bills' => __('Monthly bills (rent, electricity and water, and the like)'),
     ];
@@ -34,6 +35,7 @@
             : __('No payment to another company has ever been recorded here.'),
         'bills' => __('No bill has ever been typed in Limousine Expenses or on a petty cash.'),
         'maintenance' => __('No job in Rent A Car Maintenance has ever been marked in progress or done.'),
+        'car_installments' => __('No car is marked on installments yet. Cars we own that still wait for an answer on the Car installments page: :count.', ['count' => $moved['cars_not_answered']]),
         'salaries' => $moved['set_up']['salaries']
             ? __('Staff are set up on Payroll, but no salary has ever been marked paid there.')
             : __('No staff are set up on Payroll.'),
@@ -94,6 +96,7 @@
         'vat' => __('VAT for the period running now'),
         'monthly_bills' => __("This month's monthly bills not marked paid"),
         'salaries' => __("This month's salaries not paid"),
+        'car_installments' => __('Car installments not paid yet, up to the end of this month'),
         'other_companies' => __('Other companies (their cars)'),
     ];
 
@@ -111,6 +114,9 @@
     $pill = 'shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700';
     $card = 'rounded-xl bg-white shadow-sm ring-1 ring-chrome-900/5';
     $link = 'mt-1 inline-block text-xs font-medium text-primary-700 hover:underline';
+    // The Car installments page opens for the owner and the accountant only.
+    $mayOpenCarInstallments = \Illuminate\Support\Facades\Route::has('rental.car_installments.index')
+        && (auth()->user()?->canConfirmPayments() ?? false);
 @endphp
 
 <section class="mt-6 space-y-3" data-money-moved>
@@ -268,6 +274,18 @@
                                     <p class="mt-1 text-xs text-chrome-500">
                                         {{ __('Garage jobs in progress or done, by the date of the job. The book does not say when a job was paid, so this is close, not exact.') }}
                                     </p>
+                                @endif
+                                @break
+
+                            @case('car_installments')
+                                @if ($line['amount'] !== null)
+                                    <p class="mt-1 text-xs text-chrome-500">
+                                        {{ __('Installments marked paid on the Car installments page, by the day each was paid.') }}
+                                        {{ __('Do not also type an installment as a bill or as a monthly bill, or it is counted twice.') }}
+                                    </p>
+                                @endif
+                                @if ($mayOpenCarInstallments)
+                                    <a href="{{ route('rental.car_installments.index') }}" wire:navigate class="{{ $link }}" data-open-car-installments>{{ __('Open Car installments') }}</a>
                                 @endif
                                 @break
 
@@ -464,6 +482,10 @@
                                 @if ($moved['sections']['rental'])
                                     {{ __('Rent A Car cars rented in are not in it.') }}
                                 @endif
+                            </p>
+                        @elseif ($row['key'] === 'car_installments')
+                            <p class="mt-1 text-xs text-chrome-500" data-owed-car-installments>
+                                {{ __('The same figure as "To pay this month" on the Car installments page. Late payments are in it.') }}
                             </p>
                         @elseif ($row['key'] === 'deposits')
                             <p class="mt-1 text-xs text-chrome-500">

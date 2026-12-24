@@ -15,6 +15,7 @@ use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoPayout;
 use Modules\Limousine\Models\LimoPettyTopup;
 use Modules\Limousine\Models\LimoSafetyMoney;
+use Modules\Rental\Support\CarInstallmentsMoney;
 
 /**
  * The owner's "Your money" page: what may be taken out of the business today.
@@ -361,6 +362,12 @@ final class YourMoney
             }
         }
 
+        $carsSoon = $this->carInstallmentsDueSoon($now);
+        if ($carsSoon > 0) {
+            $parts[] = ['key' => 'car_installments_next', 'fils' => $carsSoon, 'state' => self::COUNTED];
+            $fils += $carsSoon;
+        }
+
         $petty = $this->pettyWeek($now);
         if ($petty !== null) {
             $parts[] = ['key' => 'petty', 'fils' => $petty, 'state' => self::COUNTED];
@@ -406,6 +413,27 @@ final class YourMoney
         }
 
         return $fils;
+    }
+
+    /**
+     * Next month's car installments whose day falls within
+     * {@see BILL_DAYS_AHEAD} days, for the same reason as the bills above:
+     * this month's unpaid ones are counted already (a row of asideToday()),
+     * and one due on the 1st must not appear only on the day it is paid.
+     */
+    private function carInstallmentsDueSoon(Carbon $now): int
+    {
+        if (! CarInstallmentsMoney::ready()) {
+            return 0;
+        }
+
+        $monthEnd = $now->copy()->endOfMonth();
+        $horizon = $now->copy()->addDays(self::BILL_DAYS_AHEAD)->endOfDay();
+        if ($horizon->lte($monthEnd)) {
+            return 0;
+        }
+
+        return (new CarInstallmentsMoney())->dueFils($horizon, $monthEnd);
     }
 
     /**

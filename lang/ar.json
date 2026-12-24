@@ -6120,5 +6120,12 @@
     "confirmed by :name on :time": "أكّدها :name في :time",
     "last on :date": "الأخير في :date",
     "taken back by :name on :time": "تراجع عنها :name في :time",
-    "the payment of :date": "قسط :date"
+    "the payment of :date": "قسط :date",
+    "Car installments not paid yet, up to the end of this month": "أقساط السيارات غير المدفوعة بعد، حتى نهاية هذا الشهر",
+    "Do not also type an installment as a bill or as a monthly bill, or it is counted twice.": "لا تكتب القسط أيضًا كفاتورة أو كفاتورة شهرية، وإلا حُسب مرتين.",
+    "Installments marked paid on the Car installments page, by the day each was paid.": "الأقساط المسجّلة كمدفوعة في صفحة أقساط السيارات، بحسب يوم دفع كل قسط.",
+    "Next month's car installments that fall due in the next :count days": "أقساط سيارات الشهر القادم التي تستحق خلال :count يومًا",
+    "No car is marked on installments yet. Cars we own that still wait for an answer on the Car installments page: :count.": "لا توجد سيارة مسجّلة بالأقساط بعد. سياراتنا التي ما زالت تنتظر إجابة في صفحة أقساط السيارات: :count.",
+    "Open Car installments": "فتح أقساط السيارات",
+    "The same figure as \"To pay this month\" on the Car installments page. Late payments are in it.": "نفس رقم «المطلوب دفعه هذا الشهر» في صفحة أقساط السيارات. الأقساط المتأخرة ضمنه."
 }

@@ -67,7 +67,7 @@ final class QuotationMail extends Mailable
             facts: $facts,
             attachments: [],
             label: 'Quotation ' . $reference,
-        );
+        )->about($this->quote);
     }
 
     public function envelope(): Envelope

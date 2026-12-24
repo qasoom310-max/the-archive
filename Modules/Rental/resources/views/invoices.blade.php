@@ -104,6 +104,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marksFor($invoices); @endphp
                 @forelse ($invoices as $invoice)
                     @php
                         $sb = [
@@ -119,7 +121,7 @@
                                    class="rounded border-chrome-300 text-primary-600 focus:ring-primary-500"
                                    aria-label="{{ $invoice->reference }}">
                         </td>
-                        <td class="px-4 py-2 font-medium text-chrome-800">{{ $invoice->reference }}</td>
+                        <td class="px-4 py-2 font-medium text-chrome-800">{{ $invoice->reference }}@if (isset($emailMarks[$invoice->id]))<div class="mt-0.5"><x-email-seen :mark="$emailMarks[$invoice->id]" /></div>@endif</td>
                         <td class="px-4 py-2 text-chrome-700">{{ $invoice->customer?->name ?? '—' }}</td>
                         <td class="px-4 py-2 text-chrome-600">{{ $invoice->issue_date?->isoFormat('DD-MMM-YYYY') ?? '—' }}</td>
                         <td class="px-4 py-2 text-end font-medium text-chrome-800">{{ \App\Erp\Views\ValueFormat::money($invoice->total) }}</td>

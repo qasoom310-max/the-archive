@@ -628,6 +628,12 @@
                 {{-- One row per LEG: each is dispatched separately, with its own
                      reference, car and status. Payment belongs to the parent
                      booking, so every leg of a paid job reads "paid". --}}
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php
+                    $bookingKind = (new \Modules\Limousine\Models\LimoBooking())->getMorphClass();
+                    $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marks($bookingKind, collect($legs->items())
+                        ->where('legable_type', $bookingKind)->pluck('legable_id')->map(static fn ($id): int => (int) $id)->all());
+                @endphp
                 @forelse ($legs as $i => $leg)
                     @php
                         $row = $rows[$leg->id];
@@ -688,6 +694,9 @@
                                 ])
                             @endif
                             <span class="block text-[11px] font-normal text-chrome-600">{{ $row['booking_reference'] }}</span>
+                            @if ($leg->legable_type === $bookingKind)
+                                <x-email-seen :mark="$emailMarks[(int) $leg->legable_id] ?? null" class="mt-0.5" />
+                            @endif
                             {{-- Phone only: who took the booking and when, under the number
                                  (the Added by column is off below sm). --}}
                             <div class="mt-0.5 text-[11px] font-normal leading-tight text-chrome-500 sm:hidden" data-added-by-phone>

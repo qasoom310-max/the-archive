@@ -60,7 +60,7 @@ final class ReceiptMail extends Mailable
             facts: $facts,
             attachments: [],
             label: 'Receipt ' . $reference,
-        );
+        )->about($this->receipt);
     }
 
     public function envelope(): Envelope

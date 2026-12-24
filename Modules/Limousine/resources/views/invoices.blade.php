@@ -192,6 +192,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
+                {{-- Emailed / Opened / Link pressed: one query for the page (x-email-seen). --}}
+                @php $emailMarks = app(\App\Erp\Mail\EmailTracking::class)->marksFor($invoices); @endphp
                 @forelse ($invoices as $invoice)
                     @php
                         $sb = ['unpaid' => 'bg-amber-100 text-amber-700', 'partial' => 'bg-sky-100 text-sky-700', 'paid' => 'bg-emerald-100 text-emerald-700'][$invoice->status] ?? 'bg-chrome-200 text-chrome-700';
@@ -205,6 +207,7 @@
                         </td>
                         <td class="px-4 py-2 font-medium text-chrome-800">
                             {{ $invoice->reference }}
+                            <x-email-seen :mark="$emailMarks[$invoice->id] ?? null" class="ms-1" />
                             @if ($invoice->bulkInvoice)
                                 <span class="ms-1 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700" title="{{ __('In bulk invoice :reference', ['reference' => $invoice->bulkInvoice->reference]) }}" data-in-bulk>{{ $invoice->bulkInvoice->reference }}</span>
                             @endif

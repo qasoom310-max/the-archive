@@ -7232,3 +7232,38 @@ changes nothing, so a run can be repeated.
 - `fares` (Website fares) has no look-only mode: whoever holds it can change the prices the
   website shows and press "Send update to website". Say so before giving it.
 - Tests: `UserPageCommandTest` (8), `ReportPagesTest` (+1, the screen's rules and its log line).
+
+**Emails to customers: "Opened" and "Link pressed" (shipped 2026-12-24, the owner's request).**
+`App\Erp\Mail\EmailTracking` (a singleton, wired in `AppServiceProvider` to `MessageSending` /
+`MessageSent`) follows every email drawn by the customer layout THAT KNOWS ITS RECORD:
+`CustomerDocument::about($model)` sets `recordType` / `recordId`. An email with no record (a note
+to staff, the Settings test send, a preview, Abdullah's `WebCustomerMail`, which has its own view)
+is left exactly as it was. **A new customer email must end with `->about($record)` or it is not
+followed and shows on no list.**
+- At sending: one row in `customer_email_tracks` (core migration `2026_12_24_100002`, per
+  database; token = 40 random characters), a hidden 1×1 picture before `</body>`, and the BUTTON
+  (first `href` of `button['url']` only) pointed at the ERP. The same address written out under
+  the button is NOT changed: link text that differs from its target reads as phishing, and it
+  must work if the ERP is down. `sent_at` is set at `MessageSent`; a row without it (the send
+  failed) is never shown and never counted.
+- Public, stateless routes in `routes/api.php` (no session): `/api/mail/{ws}/{token}/seen.gif`
+  (always the same dot, never cached, whatever the token) and `/api/mail/{ws}/{token}/go`
+  (redirects to the row's saved `link_url`, NEVER to anything from the request: it cannot be an
+  open redirect; 404 with no row or no link). `{ws}` is the workspace id, resolved through
+  `WorkspaceManager::runFor()`. `throttle:60,1`. HEAD is answered but not counted, and anything in
+  the first `EmailTracking::QUIET_SECONDS` (10) after sending is a mail filter, not the customer.
+- First open / first press write `email_opened` / `email_link` on the record's own history
+  (`ActivityLogger::logFor`, actor "System"). A press also sets the opened time (pictures off).
+- Lists: `<x-email-seen :mark="…" />` draws Emailed (grey) / Opened (blue) / Link pressed
+  (green) with the day; marks for a page come from ONE query, `EmailTracking::marksFor($page)`
+  (or `marks($morphClass, $ids)`; the bookings list asks by booking, so every trip of a booking
+  shows the same mark). On Limousine Bookings / Quotations / Invoices / Receipts and Rent A Car
+  Orders / Quotations / Invoices / Receipts, under or beside the number (a phone shows it
+  without a sideways swipe). The best news of all emails for a record wins; the address and day
+  are the newest email's.
+- Wording rule (the owner agreed): "Opened" is a hint, never proof (iPhone Mail fetches pictures
+  by itself; Outlook hides them), and nothing ever says "not opened" or "ignored". Opening an
+  attached PDF cannot be seen.
+- Not built: a page listing every email; marks on the forms; coupons and website requests are
+  followed (rows exist) but have no mark on their lists.
+- Tests: `CustomerEmailTrackingTest` (14).

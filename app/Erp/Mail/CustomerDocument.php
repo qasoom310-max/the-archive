@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Erp\Mail;
 
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * One email to a customer: what to say, what to show and what to attach.
  * Its wording comes from {@see EmailTemplates::compose()}; every customer
@@ -33,7 +35,39 @@ final readonly class CustomerDocument
         public array $outro = [],
         public ?array $callout = null,
         public ?array $button = null,
+        /** The record this email is about ({@see about()}). Null: a note to staff, a test, a preview. */
+        public ?string $recordType = null,
+        public ?int $recordId = null,
     ) {}
+
+    /**
+     * Say which record this email is about (the quotation, the invoice, the
+     * receipt, the booking). Only an email that knows its record is followed
+     * for "opened" and "link pressed" ({@see EmailTracking}), and shows on
+     * that record's line. Leave it off for an email to staff.
+     */
+    public function about(?Model $record): self
+    {
+        if ($record === null || ! $record->exists) {
+            return $this;
+        }
+
+        return new self(
+            subject: $this->subject,
+            heading: $this->heading,
+            customerName: $this->customerName,
+            paragraphs: $this->paragraphs,
+            facts: $this->facts,
+            attachments: $this->attachments,
+            label: $this->label,
+            withTerms: $this->withTerms,
+            outro: $this->outro,
+            callout: $this->callout,
+            button: $this->button,
+            recordType: $record->getMorphClass(),
+            recordId: (int) $record->getKey(),
+        );
+    }
 
     /**
      * Build one from a template: the wording is the database's, the facts,

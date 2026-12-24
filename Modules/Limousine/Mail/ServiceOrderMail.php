@@ -51,7 +51,7 @@ final class ServiceOrderMail extends Mailable
             attachments: [],
             label: 'Service order ' . $reference,
             buttonUrl: $this->signUrl,
-        );
+        )->about($booking);
     }
 
     public function envelope(): Envelope

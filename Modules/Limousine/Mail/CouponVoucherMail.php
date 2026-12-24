@@ -59,7 +59,7 @@ final class CouponVoucherMail extends Mailable
             attachments: [],
             label: 'Coupon ' . $code,
             callout: ['title' => $code, 'lines' => $lines],
-        );
+        )->about($this->coupon);
     }
 
     public function envelope(): Envelope

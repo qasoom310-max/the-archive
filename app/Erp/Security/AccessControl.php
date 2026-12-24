@@ -39,6 +39,14 @@ final class AccessControl
             return $permission === Permission::Read && $user->canConfirmPayments();
         }
 
+        if ($modelKey === self::CAR_INSTALLMENTS_MODEL) {
+            // Read only. Answering a car, marking an installment paid and
+            // taking a payment back are the page's own buttons, each with its
+            // own check; the generic list and form engine may never add,
+            // change or delete one.
+            return $permission === Permission::Read && $user->canConfirmPayments();
+        }
+
         if ($modelKey === self::COUPON_MODEL) {
             // Read only. Giving, using, sending and taking back a coupon are the
             // page's own buttons, each with its own check; the generic list and
@@ -82,6 +90,14 @@ final class AccessControl
      * tab, its pages and its downloads all answer to this one rule.
      */
     public const MONEY_TO_PAY_MODEL = 'limousine.money_to_pay';
+
+    /**
+     * Rent A Car → Car installments (how each owned car was bought, what is
+     * still to pay, and marking an installment paid) is for the owner and the
+     * accountant only, like Money to pay: not other admins, and not anyone a
+     * group rule or an app grant would otherwise let in.
+     */
+    public const CAR_INSTALLMENTS_MODEL = 'rental.car_installments';
 
     /**
      * Limousine → Coupons has a tab of its own and no access rows of its own:

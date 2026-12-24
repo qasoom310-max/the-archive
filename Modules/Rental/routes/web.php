@@ -34,6 +34,7 @@ use Modules\Rental\Livewire\BranchForm;
 use Modules\Rental\Livewire\WebBookings;
 use Modules\Rental\Livewire\WebBookingSettings;
 use Modules\Rental\Livewire\Branches;
+use Modules\Rental\Livewire\CarInstallments;
 use Modules\Rental\Livewire\CustomerForm;
 use Modules\Rental\Livewire\DepositRefunds;
 use Modules\Rental\Livewire\Customers;
@@ -258,6 +259,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/rental/extra', Extras::class)->name('rental.extra.index');
     Route::get('/app/rental/extra/new', ExtraForm::class)->name('rental.extra.create');
     Route::get('/app/rental/extra/{id}', ExtraForm::class)->whereNumber('id')->name('rental.extra.edit');
+
+    // Car installments (2026-12-24): how each owned car was bought and what is
+    // still to pay. The slug matches the model key rental.car_installments, so
+    // the tab in the menu leads here. Owner and accountant only.
+    Route::get('/app/rental/car_installments', CarInstallments::class)->name('rental.car_installments.index');
 
     Route::post('/app/rental/driver/import', RentalDriverImportController::class)->name('rental.driver.import');
     Route::get('/app/rental/driver', Drivers::class)->name('rental.driver.index');

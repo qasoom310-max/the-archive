@@ -245,6 +245,10 @@ final class LimoDriverBillLinkTest extends TestCase
     {
         $approver = Auth::user();
         $this->assertInstanceOf(User::class, $approver);
+        // An apostrophe on purpose. The page writes it as &#039;, and this test
+        // compared the raw name: it failed whenever the factory happened to
+        // make up a name like O'Connell, and held back an upload (2026-12-24).
+        $approver->forceFill(['name' => 'Sam O\'Demo'])->save();
         $bill = LimoDriverBill::query()->create(['driver_id' => $this->driver->id, 'leg_id' => $this->leg->id, 'photo_path' => 'limo_expense_bills/drivers/c.jpg',
             'draft' => ['date' => now()->toDateString(), 'payee' => 'Demo Station', 'category' => 'fuel', 'currency' => 'BHD', 'net_amount' => 10, 'vat_rate' => 10, 'notes' => '', 'check' => []]]);
 
@@ -262,12 +266,12 @@ final class LimoDriverBillLinkTest extends TestCase
         $this->get('/app/limousine/expense/' . $expense->id)->assertOk()
             ->assertSee('data-scan-source="driver"', false)
             ->assertSee('Scanned by the driver')
-            ->assertSee('Approved by ' . $approver->name . ' on', false);
+            ->assertSee('Approved by ' . $approver->name . ' on');
         Livewire::test(\App\Livewire\Views\ListView::class, ['model' => LimoExpense::class, 'modelKey' => 'limousine.expense'])
             ->assertSeeInOrder(['Scanned by', 'Approved by', 'Sam Driver', 'Driver', $approver->name])
             // Two more columns: a date or an amount is not broken over two lines to make room.
             ->assertSeeHtml('lg:whitespace-nowrap');
-        Livewire::test(DriverBills::class)->assertSee('approved by ' . $approver->name . ' on', false);
+        Livewire::test(DriverBills::class)->assertSee('approved by ' . $approver->name . ' on');
     }
 
     /** The checked bills stay one press away when nothing waits: the owner could not find them. */

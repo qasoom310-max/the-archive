@@ -169,6 +169,13 @@ final class Bookings extends Component
     public bool $cancelAsCoupon = false;
 
     /**
+     * Cancelled trip whose recorded refund is being given as a coupon
+     * instead, or null when that box is shut ({@see openRefundCoupon()}).
+     */
+    #[Locked]
+    public ?int $refundCouponId = null;
+
+    /**
      * Quick-edit field values, keyed by column. A flat array keeps the dialog
      * declarative — adding a field is one entry here plus one input.
      *
@@ -1118,6 +1125,65 @@ final class Bookings extends Component
         session()->flash('booking_status', $refusal ?? __('Trip :trip is back in the queue.', ['trip' => (string) $leg->reference]));
     }
 
+    /**
+     * A refund already recorded, given as a coupon instead: open the box that
+     * says what it means. A correction to a closed trip, so it is the owner's
+     * or the Accountant's, like putting a trip back. Asked again on every
+     * step: the menu item being hidden stops nobody.
+     */
+    public function openRefundCoupon(int $legId): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(\Modules\Limousine\Support\TripLock::mayCorrect(Auth::user()), 403);
+
+        $leg = LimoLeg::query()->with('legable')->find($legId);
+        if ($leg === null) {
+            return;
+        }
+
+        // Said now, not after the button: a stale row may offer what is gone.
+        $refusal = app(TripCancellation::class)->refundCouponRefusal($leg);
+        if ($refusal !== null) {
+            session()->flash('booking_status', $refusal);
+
+            return;
+        }
+
+        $this->refundCouponId = $legId;
+    }
+
+    public function closeRefundCoupon(): void
+    {
+        $this->refundCouponId = null;
+    }
+
+    /** Give the coupon and take the refund off the record. */
+    public function confirmRefundCoupon(): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(\Modules\Limousine\Support\TripLock::mayCorrect(Auth::user()), 403);
+
+        if ($this->refundCouponId === null) {
+            return;
+        }
+
+        $leg = LimoLeg::query()->with('legable')->find($this->refundCouponId);
+        $this->closeRefundCoupon();
+        if ($leg === null) {
+            return;
+        }
+
+        $result = app(TripCancellation::class)->refundToCoupon($leg);
+
+        session()->flash('booking_status', is_string($result)
+            ? $result
+            : __('Trip :trip: the refund of :amount is now coupon :code. Send it to the customer from the Coupons page.', [
+                'trip' => (string) $leg->reference,
+                'amount' => ValueFormat::money((float) $result->amount),
+                'code' => (string) $result->code,
+            ]));
+    }
+
     /** Mark a running trip finished. */
     public function completeLeg(int $legId): void
     {
@@ -1586,6 +1652,10 @@ final class Bookings extends Component
             }
         }
 
+        $refundCouponLeg = $this->refundCouponId !== null
+            ? LimoLeg::query()->with('legable')->find($this->refundCouponId)
+            : null;
+
         return view('limousine::bookings', [
             'mayDeleteBookings' => $this->mayDeleteRecords(),
             'savedBooking' => $savedBooking,
@@ -1673,6 +1743,14 @@ final class Bookings extends Component
                 ? app(TripCancellation::class)->preview(
                     LimoLeg::query()->with('legable')->findOrFail($this->cancellingId)
                 )
+                : null,
+            // A recorded refund can be given as a coupon instead only while
+            // the coupon rule is on: the switch that hides the tick above too.
+            'couponRuleOn' => app(TripCancellation::class)->couponRuleOn(),
+            'refundCouponLeg' => $refundCouponLeg,
+            // The day the coupon would run out, shown before it is given.
+            'refundCouponUntil' => $refundCouponLeg !== null && $refundCouponLeg->legable instanceof LimoBooking
+                ? app(TripCancellation::class)->couponValidUntil($refundCouponLeg->legable)
                 : null,
             'bookingTypes' => LimoBooking::bookingTypeOptions(),
             'rateTypes' => LimoBooking::rateTypeOptions(),

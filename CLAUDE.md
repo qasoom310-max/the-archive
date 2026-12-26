@@ -3919,6 +3919,14 @@ Not deployed by `deploy.yml` (`wp-plugin/` is excluded). It is uploaded as a ZIP
   - The title goes through `pre_get_document_title`, which WordPress prints UNESCAPED, so it is returned as `esc_html(wp_strip_all_tags())`. No other filter hands ERP text to core output.
   - JSON-LD: `Car` with an `Offer` (BHD, `valueAddedTaxIncluded`, per DAY or MON, seller `AutoRental` with areaServed), `FAQPage` and `BreadcrumbList`. It is hex-escaped so it can't close the script tag.
   - The list's filters work in the browser, so filtered views have no URLs to index.
+- **1.1.1 (2026-12-26): the pages print their own `<title>`.** The first upload to the live site showed the
+  test pages with NO `<title>` at all: Rank Math takes WordPress's own title off and prints one inside its
+  head block, and `take_over_head()` switches that block off on our pages. `WRC_Seo::head()` now prints
+  `<title>` itself and `take_over_head()` removes WordPress's (`_wp_render_title_tag`,
+  `_block_template_render_title_tag`), so there is exactly one whatever the theme or another plugin does.
+  Test: `tests/head.php` (24 checks; fails on the 1.1.0 file). The plugin is uploaded by hand as a ZIP
+  (`php tests/build-zip.php <file>`); the ERP upload never carries it. No What's-new entry: nothing an
+  ERP user can see.
 - **"Request booking" → the ERP's `booking-request` (step 4), wired 2026-12-07.** WhatsApp links still carry the car and the chosen dates.
   - **Form:** on the car page (EN/AR). It has name, phone (with a Bahrain/GCC hint), email and notes. Dates, delivery, collection and extras are taken from the price-check form; if no dates are chosen it says "press Check first".
     - A honeypot field `wrc_zq7_fax` (`WRC_Booking::HONEYPOT`, a nonsense name with a neutral label, so autofill never fills it) is hidden off-screen.

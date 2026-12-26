@@ -3,7 +3,7 @@
  * Plugin Name:       Wanaan Rent Cars
  * Plugin URI:        https://www.wanaan-bh.com
  * Description:       The rental car list and car pages, run entirely from the Wanaan ERP (Rent Car Fares): cars, pictures, prices with VAT, extras, delivery places, SEO and FAQ. Live price and availability per car; booking on WhatsApp (online requests come with the ERP's booking step). Replaces the Booking & Rental Manager car pages on switch-over day.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Wanaan
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WRC_VERSION', '1.1.0' );
+define( 'WRC_VERSION', '1.1.1' );
 define( 'WRC_FILE', __FILE__ );
 define( 'WRC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WRC_URL', plugin_dir_url( __FILE__ ) );

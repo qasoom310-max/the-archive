@@ -42,6 +42,13 @@ final class WRC_Seo {
 		}
 		remove_action( 'wp_head', 'rel_canonical' );
 		remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+		// The <title> is printed by head() below, never by WordPress here. Rank Math
+		// takes WordPress's own <title> off and prints one inside its head block; that
+		// block is switched off on these pages, so they came out with NO <title> at all
+		// (seen on the live test pages, 2026-12-26). Taking WordPress's off as well means
+		// there is exactly one, whatever the theme or another plugin does.
+		remove_action( 'wp_head', '_wp_render_title_tag', 1 );
+		remove_action( 'wp_head', '_block_template_render_title_tag', 1 );
 		add_filter( 'wp_robots', '__return_empty_array', 99 );
 		add_filter( 'pre_get_document_title', array( __CLASS__, 'title' ), 99999 );
 		add_filter( 'language_attributes', array( __CLASS__, 'language_attributes' ), 99 );
@@ -119,6 +126,7 @@ final class WRC_Seo {
 		$lang = self::$page['lang'];
 
 		echo "\n<!-- Wanaan Rent Cars -->\n";
+		echo '<title>' . esc_html( wp_strip_all_tags( $meta['title'] ) ) . '</title>' . "\n";
 		if ( '' !== $meta['description'] ) {
 			echo '<meta name="description" content="' . esc_attr( $meta['description'] ) . '">' . "\n";
 		}

@@ -127,7 +127,7 @@ final class DriverTripController
      * The driver's papers for the page: the welcome paper when the trip has a
      * passenger name, and where his authorization stands.
      *
-     * @return array{welcomeUrl: string|null, authorizationUrl: string, authorization: \Modules\Limousine\Models\LimoDriverAuthorization|null}|null
+     * @return array{welcomeUrl: string|null, welcomeRequested: bool, authorizationUrl: string, authorization: \Modules\Limousine\Models\LimoDriverAuthorization|null}|null
      */
     private function papers(LimoLeg $trip, int $driver, Request $request): ?array
     {
@@ -139,6 +139,7 @@ final class DriverTripController
 
         return [
             'welcomeUrl' => $papers->welcomeFor($trip)['pax'] !== '' ? $links['welcome'] : null,
+            'welcomeRequested' => $papers->welcomeRequested($trip),
             'authorizationUrl' => $links['authorization'],
             'authorization' => $papers->current($driver),
         ];

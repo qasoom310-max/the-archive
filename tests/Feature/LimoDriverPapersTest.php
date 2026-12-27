@@ -70,6 +70,21 @@ final class LimoDriverPapersTest extends TestCase
             ->assertDontSee('data-authorization-taken', false);
     }
 
+    public function test_a_welcome_paper_the_customer_asked_for_blinks_with_print_me(): void
+    {
+        // No meet & greet: the plain button, no blinking.
+        $this->get((string) DriverTripLink::for($this->leg))->assertOk()
+            ->assertSee('data-welcome-paper', false)
+            ->assertDontSee('data-welcome-print-me', false);
+
+        $this->leg->legable->forceFill(['meet_greet' => true])->save();
+
+        $this->get((string) DriverTripLink::for($this->leg->refresh()))->assertOk()
+            ->assertSee('data-welcome-print-me', false)
+            ->assertSee('Print me')
+            ->assertSee('اطبعني');
+    }
+
     public function test_the_welcome_paper_is_a_pdf_of_the_trip_and_needs_the_signed_link(): void
     {
         $this->assertSame(['pax' => 'Mr Demo Guest', 'flight' => 'gf 213'], app(DriverPapers::class)->welcomeFor($this->leg));

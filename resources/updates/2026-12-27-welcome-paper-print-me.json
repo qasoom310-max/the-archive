@@ -1,0 +1,53 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Driver page: the welcome paper flashes \"Print me\" when the customer asked to be met",
+        "ar": "صفحة السائق: ورقة الاستقبال تومض «اطبعني» عندما يطلب العميل الاستقبال"
+    },
+    "points": {
+        "en": [
+            "When a booking has \"Meet & greet\" ticked, the driver's trip page shows the welcome paper in red, flashing, with \"Print me\".",
+            "It stops flashing once the driver opens it.",
+            "Trips without meet & greet show the welcome paper as before."
+        ],
+        "ar": [
+            "عندما يكون «الاستقبال» مُعلَّمًا في الحجز، تُظهر صفحة رحلة السائق ورقة الاستقبال باللون الأحمر وهي تومض ومكتوب عليها «اطبعني».",
+            "يتوقف الوميض عندما يفتحها السائق.",
+            "الرحلات بدون استقبال تُظهر ورقة الاستقبال كما كانت."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the welcome paper button looked the same on every trip, so a driver could miss that a customer had asked to be met at the airport.",
+            "Now, when the booking has \"Meet & greet\" ticked, the button is red, flashes, and says \"The customer asked to be met\" and \"Print me\".",
+            "The driver taps it to open the paper and print it. On a phone set to reduce motion it is red without flashing."
+        ],
+        "ar": [
+            "سابقًا كان زر ورقة الاستقبال يبدو متشابهًا في كل رحلة، فقد يفوت السائق أن العميل طلب استقباله في المطار.",
+            "الآن عندما يكون «الاستقبال» مُعلَّمًا في الحجز، يكون الزر أحمر ويومض ومكتوب عليه «العميل طلب الاستقبال» و«اطبعني».",
+            "يضغطه السائق لفتح الورقة وطباعتها. على هاتف مضبوط لتقليل الحركة يكون أحمر بدون وميض."
+        ]
+    },
+    "guide": {
+        "en": [
+            "On the booking, tick \"Meet & greet\" and save.",
+            "The driver opens his trip link.",
+            "Under \"Your papers\", the red \"Welcome paper\" button flashes \"Print me\". He taps it and prints the paper."
+        ],
+        "ar": [
+            "في الحجز، علِّم «الاستقبال» واحفظ.",
+            "يفتح السائق رابط رحلته.",
+            "تحت «أوراقك» يومض زر «ورقة الاستقبال» الأحمر بكلمة «اطبعني». يضغطه ويطبع الورقة."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: the same button on every trip. After: red with \"Print me\" when the customer asked to be met.",
+                "ar": "قبل: الزر نفسه في كل رحلة. بعد: أحمر مع «اطبعني» عندما يطلب العميل الاستقبال."
+            }
+        }
+    ]
+}

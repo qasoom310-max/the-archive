@@ -547,6 +547,16 @@
                         @error('hired_time') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
+                        <label class="{{ $lbl }}">{{ __('Return time') }}</label>
+                        <input type="time" wire:model="return_time" class="o-input w-full" data-return-time>
+                        @error('return_time') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="{{ $lbl }}">{{ __('Return location') }}</label>
+                        <input type="text" wire:model="return_location" class="o-input w-full" placeholder="{{ __('Where the car is handed back') }}" data-return-location>
+                        @error('return_location') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
                         <label class="{{ $lbl }}">{{ __('Rate type') }} <span class="text-red-500">*</span></label>
                         <select wire:model.live="rate_type" class="o-input w-full">
                             <option value="daily">{{ __('Daily') }}</option>

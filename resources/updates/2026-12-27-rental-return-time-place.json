@@ -1,0 +1,53 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Orders: return time and return location",
+        "ar": "الطلبات: وقت الإرجاع ومكان الإرجاع"
+    },
+    "points": {
+        "en": [
+            "A rental order now has \"Return time\" and \"Return location\" next to the dates.",
+            "They show on the agreement PDF, in the message after saving, and the time shows under the return date in the orders list.",
+            "Both are optional."
+        ],
+        "ar": [
+            "صار لطلب التأجير «وقت الإرجاع» و«مكان الإرجاع» بجانب التواريخ.",
+            "يظهران في اتفاقية PDF، وفي الرسالة بعد الحفظ، ويظهر الوقت تحت تاريخ الإرجاع في قائمة الطلبات.",
+            "كلاهما اختياري."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, an order had only a return date. When and where the customer would hand the car back had to be written in the comments.",
+            "Now there are two boxes for it in \"Rental period & rate\". The return time is shown with the return date wherever the order is printed or summarised, and the return location gets its own line.",
+            "Orders saved before today have neither. Nothing is filled in for them."
+        ],
+        "ar": [
+            "سابقًا كان للطلب تاريخ إرجاع فقط. أما متى وأين يسلّم العميل السيارة فكان يُكتب في التعليقات.",
+            "الآن يوجد مربعان لذلك في «فترة التأجير والسعر». يظهر وقت الإرجاع مع تاريخ الإرجاع حيثما يُطبع الطلب أو يُلخّص، ويظهر مكان الإرجاع في سطر خاص.",
+            "الطلبات المحفوظة قبل اليوم ليس فيها أي منهما، ولا يُملأ لها شيء."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders, then New order (or open an order).",
+            "In \"Rental period & rate\", fill in \"Return time\" and \"Return location\".",
+            "Press Add record (or Save)."
+        ],
+        "ar": [
+            "افتح تأجير السيارات ثم الطلبات ثم طلب جديد (أو افتح طلبًا).",
+            "في «فترة التأجير والسعر» املأ «وقت الإرجاع» و«مكان الإرجاع».",
+            "اضغط إضافة سجل (أو حفظ)."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "The two new boxes under the dates.",
+                "ar": "المربعان الجديدان تحت التواريخ."
+            }
+        }
+    ]
+}

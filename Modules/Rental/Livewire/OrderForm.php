@@ -80,6 +80,12 @@ final class OrderForm extends Component
 
     public string $hired_time = '';
 
+    /** When the customer is to bring the car back (optional). */
+    public string $return_time = '';
+
+    /** Where the customer is to hand the car back (optional). */
+    public string $return_location = '';
+
     public string $rate_type = 'daily';
 
     public string $rate = '0';
@@ -263,6 +269,8 @@ final class OrderForm extends Component
                 $this->start_date = $order->start_date?->format('Y-m-d') ?? '';
                 $this->end_date = $order->end_date?->format('Y-m-d') ?? '';
                 $this->hired_time = $order->hired_time ?? '';
+                $this->return_time = (string) ($order->getAttribute('return_time') ?? '');
+                $this->return_location = (string) ($order->getAttribute('return_location') ?? '');
                 $this->rate_type = $order->rate_type;
                 $this->rate = (string) $order->rate;
                 $this->discount = (string) $order->discount;
@@ -411,6 +419,8 @@ final class OrderForm extends Component
             // Return must be a LATER day than pick-up (no same / earlier day).
             'end_date' => ['required', 'date', 'after:start_date'],
             'hired_time' => ['required', 'string', 'max:10'],
+            'return_time' => ['nullable', 'date_format:H:i'],
+            'return_location' => ['nullable', 'string', 'max:255'],
             'rate_type' => ['required', 'in:daily,weekly,monthly'],
             'rate' => ['required', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
@@ -605,6 +615,10 @@ final class OrderForm extends Component
         $order->start_date = Carbon::parse($this->start_date);
         $order->end_date = Carbon::parse($this->end_date);
         $order->hired_time = $this->trimOrNull($this->hired_time);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('rental_orders', 'return_time')) {
+            $order->setAttribute('return_time', $this->trimOrNull($this->return_time));
+            $order->setAttribute('return_location', $this->trimOrNull($this->return_location));
+        }
         $order->rate_type = $this->rate_type;
         $order->rate = (float) $this->rate;
         $order->discount = $this->toFloat($this->discount);

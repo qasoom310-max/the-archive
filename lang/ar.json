@@ -6319,5 +6319,8 @@
     "This order already has a payment link, not paid yet.": "لهذا الطلب رابط دفع لم يُدفع بعد.",
     "It asks for :amount now. It follows the order: when the order changes, the same link shows the new price and details. Change the amount here if you need to.": "يطلب الآن :amount. الرابط يتبع الطلب: عند تغيير الطلب يعرض الرابط نفسه السعر والتفاصيل الجديدة. يمكنك تغيير المبلغ هنا إذا احتجت.",
     "Link updated. It is the same link the customer already has:": "تم تحديث الرابط. هو الرابط نفسه الذي لدى العميل:",
-    "Update link": "تحديث الرابط"
+    "Update link": "تحديث الرابط",
+    "Return time": "وقت الإرجاع",
+    "Return location": "مكان الإرجاع",
+    "Where the car is handed back": "مكان تسليم السيارة"
 }

@@ -238,6 +238,43 @@ final class RentalOrderDatesTest extends TestCase
         $this->assertTrue($staff->refresh()->canBackdateRentals());
     }
 
+    public function test_the_return_time_and_place_are_kept_and_shown(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        [$customer, $vehicle] = $this->bookingTargets();
+
+        Livewire::test(OrderForm::class)
+            ->assertSee('Return time')
+            ->assertSee('Return location')
+            ->set('customer_id', $customer->id)
+            ->set('vehicle_id', $vehicle->id)
+            ->set('start_date', now()->addDay()->toDateString())
+            ->set('end_date', now()->addDays(3)->toDateString())
+            ->set('hired_time', '10:00')
+            ->set('return_time', '18:30')
+            ->set('return_location', 'Airport')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $order = RentalOrder::query()->sole();
+        $this->assertSame('18:30', $order->getAttribute('return_time'));
+        $this->assertSame('Airport', $order->getAttribute('return_location'));
+
+        // Read back on the form, and on the summary the desk sends the customer.
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->assertSet('return_time', '18:30')
+            ->assertSet('return_location', 'Airport');
+        $lines = implode("\n", \Modules\Rental\Support\OrderConfirmation::lines($order->refresh()));
+        $this->assertStringContainsString('18:30', $lines);
+        $this->assertStringContainsString('Return location: Airport', $lines);
+
+        // Both stay optional, but a time must be a time.
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->set('return_time', 'soon')
+            ->call('save')
+            ->assertHasErrors(['return_time']);
+    }
+
     public function test_return_date_must_be_after_pickup(): void
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]));

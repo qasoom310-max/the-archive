@@ -154,7 +154,7 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
     protected $fillable = [
         'reference', 'order_date', 'customer_id', 'phone', 'vehicle_id', 'pickup_mileage',
         'driver_id', 'additional_driver', 'additional_driver_license', 'branch_id',
-        'start_date', 'end_date', 'hired_time', 'rate_type', 'rate', 'days', 'subtotal',
+        'start_date', 'end_date', 'hired_time', 'return_time', 'return_location', 'rate_type', 'rate', 'days', 'subtotal',
         'discount', 'vat_rate', 'vat_amount', 'delivery', 'pickup', 'delivery_location', 'delivery_charges', 'deposit', 'total', 'outside_cost',
         'deposit_status', 'deposit_deducted', 'deposit_reason', 'deposit_images', 'deposit_resolved_by_user_id', 'deposit_resolved_at',
         'advance_amount', 'balance', 'payment_type', 'state', 'payment_status',

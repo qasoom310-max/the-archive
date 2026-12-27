@@ -52,7 +52,12 @@ final class OrderConfirmation
             $lines[] = __('Pick-up') . ': ' . $order->start_date->isoFormat('DD-MMM-YY') . ($time !== '' ? ' · ' . $time : '');
         }
         if ($order->end_date instanceof Carbon) {
-            $lines[] = __('Return') . ': ' . $order->end_date->isoFormat('DD-MMM-YY');
+            $time = trim((string) ($order->getAttribute('return_time') ?? ''));
+            $lines[] = __('Return') . ': ' . $order->end_date->isoFormat('DD-MMM-YY') . ($time !== '' ? ' · ' . $time : '');
+        }
+        $returnPlace = trim((string) ($order->getAttribute('return_location') ?? ''));
+        if ($returnPlace !== '') {
+            $lines[] = __('Return location') . ': ' . $returnPlace;
         }
         $days = $order->durationDays();
         if ($days > 0) {

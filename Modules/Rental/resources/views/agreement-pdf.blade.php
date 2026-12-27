@@ -95,7 +95,8 @@
             <h2>{{ __('Rental period') }}</h2>
             <table class="kv">
                 <tr><td class="k">{{ __('Pick-up date') }}</td><td class="v">{{ optional($order->start_date)->format('d-m-Y') }} {{ $order->hired_time }}</td></tr>
-                <tr><td class="k">{{ __('Return date') }}</td><td class="v">{{ optional($order->end_date)->format('d-m-Y') }}</td></tr>
+                <tr><td class="k">{{ __('Return date') }}</td><td class="v">{{ optional($order->end_date)->format('d-m-Y') }} {{ $order->getAttribute('return_time') }}</td></tr>
+                @if (trim((string) $order->getAttribute('return_location')) !== '')<tr><td class="k">{{ __('Return location') }}</td><td class="v">{{ $order->getAttribute('return_location') }}</td></tr>@endif
                 <tr><td class="k">{{ __('No. of days') }}</td><td class="v">{{ $order->days }}</td></tr>
                 <tr><td class="k">{{ __('Rate type') }}</td><td class="v">{{ __(ucfirst($order->rate_type)) }} · {{ ValueFormat::money($order->rate) }}</td></tr>
                 @if ($kmOut !== null)<tr><td class="k">{{ __('KM') }}</td><td class="v">{{ number_format((float) $kmOut) }}</td></tr>@endif

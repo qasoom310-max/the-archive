@@ -41,7 +41,7 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Run limo:money-out-check (sealed, never printed here)
+      - name: Read-only look at trips and rentals by month (sealed, never printed here)
         env:
           WS: ${{ inputs.workspace }}
           REPORT_KEY: ${{ secrets.REPORT_KEY }}
@@ -53,23 +53,154 @@ jobs:
             echo "REPORT_KEY is not set, so the report was not run."
             exit 1
           fi
-          OPT=""
-          if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
           umask 077
+          cat > look.php <<'LOOKEOF'
+          <?php
+          // READ-ONLY. Limousine trips and rentals counted by month for 2025 and 2026: by service, by Saudi city, plus quotations and cancelled trips. Counts and totals only: no customer, driver or staff name is printed. Writes nothing.
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
+          echo '=== now: ' . now()->toDateTimeString() . ' (' . config('app.timezone') . ")\n";
+
+          $has = static function (string $hay, array $needles): bool {
+              foreach ($needles as $n) { if (mb_strpos($hay, $n) !== false) { return true; } }
+              return false;
+          };
+          $CITY = [
+              'dammam_airport' => ['king fahd airport', 'king fahad airport', 'king fahd int', 'kfia', 'dammam airport', 'dammam air port', 'dmm', 'مطار الدمام', 'مطار الملك فهد'],
+              'khobar' => ['khobar', 'khubar', 'الخبر'],
+              'dammam' => ['dammam', 'damam', 'الدمام'],
+              'dhahran' => ['dhahran', 'dahran', 'aramco', 'الظهران'],
+              'riyadh' => ['riyadh', 'riyad', 'الرياض'],
+              'jubail' => ['jubail', 'jubayl', 'الجبيل'],
+              'qatif' => ['qatif', 'saihat', 'sayhat', 'tarout', 'safwa', 'القطيف', 'سيهات'],
+              'ahsa_hofuf' => ['ahsa', 'hassa', 'hofuf', 'hufuf', 'الاحساء', 'الأحساء', 'الهفوف'],
+              'makkah_madinah_jeddah' => ['makkah', 'mecca', 'madina', 'medina', 'jeddah', 'jedda', 'taif', 'مكة', 'المدينة المنورة', 'جدة', 'الطائف'],
+              'causeway' => ['causeway', 'cosway', 'جسر'],
+          ];
+          $SAUDI = ['saudi', 'ksa', 'k.s.a', 'السعود'];
+          $QATAR = ['qatar', 'doha', 'hamad', 'قطر', 'الدوحة'];
+          $GULF = ['kuwait', 'dubai', 'abu dhabi', 'uae', 'oman', 'muscat', 'الكويت', 'دبي', 'ابوظبي', 'أبوظبي', 'الامارات', 'عمان', 'مسقط'];
+          $AIRPORT = ['airport', 'air port', 'مطار', 'terminal'];
+
+          $place = static function (string $text, string $country) use ($has, $CITY, $SAUDI, $QATAR, $GULF, $AIRPORT): string {
+              $t = mb_strtolower(trim($text));
+              $c = mb_strtolower(trim($country));
+              if ($has($t, $QATAR) || in_array($c, ['qa', 'qatar'], true)) { return 'qatar'; }
+              foreach ($CITY as $key => $words) { if ($has($t, $words)) { return 'sa:' . $key; } }
+              if ($has($t, $SAUDI) || in_array($c, ['sa', 'ksa', 'saudi arabia', 'saudi'], true)) { return 'sa:other'; }
+              if ($has($t, $GULF) || in_array($c, ['kw', 'ae', 'om', 'kuwait', 'uae', 'oman'], true)) { return 'gulf'; }
+              if ($has($t, $AIRPORT)) { return 'bh:airport'; }
+              return 'bh:other';
+          };
+          $category = static function (string $a, string $b): string {
+              $sa = str_starts_with($a, 'sa:') || str_starts_with($b, 'sa:');
+              $qa = $a === 'qatar' || $b === 'qatar';
+              if ($qa) { return $sa ? 'qatar_saudi' : 'qatar_other'; }
+              if ($sa) { return 'saudi'; }
+              if ($a === 'gulf' || $b === 'gulf') { return 'other_gulf'; }
+              if ($a === 'bh:airport' || $b === 'bh:airport') { return 'bahrain_airport'; }
+              return 'inside_bahrain';
+          };
+          $bump = static function (array &$bag, array $path, float $amount = 0.0): void {
+              $ref = &$bag;
+              foreach ($path as $k) { if (! isset($ref[$k])) { $ref[$k] = []; } $ref = &$ref[$k]; }
+              $ref['n'] = ($ref['n'] ?? 0) + 1;
+              $ref['amt'] = round(($ref['amt'] ?? 0) + $amount, 3);
+          };
+
+          $look = function () use ($place, $category, $bump) {
+              $out = ['limo' => [], 'quotes' => [], 'routes' => [], 'cities' => [], 'rental' => [], 'unplaced' => []];
+              if (Schema::hasTable('limo_legs')) {
+                  $cols = Schema::getColumnListing('limo_legs');
+                  $bookingType = (new Modules\Limousine\Models\LimoBooking())->getMorphClass();
+                  $quoteType = (new Modules\Limousine\Models\LimoQuotation())->getMorphClass();
+                  echo '  leg types on file: ' . json_encode(DB::table('limo_legs')->selectRaw('legable_type, count(*) as n')->groupBy('legable_type')->pluck('n', 'legable_type')->all()) . "\n";
+                  echo '  leg statuses: ' . json_encode(DB::table('limo_legs')->where('legable_type', $bookingType)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all()) . "\n";
+                  echo '  first and last trip date: ' . json_encode(DB::table('limo_legs')->where('legable_type', $bookingType)->selectRaw('min(start_at) as a, max(start_at) as b')->first()) . "\n";
+                  $want = array_values(array_intersect(['id', 'legable_type', 'status', 'service_type', 'rate_basis', 'from_location', 'to_location', 'from_country', 'to_country', 'start_at', 'final_amount', 'net_amount', 'line_total', 'outside_company_id'], $cols));
+                  $raw = [];
+                  $q = DB::table('limo_legs')->select($want)->whereIn('legable_type', [$bookingType, $quoteType])
+                      ->where('start_at', '>=', '2025-01-01 00:00:00')->where('start_at', '<', '2027-01-01 00:00:00')->orderBy('id');
+                  foreach ($q->cursor() as $leg) {
+                      $month = substr((string) $leg->start_at, 0, 7);
+                      $a = $place((string) ($leg->from_location ?? ''), (string) ($leg->from_country ?? ''));
+                      $b = $place((string) ($leg->to_location ?? ''), (string) ($leg->to_country ?? ''));
+                      $cat = $category($a, $b);
+                      $type = (string) ($leg->service_type ?? 'transfer');
+                      $amount = 0.0;
+                      foreach (['final_amount', 'net_amount', 'line_total'] as $col) { if (isset($leg->{$col}) && (float) $leg->{$col} > 0) { $amount = (float) $leg->{$col}; break; } }
+                      if ($leg->legable_type === $quoteType) { $bump($out['quotes'], [$month, $cat], $amount); continue; }
+                      $status = (string) $leg->status;
+                      $bump($out['limo'], [$month, 'status', $status], $amount);
+                      if ($status !== 'completed') { continue; }
+                      $bump($out['limo'], [$month, 'all'], $amount);
+                      $bump($out['limo'], [$month, 'cat', $cat], $amount);
+                      $bump($out['limo'], [$month, 'type', $type], $amount);
+                      if ($amount <= 0) { $bump($out['limo'], [$month, 'no_amount']); }
+                      if (! empty($leg->outside_company_id)) { $bump($out['limo'], [$month, 'outside_car'], $amount); }
+                      $year = substr($month, 0, 4);
+                      foreach ([$a, $b] as $p) { if (str_starts_with($p, 'sa:')) { $bump($out['cities'], [$month, substr($p, 3)]); } }
+                      $bump($out['routes'], [$year, $a . ' > ' . $b], $amount);
+                      if ($cat === 'inside_bahrain' || $cat === 'bahrain_airport') {
+                          foreach ([(string) ($leg->from_location ?? ''), (string) ($leg->to_location ?? '')] as $text) {
+                              $k = mb_substr(preg_replace('/\s+/', ' ', mb_strtolower(trim($text))), 0, 32);
+                              if ($k !== '') { $raw[$k] = ($raw[$k] ?? 0) + 1; }
+                          }
+                      }
+                  }
+                  arsort($raw);
+                  // Only places typed 8 times or more: a place name, never one person's address.
+                  $out['unplaced'] = array_slice(array_filter($raw, static fn ($n) => $n >= 8), 0, 70, true);
+                  foreach ($out['routes'] as $year => $routes) { uasort($routes, static fn ($x, $y) => $y['n'] <=> $x['n']); $out['routes'][$year] = array_slice($routes, 0, 45, true); }
+              }
+              if (Schema::hasTable('rental_orders')) {
+                  echo '  rental states: ' . json_encode(DB::table('rental_orders')->selectRaw('state, count(*) as n')->groupBy('state')->pluck('n', 'state')->all()) . "\n";
+                  $rcols = Schema::getColumnListing('rental_orders');
+                  $want = array_values(array_intersect(['id', 'state', 'start_date', 'end_date', 'days', 'rate_type', 'total', 'delivery', 'pickup', 'created_at'], $rcols));
+                  foreach (DB::table('rental_orders')->select($want)->where('start_date', '>=', '2025-01-01')->where('start_date', '<', '2027-01-01')->orderBy('id')->cursor() as $o) {
+                      $month = substr((string) $o->start_date, 0, 7);
+                      $state = (string) $o->state;
+                      $bump($out['rental'], [$month, 'state', $state], (float) ($o->total ?? 0));
+                      if ($state === 'cancelled' || $state === 'draft') { continue; }
+                      $bump($out['rental'], [$month, 'all'], (float) ($o->total ?? 0));
+                      $days = (int) ($o->days ?? 0);
+                      $bump($out['rental'], [$month, 'length', $days >= 30 ? 'monthly' : ($days >= 7 ? 'weekly' : 'daily')], (float) ($o->total ?? 0));
+                      if (! empty($o->delivery)) { $bump($out['rental'], [$month, 'delivered']); }
+                      $bump($out['rental'], [$month, 'entered', substr((string) ($o->created_at ?? ''), 0, 4) ?: '-']);
+                  }
+              }
+              if (Schema::hasTable('rental_revenue_history')) {
+                  echo '  rental_revenue_history columns: ' . implode(', ', Schema::getColumnListing('rental_revenue_history')) . ' | rows ' . DB::table('rental_revenue_history')->count() . "\n";
+              }
+              ksort($out['limo']); ksort($out['quotes']); ksort($out['cities']); ksort($out['rental']);
+              echo "MONTHLY_JSON_START\n" . json_encode($out, JSON_UNESCAPED_UNICODE) . "\nMONTHLY_JSON_END\n";
+          };
+          $only = trim((string) getenv('LOOK_WS'));
+          foreach ($manager->all() as $w) {
+              if ($only !== '' && (string) $w->id !== $only) { continue; }
+              echo "\n=== database " . $w->id . "\n";
+              try { $w->is_main ? $look() : $manager->withTenant((string) $w->databasePath(), $look); } catch (\Throwable $e) { echo '  error: ' . substr($e->getMessage(), 0, 400) . ' at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; }
+          }
+          LOOKEOF
           CODE=0
-          # Everything the command says, errors included, goes into the file.
+          # Everything the script says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            "cd ${{ secrets.DEPLOY_PATH }} && LOOK_WS='$WS' php" < look.php \
             > report.txt 2>&1 || CODE=$?
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
             -pass env:REPORT_KEY -in report.txt -out report.enc
-          echo "Sealed $(wc -l < report.txt) lines. The command ended with code $CODE."
-          rm -f report.txt
+          echo "Sealed $(wc -l < report.txt) lines. The script ended with code $CODE."
+          rm -f report.txt look.php
           exit "$CODE"
 
       - name: Keep the sealed report for one day

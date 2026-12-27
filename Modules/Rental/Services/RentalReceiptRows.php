@@ -22,12 +22,14 @@ final class RentalReceiptRows
     {
         // Everything Accounts reads off a row to find the money: the invoice
         // with its issue date, and the rental behind it with its car and dates.
+        // Newest first by the day the money changed hands; receipts of one day
+        // in the order they were written.
         $query = RentalReceipt::query()->with([
             'customer:id,name',
             'invoice:id,reference,issue_date,order_id',
             'invoice.order:id,reference,vehicle_id,start_date,end_date',
             'invoice.order.vehicle:id,name,plate_no',
-        ])->orderByDesc('id');
+        ])->orderByDesc('date')->orderByDesc('id');
 
         if (in_array($method, array_column(RentalReceipt::methodOptions(), 'value'), true)) {
             $query->where('method', $method);

@@ -1,0 +1,51 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Receipts: the newest date first",
+        "ar": "الإيصالات: الأحدث تاريخًا أولًا"
+    },
+    "points": {
+        "en": [
+            "The Rent A Car receipts list now shows the newest receipt date at the top.",
+            "Receipts of the same day stay in the order they were written."
+        ],
+        "ar": [
+            "قائمة إيصالات تأجير السيارات تعرض الآن الإيصال الأحدث تاريخًا في الأعلى.",
+            "إيصالات اليوم نفسه تبقى بترتيب كتابتها."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the list was in the order receipts were typed in. A receipt typed in late for an earlier day appeared at the top, above newer ones.",
+            "Now the list follows the date paid, newest first, so the latest money received is always at the top.",
+            "The downloads (CSV, Excel, PDF, Print) follow the same order."
+        ],
+        "ar": [
+            "سابقًا كانت القائمة بترتيب إدخال الإيصالات. فالإيصال المُدخل متأخرًا ليوم سابق يظهر في الأعلى فوق إيصالات أحدث.",
+            "الآن تتبع القائمة تاريخ الدفع، الأحدث أولًا، فيكون آخر مبلغ مستلم دائمًا في الأعلى.",
+            "التنزيلات (CSV وExcel وPDF والطباعة) تتبع الترتيب نفسه."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Receipts.",
+            "The top row is the receipt with the newest date paid.",
+            "To see one period, fill in \"Receipt date from\" and \"Receipt date to\"."
+        ],
+        "ar": [
+            "افتح تأجير السيارات ثم الإيصالات.",
+            "الصف الأول هو الإيصال صاحب أحدث تاريخ دفع.",
+            "لعرض فترة معينة، املأ «تاريخ الإيصال من» و«تاريخ الإيصال إلى»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: in the order typed in. After: the newest date paid at the top.",
+                "ar": "قبل: بترتيب الإدخال. بعد: أحدث تاريخ دفع في الأعلى."
+            }
+        }
+    ]
+}

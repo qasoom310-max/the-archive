@@ -200,6 +200,19 @@ final class RentalBespokeExportTest extends TestCase
         $this->assertStringNotContainsString('Other', $body);
     }
 
+    public function test_receipts_list_the_newest_date_first(): void
+    {
+        $customer = RentalCustomer::query()->create(['name' => 'Dated']);
+        // Typed in last, but for an older day: it goes below.
+        $older = RentalReceipt::query()->create(['customer_id' => $customer->id, 'amount' => 10, 'date' => '2026-12-20']);
+        $newest = RentalReceipt::query()->create(['customer_id' => $customer->id, 'amount' => 20, 'date' => '2026-12-26']);
+        $lateEntry = RentalReceipt::query()->create(['customer_id' => $customer->id, 'amount' => 30, 'date' => '2026-12-22']);
+
+        $ids = app(\Modules\Rental\Services\RentalReceiptRows::class)->query()->pluck('id')->all();
+
+        $this->assertSame([$newest->id, $lateEntry->id, $older->id], $ids);
+    }
+
     public function test_receipt_downloads_narrow_to_the_ticked_rows(): void
     {
         $customer = $this->customer();

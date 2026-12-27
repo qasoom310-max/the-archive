@@ -210,7 +210,132 @@ final class RentalPaymentLinkTest extends TestCase
         $this->assertTrue($link->refresh()->isPaid());
     }
 
+    /** A link made for the whole balance, and the portal call that made it forgotten. */
+    private function fullLink(RentalOrder $order): LimoPaymentLink
+    {
+        Livewire::test(Orders::class)->call('openPaymentLink', $order->id)->call('createPaymentLink')->assertHasNoErrors();
+
+        return LimoPaymentLink::query()->sole();
+    }
+
+    public function test_the_link_follows_the_order_when_its_price_and_dates_change(): void
+    {
+        $this->enablePortal();
+        $this->fakePortal();
+        $order = $this->order();
+        $link = $this->fullLink($order);
+        $this->assertEqualsWithDelta(100.0, $link->amount, 0.001);
+
+        $order->end_date = '2026-11-24';
+        $order->recalcTotals();
+        $order->save();
+
+        $link->refresh();
+        $this->assertEqualsWithDelta(200.0, $link->amount, 0.001);
+        $this->assertSame('https://wanaan-bh.com/service-order/tok1', $link->url);
+        $this->assertSame(1, LimoPaymentLink::query()->count());
+        // The same link (same id) was sent again with the new figures.
+        Http::assertSent(function ($request) use ($link): bool {
+            $data = json_decode($request->body(), true);
+
+            return $data['erp_payment_id'] === $link->id && $data['amount'] === '200.000' && $data['dropoff'] === '2026-11-24';
+        });
+    }
+
+    public function test_a_part_link_keeps_its_figure_but_never_asks_for_more_than_is_owed(): void
+    {
+        $this->enablePortal();
+        $this->fakePortal();
+        $order = $this->order();
+        Livewire::test(Orders::class)->call('openPaymentLink', $order->id)->call('usePaymentShare', 50)->call('createPaymentLink');
+        $link = LimoPaymentLink::query()->sole();
+
+        // The order gets dearer: a 50 BD part payment stays 50.
+        $order->end_date = '2026-11-24';
+        $order->recalcTotals();
+        $order->save();
+        $this->assertEqualsWithDelta(50.0, $link->refresh()->amount, 0.001);
+
+        // 170 taken at the counter: only 30 is owed, so the link asks for 30.
+        $order->advance_amount = 170;
+        $order->recalcTotals();
+        $order->save();
+        $this->assertEqualsWithDelta(30.0, $link->refresh()->amount, 0.001);
+    }
+
+    public function test_a_link_is_closed_when_the_order_is_paid_at_the_counter(): void
+    {
+        $this->enablePortal();
+        $this->fakePortal();
+        $order = $this->order();
+        $link = $this->fullLink($order);
+
+        $order->advance_amount = 100;
+        $order->recalcTotals();
+        $order->save();
+
+        $this->assertSame(LimoPaymentLink::STATUS_CANCELLED, $link->refresh()->status);
+    }
+
+    public function test_the_link_keeps_its_amount_when_the_website_does_not_answer(): void
+    {
+        $this->enablePortal();
+        $this->fakePortal();
+        $order = $this->order();
+        $link = $this->fullLink($order);
+
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['*' => Http::response('down', 503)]);
+
+        $order->end_date = '2026-11-24';
+        $order->recalcTotals();
+        $order->save();
+
+        // The customer would still be charged 100, so that is what we hold.
+        $this->assertEqualsWithDelta(100.0, $link->refresh()->amount, 0.001);
+        $this->assertEqualsWithDelta(200.0, $order->refresh()->balance, 0.001);
+    }
+
+    public function test_create_payment_link_on_an_order_with_a_link_updates_that_link(): void
+    {
+        $this->enablePortal();
+        $this->fakePortal();
+        $order = $this->order();
+        $link = $this->fullLink($order);
+
+        Livewire::test(Orders::class)
+            ->call('openPaymentLink', $order->id)
+            ->assertSet('paymentExistingUrl', 'https://wanaan-bh.com/service-order/tok1')
+            ->assertSet('paymentAmount', '100.000')
+            ->assertSee('Update link')
+            ->set('paymentAmount', '40')
+            ->call('createPaymentLink')
+            ->assertHasNoErrors()
+            ->assertSet('paymentLinkUpdated', true)
+            ->assertSet('paymentLinkUrl', 'https://wanaan-bh.com/service-order/tok1');
+
+        $this->assertSame(1, LimoPaymentLink::query()->count());
+        $this->assertEqualsWithDelta(40.0, $link->refresh()->amount, 0.001);
+    }
+
+    public function test_what_was_really_charged_is_recorded_when_the_link_changed_meanwhile(): void
+    {
+        $order = $this->order();
+        $this->enablePortal();
+        // The link says 150 now, but the customer was already paying 100.
+        $link = LimoPaymentLink::query()->create(['rental_order_id' => $order->id, 'amount' => 150]);
+
+        $payload = ['erp_payment_id' => $link->id, 'amount' => '150.000', 'charged' => '100.000', 'transaction_ref' => 'chg_2'];
+        $this->assertSame(200, $this->postCallback($payload)->getStatusCode());
+
+        $this->assertEqualsWithDelta(100.0, $order->refresh()->advance_amount, 0.001);
+        $this->assertTrue($link->refresh()->isPaid());
+        // Paying did not send the paid link to the website again.
+        Http::assertNothingSent();
+    }
+
     public function test_the_store_order_for_a_rental_link_is_not_turned_into_a_booking(): void
+
     {
         $row = new RentalWebBooking();
         $row->product = 'Car Rental · RO/01677';

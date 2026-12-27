@@ -495,11 +495,12 @@ final class RentalFareBookingRequestTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $link = $this->confirmWithCar($request, $vehicle);
 
-        // One more open link on the same order is refused from the Orders list too.
+        // The Orders list makes no second link: it opens the one waiting, to update it.
         $this->assertTrue(FareBookingRequests::hasOpenLink((int) $request->rental_order_id));
         Livewire::test(\Modules\Rental\Livewire\Orders::class)->call('openPaymentLink', $request->rental_order_id)
-            ->assertSet('paymentOrderId', null)
-            ->assertSet('bulkMessage', 'This order already has a payment link waiting to be paid.');
+            ->assertSet('paymentOrderId', $request->rental_order_id)
+            ->assertSet('paymentExistingUrl', (string) $link->url);
+        $this->assertSame(1, LimoPaymentLink::query()->where('rental_order_id', $request->rental_order_id)->count());
 
         Carbon::setTestNow(Carbon::now()->addHours(47));
         $this->assertSame(0, app(FareBookingRequests::class)->sweep()['expired_links']);

@@ -54,6 +54,15 @@ class WSO_Callback {
 			'transaction_ref' => (string) $row->transaction_ref,
 		);
 
+		// What the store really took. The ERP can change a link's amount after
+		// the customer reached the checkout, so the row's amount alone is not proof.
+		if ( $row->woo_order_id && function_exists( 'wc_get_order' ) ) {
+			$order = wc_get_order( (int) $row->woo_order_id );
+			if ( $order ) {
+				$payload['charged'] = number_format( (float) $order->get_total(), 3, '.', '' );
+			}
+		}
+
 		$body      = wp_json_encode( $payload );
 		$timestamp = (string) time();
 		$signature = WSO_Signature::sign( $body, $timestamp, $secret );

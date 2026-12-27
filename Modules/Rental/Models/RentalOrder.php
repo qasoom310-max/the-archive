@@ -922,6 +922,8 @@ final class RentalOrder extends Model implements DefinesIrModel, TakesCouponCred
             if ($order->wasChanged('advance_amount')) {
                 $order->logAdvanceChange((float) $order->getOriginal('advance_amount'));
             }
+            // An unpaid payment link shows the order as it is now.
+            \Modules\Rental\Services\OrderPaymentLinks::orderChanged($order);
         });
     }
 

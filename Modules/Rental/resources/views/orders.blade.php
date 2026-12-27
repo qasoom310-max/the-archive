@@ -431,6 +431,21 @@
 
                 <div class="px-5 py-4">
                     @if ($paymentLinkUrl === '')
+                        @if ($paymentExistingUrl !== '')
+                            <div class="mb-3 rounded-xl bg-sky-50 px-3 py-2.5 text-sm text-sky-900 ring-1 ring-sky-200" data-pay-link-existing>
+                                <p class="font-medium">{{ __('This order already has a payment link, not paid yet.') }}</p>
+                                <p class="mt-0.5 text-[12px]">{{ __('It asks for :amount now. It follows the order: when the order changes, the same link shows the new price and details. Change the amount here if you need to.', ['amount' => \App\Erp\Views\ValueFormat::money($paymentExistingAmount)]) }}</p>
+                                <div x-data="{ copied: false }" class="mt-2 flex items-center gap-2">
+                                    <input type="text" value="{{ $paymentExistingUrl }}" readonly onclick="this.select()" class="o-input w-full bg-white text-xs text-chrome-600" dir="ltr">
+                                    <button type="button" data-copy-link="{{ $paymentExistingUrl }}"
+                                            x-on:click="navigator.clipboard.writeText($el.dataset.copyLink); copied = true; setTimeout(() => copied = false, 1500)"
+                                            class="o-btn-ghost shrink-0 text-sm">
+                                        <span x-show="!copied">{{ __('Copy') }}</span>
+                                        <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        @endif
                         @php $shares = $this->paymentShares(); @endphp
                         @if ($shares !== [])
                             <div class="mb-3 grid grid-cols-3 gap-2" data-payment-shares>
@@ -477,7 +492,7 @@
                             @endif
                         @endif
                     @else
-                        <p class="mb-2 text-sm text-emerald-700">{{ __('Link created. Send it to the customer:') }}</p>
+                        <p class="mb-2 text-sm text-emerald-700">{{ $paymentLinkUpdated ? __('Link updated. It is the same link the customer already has:') : __('Link created. Send it to the customer:') }}</p>
                         <div x-data="{ copied: false }" class="flex items-center gap-2">
                             <input type="text" value="{{ $paymentLinkUrl }}" readonly onclick="this.select()"
                                    class="o-input w-full bg-chrome-50 text-xs text-chrome-600" dir="ltr">
@@ -493,7 +508,7 @@
 
                 <div class="flex items-center justify-end gap-2 border-t border-chrome-200 px-5 py-3">
                     @if ($paymentLinkUrl === '')
-                        <button type="button" wire:click="createPaymentLink" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Create link') }}</button>
+                        <button type="button" wire:click="createPaymentLink" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ $paymentExistingUrl !== '' ? __('Update link') : __('Create link') }}</button>
                         <button type="button" wire:click="closePaymentLink" class="o-btn-ghost text-sm">{{ __('Cancel') }}</button>
                     @else
                         <button type="button" wire:click="closePaymentLink" class="o-btn-primary text-sm">{{ __('Done') }}</button>

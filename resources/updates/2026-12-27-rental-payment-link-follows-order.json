@@ -1,0 +1,61 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "A payment link follows its order",
+        "ar": "رابط الدفع يتبع الطلب"
+    },
+    "points": {
+        "en": [
+            "When you change a rental order, its unpaid payment link now shows the new price, dates and car. The customer keeps the same link.",
+            "\"Create payment link\" on an order that already has an unpaid link now opens that link, so you can copy it again or change its amount.",
+            "When the order is paid in full at the counter, its unpaid link is closed."
+        ],
+        "ar": [
+            "عند تغيير طلب التأجير، يعرض رابط الدفع غير المدفوع السعر والتواريخ والسيارة الجديدة. ويبقى لدى العميل الرابط نفسه.",
+            "«إنشاء رابط دفع» على طلب له رابط غير مدفوع يفتح الآن ذلك الرابط، لتنسخه مرة أخرى أو تغيّر مبلغه.",
+            "عند دفع الطلب كاملًا في المكتب، يُغلق رابطه غير المدفوع."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a payment link kept the price and details it was made with. If you changed the order afterwards, the customer still saw the old price.",
+            "You also could not make a new link: the system said the order already had a link waiting to be paid.",
+            "Now the link follows the order. A link made for the full balance always asks for the full balance. A link made for a part (25%, 50% or a typed amount) keeps its amount, but never asks for more than is still owed.",
+            "If the link included the refundable deposit, it asks for the deposit still to collect.",
+            "If the website cannot be reached at that moment, the link keeps its old amount and the activity log says so. Open \"Create payment link\" on the order and press \"Update link\" to try again."
+        ],
+        "ar": [
+            "سابقًا كان رابط الدفع يحتفظ بالسعر والتفاصيل التي أُنشئ بها. وإذا غيّرت الطلب بعد ذلك، بقي العميل يرى السعر القديم.",
+            "ولم يكن ممكنًا إنشاء رابط جديد: النظام يقول إن للطلب رابطًا ينتظر الدفع.",
+            "الآن الرابط يتبع الطلب. الرابط المنشأ للرصيد كاملًا يطلب دائمًا الرصيد كاملًا. والرابط المنشأ لجزء (25% أو 50% أو مبلغ مكتوب) يحتفظ بمبلغه، لكنه لا يطلب أكثر من المتبقي.",
+            "إذا كان الرابط يشمل مبلغ التأمين المسترد، فإنه يطلب ما بقي من التأمين.",
+            "إذا تعذر الوصول إلى الموقع في تلك اللحظة، يبقى الرابط على مبلغه القديم ويذكر سجل النشاط ذلك. افتح «إنشاء رابط دفع» على الطلب واضغط «تحديث الرابط» للمحاولة مرة أخرى."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Orders.",
+            "Change the order as usual (dates, car, price, or money received) and save. The link updates by itself.",
+            "To check or change the link: press the three dots on the order row, then \"Create payment link\".",
+            "The box at the top shows the link and the amount it asks for now. Press \"Copy\" to send it again.",
+            "To change the amount, type it or pick 25%, 50% or Full balance, then press \"Update link\"."
+        ],
+        "ar": [
+            "افتح تأجير السيارات ثم الطلبات.",
+            "غيّر الطلب كالمعتاد (التواريخ أو السيارة أو السعر أو المبلغ المستلم) واحفظ. الرابط يتحدث تلقائيًا.",
+            "لمراجعة الرابط أو تغييره: اضغط النقاط الثلاث في صف الطلب ثم «إنشاء رابط دفع».",
+            "المربع في الأعلى يعرض الرابط والمبلغ الذي يطلبه الآن. اضغط «نسخ» لإرساله مرة أخرى.",
+            "لتغيير المبلغ، اكتبه أو اختر 25% أو 50% أو الرصيد كاملًا، ثم اضغط «تحديث الرابط»."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Create payment link on an order that already has an unpaid link: before it was refused, now the link opens to copy or update.",
+                "ar": "إنشاء رابط دفع على طلب له رابط غير مدفوع: سابقًا كان يُرفض، والآن يفتح الرابط للنسخ أو التحديث."
+            }
+        }
+    ]
+}

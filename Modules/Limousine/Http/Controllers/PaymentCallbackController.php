@@ -94,12 +94,27 @@ final class PaymentCallbackController
             $settled = true;
 
             if ($fresh->rental_order_id !== null) {
-                $this->settleRentalOrder(
+                // A rental link follows its order, so its amount can change while
+                // the customer is already at the checkout. `charged` is what the
+                // website really took (plugin 1.2.1+): that is what is recorded.
+                $billed = round((float) $fresh->amount, 3);
+                $charged = isset($data['charged']) && is_numeric($data['charged']) && (float) $data['charged'] > 0
+                    ? round((float) $data['charged'], 3) : $billed;
+                if (abs($charged - $billed) >= 0.0005) {
+                    app(ActivityLogger::class)->log(
+                        'updated',
+                        'Payment link #' . $fresh->id,
+                        'Paid online ' . number_format($charged, 3, '.', '') . ' BHD while the link had changed to '
+                            . number_format($billed, 3, '.', '') . ' BHD. The amount really paid was recorded.',
+                    );
+                }
+                // The payment lowers the balance: the link being paid must not follow that.
+                \Modules\Rental\Services\OrderPaymentLinks::quietly(fn () => $this->settleRentalOrder(
                     (int) $fresh->rental_order_id,
-                    (float) $fresh->amount,
+                    $charged,
                     (string) ($data['transaction_ref'] ?? ''),
                     (float) ($fresh->getAttribute('deposit_amount') ?? 0.0),
-                );
+                ));
             }
 
             $unallocated = null;

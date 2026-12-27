@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Modules\Limousine\Models\LimoPaymentLink;
+use Modules\Rental\Services\OrderPaymentLinks;
 use Modules\Limousine\Models\LimoPortalConfiguration;
 use Modules\Limousine\Services\ServiceOrderPortalClient;
 use Livewire\Attributes\Title;
@@ -253,6 +254,17 @@ final class Orders extends Component
      */
     public bool $paymentWithDeposit = false;
 
+    /** The unpaid link the order already has (its address and what it asks for), if any. */
+    #[Locked]
+    public string $paymentExistingUrl = '';
+
+    #[Locked]
+    public float $paymentExistingAmount = 0.0;
+
+    /** The dialog changed an existing link (the same address) and did not make a new one. */
+    #[Locked]
+    public bool $paymentLinkUpdated = false;
+
     /** The quick shares offered, as a percent of the order total. */
     public const PAYMENT_SHARES = [25, 50, 100];
 
@@ -318,8 +330,10 @@ final class Orders extends Component
         if ($order === null || ! $this->portalEnabled()) {
             return;
         }
-        // One open link at a time: a second one could be paid on top of the first.
-        if (\Modules\Rental\Services\FareBookingRequests::hasOpenLink((int) $order->id)) {
+        // One link at a time (a second could be paid on top of the first): an
+        // unpaid one is changed here and keeps its address.
+        $existing = app(OrderPaymentLinks::class)->open((int) $order->id)->first();
+        if ($existing === null && \Modules\Rental\Services\FareBookingRequests::hasOpenLink((int) $order->id)) {
             $this->bulkMessage = __('This order already has a payment link waiting to be paid.');
 
             return;
@@ -328,6 +342,19 @@ final class Orders extends Component
         $this->resetValidation();
         $this->paymentOrderId = $order->id;
         $this->paymentLinkUrl = '';
+        $this->paymentLinkUpdated = false;
+        $this->paymentExistingUrl = $existing !== null ? (string) $existing->url : '';
+        $this->paymentExistingAmount = $existing !== null ? round((float) $existing->amount, 3) : 0.0;
+
+        if ($existing !== null) {
+            // Open on what the link asks for now, so pressing Update changes nothing by accident.
+            $deposit = $this->depositLinksSupported() ? (float) $existing->getAttribute('deposit_amount') : 0.0;
+            $this->paymentAmount = number_format(min(max(0.0, $order->balance), max(0.0, (float) $existing->amount - $deposit)), 3, '.', '');
+            $this->paymentWithDeposit = $deposit > 0.0005 && $this->depositToCollect($order) > 0.0005;
+
+            return;
+        }
+
         $this->paymentAmount = number_format(max(0.0, $order->balance), 3, '.', '');
         // Ticked whenever there is a deposit still to collect: the customer
         // pays the rental and the deposit in one go.
@@ -372,6 +399,9 @@ final class Orders extends Component
         $this->paymentAmount = '';
         $this->paymentLinkUrl = '';
         $this->paymentWithDeposit = false;
+        $this->paymentExistingUrl = '';
+        $this->paymentExistingAmount = 0.0;
+        $this->paymentLinkUpdated = false;
     }
 
     /**
@@ -389,7 +419,8 @@ final class Orders extends Component
 
             return;
         }
-        if (\Modules\Rental\Services\FareBookingRequests::hasOpenLink((int) $order->id)) {
+        $existing = app(OrderPaymentLinks::class)->open((int) $order->id)->first();
+        if ($existing === null && \Modules\Rental\Services\FareBookingRequests::hasOpenLink((int) $order->id)) {
             $this->bulkMessage = __('This order already has a payment link waiting to be paid.');
             $this->closePaymentLink();
 
@@ -420,6 +451,37 @@ final class Orders extends Component
         $rental = round((float) $this->paymentAmount, 3);
         if ($rental + $deposit <= 0.0) {
             $this->addError('paymentAmount', __('Type an amount to charge.'));
+
+            return;
+        }
+
+        if ($existing !== null) {
+            // The same link, with the order as it is now. Our copy changes only
+            // when the website took the change, so it always holds what the
+            // customer would really be charged.
+            $was = round((float) $existing->amount, 3);
+            $existing->amount = round($rental + $deposit, 3);
+            if ($this->depositLinksSupported()) {
+                $existing->setAttribute('deposit_amount', $deposit);
+            }
+            if (! app(ServiceOrderPortalClient::class)->push($existing)) {
+                $this->bulkMessage = __('Could not update the payment link. It still asks for :amount. Try again in a moment.', [
+                    'amount' => \App\Erp\Views\ValueFormat::money($was),
+                ]);
+                $this->closePaymentLink();
+
+                return;
+            }
+
+            app(ActivityLogger::class)->log(
+                'updated',
+                __('Order :ref', ['ref' => (string) $order->reference]),
+                'Payment link updated to ' . number_format((float) $existing->amount, 3, '.', '') . ' BHD (was ' . number_format($was, 3, '.', '') . ' BHD)'
+                    . ($deposit > 0.0 ? ', incl. refundable deposit ' . number_format($deposit, 3, '.', '') . ' BHD' : ''),
+            );
+
+            $this->paymentLinkUpdated = true;
+            $this->paymentLinkUrl = (string) $existing->refresh()->url;
 
             return;
         }

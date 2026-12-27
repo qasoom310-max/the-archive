@@ -1233,12 +1233,20 @@ html.ui-glass.ui-modern .g-tile-violet .g-chip:first-child { background: rgba(17
    (the backdrop did not scroll). Now the backdrop scrolls, and the box is
    centred with auto margins, which drop to 0 when it does not fit, so it
    starts at the top instead of being cut off at both ends. */
-.fixed.inset-0.flex.items-center.justify-center {
+.fixed.inset-0.flex.items-center.justify-center:not(.flex-col) {
     align-items: flex-start;
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-.fixed.inset-0.flex.items-center.justify-center > * { margin-block: auto; }
+.fixed.inset-0.flex.items-center.justify-center:not(.flex-col) > * { margin-block: auto; }
+/* A layer laid out top to bottom (the IT task picture viewer): align-items is
+   the across direction there, so flex-start pushed it to the left edge. It
+   stays centred across, and is centred down only while it fits. */
+.fixed.inset-0.flex.flex-col.items-center.justify-center {
+    justify-content: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
 
 /* ── Print / PDF: never glass. Plain paper, shell chrome hidden. ── */
 @media print {

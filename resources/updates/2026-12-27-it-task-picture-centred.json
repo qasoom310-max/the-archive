@@ -1,0 +1,47 @@
+{
+    "app": "system",
+    "title": {
+        "en": "IT tasks: a picture opens in the middle of the screen",
+        "ar": "مهام تقنية المعلومات: الصورة تُفتح في وسط الشاشة"
+    },
+    "points": {
+        "en": [
+            "On a computer, a picture on an IT task now opens in the middle of the screen, not at the left edge."
+        ],
+        "ar": [
+            "على الكمبيوتر، تُفتح صورة مهمة تقنية المعلومات الآن في وسط الشاشة، لا عند الطرف الأيسر."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, pressing a picture on an IT task opened it large, but stuck to the left side of the screen.",
+            "Now it opens centred, with \"Open full size\" and \"Press anywhere to close\" under it. On a phone it looks the same as before."
+        ],
+        "ar": [
+            "سابقًا كان الضغط على صورة في مهمة تقنية المعلومات يفتحها كبيرة لكن ملتصقة بالجانب الأيسر من الشاشة.",
+            "الآن تُفتح في الوسط، وتحتها «فتح بالحجم الكامل» و«اضغط في أي مكان للإغلاق». على الهاتف تبقى كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open IT Department tasks and open a task with a picture.",
+            "Press the picture. It opens in the middle of the screen.",
+            "Press anywhere to close it."
+        ],
+        "ar": [
+            "افتح مهام قسم تقنية المعلومات ثم افتح مهمة فيها صورة.",
+            "اضغط الصورة. تُفتح في وسط الشاشة.",
+            "اضغط في أي مكان لإغلاقها."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: the picture at the left edge. After: in the middle.",
+                "ar": "قبل: الصورة عند الطرف الأيسر. بعد: في الوسط."
+            }
+        }
+    ]
+}

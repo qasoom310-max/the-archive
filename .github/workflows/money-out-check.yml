@@ -57,7 +57,7 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. Limousine trips and rentals counted by month for 2025 and 2026: by service, by Saudi city, plus quotations and cancelled trips. Counts and totals only: no customer, driver or staff name is printed. Writes nothing.
+          // READ-ONLY. Limousine trips and rentals counted by month for 2024, 2025 and 2026: by service, by Saudi city, plus quotations and cancelled trips. Counts and totals only: no customer, driver or staff name is printed. Writes nothing.
           use Illuminate\Support\Facades\DB;
           use Illuminate\Support\Facades\Schema;
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
@@ -126,7 +126,7 @@ jobs:
                   $want = array_values(array_intersect(['id', 'legable_type', 'status', 'service_type', 'rate_basis', 'from_location', 'to_location', 'from_country', 'to_country', 'start_at', 'final_amount', 'net_amount', 'line_total', 'outside_company_id'], $cols));
                   $raw = [];
                   $q = DB::table('limo_legs')->select($want)->whereIn('legable_type', [$bookingType, $quoteType])
-                      ->where('start_at', '>=', '2025-01-01 00:00:00')->where('start_at', '<', '2027-01-01 00:00:00')->orderBy('id');
+                      ->where('start_at', '>=', '2024-01-01 00:00:00')->where('start_at', '<', '2027-01-01 00:00:00')->orderBy('id');
                   foreach ($q->cursor() as $leg) {
                       $month = substr((string) $leg->start_at, 0, 7);
                       $a = $place((string) ($leg->from_location ?? ''), (string) ($leg->from_country ?? ''));
@@ -163,7 +163,7 @@ jobs:
                   echo '  rental states: ' . json_encode(DB::table('rental_orders')->selectRaw('state, count(*) as n')->groupBy('state')->pluck('n', 'state')->all()) . "\n";
                   $rcols = Schema::getColumnListing('rental_orders');
                   $want = array_values(array_intersect(['id', 'state', 'start_date', 'end_date', 'days', 'rate_type', 'total', 'delivery', 'pickup', 'created_at'], $rcols));
-                  foreach (DB::table('rental_orders')->select($want)->where('start_date', '>=', '2025-01-01')->where('start_date', '<', '2027-01-01')->orderBy('id')->cursor() as $o) {
+                  foreach (DB::table('rental_orders')->select($want)->where('start_date', '>=', '2024-01-01')->where('start_date', '<', '2027-01-01')->orderBy('id')->cursor() as $o) {
                       $month = substr((string) $o->start_date, 0, 7);
                       $state = (string) $o->state;
                       $bump($out['rental'], [$month, 'state', $state], (float) ($o->total ?? 0));

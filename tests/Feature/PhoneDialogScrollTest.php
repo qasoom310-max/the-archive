@@ -49,8 +49,15 @@ final class PhoneDialogScrollTest extends TestCase
     {
         $css = $this->css();
 
-        $this->assertStringContainsString('.fixed.inset-0.flex.items-center.justify-center { align-items: flex-start; overflow-y: auto;', $css);
-        $this->assertStringContainsString('.fixed.inset-0.flex.items-center.justify-center > * { margin-block: auto; }', $css);
+        $this->assertStringContainsString('.fixed.inset-0.flex.items-center.justify-center:not(.flex-col) { align-items: flex-start; overflow-y: auto;', $css);
+        $this->assertStringContainsString('.fixed.inset-0.flex.items-center.justify-center:not(.flex-col) > * { margin-block: auto; }', $css);
+    }
+
+    public function test_a_top_to_bottom_layer_stays_centred_across(): void
+    {
+        // align-items is the across direction in a column: flex-start there
+        // pushed the IT task picture viewer to the left edge.
+        $this->assertStringContainsString('.fixed.inset-0.flex.flex-col.items-center.justify-center { justify-content: safe center; overflow-y: auto;', $this->css());
     }
 
     public function test_on_a_phone_a_dialog_covers_the_bottom_bar_and_abdullah(): void

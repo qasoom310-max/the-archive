@@ -112,7 +112,11 @@
                     <p class="mt-0.5">{{ __('You can still write comments, add a new trip and take payments. Only the owner or the accountant can change the locked details.') }}</p>
                 @else
                     <p class="font-semibold">{{ __('This booking has closed trips (completed more than two days ago, or cancelled).') }}</p>
-                    <p class="mt-0.5">{{ __('You can correct them because you are the owner or the accountant. Write the reason before saving; it is kept in the activity log.') }}</p>
+                    @if ($lock['owner'] ?? false)
+                        <p class="mt-0.5">{{ __('You can correct them because you are the owner or the accountant. Write the reason before saving; it is kept in the activity log.') }}</p>
+                    @else
+                        <p class="mt-0.5" data-closed-trip-editor>{{ __('The owner has allowed you to edit closed trips. Write the reason before saving; it is kept in the activity log. A cancelled trip stays locked.') }}</p>
+                    @endif
                 @endif
             </div>
         </div>

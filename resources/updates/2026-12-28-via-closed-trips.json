@@ -1,0 +1,68 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Closed limousine trips: the owner can let a member of staff edit them",
+        "ar": "رحلات الليموزين المغلقة: يستطيع المالك السماح لموظف بتعديلها"
+    },
+    "points": {
+        "en": [
+            "A closed trip (completed more than two days ago) can now be edited by a member of staff the owner chooses, not only by the owner and the accountant.",
+            "Each change needs a written reason, which is kept in the activity log.",
+            "A cancelled trip stays locked for them: putting it back is still for the owner and the accountant.",
+            "The owner turns this on or off per person in Settings, Users."
+        ],
+        "ar": [
+            "صار بإمكان موظف يختاره المالك تعديل الرحلة المغلقة (المكتملة منذ أكثر من يومين)، لا المالك والمحاسب فقط.",
+            "كل تعديل يحتاج سبباً مكتوباً يُحفظ في سجل النشاط.",
+            "الرحلة الملغاة تبقى مقفلة لهم: إعادتها ما زالت للمالك والمحاسب.",
+            "يشغّل المالك هذا أو يوقفه لكل شخص من الإعدادات، المستخدمون."
+        ]
+    },
+    "details": {
+        "en": [
+            "Two days after a trip is completed it closes, and its details are locked. Until now only the owner and the accountant could change a closed trip, so any correction had to wait for one of them.",
+            "Now the owner can give a member of staff the right to edit closed trips. For that person, the booking page of a closed trip opens: the customer and passenger details and the trip itself can be changed, as they could before the trip closed.",
+            "A box asks for the reason for the correction. Saving without a reason is refused, and the reason is kept in the activity log with the change.",
+            "Only the edit is given. A cancelled trip stays locked, and correcting what we pay for a trip and cancelling a trip the driver is on stay with the owner and the accountant.",
+            "The pictures show a made-up booking from the demo copy."
+        ],
+        "ar": [
+            "بعد يومين من اكتمال الرحلة تُغلق وتُقفل تفاصيلها. حتى الآن كان المالك والمحاسب فقط يستطيعان تغيير رحلة مغلقة، فكان أي تصحيح ينتظر أحدهما.",
+            "الآن يستطيع المالك أن يعطي موظفاً حق تعديل الرحلات المغلقة. لهذا الشخص تُفتح صفحة حجز الرحلة المغلقة: يمكن تغيير بيانات العميل والراكب والرحلة نفسها كما كان قبل إغلاقها.",
+            "يطلب مربعٌ سبب التصحيح. الحفظ بدون سبب مرفوض، ويُحفظ السبب في سجل النشاط مع التغيير.",
+            "يُعطى التعديل فقط. الرحلة الملغاة تبقى مقفلة، وتصحيح ما ندفعه عن الرحلة وإلغاء رحلة السائق فيها يبقيان للمالك والمحاسب.",
+            "الصور تعرض حجزاً وهمياً من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Owner: open Settings, then Users. Press the three dots on the person's row and tick Can edit closed limousine trips under Extra rights.",
+            "That person opens Limousine, then Bookings, and opens the booking with the closed trip (Open full booking).",
+            "They change what needs correcting.",
+            "Before saving, they write the reason in the box Reason for correcting a locked trip, then press Save booking."
+        ],
+        "ar": [
+            "المالك: افتح الإعدادات، ثم المستخدمين. اضغط النقاط الثلاث في صف الشخص وحدّد يمكنه تعديل رحلات الليموزين المغلقة تحت صلاحيات إضافية.",
+            "يفتح ذلك الشخص ليموزين، ثم الحجوزات، ويفتح حجز الرحلة المغلقة (فتح الحجز الكامل).",
+            "يغيّر ما يحتاج إلى تصحيح.",
+            "قبل الحفظ يكتب السبب في مربع سبب تصحيح رحلة مقفلة، ثم يضغط حفظ الحجز."
+        ]
+    },
+    "images": [
+        {
+            "before": "trip-before.png",
+            "after": "trip-after.png",
+            "caption": {
+                "en": "A booking with a closed trip, seen by the member of staff. Before: locked. After: open, with a note that a reason is needed.",
+                "ar": "حجز فيه رحلة مغلقة كما يراه الموظف. قبل: مقفل. بعد: مفتوح مع تنبيه بأن السبب مطلوب."
+            }
+        },
+        {
+            "after": "reason-after.png",
+            "caption": {
+                "en": "The reason box above Save booking.",
+                "ar": "مربع السبب فوق زر حفظ الحجز."
+            }
+        }
+    ]
+}

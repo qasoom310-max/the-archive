@@ -213,6 +213,65 @@ final class LimoWhoDoesThisTripTest extends TestCase
         $this->assertStringNotContainsString('data-pay-question', $html);
     }
 
+    /**
+     * IT task #7: a trip already given a driver paid for it, reopened to put
+     * another driver on it. The price question used to vanish (back to "Our
+     * car, our driver"); it now shows again so a new price can be given.
+     */
+    public function test_changing_the_driver_shows_the_price_question_again(): void
+    {
+        $leg = $this->trip();
+        $car = $this->car();
+        $first = $this->perTripDriver(15.0);
+        $second = $this->salariedDriver();
+
+        $this->box($leg)
+            ->set('assignCar', (string) $car->id)
+            ->set('assignDriver', (string) $first->id)
+            ->call('saveAssign')->assertHasNoErrors();
+        $this->assertSame(15.0, (float) $leg->fresh()?->driver_payment);
+
+        $box = $this->box($leg)->set('assignDriver', (string) $second->id);
+        $this->assertStringContainsString('data-pay-question="driver"', $box->html());
+        $this->assertStringContainsString('We pay Driver Two for this trip (BD)', $box->html());
+
+        // A new price for him: he is paid for this trip.
+        $box->set('assignDriverPay', '12')
+            ->assertSet('assignWho', 'driver')
+            ->call('saveAssign')->assertHasNoErrors();
+
+        $leg->refresh();
+        $this->assertSame($second->id, $leg->driver_id);
+        $this->assertSame(12.0, (float) $leg->driver_payment);
+        $this->assertSame(LimoLeg::PAY_AMOUNT, $leg->driver_pay_answer);
+    }
+
+    /** Only the car changed: the question shows too, with what is on the trip. */
+    public function test_changing_the_car_shows_the_price_question_again(): void
+    {
+        $leg = $this->trip();
+        $driver = $this->salariedDriver();
+        $this->box($leg)
+            ->set('assignCar', (string) $this->car()->id)
+            ->set('assignDriver', (string) $driver->id)
+            ->call('saveAssign')->assertHasNoErrors();
+
+        $other = Vehicle::query()->create(['name' => 'Car Two', 'plate_no' => '10002', 'active' => true]);
+        $box = $this->box($leg);
+        $this->assertStringNotContainsString('data-pay-question', $box->html());
+
+        $box->set('assignCar', (string) $other->id)
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_NOTHING);
+        $this->assertStringContainsString('data-pay-question="driver"', $box->html());
+
+        // "Not agreed yet" in our car: he is paid for this trip, price to follow.
+        $box->set('assignDriverAnswer', LimoLeg::PAY_NOT_AGREED)
+            ->assertSet('assignWho', 'driver')
+            ->call('saveAssign')->assertHasNoErrors();
+        $this->assertSame(LimoLeg::PAY_NOT_AGREED, $leg->fresh()?->driver_pay_answer);
+        $this->assertSame($other->id, $leg->fresh()?->car_id);
+    }
+
     public function test_our_car_and_our_driver_is_saved_as_before_with_nothing_asked(): void
     {
         $leg = $this->trip();
@@ -222,8 +281,11 @@ final class LimoWhoDoesThisTripTest extends TestCase
         $box = $this->box($leg)
             ->set('assignCar', (string) $car->id)
             ->set('assignDriver', (string) $driver->id)
-            ->assertSet('assignWho', 'own');
-        $this->assertStringNotContainsString('data-pay-question', $box->html());
+            ->assertSet('assignWho', 'own')
+            // A driver or car changed: the price question shows again (IT
+            // task #7), already on "Nothing to pay" for a driver on a salary.
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_NOTHING);
+        $this->assertStringContainsString('data-pay-question="driver"', $box->html());
 
         $box->call('saveAssign')->assertHasNoErrors()->assertSet('assigningId', null);
 

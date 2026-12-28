@@ -57,6 +57,16 @@ trait AssignsTripCrew
     #[Locked]
     public bool $assignWhoByHand = false;
 
+    /**
+     * The driver or the car was changed in this dialog (IT task #7, the
+     * owner, 2026-12-28): the question of what we pay the driver is shown
+     * again, even in "Our car, our driver", so a new price can be given. For
+     * a driver on a salary it starts on "Nothing to pay", so a plain change
+     * still saves in one press.
+     */
+    #[Locked]
+    public bool $assignCrewChanged = false;
+
     /** The chosen car for that leg. */
     public string $assignCar = '';
 
@@ -277,6 +287,7 @@ trait AssignsTripCrew
         $this->assigningId = null;
         $this->assignWho = 'own';
         $this->assignWhoByHand = false;
+        $this->assignCrewChanged = false;
         $this->assignCar = '';
         $this->assignCarSource = 'own';
         $this->assignOutsideCompany = '';
@@ -454,7 +465,7 @@ trait AssignsTripCrew
         } elseif ($this->assignWho === 'own') {
             // Our car, our driver: nothing extra to pay.
             $this->assignDriverPay = '';
-            $this->assignDriverAnswer = '';
+            $this->assignDriverAnswer = $this->assignCrewChanged && $this->pickedDriver() !== null ? LimoLeg::PAY_NOTHING : '';
         }
     }
 
@@ -494,6 +505,32 @@ trait AssignsTripCrew
 
         $this->assignDriverJustPicked = true;
         $this->resetDriverPay($this->openLeg());
+        $this->markCrewChanged();
+    }
+
+    /** Another car was picked: what we pay the driver is asked again (markCrewChanged()). */
+    public function updatedAssignCar(): void
+    {
+        if (! $this->assignPayOnly) {
+            $this->markCrewChanged();
+        }
+    }
+
+    /**
+     * The driver or the car was changed: from now on the driver's question is
+     * shown, in our car too. In "Our car, our driver" it starts on "Nothing
+     * to pay", which is what that choice saves anyway.
+     */
+    private function markCrewChanged(): void
+    {
+        if ($this->assignWho === 'outside') {
+            return;
+        }
+
+        $this->assignCrewChanged = true;
+        if ($this->assignWho === 'own' && $this->assignDriverAnswer === '' && $this->pickedDriver() !== null) {
+            $this->assignDriverAnswer = LimoLeg::PAY_NOTHING;
+        }
     }
 
     /** An amount typed for the driver is his answer; for our car it also says he is paid for this trip. */
@@ -502,6 +539,7 @@ trait AssignsTripCrew
         if ($this->assignDriverJustPicked) {
             // Typed for the driver who was on screen a moment ago.
             $this->resetDriverPay($this->openLeg());
+            $this->markCrewChanged();
 
             return;
         }
@@ -519,6 +557,7 @@ trait AssignsTripCrew
     {
         if ($this->assignDriverJustPicked) {
             $this->resetDriverPay($this->openLeg());
+            $this->markCrewChanged();
 
             return;
         }
@@ -527,6 +566,12 @@ trait AssignsTripCrew
         }
         if ($this->assignDriverAnswer !== LimoLeg::PAY_AMOUNT) {
             $this->assignDriverPay = '';
+        }
+        // An amount, or a price still to agree, in "Our car, our driver": he
+        // is paid for this trip after all.
+        if ($this->assignWho === 'own' && ! $this->assignPayOnly
+            && in_array($this->assignDriverAnswer, [LimoLeg::PAY_AMOUNT, LimoLeg::PAY_NOT_AGREED], true)) {
+            $this->assignWho = 'driver';
         }
     }
 
@@ -969,7 +1014,8 @@ trait AssignsTripCrew
         $box['askDriver'] = match (true) {
             $payOnly => $driver !== null,
             $outside && $theirDriver === null => false,
-            default => TripCrew::asksDriverPay($driver, $outside, $theirDriver, $this->assignWho === 'driver'),
+            default => TripCrew::asksDriverPay($driver, $outside, $theirDriver, $this->assignWho === 'driver')
+                || ($this->assignCrewChanged && ! $outside && $driver !== null),
         };
         $box['driverName'] = $driver !== null ? (string) $driver->name : '';
         $box['driverHint'] = $this->driverPayHint($driver, $outside, $theirDriver, $box['askDriver']);

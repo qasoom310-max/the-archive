@@ -1,0 +1,57 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Changing a trip's driver or car asks for the driver's price again",
+        "ar": "تغيير سائق الرحلة أو سيارتها يسأل عن أجرة السائق مرة أخرى"
+    },
+    "points": {
+        "en": [
+            "In \"Assign car & driver\", changing the driver or the car now shows \"We pay the driver for this trip\" again.",
+            "For a driver on a salary it starts on \"Nothing to pay\", so a normal change still saves with one press.",
+            "Type an amount, or pick \"Not agreed yet\", to record a price for the new driver."
+        ],
+        "ar": [
+            "في «تعيين سيارة وسائق»، تغيير السائق أو السيارة يُظهر الآن «ندفع إلى السائق عن هذه الرحلة» مرة أخرى.",
+            "للسائق براتب يبدأ على «لا شيء يُدفع»، فالتغيير العادي يُحفظ بضغطة واحدة كما كان.",
+            "اكتب مبلغًا، أو اختر «لم يُتفق عليه بعد»، لتسجيل أجرة للسائق الجديد."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the price box for the driver showed only once. After a trip had a driver, changing to another driver usually put the box back to \"Our car, our driver\" and the price box disappeared, so there was no place to type the new driver's price.",
+            "Now, whenever the driver or the car is changed in the box, the price question shows again under the driver. It names the driver now picked.",
+            "For a driver on a salary the answer starts on \"Nothing to pay\", which is what was saved before, so nothing changes unless you change it. Typing an amount, or choosing \"Not agreed yet\", records that we pay this driver for the trip.",
+            "When the old driver had an amount on the trip, the yellow note still says it will be cleared on Save."
+        ],
+        "ar": [
+            "سابقًا كان مربع أجرة السائق يظهر مرة واحدة فقط. بعد تعيين سائق للرحلة، كان التغيير إلى سائق آخر يعيد المربع غالبًا إلى «سيارتنا وسائقنا» ويختفي مربع الأجرة، فلا يوجد مكان لكتابة أجرة السائق الجديد.",
+            "الآن كلما تم تغيير السائق أو السيارة في المربع، يظهر سؤال الأجرة مرة أخرى تحت السائق، وباسم السائق المختار الآن.",
+            "للسائق براتب يبدأ الجواب على «لا شيء يُدفع»، وهو ما كان يُحفظ سابقًا، فلا يتغير شيء إلا إذا غيّرته. كتابة مبلغ، أو اختيار «لم يُتفق عليه بعد»، يسجل أننا ندفع لهذا السائق مقابل الرحلة.",
+            "إذا كان للسائق السابق مبلغ على الرحلة، تقول الملاحظة الصفراء كما كانت إنه سيُمسح عند الحفظ."
+        ]
+    },
+    "guide": {
+        "en": [
+            "On the Bookings list, open the trip's three dots and press \"Assign car & driver\".",
+            "Pick another driver, or another car.",
+            "Under the driver, \"We pay … for this trip (BD)\" shows. Type the amount, or pick \"Not agreed yet\" or \"Nothing to pay\".",
+            "Press Save."
+        ],
+        "ar": [
+            "في قائمة الحجوزات، افتح النقاط الثلاث للرحلة واضغط «تعيين سيارة وسائق».",
+            "اختر سائقًا آخر، أو سيارة أخرى.",
+            "تحت السائق يظهر «ندفع إلى … عن هذه الرحلة (د.ب)». اكتب المبلغ، أو اختر «لم يُتفق عليه بعد» أو «لا شيء يُدفع».",
+            "اضغط حفظ."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: after changing the driver there was no price box. After: the price question shows for the new driver.",
+                "ar": "قبل: بعد تغيير السائق لم يكن هناك مربع للأجرة. بعد: يظهر سؤال الأجرة للسائق الجديد."
+            }
+        }
+    ]
+}

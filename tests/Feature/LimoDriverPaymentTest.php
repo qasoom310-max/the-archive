@@ -188,11 +188,13 @@ final class LimoDriverPaymentTest extends TestCase
         $this->assertStringNotContainsString('Commission', $html);
         $this->assertStringNotContainsString('x-show="Object.hasOwn(rates', $html);
 
-        // A driver on a salary is not asked about.
+        // Changing to a driver on a salary still shows the question (IT task
+        // #7), on "Nothing to pay": his usual amount is not carried over.
         $html = $box->set('assignDriver', (string) $company->id)
             ->assertSet('assignWho', 'own')
             ->assertSet('assignDriverPay', '')
+            ->assertSet('assignDriverAnswer', LimoLeg::PAY_NOTHING)
             ->html();
-        $this->assertStringNotContainsString('data-driver-pay', $html);
+        $this->assertStringContainsString('data-driver-pay', $html);
     }
 }

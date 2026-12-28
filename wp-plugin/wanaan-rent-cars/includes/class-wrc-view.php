@@ -631,6 +631,17 @@ final class WRC_View {
 		return strlen( $digits ) >= 8 ? $digits : '';
 	}
 
+	/**
+	 * A Google Ads conversion address ("AW-<account>/<label>") or '' when it is
+	 * not exactly that shape. It is printed into the page's script data, so
+	 * nothing else may pass.
+	 */
+	public static function ads_send_to( $value ) {
+		$value = is_string( $value ) ? trim( $value ) : '';
+
+		return 1 === preg_match( '#^AW-[0-9]{6,15}/[A-Za-z0-9_-]{6,60}$#', $value ) ? $value : '';
+	}
+
 	/** https://wa.me/<digits>?text=<message> or '' without a number. */
 	public static function whatsapp_link( $digits, $message ) {
 		$digits = self::whatsapp_digits( $digits );

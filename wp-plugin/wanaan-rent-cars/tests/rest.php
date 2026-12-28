@@ -128,5 +128,15 @@ check( 'script: expired → token reset and a new one fetched', 1 === preg_match
 check( 'script: token request is cache-busted', false !== strpos( $js, "'&_=' + Date.now()" ) );
 check( 'script: Turnstile rendered with our action', false !== strpos( $js, 'action: C.turnstileAction' ) );
 
+// A received request is reported to Google: only from the "received" answer, with the
+// address the server gave, and with nothing the customer typed.
+check( 'script: a received request is reported, with its reference', 1 === preg_match( "/b\\.kind === 'received'\\)\\s*\\{[^}]*reportRequest\\(b\\.reference\\);\\s*return;/s", $js ) );
+check( 'script: reported from one place only', 1 === substr_count( $js, 'reportRequest(b.reference)' ) && 2 === substr_count( $js, 'reportRequest(' ) );
+$report = (string) substr( $js, (int) strpos( $js, 'function reportRequest' ), (int) strpos( $js, 'function initRequest' ) - (int) strpos( $js, 'function reportRequest' ) );
+check( 'script: the Google Ads address comes from the server', false !== strpos( $report, 'send_to: C.adsSendTo' ) && false !== strpos( $report, 'if (!C.adsSendTo) { return; }' ) );
+$report_code = (string) preg_replace( '#//[^\\n]*|/\\*.*?\\*/#s', '', $report ); // the comments name what is NOT sent
+check( 'script: the report carries no customer detail', '' !== $report_code && 0 === preg_match( '/request\\.|\\.value|customer|phone|email|name:/', $report_code ) );
+check( 'script: a request is reported once', false !== strpos( $report, 'if (reported) { return; }' ) );
+
 echo $failures ? "\n{$failures} of {$count} checks FAILED\n" : "All {$count} REST checks passed.\n";
 exit( $failures ? 1 : 0 );

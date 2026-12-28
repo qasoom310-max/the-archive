@@ -185,6 +185,24 @@
 		});
 	}
 
+	// ── A received request is reported to Google once: the event for the site's
+	// tag container, and the Google Ads conversion. Never a name, phone or email.
+	var reported = false;
+	function reportRequest(reference) {
+		if (reported) { return; }
+		reported = true;
+		try {
+			window.dataLayer = window.dataLayer || [];
+			window.dataLayer.push({ event: 'wanaan_rent_request', service: 'rent_car', car: C.slug || '', lang: C.lang || '' });
+			if (!C.adsSendTo) { return; }
+			var params = { send_to: C.adsSendTo };
+			// The request's own number lets Google drop a repeat of the same request.
+			if (reference) { params.transaction_id = String(reference); }
+			if (typeof window.gtag === 'function') { window.gtag('event', 'conversion', params); }
+			else { (function () { window.dataLayer.push(arguments); })('event', 'conversion', params); }
+		} catch (e) { /* counting must never break the page */ }
+	}
+
 	function initRequest(quote, wa) {
 		var open = document.querySelector('[data-open-request]');
 		var request = document.querySelector('[data-request]');
@@ -273,6 +291,7 @@
 					ok.appendChild(el('p', 'wrc-muted', S.deposit_note));
 					request.appendChild(ok);
 					open.hidden = true;
+					reportRequest(b.reference);
 					return;
 				}
 				if (b.kind === 'fields' && b.fields) {

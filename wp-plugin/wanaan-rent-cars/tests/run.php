@@ -187,6 +187,13 @@ check( 'json for script cannot close the tag', false === strpos( $script, '</scr
 // ── WhatsApp ──
 same( 'whatsapp link', 'https://wa.me/97312345678?text=Hello%2C%20I%20would%20like%20to%20rent%20the%20Toyota%20Crown.', WRC_View::whatsapp_link( '+973 1234-5678', WRC_View::whatsapp_message( 'Toyota Crown', 'en' ) ) );
 same( 'whatsapp without a number', '', WRC_View::whatsapp_link( '123', 'x' ) );
+
+// ── The Google Ads address printed into the page: exactly "AW-<digits>/<label>" or nothing ──
+same( 'ads address: a real one passes', 'AW-123456789/AbC_dEf-GhIjKl', WRC_View::ads_send_to( 'AW-123456789/AbC_dEf-GhIjKl' ) );
+same( 'ads address: spaces around it are dropped', 'AW-123456789/AbCdEfGh', WRC_View::ads_send_to( "  AW-123456789/AbCdEfGh\n" ) );
+foreach ( array( '', 'AW-123456789', 'AW-123456789/', 'G-ABC123/AbCdEfGh', 'AW-12/AbCdEfGh', "AW-123456789/AbCd'EfGh", 'AW-123456789/AbCdEfGh</script>', 'AW-123456789/AbCdEfGh AW-1', array( 'AW-123456789/AbCdEfGh' ), null, 5 ) as $i => $bad ) {
+	same( "ads address: refused #$i", '', WRC_View::ads_send_to( $bad ) );
+}
 same( 'whatsapp message with dates (ar)', 'مرحباً، أرغب في استئجار كراون من 10 Dec إلى 13 Dec.', WRC_View::whatsapp_message( 'كراون', 'ar', '10 Dec', '13 Dec' ) );
 
 // ── The quote question ──

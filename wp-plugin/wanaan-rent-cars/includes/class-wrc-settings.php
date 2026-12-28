@@ -23,7 +23,15 @@ final class WRC_Settings {
 	const TEST_PREFIX = 'rent-new';
 	const LIVE_PREFIX = 'rent';
 
-	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string, proxy_header:string, turnstile_site:string} */
+	/**
+	 * Google Ads conversion action "Rental booking request" of the site's own
+	 * Ads account. Not a secret: the same id is in every page's tag. Used until
+	 * Settings → Rent cars saves another one (or an empty box, which switches
+	 * the signal off).
+	 */
+	const DEFAULT_ADS_SEND_TO = 'AW-431214584/yI__CO_Yu9YdEPifz80B';
+
+	/** @return array{erp_url:string, workspace:int, takeover:bool, whatsapp:string, booking_label_en:string, booking_label_ar:string, business_name:string, languages:string, proxy_header:string, turnstile_site:string, ads_send_to:string} */
 	public static function all() {
 		$saved = get_option( self::OPTION, array() );
 		$all   = array_merge(
@@ -38,6 +46,7 @@ final class WRC_Settings {
 				'languages'        => 'both',
 				'proxy_header'     => '',
 				'turnstile_site'   => '',
+				'ads_send_to'      => self::DEFAULT_ADS_SEND_TO,
 			),
 			is_array( $saved ) ? $saved : array()
 		);
@@ -77,6 +86,11 @@ final class WRC_Settings {
 		$key = (string) self::get( 'turnstile_site' );
 
 		return '' !== $key && '' !== self::turnstile_secret() ? $key : '';
+	}
+
+	/** Where a received booking request is reported to Google Ads; '' = not reported. */
+	public static function ads_send_to() {
+		return WRC_View::ads_send_to( self::get( 'ads_send_to' ) );
 	}
 
 	public static function secret_from_constant() {

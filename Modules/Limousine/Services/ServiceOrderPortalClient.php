@@ -16,6 +16,7 @@ use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoPaymentLink;
 use Modules\Limousine\Models\LimoPortalConfiguration;
 use Modules\Limousine\Support\PortalSignature;
+use Modules\Limousine\Support\QuotedCurrency;
 use Modules\Rental\Models\RentalOrder;
 use Throwable;
 
@@ -159,7 +160,13 @@ final class ServiceOrderPortalClient
         $first = $trips->first() ?? $leg;
         $remark = (string) ($first->notes ?? '');
 
+        // A booking priced in one foreign currency (SAR…): the same amount in it,
+        // shown beside the BHD charge (plugin 1.3.0+). Charged in BHD all the same.
+        $quoted = QuotedCurrency::ofBooking($booking);
+
         return [
+            'quoted_currency' => $quoted['code'] ?? '',
+            'quoted_amount' => $quoted !== null ? number_format(QuotedCurrency::amount((float) $link->amount, $quoted), 3, '.', '') : '',
             'service' => 'limousine',
             'erp_payment_id' => $link->id,
             'erp_booking_id' => $link->booking_id,

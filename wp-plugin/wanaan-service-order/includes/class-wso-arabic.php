@@ -38,6 +38,7 @@ class WSO_Arabic {
 		'Passenger'         => 'الراكب',
 		'Passenger contact' => 'هاتف الراكب',
 		'Remarks'           => 'ملاحظات',
+		'About, in your currency' => 'تقريباً بعملتك',
 		// A Rent A Car order.
 		'Agreement no.'     => 'رقم العقد',
 		'Pick-up date'      => 'تاريخ الاستلام',

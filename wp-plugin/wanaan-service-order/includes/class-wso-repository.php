@@ -56,6 +56,10 @@ class WSO_Repository {
 			'so_date'        => isset( $data['date'] ) ? sanitize_text_field( (string) $data['date'] ) : null,
 			'amount'         => isset( $data['amount'] ) ? number_format( (float) $data['amount'], 3, '.', '' ) : '0.000',
 			'currency'       => isset( $data['currency'] ) ? sanitize_text_field( (string) $data['currency'] ) : 'BHD',
+			// The same amount in the currency the trips were priced in (SAR…),
+			// shown beside the charge only; the card is charged in `currency`.
+			'quoted_currency' => self::quoted_currency( $data ),
+			'quoted_amount'   => null !== self::quoted_currency( $data ) ? number_format( (float) $data['quoted_amount'], 3, '.', '' ) : null,
 			'updated_at'     => $now,
 		);
 
@@ -83,6 +87,34 @@ class WSO_Repository {
 		}
 
 		return self::find_by_erp_payment_id( $erp_payment_id );
+	}
+
+	/**
+	 * A three-letter currency code sent with a positive amount; null otherwise.
+	 *
+	 * @param array $data Decoded ERP payload.
+	 * @return string|null
+	 */
+	private static function quoted_currency( array $data ) {
+		$code   = isset( $data['quoted_currency'] ) ? strtoupper( (string) $data['quoted_currency'] ) : '';
+		$amount = isset( $data['quoted_amount'] ) && is_numeric( $data['quoted_amount'] ) ? (float) $data['quoted_amount'] : 0.0;
+		$charge = isset( $data['currency'] ) ? strtoupper( (string) $data['currency'] ) : 'BHD';
+
+		return ( preg_match( '/^[A-Z]{3}$/', $code ) && $amount > 0 && $code !== $charge ) ? $code : null;
+	}
+
+	/**
+	 * The quoted line for a row, "1,197.00 SAR"; '' when there is none.
+	 *
+	 * @param object $row
+	 * @return string
+	 */
+	public static function quoted( $row ) {
+		if ( empty( $row->quoted_currency ) || ! isset( $row->quoted_amount ) || (float) $row->quoted_amount <= 0 ) {
+			return '';
+		}
+
+		return number_format( (float) $row->quoted_amount, 2 ) . ' ' . $row->quoted_currency;
 	}
 
 	/**

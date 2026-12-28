@@ -157,6 +157,13 @@
         <p class="settled" style="margin-top:8px; font-weight:bold">{{ __('Paid in full — nothing further owed.') }}</p>
     @endif
 
+    @if (! empty($quoted))
+        <p data-invoice-quoted style="margin-top:8px; font-size:10px; color:#44403c">
+            <b>{{ __('In :currency', ['currency' => $quoted['code']]) }}:</b>
+            {{ __('Total') }} {{ __('about :amount', ['amount' => \Modules\Limousine\Support\QuotedCurrency::format($total, $quoted)]) }}@if ($balance > 0 && abs($balance - $total) > 0.0005) · {{ __('Balance due') }} {{ __('about :amount', ['amount' => \Modules\Limousine\Support\QuotedCurrency::format($balance, $quoted)]) }}@endif.
+            {{ __('At the rate the trips were priced at. Payment is taken in BHD.') }}
+        </p>
+    @endif
     <x-currency-note :amount="$total" />
 
     @if ($notes !== '')

@@ -52,6 +52,7 @@ $detail = function ( $label, $value ) {
 		.wso-amount { display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding:16px; background:#faf6ec; border:1px solid #efe3c2; border-radius:12px; }
 		.wso-amount .lbl { font-size:14px; color:var(--muted); }
 		.wso-amount .val { font-size:24px; font-weight:800; color:var(--gold); }
+		.wso-quoted { margin-top:8px; padding:10px 14px; font-size:14px; line-height:1.6; color:var(--muted); background:#fffbeb; border:1px solid #fde68a; border-radius:10px; }
 		.wso-pay { width:100%; border:0; border-radius:12px; padding:15px 18px; font-size:16px; font-weight:700; color:#fff; background:var(--brand); cursor:pointer; margin-top:20px; }
 		.wso-pay:disabled { opacity:.45; cursor:not-allowed; }
 		.wso-note { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; border-radius:10px; padding:10px 14px; font-size:14px; margin-bottom:14px; }
@@ -150,6 +151,16 @@ $detail = function ( $label, $value ) {
 					<span class="lbl"><?php esc_html_e( 'Amount due', 'wanaan-service-order' ); ?></span>
 					<span class="val"><?php echo esc_html( number_format( (float) $row->amount, 2 ) . ' ' . $row->currency ); ?></span>
 				</div>
+				<?php $wso_quoted = WSO_Repository::quoted( $row ); ?>
+				<?php if ( '' !== $wso_quoted ) : ?>
+					<div class="wso-quoted" dir="ltr">
+						<?php
+						/* translators: 1: amount with its currency, e.g. 1,197.00 SAR; 2: the charge currency, e.g. BHD */
+						echo esc_html( sprintf( __( 'About %1$s. Your card is charged in %2$s; your bank converts it.', 'wanaan-service-order' ), $wso_quoted, $row->currency ) );
+						?>
+						<br><span lang="ar" dir="rtl"><?php echo esc_html( 'حوالي ' . $wso_quoted . '. يتم الدفع بالدينار البحريني ويقوم بنكك بالتحويل.' ); ?></span>
+					</div>
+				<?php endif; ?>
 
 				<?php if ( 'paid' === $row->status ) : ?>
 					<div class="wso-paid">

@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 class WSO_Install {
 
 	/** Bumped when the table schema changes; drives maybe_upgrade(). */
-	const SCHEMA_VERSION = '4';
+	const SCHEMA_VERSION = '5';
 
 	const SCHEMA_OPTION = 'wanaan_so_schema_version';
 
@@ -83,6 +83,8 @@ class WSO_Install {
 			trips LONGTEXT NULL,
 			amount DECIMAL(12,3) NOT NULL DEFAULT 0,
 			currency VARCHAR(8) NOT NULL DEFAULT 'BHD',
+			quoted_amount DECIMAL(14,3) NULL,
+			quoted_currency VARCHAR(8) NULL,
 			status VARCHAR(16) NOT NULL DEFAULT 'unpaid',
 			woo_order_id BIGINT UNSIGNED NULL,
 			transaction_ref VARCHAR(191) NULL,

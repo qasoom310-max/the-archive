@@ -35,6 +35,7 @@ use Modules\Limousine\Services\ServiceOrderSender;
 use Modules\Limousine\Services\TripCancellation;
 use Modules\Limousine\Support\CouponBalance;
 use Modules\Limousine\Support\CouponStory;
+use Modules\Limousine\Support\QuotedCurrency;
 use Modules\Limousine\Support\TripDetailsLock;
 use Modules\Rental\Models\Vehicle;
 use Throwable;
@@ -924,6 +925,22 @@ final class Bookings extends Component
             'trips' => ServiceOrderPortalClient::tripNumbers($trips),
             'count' => $trips->count(),
         ];
+    }
+
+    /**
+     * The amount in the dialog in the currency the trips were priced in
+     * ("1,197.00 SAR"), or null when the booking was priced in BHD.
+     */
+    public function paymentQuoted(): ?string
+    {
+        if ($this->paymentLegId === null || ! is_numeric($this->paymentAmount) || (float) $this->paymentAmount <= 0) {
+            return null;
+        }
+
+        $leg = LimoLeg::query()->with('legable')->find($this->paymentLegId);
+        $quoted = QuotedCurrency::ofBooking($leg?->legable instanceof LimoBooking ? $leg->legable : null);
+
+        return $quoted !== null ? QuotedCurrency::format((float) $this->paymentAmount, $quoted) : null;
     }
 
     /** Fill the amount from one of the quick shares. */

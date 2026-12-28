@@ -214,6 +214,7 @@ class WSO_Woo {
 		}
 
 		$details += array(
+			'About, in your currency' => WSO_Repository::quoted( $row ),
 			'Flight no.'        => (string) $row->flight_number,
 			'Customer'          => (string) $row->customer_name,
 			'Telephone'         => (string) $row->telephone,

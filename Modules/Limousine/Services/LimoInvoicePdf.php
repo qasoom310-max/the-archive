@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoInvoice;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Support\QuotedCurrency;
 use Modules\Limousine\Support\ImportedLegCopies;
 
 /**
@@ -72,6 +73,12 @@ final class LimoInvoicePdf
             'total' => $total,
             'paid' => $paid,
             'balance' => round($total - $paid, 3),
+            // The same total in the currency the trips were priced in (SAR…),
+            // as a guide beside the BHD figures. Left out on a copy already
+            // converted to another currency, which carries its own note.
+            'quoted' => \App\Erp\Money\Currencies::display() === null && $parent instanceof LimoBooking
+                ? QuotedCurrency::ofBooking($parent)
+                : null,
             'status' => (string) $invoice->status,
             'notes' => (string) ($invoice->notes ?? ''),
             'companyName' => (string) Setting::get('company.name', 'OpenERP'),

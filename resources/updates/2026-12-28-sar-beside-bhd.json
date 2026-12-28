@@ -1,0 +1,59 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Trips priced in riyals: the riyal amount shows beside the dinars",
+        "ar": "الرحلات المسعّرة بالريال: يظهر المبلغ بالريال بجانب الدينار"
+    },
+    "points": {
+        "en": [
+            "When a trip is priced in another currency (for example SAR), the payment link window shows the same amount in that currency.",
+            "The customer's payment page and the shop's order email show it too, beside the BHD amount.",
+            "The invoice shows the total in that currency under the BHD figures.",
+            "The card is still charged in BHD. The riyal figure is a guide at the rate the trip was priced at."
+        ],
+        "ar": [
+            "عندما تُسعَّر الرحلة بعملة أخرى (مثل الريال السعودي)، تُظهر نافذة رابط الدفع المبلغ نفسه بتلك العملة.",
+            "تُظهره أيضًا صفحة الدفع للعميل ورسالة الطلب من المتجر، بجانب المبلغ بالدينار.",
+            "تُظهر الفاتورة الإجمالي بتلك العملة تحت أرقام الدينار.",
+            "تُخصم البطاقة بالدينار البحريني كما كانت. المبلغ بالريال للإرشاد بسعر الصرف الذي سُعّرت به الرحلة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, choosing SAR on a trip only changed how the price was typed in. The system turned it into dinars, and the payment link, the payment page and the invoice showed dinars only. A customer who agreed a price in riyals saw a different number and asked why.",
+            "Now the riyal amount is shown next to the dinar amount: in the payment link window, on the customer's payment page, in the shop's order email and on the invoice.",
+            "It uses the rate the trip was priced at, not today's rate, so it matches what the customer agreed. A part payment (25% or 50%) is converted the same way.",
+            "Payment is still taken in BHD, because the website shop and the card machine charge in dinars. The customer's bank converts the payment. A booking priced in dinars, or with trips in two different foreign currencies, shows no second amount."
+        ],
+        "ar": [
+            "سابقًا كان اختيار الريال في الرحلة يغيّر فقط طريقة إدخال السعر. كان النظام يحوّله إلى دينار، وكان رابط الدفع وصفحة الدفع والفاتورة تُظهر الدينار فقط. العميل الذي اتفق على سعر بالريال كان يرى رقمًا مختلفًا ويسأل عن السبب.",
+            "الآن يظهر المبلغ بالريال بجانب المبلغ بالدينار: في نافذة رابط الدفع، وفي صفحة الدفع للعميل، وفي رسالة الطلب من المتجر، وفي الفاتورة.",
+            "يُحسب بسعر الصرف الذي سُعّرت به الرحلة وليس بسعر اليوم، فيطابق ما اتفق عليه العميل. الدفعة الجزئية (25% أو 50%) تُحوَّل بالطريقة نفسها.",
+            "يتم الدفع بالدينار البحريني كما كان، لأن متجر الموقع وجهاز البطاقة يخصمان بالدينار. بنك العميل يحوّل المبلغ. الحجز المسعّر بالدينار، أو الذي فيه رحلات بعملتين أجنبيتين مختلفتين، لا يُظهر مبلغًا ثانيًا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "On the booking, in the trip's price, choose the customer's currency (for example SAR) and type the price in it. Save.",
+            "On the Bookings list, open the trip's three dots and press \"Create payment link\".",
+            "The yellow box under the amount shows the same amount in riyals. Press \"Create link\" and send it to the customer.",
+            "The customer's payment page shows the riyal amount under the dinar amount. The downloaded invoice shows it under the totals."
+        ],
+        "ar": [
+            "في الحجز، في سعر الرحلة، اختر عملة العميل (مثل الريال السعودي) واكتب السعر بها. احفظ.",
+            "في قائمة الحجوزات، افتح النقاط الثلاث للرحلة واضغط «إنشاء رابط دفع».",
+            "يُظهر المربع الأصفر تحت المبلغ المبلغ نفسه بالريال. اضغط «إنشاء الرابط» وأرسله للعميل.",
+            "صفحة الدفع للعميل تُظهر المبلغ بالريال تحت المبلغ بالدينار. والفاتورة عند تنزيلها تُظهره تحت الإجماليات."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: the payment link showed dinars only. After: the riyal amount shows under it.",
+                "ar": "قبل: رابط الدفع يُظهر الدينار فقط. بعد: يظهر المبلغ بالريال تحته."
+            }
+        }
+    ]
+}

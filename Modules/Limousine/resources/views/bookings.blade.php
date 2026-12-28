@@ -1956,10 +1956,16 @@
 
                         <label class="{{ $lbl ?? 'text-sm font-medium text-chrome-700' }}">{{ __('Amount to charge') }} *</label>
                         <div class="mt-1 flex items-center gap-2">
-                            <input type="number" step="0.001" min="0" wire:model="paymentAmount" class="o-input w-full" dir="ltr">
+                            <input type="number" step="0.001" min="0" wire:model.blur="paymentAmount" class="o-input w-full" dir="ltr">
                             <span class="text-sm text-chrome-500">{{ __('BHD') }}</span>
                         </div>
                         <p class="mt-1 text-[11px] text-chrome-400">{{ __('Pre-filled with the balance. Pick 25% or 50% for a deposit, or type any amount.') }}</p>
+                        @php $quotedPay = $this->paymentQuoted(); @endphp
+                        @if ($quotedPay !== null)
+                            <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" data-payment-quoted>
+                                {{ __('About :amount at the rate the trips were priced at. The customer sees this beside the BHD amount; the card is charged in BHD.', ['amount' => $quotedPay]) }}
+                            </p>
+                        @endif
                         @error('paymentAmount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     @else
                         <p class="mb-2 text-sm text-emerald-700">{{ __('Link created. Send it to the customer:') }}</p>

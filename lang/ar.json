@@ -6322,5 +6322,7 @@
     "Update link": "تحديث الرابط",
     "Return time": "وقت الإرجاع",
     "Return location": "مكان الإرجاع",
-    "Where the car is handed back": "مكان تسليم السيارة"
+    "Where the car is handed back": "مكان تسليم السيارة",
+    "About :amount at the rate the trips were priced at. The customer sees this beside the BHD amount; the card is charged in BHD.": "حوالي :amount بسعر الصرف الذي سُعّرت به الرحلات. يرى العميل هذا المبلغ بجانب المبلغ بالدينار، ويُخصم من البطاقة بالدينار البحريني.",
+    "At the rate the trips were priced at. Payment is taken in BHD.": "بسعر الصرف الذي سُعّرت به الرحلات. يتم الدفع بالدينار البحريني."
 }

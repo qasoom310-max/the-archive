@@ -93,6 +93,15 @@ Undo: untick "Take over /rent/ URLs" and switch the old plugin back on.
   nonce is the same for every logged-out visitor, so it only keeps other websites' pages
   from using the endpoint — it is NOT protection against scripts. The visitor is
   REMOTE_ADDR unless Settings → Rent cars names the ONE proxy header to trust (off by default).
+- **Counting a booking request in Google Ads (1.1.2).** When the ERP answers "received", the
+  car page's script reports it once: the event `wanaan_rent_request` (service, car, language)
+  for the site's tag container, and a Google Ads conversion to the address in
+  Settings → Rent cars → "Google Ads: booking request" (`AW-<account>/<label>`; an empty box
+  sends nothing). The request's reference goes along as `transaction_id`, so Google drops a
+  repeat of the same request. No name, phone, email or note is ever sent. A refused or failed
+  request reports nothing. It relies on the site already loading Google's tag for that Ads
+  account (today through the tag container); without `gtag` on the page the same command is
+  left in `dataLayer`. WhatsApp and call taps are counted by the tag container, not by this plugin.
 - Deactivating deletes the stored rewrite rules, so WordPress rebuilds them without ours.
 
 ## Tests
@@ -102,5 +111,6 @@ Undo: untick "Take over /rent/ URLs" and switch the old plugin back on.
 - `php tests/render.php` — renders the list and every car page, in English and Arabic,
   from a catalogue full of wrong types, with stand-ins for the WordPress functions.
 - `php tests/rest.php` — the REST endpoints with WordPress stand-ins: no-store replies, rate
-  limits and their lifetimes, expired tokens, where the site-wide cap starts counting.
+  limits and their lifetimes, expired tokens, where the site-wide cap starts counting; and that
+  the page script reports only a received request, with nothing the customer typed.
 - Build the upload ZIP with `php tests/build-zip.php [out.zip]`.

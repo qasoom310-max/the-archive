@@ -908,7 +908,7 @@
                                 <span wire:loading.remove wire:target="save">{{ $isEditing ? __('Save order') : __('Add record') }}</span>
                                 <span wire:loading wire:target="save">{{ __('Saving…') }}</span>
                             </button>
-                            <a href="{{ url('/app/rental/order') }}" wire:navigate class="mt-2 block text-center text-sm text-chrome-500 hover:text-chrome-700">{{ __('Cancel') }}</a>
+                            <a href="{{ url('/app/rental/order') }}" wire:navigate class="mt-2 block text-center text-sm text-chrome-500 hover:text-chrome-700" data-form-close>{{ __('Close') }}</a>
                             <p class="mt-2 text-center text-[11px] text-chrome-400">{{ __('Tip: press Ctrl + S to save') }}</p>
                         @endif
                     </div>

@@ -140,7 +140,7 @@
             <span wire:loading.remove wire:target="save">{{ $isEditing ? __('Save quotation') : __('Add record') }}</span>
             <span wire:loading wire:target="save">{{ __('Saving…') }}</span>
         </button>
-        <a href="{{ url('/app/limousine/quotation') }}" wire:navigate class="mt-2 block text-center text-sm text-chrome-500 hover:text-chrome-700">{{ __('Cancel') }}</a>
+        <a href="{{ url('/app/limousine/quotation') }}" wire:navigate class="mt-2 block text-center text-sm text-chrome-500 hover:text-chrome-700" data-form-close>{{ __('Close') }}</a>
     </div>
 
     @include('limousine::partials.customer-modal')

@@ -1,0 +1,49 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "\"Cancel\" under the Save button is now \"Close\"",
+        "ar": "زر «إلغاء» تحت زر الحفظ أصبح «إغلاق»"
+    },
+    "points": {
+        "en": [
+            "On a limousine booking, a limousine quotation and a Rent A Car order, the link under the Save button now says \"Close\".",
+            "It does the same as before: it goes back to the list without saving. It does not cancel anything."
+        ],
+        "ar": [
+            "في حجز الليموزين وعرض سعر الليموزين وطلب تأجير السيارات، الرابط تحت زر الحفظ أصبح «إغلاق».",
+            "يعمل كما كان: يرجع إلى القائمة بدون حفظ. لا يلغي أي شيء."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the link under \"Save booking\" (and \"Save order\", \"Save quotation\") said \"Cancel\". It only went back to the list, but the word made it look like it would cancel the booking or the order.",
+            "Now it says \"Close\". Nothing else changed: changes not saved are not kept, and the booking or order stays exactly as it was. To really cancel a booking or an order, use its own Cancel button at the top."
+        ],
+        "ar": [
+            "سابقًا كان الرابط تحت «حفظ الحجز» (و«حفظ الطلب» و«حفظ عرض السعر») مكتوبًا «إلغاء». كان يرجع إلى القائمة فقط، لكن الكلمة كانت توحي بأنه يلغي الحجز أو الطلب.",
+            "الآن مكتوب «إغلاق». لم يتغير شيء آخر: التغييرات غير المحفوظة لا تُحفظ، والحجز أو الطلب يبقى كما هو. لإلغاء حجز أو طلب فعلًا، استخدم زر الإلغاء الخاص به في الأعلى."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open a booking, a quotation or a Rent A Car order.",
+            "To leave without saving, press \"Close\" under the Save button.",
+            "To cancel the booking or order itself, use the Cancel button at the top of the page."
+        ],
+        "ar": [
+            "افتح حجزًا أو عرض سعر أو طلب تأجير سيارة.",
+            "للخروج بدون حفظ، اضغط «إغلاق» تحت زر الحفظ.",
+            "لإلغاء الحجز أو الطلب نفسه، استخدم زر الإلغاء في أعلى الصفحة."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": {
+                "en": "Before: \"Cancel\" under Save booking. After: \"Close\".",
+                "ar": "قبل: «إلغاء» تحت حفظ الحجز. بعد: «إغلاق»."
+            }
+        }
+    ]
+}

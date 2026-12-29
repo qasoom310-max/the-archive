@@ -45,6 +45,29 @@ final class TripLock
     }
 
     /**
+     * May this person edit this locked trip's details on the booking page:
+     * the owner and the Accountant any locked trip, a person the owner named
+     * (users.can_edit_closed_trips, Via on 2026-12-28) a CLOSED completed trip
+     * only. A cancelled trip stays the owner's and the Accountant's: putting
+     * one back is a correction of money, not an edit.
+     */
+    public static function mayEdit(LimoLeg $leg, ?Authenticatable $user): bool
+    {
+        return self::mayCorrect($user)
+            || ($user instanceof User && $user->canEditClosedTrips() && $leg->status === LimoLeg::STATUS_COMPLETED);
+    }
+
+    /**
+     * May this person change the booking's customer and passenger once a trip
+     * has closed (they lock only because a trip was driven, see
+     * BookingForm::lockedChanges).
+     */
+    public static function mayEditBooking(?Authenticatable $user): bool
+    {
+        return self::mayCorrect($user) || ($user instanceof User && $user->canEditClosedTrips());
+    }
+
+    /**
      * 'full' or null for one trip. ('partial' was an Active trip until
      * 2026-12-17; nothing returns it now, callers that test for it are inert.)
      */

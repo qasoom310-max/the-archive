@@ -357,6 +357,13 @@
                                                 {{ __('Can edit closed rental orders') }}
                                             </button>
                                         @endif
+                                        @if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_closed_trips'))
+                                            <button type="button" wire:click="toggleClosedTrips({{ $user->id }})" data-closed-trips
+                                                class="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-700 hover:bg-chrome-50">
+                                                <span class="flex size-4 items-center justify-center rounded border {{ $user->can_edit_closed_trips ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-chrome-300' }}">@if ($user->can_edit_closed_trips)✓@endif</span>
+                                                {{ __('Can edit closed limousine trips') }}
+                                            </button>
+                                        @endif
                                         @if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'can_backdate_rentals'))
                                             <button type="button" wire:click="togglePastRentalDates({{ $user->id }})" data-past-rental-dates
                                                 class="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs font-medium text-chrome-700 hover:bg-chrome-50">

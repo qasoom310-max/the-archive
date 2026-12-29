@@ -32,9 +32,10 @@
         @endphp
         @php
             // A locked trip (booking page only): read-only for staff; the owner
-            // and the Accountant may correct it ({@see \Modules\Limousine\Support\TripLock}).
+            // and the Accountant may correct it, a person named to edit closed
+            // trips a closed completed one ({@see \Modules\Limousine\Support\TripLock::mayEdit()}).
             $legLocked = isset($lock) && in_array((string) ($leg['id'] ?? ''), [...($lock['locked'] ?? []), ...($lock['partial'] ?? [])], true);
-            $legFrozen = $legLocked && ! ($lock['mayCorrect'] ?? false);
+            $legFrozen = $legLocked && ! in_array((string) ($leg['id'] ?? ''), $lock['editable'] ?? [], true);
             // An active trip the driver has not started: open like any other,
             // with a shortcut to move its time or take the car and driver off.
             $legRetime = isset($lock) && in_array((string) ($leg['id'] ?? ''), $lock['retime'] ?? [], true);

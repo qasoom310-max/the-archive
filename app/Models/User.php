@@ -35,6 +35,7 @@ use Throwable;
  * @property bool $can_backdate_rentals      May give a Rent A Car order a pick-up date in the past
  * @property bool $can_stamp_travel_permits  May print a travel authorization with the stamp and signature
  * @property bool $can_edit_closed_rentals May edit a closed Rent A Car order (with a reason) without being the owner
+ * @property bool $can_edit_closed_trips May edit a closed limousine trip (with a reason) without being the owner or the Accountant
  * @property bool $can_charge_late_fees  May add a late-payment charge to a limousine customer without being an admin
  * @property list<string>|null $report_pages  Report pages opened to this person by name (see REPORT_PAGES)
  * @property bool $reports_access  Opens the owner's reports (Daily Summary, Profit & Expenses, Car income, Payroll) without being an admin
@@ -74,6 +75,7 @@ final class User extends Authenticatable
         'report_pages',
         'can_charge_late_fees',
         'can_edit_closed_rentals',
+        'can_edit_closed_trips',
         'is_paused',
         'paused_at',
         'home_workspace_id',
@@ -106,6 +108,7 @@ final class User extends Authenticatable
             'report_pages' => 'array',
             'can_charge_late_fees' => 'boolean',
             'can_edit_closed_rentals' => 'boolean',
+            'can_edit_closed_trips' => 'boolean',
             'trip_details_locked' => 'boolean',
             'trip_reminders' => 'boolean',
             'is_paused' => 'boolean',
@@ -259,6 +262,19 @@ final class User extends Authenticatable
     public function canEditClosedRentals(): bool
     {
         return $this->isSuperAdmin() || ($this->getAttribute('can_edit_closed_rentals') ?? false) === true;
+    }
+
+    /**
+     * Named by the owner to edit a CLOSED limousine trip (completed more than
+     * two days ago), with a reason on each change (users.can_edit_closed_trips,
+     * 2026-12-28). Only the edit: restoring a cancelled trip, cancelling a trip
+     * on the road and correcting what we pay stay with the owner and the
+     * Accountant ({@see \Modules\Limousine\Support\TripLock::mayCorrect()}).
+     * Column-guarded.
+     */
+    public function canEditClosedTrips(): bool
+    {
+        return ($this->getAttribute('can_edit_closed_trips') ?? false) === true;
     }
 
     /**

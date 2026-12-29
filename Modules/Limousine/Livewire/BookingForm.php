@@ -441,9 +441,13 @@ final class BookingForm extends Component
             }
             $lockChanges = $stored !== null ? $this->lockedChanges($stored) : [];
             if ($lockChanges !== []) {
-                if (! TripLock::mayCorrect(Auth::user())) {
+                // What is still out of reach for THIS person: everything for
+                // staff, nothing for the owner and the Accountant, a cancelled
+                // trip for someone named to edit closed trips.
+                $refused = $stored !== null ? $this->lockedChanges($stored, Auth::user()) : [];
+                if ($refused !== []) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'correctionReason' => __('These trips are locked and cannot be changed: :what. Only the owner or the accountant can change them.', ['what' => implode('; ', $lockChanges)]),
+                        'correctionReason' => __('These trips are locked and cannot be changed: :what. Only the owner or the accountant can change them.', ['what' => implode('; ', $refused)]),
                     ]);
                 }
                 if (trim($this->correctionReason) === '') {
@@ -1622,13 +1626,15 @@ final class BookingForm extends Component
     /**
      * What this save would change on a locked trip, in plain words; empty when
      * nothing locked is touched. Compared with the trip as stored, so a stale
-     * page can't slip a change through.
+     * page can't slip a change through. Given an editor, leaves out what that
+     * person may change ({@see TripLock::mayEdit()}).
      *
      * @return list<string>
      */
-    private function lockedChanges(LimoBooking $booking): array
+    private function lockedChanges(LimoBooking $booking, ?\Illuminate\Contracts\Auth\Authenticatable $editor = null): array
     {
-        $locked = $booking->legs->filter(static fn (LimoLeg $l): bool => TripLock::of($l) !== null);
+        $locked = $booking->legs->filter(static fn (LimoLeg $l): bool => TripLock::of($l) !== null
+            && ! ($editor !== null && TripLock::mayEdit($l, $editor)));
         if ($locked->isEmpty()) {
             return [];
         }
@@ -1646,7 +1652,8 @@ final class BookingForm extends Component
 
         // The customer and passenger: the whole booking's, so fixed once any
         // trip has run or is running (a cancelled trip alone does not fix them).
-        $ran = $locked->contains(static fn (LimoLeg $l): bool => in_array($l->status, [LimoLeg::STATUS_ACTIVE, LimoLeg::STATUS_COMPLETED], true));
+        $ran = $locked->contains(static fn (LimoLeg $l): bool => in_array($l->status, [LimoLeg::STATUS_ACTIVE, LimoLeg::STATUS_COMPLETED], true))
+            && ! ($editor !== null && TripLock::mayEditBooking($editor));
         foreach ($ran ? [
             'customer' => [$booking->customer_id, $this->customer_id],
             'passenger' => [$booking->pax_name, $this->pax_name],
@@ -1701,11 +1708,15 @@ final class BookingForm extends Component
      * For the page: which of this booking's trips are locked for the person
      * looking, and whether they may correct them.
      *
-     * @return array{locked: list<string>, partial: list<string>, retime: list<string>, closing: list<array{ref: string, until: string}>, mayCorrect: bool}
+     * `mayCorrect` opens the customer fields and the reason box; `editable`
+     * lists the locked trips this person may still change.
+     *
+     * @return array{locked: list<string>, partial: list<string>, retime: list<string>, closing: list<array{ref: string, until: string}>, mayCorrect: bool, owner: bool, editable: list<string>}
      */
     private function lockState(): array
     {
-        $state = ['locked' => [], 'partial' => [], 'retime' => [], 'closing' => [], 'mayCorrect' => TripLock::mayCorrect(Auth::user())];
+        $user = Auth::user();
+        $state = ['locked' => [], 'partial' => [], 'retime' => [], 'closing' => [], 'mayCorrect' => TripLock::mayEditBooking($user), 'owner' => TripLock::mayCorrect($user), 'editable' => []];
         if ($this->id === null) {
             return $state;
         }
@@ -1717,6 +1728,9 @@ final class BookingForm extends Component
             }
             if ($kind === 'full') {
                 $state['locked'][] = (string) $leg->id;
+                if (TripLock::mayEdit($leg, $user)) {
+                    $state['editable'][] = (string) $leg->id;
+                }
             } elseif ($kind === 'partial') {
                 $state['partial'][] = (string) $leg->id;
             }

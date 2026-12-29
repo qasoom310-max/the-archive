@@ -324,6 +324,11 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
      * A part-payment is still unpaid — that is what a deposit is. A booking
      * settled through an INVOICE RECEIPT is left alone: that money did not come
      * through the advance field and must not be un-marked by editing it.
+     *
+     * "Nothing owed" counts every way money arrives ({@see amountOwed()}): the
+     * advance, receipts written on its invoices and coupon credit. Before, only
+     * the advance counted, so a trip settled partly on the booking and partly
+     * from the Receipts screen kept reading unpaid.
      */
     public function syncPaymentFromAdvance(): void
     {
@@ -331,7 +336,7 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
             return; // nothing priced yet — an empty booking isn't "paid"
         }
 
-        if ($this->balanceDue() <= 0) {
+        if ($this->balanceDue() <= 0 || $this->amountOwed() <= 0.0005) {
             $this->payment_status = self::PAYMENT_PAID;
             $this->save();
 

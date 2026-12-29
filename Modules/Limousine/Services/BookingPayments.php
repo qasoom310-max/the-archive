@@ -31,6 +31,20 @@ final class BookingPayments
      * Returns null when there was nothing to receive — asking to take zero is
      * not an error, it just leaves no paper.
      */
+    /**
+     * How long the same payment typed again counts as typed twice: a double
+     * click, or two people at two desks recording the one transfer.
+     */
+    public const REPEAT_MINUTES = 2;
+
+    /**
+     * $checked: refuse (with {@see PaymentRefused}) more than is still owed or
+     * the same payment twice in a row. Every screen where staff type a payment
+     * passes it. Money that has ALREADY been taken (an online payment arriving,
+     * an import of old receipts) does not: it is recorded as it came.
+     *
+     * @throws PaymentRefused
+     */
     public function receive(
         LimoBooking $booking,
         float $amount,
@@ -39,6 +53,7 @@ final class BookingPayments
         ?string $batchId = null,
         ?CarbonInterface $on = null,
         ?LimoInvoice $invoice = null,
+        bool $checked = false,
     ): ?LimoReceipt {
         $amount = round($amount, 3);
 
@@ -46,7 +61,15 @@ final class BookingPayments
             return null;
         }
 
-        return DB::transaction(function () use ($booking, $amount, $method, $note, $batchId, $on, $invoice): LimoReceipt {
+        return DB::transaction(function () use ($booking, $amount, $method, $note, $batchId, $on, $invoice, $checked): LimoReceipt {
+            if ($checked) {
+                // Locked, then read again: two desks taking the last 40 at once
+                // must not both see 40 owed.
+                $booking = LimoBooking::query()->lockForUpdate()->find($booking->id) ?? $booking;
+                $this->refuseRepeat(LimoReceipt::query()->where('booking_id', $booking->id), $amount, $method);
+                $this->refuseOverpayment($booking, $amount, $invoice);
+            }
+
             // Money lands on the advance — the same field a coupon and the
             // booking form use — so "paid" settles through one path.
             $booking->advance = round((float) $booking->advance + $amount, 3);
@@ -66,6 +89,9 @@ final class BookingPayments
      * alone. Everything else is the same shape as {@see issueFor}, including
      * the balance stored as it stood at the moment.
      */
+    /**
+     * @throws PaymentRefused
+     */
     public function receiveForCharge(
         LimoInvoice $invoice,
         float $amount,
@@ -73,6 +99,7 @@ final class BookingPayments
         ?string $note = null,
         ?string $batchId = null,
         ?CarbonInterface $on = null,
+        bool $checked = false,
     ): ?LimoReceipt {
         $amount = round($amount, 3);
 
@@ -80,7 +107,18 @@ final class BookingPayments
             return null;
         }
 
-        return DB::transaction(function () use ($invoice, $amount, $method, $note, $batchId, $on): LimoReceipt {
+        return DB::transaction(function () use ($invoice, $amount, $method, $note, $batchId, $on, $checked): LimoReceipt {
+            if ($checked) {
+                $invoice = LimoInvoice::query()->lockForUpdate()->find($invoice->id) ?? $invoice;
+                $this->refuseRepeat(LimoReceipt::query()->where('invoice_id', $invoice->id), $amount, $method);
+                $left = round(max(0.0, $invoice->balance()), 3);
+                if ($amount > $left + 0.0005) {
+                    throw new PaymentRefused($left <= 0.0005
+                        ? (string) __('This invoice is already paid in full. Nothing more can be taken on it.')
+                        : (string) __('That is more than what is left to pay on this invoice (:amount).', ['amount' => ValueFormat::money($left)]));
+                }
+            }
+
             $receipt = LimoReceipt::query()->create([
                 'invoice_id' => $invoice->id,
                 'customer_id' => $invoice->customer_id,
@@ -162,7 +200,75 @@ final class BookingPayments
         // partial/paid and settles the booking when it is fully covered.
         $invoice->refresh()->recomputePaid();
 
+        // What is really left, now this receipt is counted. The advance alone
+        // misses money written on the invoice from the Receipts screen, and the
+        // receipt would then print "40 still to pay" on a booking paid in full.
+        $fresh = $booking->fresh();
+        if ($fresh !== null) {
+            $fresh->syncPaymentFromAdvance();
+            $left = $fresh->amountOwed();
+            if (abs($left - (float) $receipt->balance_after) > 0.0005) {
+                $receipt->balance_after = $left;
+                $receipt->notes = $this->note($booking, $amount, $note, $left);
+                $receipt->saveQuietly();
+            }
+        }
+
         return $receipt;
+    }
+
+    /**
+     * The same amount, the same way, on the same booking or invoice, a moment
+     * ago: almost always the one payment recorded twice (a double click, or
+     * two people typing up the one transfer). A real second payment of the
+     * same figure can be recorded once a couple of minutes have passed.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<LimoReceipt>  $receipts
+     *
+     * @throws PaymentRefused
+     */
+    private function refuseRepeat(\Illuminate\Database\Eloquent\Builder $receipts, float $amount, string $method): void
+    {
+        $same = $receipts
+            ->where('method', $method)
+            ->whereBetween('amount', [$amount - 0.0005, $amount + 0.0005])
+            ->where('created_at', '>=', Carbon::now()->subMinutes(self::REPEAT_MINUTES))
+            ->latest('id')
+            ->first();
+
+        if ($same === null) {
+            return;
+        }
+
+        throw new PaymentRefused((string) __('This payment was already recorded :ago as receipt :reference (:amount). Check the receipts before taking it again.', [
+            'ago' => $same->created_at?->diffForHumans() ?? '',
+            'reference' => (string) ($same->reference ?? '#' . $same->id),
+            'amount' => ValueFormat::money((float) $same->amount),
+        ]));
+    }
+
+    /**
+     * Never more than the booking still owes, counting every way it has been
+     * paid ({@see LimoBooking::amountOwed()}), and never more than the named
+     * invoice has left.
+     *
+     * @throws PaymentRefused
+     */
+    private function refuseOverpayment(LimoBooking $booking, float $amount, ?LimoInvoice $invoice): void
+    {
+        $owed = $booking->amountOwed();
+        if ($amount > $owed + 0.0005) {
+            throw new PaymentRefused($owed <= 0.0005
+                ? (string) __('This booking is already paid in full. Nothing more can be taken on it.')
+                : (string) __('That is more than the :amount still owed on this booking.', ['amount' => ValueFormat::money($owed)]));
+        }
+
+        if ($invoice !== null && (int) $invoice->booking_id === (int) $booking->id) {
+            $left = round(max(0.0, ($invoice->fresh() ?? $invoice)->balance()), 3);
+            if ($amount > $left + 0.0005) {
+                throw new PaymentRefused((string) __('That is more than what is left to pay on this invoice (:amount).', ['amount' => ValueFormat::money($left)]));
+            }
+        }
     }
 
     /**
@@ -221,7 +327,7 @@ final class BookingPayments
      * and "paid 25, 20 still to pay" are different pieces of news — and the
      * second is the one that prevents an argument later.
      */
-    private function note(LimoBooking $booking, float $amount, ?string $note): string
+    private function note(LimoBooking $booking, float $amount, ?string $note, ?float $balance = null): string
     {
         $lines = [];
 
@@ -229,7 +335,7 @@ final class BookingPayments
             $lines[] = (string) __('Booking :reference', ['reference' => $booking->reference]);
         }
 
-        $balance = $booking->balanceDue();
+        $balance ??= $booking->balanceDue();
         $lines[] = $balance > 0
             ? (string) __('Received :amount. Balance :balance still to pay.', [
                 'amount' => ValueFormat::money($amount),

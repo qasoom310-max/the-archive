@@ -422,9 +422,15 @@ final class InvoiceForm extends Component
         $on = \Illuminate\Support\Carbon::parse($this->collectDate);
         $booking = $invoice->booking;
 
-        $receipt = $booking !== null
-            ? $payments->receive($booking, (float) $this->collectAmount, $this->collectMethod, $note, null, $on, $invoice)
-            : $payments->receiveForCharge($invoice, (float) $this->collectAmount, $this->collectMethod, $note, null, $on);
+        try {
+            $receipt = $booking !== null
+                ? $payments->receive($booking, (float) $this->collectAmount, $this->collectMethod, $note, null, $on, $invoice, checked: true)
+                : $payments->receiveForCharge($invoice, (float) $this->collectAmount, $this->collectMethod, $note, null, $on, checked: true);
+        } catch (\Modules\Limousine\Services\PaymentRefused $refused) {
+            $this->addError('collectAmount', $refused->getMessage());
+
+            return;
+        }
         if ($receipt !== null) {
             app(CustomerDocumentEmails::class)->paymentReceived((int) $receipt->id);
         }

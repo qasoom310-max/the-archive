@@ -1820,7 +1820,7 @@
         @php
             $lbl = 'block text-xs font-medium text-chrome-600';
             $err = 'mt-1 text-xs text-red-600';
-            $due = $collecting->balanceDue();
+            $due = $collecting->amountOwed();
             $bd = fn (float $v): string => \App\Erp\Views\ValueFormat::money($v);
         @endphp
         <div class="fixed inset-0 z-50 overflow-y-auto bg-chrome-900/40 p-4" wire:key="collect-{{ $collecting->id }}">
@@ -1872,7 +1872,7 @@
                                     </tr>
                                     <tr class="text-emerald-700">
                                         <td class="px-3 py-2">{{ __('Already received') }}</td>
-                                        <td class="px-3 py-2 text-end">{{ $bd((float) $collecting->advance) }}</td>
+                                        <td class="px-3 py-2 text-end">{{ $bd($collecting->amountReceived()) }}</td>
                                     </tr>
                                     <tr class="font-semibold {{ $due > 0 ? 'text-amber-700' : 'text-chrome-500' }}">
                                         <td class="px-3 py-2">{{ __('Still owed') }}</td>
@@ -2096,9 +2096,9 @@
                                     </tr>
                                     <tr class="text-emerald-700">
                                         <td colspan="5" class="px-3 py-2">{{ __('Already received') }}</td>
-                                        <td class="whitespace-nowrap px-3 py-2 text-end">{{ $money((float) $previewing->advance) }}</td>
+                                        <td class="whitespace-nowrap px-3 py-2 text-end">{{ $money($previewing->amountReceived()) }}</td>
                                     </tr>
-                                    @php $previewDue = $previewing->balanceDue(); @endphp
+                                    @php $previewDue = $previewing->amountOwed(); @endphp
                                     <tr class="font-semibold {{ $previewDue > 0 ? 'text-amber-700' : 'text-chrome-500' }}">
                                         <td colspan="5" class="px-3 py-2">{{ __('Still owed') }}</td>
                                         <td class="whitespace-nowrap px-3 py-2 text-end">{{ $money($previewDue) }}</td>

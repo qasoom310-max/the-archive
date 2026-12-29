@@ -6331,5 +6331,8 @@
     "To make one receipt, tick the payments of one customer only.": "لعمل سند قبض واحد، حدّد دفعات عميل واحد فقط.",
     "Tick two or more payments to make one receipt.": "حدّد دفعتين أو أكثر لعمل سند قبض واحد.",
     "Tick at most :max payments for one receipt.": "حدّد :max دفعة كحد أقصى لسند قبض واحد.",
-    "For the same trips as above": "للرحلات نفسها المذكورة أعلاه"
+    "For the same trips as above": "للرحلات نفسها المذكورة أعلاه",
+    "This invoice is already paid in full. Nothing more can be taken on it.": "هذه الفاتورة مدفوعة بالكامل. لا يمكن استلام أي مبلغ آخر عليها.",
+    "This booking is already paid in full. Nothing more can be taken on it.": "هذا الحجز مدفوع بالكامل. لا يمكن استلام أي مبلغ آخر عليه.",
+    "This payment was already recorded :ago as receipt :reference (:amount). Check the receipts before taking it again.": "سُجّلت هذه الدفعة :ago في سند القبض :reference (:amount). راجع سندات القبض قبل استلامها مرة أخرى."
 }

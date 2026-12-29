@@ -12,7 +12,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#18181b">
     <title>Wanaan · Trip</title>
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/driver-camera.js'])
     <style>
         .ar { display: block; unicode-bidi: plaintext; text-align: start; font-size: .85em; opacity: .75; }
         .tap { -webkit-tap-highlight-color: transparent; }
@@ -143,7 +143,11 @@
 
             {{-- The camera, full screen while it is open. --}}
             <div id="camera" hidden data-camera><div class="fixed inset-0 z-50 flex flex-col bg-black">
-                <video id="cameraVideo" autoplay playsinline muted class="min-h-0 w-full flex-1 object-contain"></video>
+                {{-- A 4:3 sideways frame: exactly the part of the picture that is kept,
+                     however the phone is held (resources/js/driver-camera.js). --}}
+                <div class="flex min-h-0 flex-1 items-center justify-center">
+                    <video id="cameraVideo" autoplay playsinline muted class="w-full object-cover" style="aspect-ratio: 4 / 3; max-height: 100%;" data-camera-frame></video>
+                </div>
                 <p class="px-4 py-2 text-center text-sm font-semibold text-white">KM and fuel must be clear · يجب أن يظهر العداد والوقود بوضوح</p>
                 <div class="flex items-center justify-between gap-4 px-6 pb-8 pt-2">
                     <button type="button" id="cameraCancel" class="tap rounded-xl bg-white/15 px-4 py-3 text-sm font-bold text-white">Cancel · إلغاء</button>
@@ -343,7 +347,10 @@
             $('openCamera').addEventListener('click', function () {
                 $('error').hidden = true; $('cameraFailed').hidden = true;
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cameraFailed(); return; }
-                navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+                // The main lens at 1x (driver-camera.js); the old call only if that script did not load.
+                (window.driverCamera
+                    ? window.driverCamera.open(navigator.mediaDevices)
+                    : navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }))
                     .then(function (s) {
                         stream = s; var v = $('cameraVideo'); v.srcObject = s; $('camera').hidden = false;
                         var p = v.play(); if (p && p.catch) { p.catch(cameraFailed); }
@@ -354,9 +361,13 @@
             $('cameraShoot').addEventListener('click', function () {
                 var video = $('cameraVideo');
                 if (!video.videoWidth) { return; }
-                var canvas = document.createElement('canvas');
-                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-                canvas.getContext('2d').drawImage(video, 0, 0);
+                // Always a sideways 4:3 photo: the middle of the frame, as shown on screen.
+                var canvas = window.driverCamera ? window.driverCamera.capture(video, document) : null;
+                if (!canvas) {
+                    canvas = document.createElement('canvas');
+                    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0);
+                }
                 stopCamera();
                 canvas.toBlob(function (blob) {
                     if (!blob) { fail(); return; }

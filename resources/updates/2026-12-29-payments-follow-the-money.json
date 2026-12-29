@@ -1,0 +1,69 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Limousine payments: every payment counts on the trip, and the same money cannot be taken twice",
+        "ar": "دفعات الليموزين: كل دفعة تُحسب على الرحلة، ولا يمكن استلام المبلغ نفسه مرتين"
+    },
+    "points": {
+        "en": [
+            "Once a trip is paid in full, it is marked Paid and leaves the Unpaid tab, whichever screen the money was recorded on.",
+            "A receipt written by hand on the Receipts screen is now tied to its trip and its customer, not only to the invoice.",
+            "The Receive payment window shows what was really received and what is really still owed, so the full fare is no longer offered again on a trip already part paid.",
+            "A payment of more than is still owed is refused, and so is the same payment recorded twice within two minutes."
+        ],
+        "ar": [
+            "عندما تُدفع الرحلة بالكامل تُعلَّم مدفوعة وتخرج من تبويب غير مدفوع، أياً كانت الشاشة التي سُجّل منها المبلغ.",
+            "سند القبض الذي يُكتب يدوياً من شاشة سندات القبض صار مربوطاً برحلته وعميله، لا بالفاتورة فقط.",
+            "نافذة استلام دفعة تعرض المستلم فعلاً والمتبقي فعلاً، فلم تعد تعرض الأجرة كاملة مرة أخرى على رحلة مدفوعة جزئياً.",
+            "تُرفض الدفعة التي تزيد على المتبقي، وتُرفض الدفعة نفسها إذا سُجّلت مرتين خلال دقيقتين."
+        ]
+    },
+    "details": {
+        "en": [
+            "Money for a trip can be recorded in several places: Receive payment on the Bookings list, the invoice, the Receipts screen, a payment link, or a payment for a whole account.",
+            "A receipt written by hand on the Receipts screen used to reach the invoice only. The trip's list row read Partial paid, but the Receive payment window still said nothing had been received and offered the whole fare. Pressing Record payment then took the money a second time.",
+            "Now every screen where staff type a payment works from the same figure: everything received on the trip, from any screen, against its price. The window shows that figure, and the amount it fills in is what is really left.",
+            "A receipt written by hand is recorded the same way as money taken on the booking: it names the trip, the invoice and the customer the invoice is billed to, and counts on the trip straight away.",
+            "When the money covers the price, the trip is marked Paid and leaves the Unpaid tab. The receipt says Paid in full instead of showing a balance that was already paid.",
+            "Two checks stop wrong entries. A payment of more than the trip or invoice still owes is refused with the amount left. The same amount, by the same method, on the same trip within two minutes is refused as a repeat and names the receipt already written. A genuine second payment of the same amount can be recorded once two minutes have passed.",
+            "Money that has already been taken, such as an online payment arriving from a payment link, is always recorded as it came.",
+            "The pictures show a made-up booking from the demo copy."
+        ],
+        "ar": [
+            "يمكن تسجيل مبلغ الرحلة من عدة أماكن: استلام دفعة في قائمة الحجوزات، أو الفاتورة، أو شاشة سندات القبض، أو رابط الدفع، أو دفعة لحساب كامل.",
+            "كان سند القبض الذي يُكتب يدوياً من شاشة سندات القبض يصل إلى الفاتورة فقط. فكان صف الرحلة في القائمة يقول مدفوع جزئيًا، بينما نافذة استلام دفعة تقول إنه لم يُستلم شيء وتعرض الأجرة كاملة. وعند الضغط على تسجيل دفعة كان المبلغ يُستلم مرة ثانية.",
+            "الآن كل شاشة يكتب فيها الموظف دفعة تعتمد الرقم نفسه: كل ما استُلم على الرحلة من أي شاشة مقابل سعرها. النافذة تعرض هذا الرقم، والمبلغ الذي تملؤه هو المتبقي فعلاً.",
+            "سند القبض المكتوب يدوياً يُسجَّل بالطريقة نفسها التي يُستلم بها المبلغ على الحجز: يذكر الرحلة والفاتورة والعميل الذي تصدر له الفاتورة، ويُحسب على الرحلة فوراً.",
+            "عندما يغطي المبلغ السعر تُعلَّم الرحلة مدفوعة وتخرج من تبويب غير مدفوع. ويكتب السند مدفوع بالكامل بدل أن يعرض رصيداً دُفع من قبل.",
+            "فحصان يمنعان الإدخال الخاطئ. الدفعة التي تزيد على ما بقي على الرحلة أو الفاتورة تُرفض مع ذكر المتبقي. والمبلغ نفسه بالطريقة نفسها على الرحلة نفسها خلال دقيقتين يُرفض كتكرار مع ذكر السند المكتوب من قبل. ويمكن تسجيل دفعة ثانية حقيقية بالمبلغ نفسه بعد مرور دقيقتين.",
+            "المبلغ الذي استُلم فعلاً، مثل دفعة إلكترونية تصل من رابط دفع، يُسجَّل دائماً كما وصل.",
+            "الصور تعرض حجزاً وهمياً من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, and find the trip.",
+            "Press the green Receive payment for this booking button beside its payment badge.",
+            "Check Already received and Still owed. The amount is filled in with what is still owed; type less for a part payment.",
+            "Choose the method and the date received, then press Record payment. The receipt is issued at once.",
+            "If the window refuses the payment, read the message: it says how much is still owed, or which receipt already holds this payment."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم الحجوزات، وابحث عن الرحلة.",
+            "اضغط زر استلام دفعة لهذا الحجز الأخضر بجانب حالة الدفع.",
+            "راجع المستلم سابقاً والمتبقي المستحق. يُملأ المبلغ بالمتبقي؛ اكتب أقل منه لدفعة جزئية.",
+            "اختر طريقة الدفع وتاريخ الاستلام، ثم اضغط تسجيل دفعة. يصدر سند القبض فوراً.",
+            "إذا رفضت النافذة الدفعة فاقرأ الرسالة: تذكر كم بقي، أو أي سند قبض فيه هذه الدفعة."
+        ]
+    },
+    "images": [
+        {
+            "before": "collect-before.png",
+            "after": "collect-after.png",
+            "caption": {
+                "en": "A 100 trip with 60 already paid from the Receipts screen. Before: the window said nothing was received and offered 100. After: 60 received, 40 still owed, 40 filled in.",
+                "ar": "رحلة بمبلغ 100 دُفع منها 60 من شاشة سندات القبض. قبل: النافذة تقول لم يُستلم شيء وتعرض 100. بعد: المستلم 60 والمتبقي 40 والمبلغ 40."
+            }
+        }
+    ]
+}

@@ -527,7 +527,7 @@ final class Bookings extends Component
         $this->collectingId = (int) $booking->id;
         // Offered as the whole balance, since settling up is the usual case —
         // typed over when the customer pays part of it.
-        $this->collectAmount = (string) $booking->balanceDue();
+        $this->collectAmount = (string) $booking->amountOwed();
         $this->collectMethod = (string) ($booking->payment_method ?? 'cash');
         $this->collectDate = Carbon::today()->toDateString();
         $this->collectNote = '';
@@ -567,10 +567,10 @@ final class Bookings extends Component
             return;
         }
 
-        $this->collectAmount = $this->snapToBalance($this->collectAmount, $booking->balanceDue());
+        $this->collectAmount = $this->snapToBalance($this->collectAmount, $booking->amountOwed());
 
         $this->validate([
-            'collectAmount' => ['required', 'numeric', 'min:0.001', 'max:' . max(0.001, $booking->balanceDue())],
+            'collectAmount' => ['required', 'numeric', 'min:0.001', 'max:' . max(0.001, $booking->amountOwed())],
             'collectMethod' => ['required', 'string'],
             // Money cannot have arrived tomorrow. Back-dating is the whole
             // point of the field, so only the future is refused.
@@ -578,7 +578,7 @@ final class Bookings extends Component
             'collectNote' => ['nullable', 'string', 'max:255'],
         ], [
             'collectAmount.max' => __('That is more than the :amount still owed on this booking.', [
-                'amount' => ValueFormat::money($booking->balanceDue()),
+                'amount' => ValueFormat::money($booking->amountOwed()),
             ]),
             'collectDate.before_or_equal' => __('A payment cannot be dated in the future.'),
         ], [
@@ -591,20 +591,27 @@ final class Bookings extends Component
         // Taking the money and issuing its receipt are one act, not two. A
         // receipt that depends on somebody remembering is one the customer
         // sometimes never gets.
-        $receipt = app(BookingPayments::class)->receive(
-            $booking,
-            $taken,
-            $this->collectMethod,
-            trim($this->collectNote) !== '' ? trim($this->collectNote) : null,
-            null,
-            Carbon::parse($this->collectDate),
-        );
+        try {
+            $receipt = app(BookingPayments::class)->receive(
+                $booking,
+                $taken,
+                $this->collectMethod,
+                trim($this->collectNote) !== '' ? trim($this->collectNote) : null,
+                null,
+                Carbon::parse($this->collectDate),
+                checked: true,
+            );
+        } catch (\Modules\Limousine\Services\PaymentRefused $refused) {
+            $this->addError('collectAmount', $refused->getMessage());
+
+            return;
+        }
         if ($receipt !== null) {
             app(CustomerDocumentEmails::class)->paymentReceived((int) $receipt->id);
         }
 
         $fresh = $booking->fresh();
-        $remaining = $fresh?->balanceDue() ?? 0.0;
+        $remaining = $fresh?->amountOwed() ?? 0.0;
 
         // Name the receipt — it exists now, and the customer will ask for it.
         $issued = $receipt !== null && (string) $receipt->reference !== ''
@@ -864,7 +871,7 @@ final class Bookings extends Component
         $this->resetValidation();
         $this->paymentLegId = $legId;
         $this->paymentLinkUrl = '';
-        $this->paymentAmount = number_format(max(0.0, $booking->balanceDue()), 3, '.', '');
+        $this->paymentAmount = number_format(max(0.0, $booking->amountOwed()), 3, '.', '');
     }
 
     /** The quick shares offered on the payment link, as a percent of the booking total. */
@@ -891,7 +898,7 @@ final class Bookings extends Component
         }
 
         $total = $booking->netAmount();
-        $balance = $booking->balanceDue();
+        $balance = $booking->amountOwed();
 
         return array_values(array_map(static fn (int $percent): array => [
             'percent' => $percent,
@@ -985,13 +992,13 @@ final class Bookings extends Component
             return;
         }
 
-        $this->paymentAmount = $this->snapToBalance($this->paymentAmount, $booking->balanceDue());
-        $balance = max(0.001, $booking->balanceDue());
+        $this->paymentAmount = $this->snapToBalance($this->paymentAmount, $booking->amountOwed());
+        $balance = max(0.001, $booking->amountOwed());
         $this->validate([
             'paymentAmount' => ['required', 'numeric', 'min:0.001', 'max:' . $balance],
         ], [
             'paymentAmount.max' => __('That is more than the :amount still owed on this booking.', [
-                'amount' => ValueFormat::money($booking->balanceDue()),
+                'amount' => ValueFormat::money($booking->amountOwed()),
             ]),
         ], [
             'paymentAmount' => __('Amount'),

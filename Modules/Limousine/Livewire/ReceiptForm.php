@@ -146,7 +146,24 @@ final class ReceiptForm extends Component
             return;
         }
 
-        $receipt = $this->id !== null ? LimoReceipt::query()->find($this->id) : new LimoReceipt();
+        if ($this->id === null) {
+            $this->recordNew($invoice);
+
+            return;
+        }
+
+        $receipt = LimoReceipt::query()->find($this->id);
+        if ($receipt !== null) {
+            // A correction may not push the invoice past its total either.
+            $left = max(0.0, $invoice->balance()) + ((int) $receipt->invoice_id === (int) $invoice->id ? (float) $receipt->amount : 0.0);
+            if (round((float) $this->amount, 3) > round($left, 3) + 0.0005) {
+                $this->addError('amount', __('That is more than what is left to pay on this invoice (:amount).', [
+                    'amount' => \App\Erp\Views\ValueFormat::money($left),
+                ]));
+
+                return;
+            }
+        }
         if ($receipt === null) {
             return;
         }
@@ -175,6 +192,39 @@ final class ReceiptForm extends Component
         }
 
         if ($receipt->wasRecentlyCreated) {
+            app(CustomerDocumentEmails::class)->paymentReceived((int) $receipt->id);
+        }
+
+        session()->flash('toast', __('Payment recorded.'));
+        $this->redirect('/app/limousine/invoice', navigate: true);
+    }
+
+    /**
+     * A new receipt written by hand goes through the same path as money taken
+     * on a booking: it is tied to the invoice AND its trip, counted on the
+     * booking, capped at what is still owed and refused when the same payment
+     * was recorded a moment ago. Written straight onto the invoice, it used to
+     * reach the invoice only, so the booking's payment dialog still offered
+     * the full fare and the money could be taken twice.
+     */
+    private function recordNew(LimoInvoice $invoice): void
+    {
+        $payments = app(\Modules\Limousine\Services\BookingPayments::class);
+        $booking = $invoice->booking_id !== null ? LimoBooking::query()->find($invoice->booking_id) : null;
+        $on = Carbon::parse($this->date);
+        $note = $this->notes !== '' ? $this->notes : null;
+
+        try {
+            $receipt = $booking !== null
+                ? $payments->receive($booking, (float) $this->amount, $this->method, $note, null, $on, $invoice, checked: true)
+                : $payments->receiveForCharge($invoice, (float) $this->amount, $this->method, $note, null, $on, checked: true);
+        } catch (\Modules\Limousine\Services\PaymentRefused $refused) {
+            $this->addError('amount', $refused->getMessage());
+
+            return;
+        }
+
+        if ($receipt !== null) {
             app(CustomerDocumentEmails::class)->paymentReceived((int) $receipt->id);
         }
 

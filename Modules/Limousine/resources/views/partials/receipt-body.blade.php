@@ -19,7 +19,7 @@
                 </td>
             @endif
             <td class="meta-cell">
-                <div class="meta-label">{{ __('Receipt no.') }}</div>
+                <div class="meta-label">{{ ($combined ?? false) ? __('Receipts') : __('Receipt no.') }}</div>
                 <div class="meta-value">{{ $reference }}</div>
             </td>
         </tr>
@@ -68,25 +68,28 @@
                  pushed the whole row to a later page (leaving the first pages
                  blank) and cut off whatever did not fit. Date, method and the
                  amount sit on the first row only. --}}
-            @forelse ($trips as $trip)
-                <tr class="{{ $loop->last ? '' : 'trip-row' }}">
-                    <td>{{ $loop->first ? $date : '' }}</td>
-                    <td>{{ $loop->first ? $method : '' }}</td>
-                    <td class="trips">
-                        <b>@if ($trip['reference'] !== '')#{{ $trip['reference'] }}@endif{{ $trip['reference'] !== '' && $trip['when'] !== '' ? ' · ' : '' }}{{ $trip['when'] }}</b>
-                        @if ($trip['route'] !== '')<div>{{ $trip['route'] }}</div>@endif
-                        @if ($trip['car'] !== '')<div class="trip-car">{{ $trip['car'] }}</div>@endif
-                    </td>
-                    <td class="num">{{ $loop->first ? \App\Erp\Views\ValueFormat::money($amount) : '' }}</td>
-                </tr>
-            @empty
-                <tr>
-                    <td>{{ $date }}</td>
-                    <td>{{ $method }}</td>
-                    <td class="trips">—</td>
-                    <td class="num">{{ \App\Erp\Views\ValueFormat::money($amount) }}</td>
-                </tr>
-            @endforelse
+            @foreach ($payments as $payment)
+                @php $showRef = ($combined ?? false) && $payment['reference'] !== ''; @endphp
+                @forelse ($payment['trips'] as $trip)
+                    <tr class="{{ $loop->last && $loop->parent->last ? '' : 'trip-row' }}">
+                        <td>{{ $loop->first ? $payment['date'] : '' }}@if ($loop->first && $showRef)<div class="trip-car">{{ $payment['reference'] }}</div>@endif</td>
+                        <td>{{ $loop->first ? $payment['method'] : '' }}</td>
+                        <td class="trips">
+                            <b>@if ($trip['reference'] !== '')#{{ $trip['reference'] }}@endif{{ $trip['reference'] !== '' && $trip['when'] !== '' ? ' · ' : '' }}{{ $trip['when'] }}</b>
+                            @if ($trip['route'] !== '')<div>{{ $trip['route'] }}</div>@endif
+                            @if ($trip['car'] !== '')<div class="trip-car">{{ $trip['car'] }}</div>@endif
+                        </td>
+                        <td class="num">{{ $loop->first ? \App\Erp\Views\ValueFormat::money($payment['amount']) : '' }}</td>
+                    </tr>
+                @empty
+                    <tr class="{{ $loop->last ? '' : 'trip-row' }}">
+                        <td>{{ $payment['date'] }}@if ($showRef)<div class="trip-car">{{ $payment['reference'] }}</div>@endif</td>
+                        <td>{{ $payment['method'] }}</td>
+                        <td class="trips">{{ ($payment['note'] ?? '') !== '' ? $payment['note'] : '—' }}</td>
+                        <td class="num">{{ \App\Erp\Views\ValueFormat::money($payment['amount']) }}</td>
+                    </tr>
+                @endforelse
+            @endforeach
         </tbody>
     </table>
 

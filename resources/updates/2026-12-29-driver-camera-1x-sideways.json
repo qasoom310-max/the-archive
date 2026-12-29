@@ -1,0 +1,51 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Driver page camera: no zoom on Android, and a sideways photo on every phone",
+        "ar": "كاميرا صفحة السائق: بلا تكبير على أندرويد، وصورة بالعرض على كل الهواتف"
+    },
+    "points": {
+        "en": [
+            "On Android phones the dashboard camera opened about 3 times zoomed in. It now opens the main lens at normal size (1x).",
+            "On iPhones the photo came out upright. Every dashboard photo is now sideways, however the driver holds the phone.",
+            "The camera screen shows exactly the part that will be kept, so what the driver sees is what the office gets."
+        ],
+        "ar": [
+            "على هواتف أندرويد كانت كاميرا لوحة العدادات تفتح مكبّرة نحو 3 مرات. الآن تفتح العدسة الرئيسية بالحجم العادي (1x).",
+            "على هواتف آيفون كانت الصورة تخرج بالطول. الآن كل صورة للوحة العدادات تكون بالعرض، مهما كانت طريقة حمل الهاتف.",
+            "شاشة الكاميرا تُظهر بالضبط الجزء الذي سيُحفظ، فما يراه السائق هو ما يصل إلى المكتب."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the driver page asked the phone for a long, narrow picture. Phones with several lenses on the back sometimes answered with the zoom lens, or cut the middle out of the main lens. Either way the KM and the fuel clock filled the screen and were hard to fit in one photo.",
+            "On an iPhone held upright the photo was upright too, so the clocks were a small strip in a tall picture.",
+            "Now the page picks the main back lens by itself and sets it to 1x where the phone allows it. It asks for the normal picture shape of that lens, so nothing is cut away.",
+            "The photo it keeps is always sideways (4 wide to 3 high). Held upright, the page keeps a sideways band across the middle of the picture, and the camera screen shows that band, so the driver aims the clocks into it.",
+            "Nothing else changes: the same button, the same reading of KM and fuel, and the office sees the photos where it did before. There is no before and after picture: it shows only with a real phone camera, and the demo system has none."
+        ],
+        "ar": [
+            "سابقًا كانت صفحة السائق تطلب من الهاتف صورة طويلة وضيقة. الهواتف التي لها أكثر من عدسة في الخلف كانت أحيانًا تفتح عدسة التكبير، أو تقص وسط صورة العدسة الرئيسية. في الحالتين كان العداد ومؤشر الوقود يملآن الشاشة ويصعب إدخالهما في صورة واحدة.",
+            "وعلى آيفون محمول بالطول كانت الصورة بالطول أيضًا، فتظهر العدادات شريطًا صغيرًا في صورة طويلة.",
+            "الآن تختار الصفحة العدسة الخلفية الرئيسية بنفسها وتضبطها على 1x حين يسمح الهاتف بذلك. وتطلب شكل الصورة العادي لتلك العدسة، فلا يُقص شيء منها.",
+            "الصورة المحفوظة تكون دائمًا بالعرض (عرض 4 إلى ارتفاع 3). إذا كان الهاتف بالطول تحفظ الصفحة شريطًا بالعرض من وسط الصورة، وتُظهر شاشة الكاميرا هذا الشريط نفسه، فيوجّه السائق العدادات داخله.",
+            "لا شيء آخر يتغير: الزر نفسه، وقراءة العداد والوقود نفسها، والمكتب يرى الصور في المكان نفسه. لا توجد صورة قبل وبعد لأن ذلك لا يظهر إلا بكاميرا هاتف حقيقية، والنظام التجريبي ليس فيه كاميرا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "The driver opens his trip link as before and presses \"Photo of the dashboard\".",
+            "The camera opens at normal size. He aims the KM and the fuel clock into the frame on the screen.",
+            "He can hold the phone upright or sideways; the photo is saved sideways either way. Sideways gives a bigger, sharper picture.",
+            "He presses the round white button, checks the KM and fuel, then presses Start trip or End trip as before.",
+            "If the camera still opens zoomed in on one phone, tell the office which phone model it is."
+        ],
+        "ar": [
+            "يفتح السائق رابط رحلته كالمعتاد ويضغط «صوّر لوحة العدادات».",
+            "تفتح الكاميرا بالحجم العادي. يوجّه العداد ومؤشر الوقود داخل الإطار الظاهر على الشاشة.",
+            "يمكنه حمل الهاتف بالطول أو بالعرض، والصورة تُحفظ بالعرض في الحالتين. حمله بالعرض يعطي صورة أكبر وأوضح.",
+            "يضغط الزر الأبيض المستدير، ويتأكد من العداد والوقود، ثم يضغط «بدء الرحلة» أو «إنهاء الرحلة» كالمعتاد.",
+            "إذا بقيت الكاميرا تفتح مكبّرة على هاتف معيّن، أخبر المكتب بنوع ذلك الهاتف."
+        ]
+    }
+}

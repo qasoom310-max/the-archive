@@ -6326,5 +6326,10 @@
     "About :amount at the rate the trips were priced at. The customer sees this beside the BHD amount; the card is charged in BHD.": "حوالي :amount بسعر الصرف الذي سُعّرت به الرحلات. يرى العميل هذا المبلغ بجانب المبلغ بالدينار، ويُخصم من البطاقة بالدينار البحريني.",
     "At the rate the trips were priced at. Payment is taken in BHD.": "بسعر الصرف الذي سُعّرت به الرحلات. يتم الدفع بالدينار البحريني.",
     "Can edit closed limousine trips": "يمكنه تعديل رحلات الليموزين المغلقة",
-    "The owner has allowed you to edit closed trips. Write the reason before saving; it is kept in the activity log. A cancelled trip stays locked.": "سمح لك المالك بتعديل الرحلات المغلقة. اكتب السبب قبل الحفظ؛ ويُحفظ في سجل النشاط. الرحلة الملغاة تبقى مقفلة."
+    "The owner has allowed you to edit closed trips. Write the reason before saving; it is kept in the activity log. A cancelled trip stays locked.": "سمح لك المالك بتعديل الرحلات المغلقة. اكتب السبب قبل الحفظ؛ ويُحفظ في سجل النشاط. الرحلة الملغاة تبقى مقفلة.",
+    "One receipt for these payments": "سند قبض واحد لهذه الدفعات",
+    "To make one receipt, tick the payments of one customer only.": "لعمل سند قبض واحد، حدّد دفعات عميل واحد فقط.",
+    "Tick two or more payments to make one receipt.": "حدّد دفعتين أو أكثر لعمل سند قبض واحد.",
+    "Tick at most :max payments for one receipt.": "حدّد :max دفعة كحد أقصى لسند قبض واحد.",
+    "For the same trips as above": "للرحلات نفسها المذكورة أعلاه"
 }

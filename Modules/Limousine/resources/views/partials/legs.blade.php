@@ -311,6 +311,34 @@
                 @endif
             </div>
 
+            {{-- Meet & greet at this trip's pick-up (a booking only): someone
+                 waits for the passenger holding a name. Its price is added to
+                 the booking's total, and the driver page shows the welcome
+                 paper for this trip only. --}}
+            @if ($meetGreet ?? false)
+                <div class="mt-4 rounded-xl border border-chrome-200 p-3" wire:key="leg-{{ $i }}-meet-greet" data-meet-greet>
+                    <label class="inline-flex items-center gap-2 text-sm font-medium text-chrome-800">
+                        <input type="checkbox" value="1" wire:model.live="legs.{{ $i }}.meet_greet" class="rounded border-chrome-300 text-primary-600">
+                        {{ __('Meet & greet') }}
+                    </label>
+                    @if (in_array($leg['meet_greet'] ?? '', [true, 1, '1', 'true', 'on'], true))
+                        <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2" data-meet-greet-fields>
+                            <div>
+                                <label class="text-sm font-medium text-chrome-700">{{ __('Name to meet') }} *</label>
+                                <input type="text" wire:model="legs.{{ $i }}.meet_greet_name" class="o-input w-full">
+                                @error('legs.'.$i.'.meet_greet_name') <p class="mt-1 text-xs text-red-600">{{ __('Type the name to meet.') }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="text-sm font-medium text-chrome-700">{{ __('Meet & greet price (BHD)') }} *</label>
+                                <input type="number" step="any" min="0" wire:model.blur="legs.{{ $i }}.meet_greet_price" class="o-input w-full" dir="ltr">
+                                @error('legs.'.$i.'.meet_greet_price') <p class="mt-1 text-xs text-red-600">{{ __('Type the price (0 or more).') }}</p> @enderror
+                                <p class="mt-1 text-xs text-chrome-500">{{ __('Added to the booking total. You can change it.') }}</p>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             {{-- Extras sold with the trip (child seat, Causeway Plus…): pick one
                  from the price list, or "Other" to type a name and price. Each
                  has its own count, and lands on the bill as its own line. --}}

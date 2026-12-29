@@ -1,0 +1,62 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Receipts: one receipt for several payments of the same customer",
+        "ar": "سندات القبض: سند قبض واحد لعدة دفعات من العميل نفسه"
+    },
+    "points": {
+        "en": [
+            "When a customer pays in two or more parts, you can now give them one receipt for all of them.",
+            "Tick the payments on the Receipts list and press \"One receipt for these payments\".",
+            "The receipt lists each payment with its date, how it was paid and its amount, and shows the total received.",
+            "The payments themselves stay separate in the system, so daily totals and invoices do not change."
+        ],
+        "ar": [
+            "عندما يدفع العميل على دفعتين أو أكثر، يمكنك الآن أن تعطيه سند قبض واحدًا لها كلها.",
+            "حدّد الدفعات في قائمة سندات القبض واضغط «سند قبض واحد لهذه الدفعات».",
+            "السند يذكر كل دفعة بتاريخها وطريقة دفعها ومبلغها، ويُظهر المجموع المستلم.",
+            "الدفعات نفسها تبقى منفصلة في النظام، فلا تتغير مجاميع اليوم ولا الفواتير."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, every payment had its own receipt. A company that paid one trip in two parts got two receipts, and some companies ask for a single one.",
+            "Now you can tick two or more payments of the same customer on the Receipts list and download one receipt for all of them.",
+            "The receipt shows all the receipt numbers at the top, then one line for each payment: its date, how it was paid, its trips and its amount. Trips already listed under an earlier payment are not listed again; the line says \"For the same trips as above\".",
+            "Under the lines it shows the total received and, if something is still owed, the balance after the latest payment.",
+            "Only the paper is combined. Each payment stays its own receipt in the system with its own date, so the daily summary, the invoices and the reports are exactly as before.",
+            "Payments of different customers cannot be put on one receipt. If you tick payments of two customers, the list says so and the button does not appear."
+        ],
+        "ar": [
+            "سابقًا كان لكل دفعة سند قبض خاص بها. والشركة التي دفعت رحلة على دفعتين كانت تحصل على سندين، وبعض الشركات تطلب سندًا واحدًا.",
+            "الآن يمكنك تحديد دفعتين أو أكثر للعميل نفسه في قائمة سندات القبض وتنزيل سند قبض واحد لها كلها.",
+            "السند يُظهر أرقام كل السندات في الأعلى، ثم سطرًا لكل دفعة: تاريخها وطريقة دفعها ورحلاتها ومبلغها. الرحلات المذكورة تحت دفعة سابقة لا تُذكر مرة أخرى، ويقول السطر «للرحلات نفسها المذكورة أعلاه».",
+            "تحت الأسطر يظهر المجموع المستلم، وإن بقي مبلغ مستحق يظهر الرصيد بعد آخر دفعة.",
+            "الورقة فقط هي التي تُجمع. كل دفعة تبقى سند قبض مستقلًا في النظام بتاريخها، فيبقى الملخص اليومي والفواتير والتقارير كما كانت تمامًا.",
+            "لا يمكن وضع دفعات عملاء مختلفين في سند واحد. إذا حددت دفعات لعميلين تقول القائمة ذلك ولا يظهر الزر."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Receipts.",
+            "Find the customer's payments (type the customer's name in the search box if needed).",
+            "Tick the box at the start of each payment you want on the receipt.",
+            "Press \"One receipt for these payments\" next to \"Clear selection\".",
+            "The receipt downloads as one PDF. Send it to the customer."
+        ],
+        "ar": [
+            "افتح الليموزين ثم سندات القبض.",
+            "ابحث عن دفعات العميل (اكتب اسم العميل في مربع البحث إذا لزم).",
+            "ضع علامة في المربع أول كل دفعة تريدها في السند.",
+            "اضغط «سند قبض واحد لهذه الدفعات» بجانب «مسح التحديد».",
+            "يُنزَّل السند ملف PDF واحدًا. أرسله إلى العميل."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": { "en": "The Receipts list with two payments of one customer ticked.", "ar": "قائمة سندات القبض وعليها دفعتان لعميل واحد." }
+        }
+    ]
+}

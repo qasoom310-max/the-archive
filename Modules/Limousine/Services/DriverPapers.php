@@ -66,15 +66,14 @@ final class DriverPapers
     }
 
     /**
-     * Whether the customer asked for someone to meet them (the booking's Meet &
-     * greet tick): then the driver must not forget the welcome paper.
+     * Whether someone meets the passenger at THIS trip's pick-up (its Meet &
+     * greet tick): only then does the driver page show the welcome paper.
      */
     public function welcomeRequested(LimoLeg $leg): bool
     {
         $leg->loadMissing('legable');
-        $booking = $leg->legable instanceof LimoBooking ? $leg->legable : null;
 
-        return $booking !== null && (bool) $booking->getAttribute('meet_greet');
+        return $leg->meetGreetName($leg->legable instanceof LimoBooking ? $leg->legable : null) !== null;
     }
 
     /** The welcome paper, A4 landscape. */

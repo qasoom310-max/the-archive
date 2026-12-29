@@ -59,6 +59,9 @@ use Illuminate\Support\Facades\Storage;
  * @property float $extras_total  Sum of `extras`; already inside net_amount
  * @property float $net_amount
  * @property float|null $final_amount  The price agreed with the customer ("final deal"), VAT and extras included; null = worked out from the rate
+ * @property bool $meet_greet  Someone meets the passenger at this trip's pick-up, holding a name (booking trips only)
+ * @property string|null $meet_greet_name
+ * @property float|null $meet_greet_price  Added to the booking's total, once per trip ticked
  * @property int|null $agent_id  Who brought this job ({@see LimoAgent}); a logical reference
  * @property float|null $agent_commission  What we pay them for it (BD): our cost, never part of the customer's price
  * @property \Illuminate\Support\Carbon|null $agent_paid_at  When that commission was handed over
@@ -183,7 +186,7 @@ final class LimoLeg extends Model
     protected $fillable = [
         'legable_type', 'legable_id', 'sequence', 'reference', 'status', 'service_type',
         'car_id', 'outside_company', 'outside_company_id', 'outside_cost', 'outside_cost_answer', 'their_driver', 'driver_id', 'driver', 'driver_payment', 'driver_pay_answer', 'from_location', 'from_country', 'from_location_url', 'to_location', 'to_country', 'to_location_url', 'start_at', 'hours', 'estimated_hours', 'days', 'units', 'vehicle',
-        'vehicle_details', 'rate', 'currency', 'quote_rate', 'exchange_rate', 'rate_basis', 'discount', 'vat', 'line_total', 'extras', 'extras_total', 'net_amount', 'final_amount', 'agent_id', 'agent_commission', 'notes',
+        'vehicle_details', 'rate', 'currency', 'quote_rate', 'exchange_rate', 'rate_basis', 'discount', 'vat', 'line_total', 'extras', 'extras_total', 'net_amount', 'final_amount', 'meet_greet', 'meet_greet_name', 'meet_greet_price', 'agent_id', 'agent_commission', 'notes',
         'signature_path', 'signed_at', 'signed_name', 'signed_ip', 'service_order_sent_at',
         'cancelled_at', 'cancellation_reason', 'refund_outcome', 'refund_amount',
     ];
@@ -326,6 +329,8 @@ final class LimoLeg extends Model
             'extras_total' => 'float',
             'net_amount' => 'float',
             'final_amount' => 'float',
+            'meet_greet' => 'boolean',
+            'meet_greet_price' => 'float',
             'agent_id' => 'integer',
             'agent_commission' => 'float',
             'agent_paid_at' => 'datetime',
@@ -565,6 +570,23 @@ final class LimoLeg extends Model
      * it), else the model of the car picked from the fleet — model only, never
      * the plate, since the customer is billed for a kind of car, not a plate.
      */
+    /**
+     * The name held up at this trip's pick-up when someone meets the passenger
+     * there, or null when nobody does. Read from the trip; a database not yet
+     * migrated (no column) falls back to the booking's old single tick.
+     */
+    public function meetGreetName(?LimoBooking $booking = null): ?string
+    {
+        $own = $this->getAttribute('meet_greet');
+        if ($own !== null) {
+            return (bool) $own ? trim((string) ($this->meet_greet_name ?? '')) : null;
+        }
+
+        $booking ??= $this->legable instanceof LimoBooking ? $this->legable : null;
+
+        return $booking !== null && (bool) $booking->meet_greet ? trim((string) ($booking->meet_greet_name ?? '')) : null;
+    }
+
     public function billedVehicle(?Model $parent = null): string
     {
         $details = trim((string) ($this->vehicle_details ?? ''));

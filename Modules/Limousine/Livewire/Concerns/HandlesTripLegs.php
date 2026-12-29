@@ -93,6 +93,8 @@ trait HandlesTripLegs
             // How many cars this one line is for, where each line has its own
             // count (a quotation). A booking keeps one count for the whole job.
             ...($this->legsHaveOwnUnits() ? ['units' => '1'] : []),
+            // Meet & greet at this trip's pick-up (a booking only).
+            ...($this->legsHaveMeetGreet() ? ['meet_greet' => '', 'meet_greet_name' => '', 'meet_greet_price' => ''] : []),
         ];
     }
 
@@ -194,6 +196,22 @@ trait HandlesTripLegs
                 $leg['rate_basis'] = LimoLeg::BASIS_TRIP;
             }
             unset($leg);
+
+            return;
+        }
+
+        // Ticking meet & greet on a trip fills the price (5 BHD) and the name
+        // (the passenger) when they are empty; both can be changed after.
+        if (preg_match('/^legs\.(\d+)\.meet_greet$/', $name, $mg) && isset($this->legs[(int) $mg[1]])) {
+            $i = (int) $mg[1];
+            if (self::ticked($this->legs[$i]['meet_greet'] ?? '')) {
+                if (trim((string) ($this->legs[$i]['meet_greet_price'] ?? '')) === '') {
+                    $this->legs[$i]['meet_greet_price'] = (string) LimoBooking::MEET_GREET_PRICE;
+                }
+                if (trim((string) ($this->legs[$i]['meet_greet_name'] ?? '')) === '') {
+                    $this->legs[$i]['meet_greet_name'] = $this->meetGreetDefaultName();
+                }
+            }
 
             return;
         }
@@ -566,6 +584,11 @@ trait HandlesTripLegs
             'agent_id' => $l->agent_id !== null ? (string) $l->agent_id : '',
             'agent_commission' => $l->agent_commission !== null ? (string) $l->agent_commission : '',
             ...($this->legsHaveOwnUnits() ? ['units' => (string) max(1, (int) $l->units)] : []),
+            ...($this->legsHaveMeetGreet() ? [
+                'meet_greet' => (bool) $l->meet_greet ? '1' : '',
+                'meet_greet_name' => (bool) $l->meet_greet ? (string) ($l->meet_greet_name ?? '') : '',
+                'meet_greet_price' => (bool) $l->meet_greet && $l->meet_greet_price !== null ? (string) $l->meet_greet_price : '',
+            ] : []),
         ];
     }
 
@@ -696,6 +719,12 @@ trait HandlesTripLegs
             // higher rate, not a negative discount on the customer's paper.
             // Chauffeur trips only; a pick & drop trip has no box, so a value
             // left over from a switch must not block the save.
+            if ($this->legsHaveMeetGreet()) {
+                $met = self::ticked($leg['meet_greet'] ?? '');
+                $rules["legs.$i.meet_greet"] = ['nullable'];
+                $rules["legs.$i.meet_greet_name"] = [$met ? 'required' : 'nullable', 'string', 'max:255'];
+                $rules["legs.$i.meet_greet_price"] = [$met ? 'required' : 'nullable', 'numeric', 'min:0', 'max:10000'];
+            }
             $rules["legs.$i.final_amount"] = ($leg['service_type'] ?? '') !== LimoLeg::TYPE_CHAUFFEUR ? ['nullable'] : ['nullable', 'numeric', 'min:0', function (string $attribute, mixed $value, \Closure $fail) use ($i): void {
                 if (! is_numeric($value)) {
                     return;
@@ -796,6 +825,57 @@ trait HandlesTripLegs
     protected function legsHaveOwnUnits(): bool
     {
         return false;
+    }
+
+    /**
+     * Whether each trip has a Meet & greet box. A booking does (the welcome
+     * paper is for the trip where someone is met); a quotation does not.
+     */
+    protected function legsHaveMeetGreet(): bool
+    {
+        return false;
+    }
+
+    /** The name a trip's meet & greet starts with when ticked. */
+    protected function meetGreetDefaultName(): string
+    {
+        return '';
+    }
+
+    /** A checkbox value from the browser (true, '1', 'on') as yes or no. */
+    protected static function ticked(mixed $value): bool
+    {
+        return $value === true || $value === 1 || in_array($value, ['1', 'true', 'on'], true);
+    }
+
+    /**
+     * Meet & greet on every trip ticked, added up: what the booking is charged
+     * for it, and the names to meet.
+     *
+     * @return array{ticked: bool, price: float, names: list<string>}
+     */
+    protected function meetGreetTotals(): array
+    {
+        $price = 0.0;
+        $names = [];
+        $ticked = false;
+        if (! $this->legsHaveMeetGreet()) {
+            return ['ticked' => false, 'price' => 0.0, 'names' => []];
+        }
+        foreach ($this->legs as $leg) {
+            if (! self::ticked($leg['meet_greet'] ?? '')) {
+                continue;
+            }
+            $ticked = true;
+            $typed = trim((string) ($leg['meet_greet_price'] ?? ''));
+            $price += is_numeric($typed) ? max(0.0, (float) $typed) : 0.0;
+            $name = trim((string) ($leg['meet_greet_name'] ?? ''));
+            if ($name !== '' && ! in_array($name, $names, true)) {
+                $names[] = $name;
+            }
+        }
+
+        return ['ticked' => $ticked, 'price' => round($price, 3), 'names' => $names];
     }
 
     /**
@@ -990,6 +1070,13 @@ trait HandlesTripLegs
                 'final_amount' => $final,
             ];
 
+            if ($this->legsHaveMeetGreet() && $this->legsHoldMeetGreet()) {
+                $met = self::ticked($leg['meet_greet'] ?? '');
+                $attributes['meet_greet'] = $met;
+                $attributes['meet_greet_name'] = $met ? $this->blankToNull((string) ($leg['meet_greet_name'] ?? '')) : null;
+                $attributes['meet_greet_price'] = $met && is_numeric($leg['meet_greet_price'] ?? null) ? round(max(0.0, (float) $leg['meet_greet_price']), 3) : null;
+            }
+
             // The car is only carried through the form where the form actually
             // offers one (quotations). On a booking it is assigned from the
             // queue, so leaving it out here keeps this from wiping it — and on
@@ -1164,6 +1251,12 @@ trait HandlesTripLegs
         return $this->extraCatalogueCache[1];
     }
 
+    /** The trips table has the meet & greet columns (the upload runs code before it migrates). */
+    protected function legsHoldMeetGreet(): bool
+    {
+        return \Illuminate\Support\Facades\Schema::hasColumn((new LimoLeg())->getTable(), 'meet_greet');
+    }
+
     private function blankToNull(string $value): ?string
     {
         $value = trim($value);
@@ -1187,6 +1280,7 @@ trait HandlesTripLegs
         return [
             'carDetailsRequired' => $this->carDetailsRequired(),
             'ownUnits' => $this->legsHaveOwnUnits(),
+            'meetGreet' => $this->legsHaveMeetGreet(),
             'serviceTypes' => LimoLeg::serviceTypeOptions(),
             'rateBasisOptions' => LimoLeg::rateBasisOptions(),
             'carOptions' => $this->carOptions(),

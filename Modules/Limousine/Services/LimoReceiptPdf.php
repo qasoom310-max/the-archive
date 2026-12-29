@@ -35,12 +35,15 @@ final class LimoReceiptPdf
         // rows that predate the column — those simply omit the line rather than
         // inventing a figure from today's numbers.
         $balance = $receipt->balance_after !== null ? round((float) $receipt->balance_after, 3) : null;
+        $trips = $this->trips($receipt);
+        $date = $receipt->date?->format('j-M-Y') ?? '';
+        $method = \App\Erp\Views\ValueFormat::paymentMethod($receipt->method);
 
         return [
             'receipt' => $receipt,
             'reference' => (string) ($receipt->reference ?? ''),
             // "5-Sep-2026", matching the invoice's header-date format.
-            'date' => $receipt->date?->format('j-M-Y') ?? '',
+            'date' => $date,
             'customerName' => (string) ($receipt->customer->name ?? ''),
             'customerPhone' => (string) ($receipt->customer->phone ?? ''),
             'customerVat' => trim((string) ($receipt->customer->vat_number ?? '')),
@@ -48,10 +51,12 @@ final class LimoReceiptPdf
             // invoice tells the customer nothing they can match to a journey.
             'bookingReference' => (string) ($receipt->booking->reference ?? ''),
             'invoiceReference' => (string) ($receipt->invoice->reference ?? ''),
-            'trips' => $this->trips($receipt),
+            'trips' => $trips,
             'amount' => $amount,
             'balance' => $balance,
-            'method' => \App\Erp\Views\ValueFormat::paymentMethod($receipt->method),
+            'method' => $method,
+            // The payment lines of the page: one here, several on a combined receipt.
+            'payments' => [['date' => $date, 'method' => $method, 'amount' => $amount, 'trips' => $trips, 'reference' => '']],
             'notes' => (string) ($receipt->notes ?? ''),
             // The account that raised it, by the name it signs in under.
             // Blank on rows written before the column existed — those print
@@ -141,6 +146,95 @@ final class LimoReceiptPdf
         ])
             ->setPaper('a4')
             ->output();
+    }
+
+    /**
+     * One receipt for several payments of ONE customer (the owner, 2026-12-29:
+     * a company asks for a single receipt when it paid in two parts). Only the
+     * paper is combined: each payment stays its own receipt in the system,
+     * with its own date, so the daily figures and the invoices do not change.
+     *
+     * The page lists each payment (its receipt number, date, how it was paid,
+     * its trips and amount) and the total received. The balance still to pay
+     * is the one written on the latest payment.
+     *
+     * @param  \Illuminate\Support\Collection<int, LimoReceipt>  $receipts  two or more, one customer
+     * @return array<string, mixed>
+     */
+    public function combinedViewData(\Illuminate\Support\Collection $receipts): array
+    {
+        $ordered = $receipts->sortBy(static fn (LimoReceipt $r): string => ($r->date?->format('Y-m-d') ?? '') . sprintf('%012d', $r->id))->values();
+        $parts = $ordered->map(fn (LimoReceipt $r): array => $this->viewData($r));
+        $last = $parts->last();
+        $first = $parts->first();
+        if ($last === null || $first === null) {
+            throw new \InvalidArgumentException('No receipts to combine.');
+        }
+
+        $distinct = static fn (string $key): string => $parts->pluck($key)->map(static fn (mixed $v): string => trim((string) $v))
+            ->filter(static fn (string $v): bool => $v !== '')->unique()->implode(', ');
+
+        return [
+            ...$last,
+            'reference' => $distinct('reference'),
+            'customerName' => $first['customerName'],
+            'customerPhone' => $first['customerPhone'],
+            'customerVat' => $first['customerVat'],
+            'bookingReference' => $distinct('bookingReference'),
+            'invoiceReference' => $distinct('invoiceReference'),
+            'amount' => round((float) $parts->sum('amount'), 3),
+            'notes' => $parts->pluck('notes')->map(static fn (mixed $v): string => trim((string) $v))->filter(static fn (string $v): bool => $v !== '')->unique()->implode('; '),
+            'preparedBy' => $distinct('preparedBy'),
+            'payments' => $this->paymentLines($parts->all()),
+            'combined' => true,
+        ];
+    }
+
+    /**
+     * One line per payment. Trips already listed under an earlier payment (two
+     * part payments of one booking) are not listed again: the line says so.
+     *
+     * @param  list<array<string, mixed>>  $parts
+     * @return list<array{date: string, method: string, amount: float, trips: list<array{reference: string, when: string, route: string, car: string}>, reference: string, note: string}>
+     */
+    private function paymentLines(array $parts): array
+    {
+        $seen = [];
+        $lines = [];
+        foreach ($parts as $p) {
+            /** @var list<array{reference: string, when: string, route: string, car: string}> $trips */
+            $trips = (array) $p['trips'];
+            $fresh = array_values(array_filter($trips, static fn (array $t): bool => ! isset($seen[$t['reference'] . '|' . $t['route']])));
+            foreach ($trips as $t) {
+                $seen[$t['reference'] . '|' . $t['route']] = true;
+            }
+            $lines[] = [
+                'date' => (string) $p['date'],
+                'method' => (string) $p['method'],
+                'amount' => (float) $p['amount'],
+                'trips' => $fresh,
+                'reference' => (string) $p['reference'],
+                'note' => $trips !== [] && $fresh === [] ? __('For the same trips as above') : '',
+            ];
+        }
+
+        return $lines;
+    }
+
+    /** @param  \Illuminate\Support\Collection<int, LimoReceipt>  $receipts */
+    public function renderCombined(\Illuminate\Support\Collection $receipts): string
+    {
+        return Pdf::loadView('limousine::receipt-pdf', $this->combinedViewData($receipts))
+            ->setPaper('a4')
+            ->output();
+    }
+
+    /** @param  \Illuminate\Support\Collection<int, LimoReceipt>  $receipts */
+    public function filenameCombined(\Illuminate\Support\Collection $receipts): string
+    {
+        $refs = $receipts->map(static fn (LimoReceipt $r): string => str_replace(['/', '\\', ' '], '-', (string) $r->reference))->implode('-');
+
+        return 'receipt-' . mb_substr($refs, 0, 120) . '.pdf';
     }
 
     /** Filename for a batch download of several ticked receipts. */

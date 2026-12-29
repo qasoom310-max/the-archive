@@ -200,8 +200,9 @@ final class DriverTripController
         if ($paxPhone !== '' && $started) {
             $out[] = ['label' => 'Phone / الهاتف', 'value' => $paxPhone, 'url' => 'tel:' . preg_replace('/[^0-9+]/', '', $paxPhone)];
         }
-        if ($booking?->meet_greet) {
-            $out[] = ['label' => 'Meet & greet / الاستقبال', 'value' => trim((string) ($booking->meet_greet_name ?? ''))];
+        $meetName = $leg->meetGreetName($booking instanceof LimoBooking ? $booking : null);
+        if ($meetName !== null) {
+            $out[] = ['label' => 'Meet & greet / الاستقبال', 'value' => $meetName];
         }
 
         $places = new \Modules\Limousine\Support\PlaceCountry();

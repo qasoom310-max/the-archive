@@ -197,7 +197,7 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
                 ->orWhereNull('status');
         });
         $total = round((float) (clone $billable)->sum(\Illuminate\Support\Facades\DB::raw(LimoLeg::billedSql((new LimoLeg())->getTable())))
-            + ($inFull->exists() ? $this->meetGreetCharge() : 0.0), 3);
+            + ($inFull->exists() ? $this->meetGreetChargeOn($this->legs()->get()) : 0.0), 3);
 
         $this->fare = $total;
         $this->amount = $total;
@@ -209,7 +209,40 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
     /** The meet & greet price on this booking, or 0 when it is not ticked. */
     public function meetGreetCharge(): float
     {
-        return $this->meet_greet ? round(max(0.0, (float) $this->meet_greet_price), 3) : 0.0;
+        if (! $this->meet_greet) {
+            return 0.0;
+        }
+
+        return $this->meetGreetChargeOn($this->relationLoaded('legs') ? $this->legs : $this->legs()->get());
+    }
+
+    /**
+     * Meet & greet is ticked per trip (2026-12-29): the charge is the price of
+     * each trip ticked that is still charged in full, so a ticked trip that is
+     * cancelled stops charging it. A booking whose trips carry no tick (older
+     * data, or a database not migrated yet) is charged its own price.
+     *
+     * @param  iterable<LimoLeg>  $legs
+     */
+    private function meetGreetChargeOn(iterable $legs): float
+    {
+        if (! $this->meet_greet) {
+            return 0.0;
+        }
+
+        $perTrip = false;
+        $sum = 0.0;
+        foreach ($legs as $leg) {
+            if (! (bool) $leg->getAttribute('meet_greet')) {
+                continue;
+            }
+            $perTrip = true;
+            if ($leg->isBillable() && ! $leg->isPartCharged()) {
+                $sum += max(0.0, (float) $leg->meet_greet_price);
+            }
+        }
+
+        return round($perTrip ? $sum : max(0.0, (float) $this->meet_greet_price), 3);
     }
 
     /**

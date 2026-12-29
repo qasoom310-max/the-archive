@@ -102,7 +102,12 @@ final class LimoTripPhotoChecksTest extends TestCase
             ->assertSee('data-camera', false)
             ->assertSee('getUserMedia', false)
             ->assertDontSee('type="file"', false)
-            ->assertSee('call the office', false);
+            ->assertSee('call the office', false)
+            // The main lens at 1x, and a sideways 4:3 frame (resources/js/driver-camera.js).
+            ->assertSee('driver-camera', false)
+            ->assertSee('data-camera-frame', false)
+            ->assertSee('driverCamera.open', false)
+            ->assertSee('driverCamera.capture', false);
     }
 
     public function test_a_photo_not_from_the_live_camera_is_refused(): void

@@ -18,8 +18,8 @@
         .tap { -webkit-tap-highlight-color: transparent; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .spin { animation: spin 1s linear infinite; }
-        /* A welcome paper the customer asked for: it blinks until it is opened. */
-        @keyframes printMe { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .8); transform: scale(1); } 50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); transform: scale(1.02); } }
+        /* The welcome paper (only on a trip with meet & greet): the black box glows. */
+        @keyframes printMe { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 239, 26, .85), 0 0 14px 2px rgba(245, 239, 26, .45); transform: scale(1); } 50% { box-shadow: 0 0 0 9px rgba(245, 239, 26, 0), 0 0 26px 8px rgba(245, 239, 26, .7); transform: scale(1.02); } }
         .print-me { animation: printMe 1.1s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) { .print-me { animation: none; } }
         .fuel-range { -webkit-appearance: none; appearance: none; height: 44px; border-radius: 9999px; background: #e5e7eb; outline: none; touch-action: pan-y; box-shadow: inset 0 0 0 2px rgba(0,0,0,.08); }
@@ -219,21 +219,14 @@
         <section class="rounded-3xl bg-white p-5 shadow-sm" data-trip-papers>
             <h2 class="text-sm font-bold uppercase tracking-wide text-chrome-500">Your papers · أوراقك</h2>
             <div class="mt-3 space-y-3">
+                {{-- Only on a trip with meet & greet ticked (the owner, 2026-12-29):
+                     the black box glows so the driver does not forget to print it. --}}
                 @if ($papers['welcomeUrl'] && $papers['welcomeRequested'])
-                    {{-- The customer asked to be met: it blinks until he opens it. --}}
                     <a href="{{ $papers['welcomeUrl'] }}" target="_blank" rel="noopener" data-welcome-paper data-welcome-print-me
-                       onclick="this.classList.remove('print-me')"
-                       class="print-me tap flex items-center gap-3 rounded-2xl bg-red-600 p-4 text-white">
+                       class="print-me tap flex items-center gap-3 rounded-2xl bg-chrome-900 p-4 text-white ring-2 ring-primary-400">
                         <span class="text-2xl">🪧</span>
-                        <span class="min-w-0 flex-1"><span class="block font-bold">Welcome paper</span><span class="block text-sm text-white/80">ورقة الاستقبال</span><span class="mt-1 block text-xs font-semibold text-white">The customer asked to be met</span><span class="block text-xs font-semibold text-white/90">العميل طلب الاستقبال</span></span>
-                        <span class="shrink-0 rounded-full bg-white px-3 py-1.5 text-center text-xs font-extrabold text-red-700">Print me<span class="block">اطبعني</span></span>
-                    </a>
-                @elseif ($papers['welcomeUrl'])
-                    <a href="{{ $papers['welcomeUrl'] }}" target="_blank" rel="noopener" data-welcome-paper
-                       class="tap flex items-center gap-3 rounded-2xl bg-chrome-900 p-4 text-white">
-                        <span class="text-2xl">🪧</span>
-                        <span class="min-w-0 flex-1"><span class="block font-bold">Welcome paper</span><span class="block text-sm text-white/70">ورقة الاستقبال</span></span>
-                        <span class="text-xs font-bold text-primary-400">PDF</span>
+                        <span class="min-w-0 flex-1"><span class="block font-bold">Welcome paper</span><span class="block text-sm text-white/70">ورقة الاستقبال</span><span class="mt-1 block text-xs font-semibold text-primary-400">The customer asked to be met</span><span class="block text-xs font-semibold text-primary-400/90">العميل طلب الاستقبال</span></span>
+                        <span class="shrink-0 rounded-full bg-primary-400 px-3 py-1.5 text-center text-xs font-extrabold text-chrome-900">Print me<span class="block">اطبعني</span></span>
                     </a>
                 @endif
                 @if ($authorization !== null && $authorization->downloaded_at !== null)

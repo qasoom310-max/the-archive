@@ -879,8 +879,9 @@ final class LimoQueueRows
         }
 
         // Meet & greet: the driver (or whoever meets them) holds this name.
-        if ($booking?->meet_greet) {
-            $lines[] = __('Meet & greet') . ': ' . trim((string) ($booking->meet_greet_name ?? ''));
+        $meetName = $leg->meetGreetName($booking instanceof LimoBooking ? $booking : null);
+        if ($meetName !== null) {
+            $lines[] = __('Meet & greet') . ': ' . $meetName;
         }
 
         $lines[] = '';

@@ -65,22 +65,30 @@ final class LimoDriverPapersTest extends TestCase
     {
         $this->get((string) DriverTripLink::for($this->leg))->assertOk()
             ->assertSee('data-trip-papers', false)
-            ->assertSee('data-welcome-paper', false)
+            // No meet & greet on this trip: no welcome paper (the owner, 2026-12-29).
+            ->assertDontSee('data-welcome-paper', false)
             ->assertSee('data-authorization-get', false)
             ->assertDontSee('data-authorization-taken', false);
     }
 
     public function test_a_welcome_paper_the_customer_asked_for_blinks_with_print_me(): void
     {
-        // No meet & greet: the plain button, no blinking.
+        // No meet & greet on this trip: no welcome paper at all.
         $this->get((string) DriverTripLink::for($this->leg))->assertOk()
-            ->assertSee('data-welcome-paper', false)
-            ->assertDontSee('data-welcome-print-me', false);
+            ->assertDontSee('data-welcome-paper', false);
 
+        // Ticked on the BOOKING only (old data) is not this trip's.
         $this->leg->legable->forceFill(['meet_greet' => true])->save();
+        $this->get((string) DriverTripLink::for($this->leg->refresh()))->assertOk()
+            ->assertDontSee('data-welcome-paper', false);
+
+        $this->leg->forceFill(['meet_greet' => true, 'meet_greet_name' => 'Mr Demo Guest'])->save();
 
         $this->get((string) DriverTripLink::for($this->leg->refresh()))->assertOk()
+            ->assertSee('data-welcome-paper', false)
             ->assertSee('data-welcome-print-me', false)
+            ->assertSee('print-me tap', false)
+            ->assertSee('bg-chrome-900', false)
             ->assertSee('Print me')
             ->assertSee('اطبعني');
     }

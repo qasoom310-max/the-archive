@@ -22,8 +22,9 @@ use Modules\Limousine\Services\TripCancellation;
 use Tests\TestCase;
 
 /**
- * Meet & greet on a booking: a tick box that opens a name and a price
- * (5 BHD to start). The price is added to the booking total, once.
+ * Meet & greet on a booking's TRIP: a tick box that opens a name and a price
+ * (5 BHD to start). The price is added to the booking total, once per trip
+ * ticked; the booking keeps the total so every bill reads it as before.
  */
 final class LimoMeetGreetTest extends TestCase
 {
@@ -56,15 +57,15 @@ final class LimoMeetGreetTest extends TestCase
     {
         $this->form()
             ->assertDontSeeHtml('data-meet-greet-fields')
-            ->set('meet_greet', true)
+            ->set('legs.0.meet_greet', true)
             ->assertSeeHtml('data-meet-greet-fields')
-            ->assertSet('meet_greet_price', '5')
-            ->assertSet('meet_greet_name', 'Helen Friberg');
+            ->assertSet('legs.0.meet_greet_price', '5')
+            ->assertSet('legs.0.meet_greet_name', 'Helen Friberg');
     }
 
     public function test_the_price_is_added_to_the_total_and_can_be_changed(): void
     {
-        $page = $this->form()->set('meet_greet', true)->set('meet_greet_name', 'Mr Helen')->set('meet_greet_price', '7.5');
+        $page = $this->form()->set('legs.0.meet_greet', true)->set('legs.0.meet_greet_name', 'Mr Helen')->set('legs.0.meet_greet_price', '7.5');
         $this->assertSame(27.5, $page->instance()->grandTotal());
 
         $page->call('save')->assertHasNoErrors();
@@ -77,14 +78,14 @@ final class LimoMeetGreetTest extends TestCase
         $this->assertSame(27.5, (float) LimoInvoice::query()->sole()->total);
 
         Livewire::test(BookingForm::class, ['id' => $booking->id])
-            ->assertSet('meet_greet', true)
-            ->assertSet('meet_greet_name', 'Mr Helen')
-            ->assertSet('meet_greet_price', '7.5');
+            ->assertSet('legs.0.meet_greet', '1')
+            ->assertSet('legs.0.meet_greet_name', 'Mr Helen')
+            ->assertSet('legs.0.meet_greet_price', '7.5');
     }
 
     public function test_unticked_it_costs_nothing_and_keeps_nothing(): void
     {
-        $this->form()->set('meet_greet', true)->set('meet_greet', false)->call('save')->assertHasNoErrors();
+        $this->form()->set('legs.0.meet_greet', true)->set('legs.0.meet_greet', false)->call('save')->assertHasNoErrors();
 
         $booking = LimoBooking::query()->sole();
         $this->assertFalse($booking->meet_greet);
@@ -94,13 +95,13 @@ final class LimoMeetGreetTest extends TestCase
 
     public function test_a_name_and_price_are_needed_when_ticked(): void
     {
-        $this->form()->set('meet_greet', true)->set('meet_greet_name', '')->set('meet_greet_price', '')
-            ->call('save')->assertHasErrors(['meet_greet_name', 'meet_greet_price']);
+        $this->form()->set('legs.0.meet_greet', true)->set('legs.0.meet_greet_name', '')->set('legs.0.meet_greet_price', '')
+            ->call('save')->assertHasErrors(['legs.0.meet_greet_name', 'legs.0.meet_greet_price']);
     }
 
     public function test_the_invoices_print_it_as_its_own_line(): void
     {
-        $this->form()->set('meet_greet', true)->set('meet_greet_name', 'Mr Helen')->call('save')->assertHasNoErrors();
+        $this->form()->set('legs.0.meet_greet', true)->set('legs.0.meet_greet_name', 'Mr Helen')->call('save')->assertHasNoErrors();
         $invoice = LimoInvoice::query()->sole();
 
         $lines = app(LimoInvoicePdf::class)->viewData($invoice)['lines'];
@@ -118,7 +119,7 @@ final class LimoMeetGreetTest extends TestCase
 
     public function test_the_receipt_lists_it_under_the_trips(): void
     {
-        $this->form()->set('meet_greet', true)->set('meet_greet_name', 'Mr Helen')->call('save')->assertHasNoErrors();
+        $this->form()->set('legs.0.meet_greet', true)->set('legs.0.meet_greet_name', 'Mr Helen')->call('save')->assertHasNoErrors();
         $booking = LimoBooking::query()->sole();
         $receipt = LimoReceipt::query()->create([
             'customer_id' => $booking->customer_id, 'booking_id' => $booking->id,
@@ -137,7 +138,7 @@ final class LimoMeetGreetTest extends TestCase
 
     public function test_the_driver_copy_says_meet_and_greet(): void
     {
-        $this->form()->set('meet_greet', true)->set('meet_greet_name', 'Mr Helen')->call('save')->assertHasNoErrors();
+        $this->form()->set('legs.0.meet_greet', true)->set('legs.0.meet_greet_name', 'Mr Helen')->call('save')->assertHasNoErrors();
 
         $text = app(LimoQueueRows::class)->whatsappText(LimoLeg::query()->sole());
         $this->assertStringContainsString('Meet & greet: Mr Helen', $text);
@@ -145,11 +146,93 @@ final class LimoMeetGreetTest extends TestCase
 
     public function test_a_booking_with_every_trip_cancelled_is_not_charged_for_it(): void
     {
-        $this->form()->set('meet_greet', true)->call('save')->assertHasNoErrors();
+        $this->form()->set('legs.0.meet_greet', true)->call('save')->assertHasNoErrors();
         $leg = LimoLeg::query()->sole();
 
         app(TripCancellation::class)->cancel($leg, 'Customer changed plans');
 
         $this->assertSame(0.0, LimoBooking::query()->sole()->fare);
+    }
+    public function test_it_is_on_the_trip_not_in_the_customer_details(): void
+    {
+        $html = $this->form()->html();
+        // One box, inside the trip card, bound to the trip.
+        $this->assertSame(1, substr_count($html, 'data-meet-greet>'));
+        $this->assertStringContainsString('wire:model.live="legs.0.meet_greet"', $html);
+        $this->assertStringNotContainsString('wire:model.live="meet_greet"', $html);
+    }
+
+    public function test_each_trip_has_its_own_and_the_booking_adds_them_up(): void
+    {
+        $page = $this->form()->call('addLeg')
+            ->set('legs.1.from_location', 'Hotel')
+            ->set('legs.1.to_location', 'Airport')
+            ->set('legs.1.estimated_hours', '1')
+            ->set('legs.1.start_at', now()->addDays(3)->format('Y-m-d\TH:i'))
+            ->set('legs.1.car_details', 'Sedan')
+            ->set('legs.1.rate', '20')
+            ->set('legs.1.meet_greet', true)
+            ->set('legs.1.meet_greet_name', 'Mr Helen');
+        $this->assertSame(45.0, $page->instance()->grandTotal());
+        $page->call('save')->assertHasNoErrors();
+
+        $legs = LimoLeg::query()->orderBy('sequence')->get();
+        $this->assertFalse($legs[0]->meet_greet);
+        $this->assertTrue($legs[1]->meet_greet);
+        $this->assertSame('Mr Helen', $legs[1]->meet_greet_name);
+        $this->assertNull($legs[0]->meetGreetName());
+        $this->assertSame('Mr Helen', $legs[1]->meetGreetName());
+
+        $booking = LimoBooking::query()->sole();
+        $this->assertTrue($booking->meet_greet);
+        $this->assertSame(5.0, $booking->meet_greet_price);
+        $this->assertSame(45.0, $booking->fare);
+
+        // The copied trip text says it only on the trip that has it.
+        $rows = app(LimoQueueRows::class);
+        $this->assertStringNotContainsString('Meet & greet', $rows->whatsappText($legs[0]));
+        $this->assertStringContainsString('Meet & greet: Mr Helen', $rows->whatsappText($legs[1]));
+    }
+
+    public function test_a_quotation_has_no_meet_and_greet_box(): void
+    {
+        Livewire::test(\Modules\Limousine\Livewire\QuotationForm::class)->assertDontSeeHtml('data-meet-greet');
+    }
+    public function test_the_migration_moves_an_old_booking_tick_to_its_first_trip_still_charged(): void
+    {
+        $customer = LimoCustomer::query()->create(['name' => 'Old Booking']);
+        $booking = LimoBooking::query()->create(['customer_id' => $customer->id, 'status' => 'queue', 'payment_status' => 'unpaid'])
+            ->forceFill(['meet_greet' => true, 'meet_greet_name' => 'Mr Old', 'meet_greet_price' => 6]);
+        $booking->save();
+        $cancelled = $booking->legs()->create(['sequence' => 0, 'service_type' => 'transfer', 'status' => LimoLeg::STATUS_CANCELLED, 'rate' => 10, 'net_amount' => 10]);
+        $open = $booking->legs()->create(['sequence' => 1, 'service_type' => 'transfer', 'status' => LimoLeg::STATUS_QUEUE, 'rate' => 10, 'net_amount' => 10]);
+
+        $migration = require base_path('Modules/Limousine/database/migrations/2026_12_29_950110_add_meet_greet_to_limo_legs.php');
+        $migration->down();
+        $migration->up();
+
+        $this->assertFalse((bool) LimoLeg::query()->find($cancelled->id)->meet_greet);
+        $moved = LimoLeg::query()->find($open->id);
+        $this->assertTrue($moved->meet_greet);
+        $this->assertSame('Mr Old', $moved->meet_greet_name);
+        $this->assertSame(6.0, $moved->meet_greet_price);
+    }
+    public function test_cancelling_the_trip_that_has_it_stops_charging_it(): void
+    {
+        $this->form()->call('addLeg')
+            ->set('legs.1.from_location', 'Hotel')
+            ->set('legs.1.to_location', 'Airport')
+            ->set('legs.1.estimated_hours', '1')
+            ->set('legs.1.start_at', now()->addDays(3)->format('Y-m-d\TH:i'))
+            ->set('legs.1.car_details', 'Sedan')
+            ->set('legs.1.rate', '20')
+            ->set('legs.1.meet_greet', true)
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame(45.0, LimoBooking::query()->sole()->fare);
+
+        app(TripCancellation::class)->cancel(LimoLeg::query()->orderBy('sequence')->get()[1], 'Not needed');
+
+        // The other trip stays, without the meet & greet that was on the cancelled one.
+        $this->assertSame(20.0, LimoBooking::query()->sole()->fare);
     }
 }

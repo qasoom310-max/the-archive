@@ -1,0 +1,67 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Meet & greet is now chosen on each trip, and the welcome paper shows only for that trip",
+        "ar": "الاستقبال يُختار الآن في كل رحلة، وورقة الاستقبال تظهر لتلك الرحلة فقط"
+    },
+    "points": {
+        "en": [
+            "The Meet & greet box moved from the customer details into each trip of the booking.",
+            "Tick it on the trip where someone meets the passenger. Each trip ticked adds its price to the booking total.",
+            "The driver page shows the Welcome paper only on a trip with Meet & greet ticked. On other trips it is hidden.",
+            "When it shows, the black Welcome paper box glows and says \"Print me\", so the driver does not forget it."
+        ],
+        "ar": [
+            "مربع «خدمة الاستقبال» انتقل من بيانات العميل إلى كل رحلة في الحجز.",
+            "ضع علامة عليه في الرحلة التي يُستقبل فيها الراكب. كل رحلة عليها علامة تضيف سعرها إلى مجموع الحجز.",
+            "صفحة السائق تُظهر «ورقة الاستقبال» فقط في الرحلة التي عليها علامة «خدمة الاستقبال». في الرحلات الأخرى تكون مخفية.",
+            "عندما تظهر، يتوهج مربع ورقة الاستقبال الأسود ويقول «اطبعني» حتى لا ينساها السائق."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, Meet & greet was one tick for the whole booking, in the customer details. A booking with an arrival and a departure could not say which of the two trips the passenger is met at.",
+            "The driver page also showed the Welcome paper on every trip, ticked or not, so drivers could not tell when it was really needed.",
+            "Now each trip has its own Meet & greet box, under the trip's price and above Extras. Ticking it fills the name to meet (the passenger) and the price (5 BHD); both can be changed.",
+            "Each trip ticked adds its price to the booking total once. The invoice and the receipt still show one \"Meet & greet\" line with the total, as before.",
+            "The driver page shows the Welcome paper only for a trip with Meet & greet ticked. The box stays black, glows, and carries a yellow \"Print me\" sign.",
+            "Bookings made before this change keep their Meet & greet: it was moved to the first trip still to be charged. Quotations have no Meet & greet box."
+        ],
+        "ar": [
+            "سابقًا كان «خدمة الاستقبال» علامة واحدة للحجز كله، في بيانات العميل. والحجز الذي فيه وصول ومغادرة لم يكن يستطيع أن يحدد في أي الرحلتين يُستقبل الراكب.",
+            "وكانت صفحة السائق تُظهر «ورقة الاستقبال» في كل رحلة، عليها علامة أو لا، فلم يكن السائق يعرف متى يحتاجها فعلًا.",
+            "الآن لكل رحلة مربع «خدمة الاستقبال» الخاص بها، تحت سعر الرحلة وفوق «إضافات». وضع العلامة يملأ الاسم الذي يُستقبل (الراكب) والسعر (5 دنانير)، ويمكن تغييرهما.",
+            "كل رحلة عليها علامة تضيف سعرها إلى مجموع الحجز مرة واحدة. الفاتورة والإيصال يُظهران كما كانا سطرًا واحدًا «خدمة الاستقبال» بالمجموع.",
+            "صفحة السائق تُظهر «ورقة الاستقبال» فقط للرحلة التي عليها علامة «خدمة الاستقبال». المربع يبقى أسود ويتوهج وعليه علامة صفراء «اطبعني».",
+            "الحجوزات التي سبقت هذا التغيير تحتفظ بالاستقبال: نُقل إلى أول رحلة لا تزال تُحتسب. عروض الأسعار ليس فيها مربع «خدمة الاستقبال»."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Bookings, then open a booking or press New.",
+            "Go to the trip where someone meets the passenger (for example the airport arrival).",
+            "Under the trip's price, tick \"Meet & greet\".",
+            "Check the name to meet and the price, then press Save.",
+            "The driver opens his trip link: on that trip the Welcome paper glows with \"Print me\". He presses it and prints it."
+        ],
+        "ar": [
+            "افتح الليموزين ثم الحجوزات، ثم افتح حجزًا أو اضغط «جديد».",
+            "اذهب إلى الرحلة التي يُستقبل فيها الراكب (مثلًا الوصول إلى المطار).",
+            "تحت سعر الرحلة ضع علامة على «خدمة الاستقبال».",
+            "تأكد من الاسم الذي يُستقبل والسعر، ثم اضغط «حفظ».",
+            "يفتح السائق رابط رحلته: في تلك الرحلة تتوهج «ورقة الاستقبال» وعليها «اطبعني». يضغطها ويطبعها."
+        ]
+    },
+    "images": [
+        {
+            "before": "form-before.png",
+            "after": "form-customer-after.png",
+            "caption": { "en": "The booking page: Meet & greet left the customer details and is now in each trip.", "ar": "صفحة الحجز: «خدمة الاستقبال» خرج من بيانات العميل وأصبح في كل رحلة." }
+        },
+        {
+            "before": "driver-before.png",
+            "after": "driver-after.png",
+            "caption": { "en": "The driver page: the Welcome paper shows, glowing, only on a trip with Meet & greet.", "ar": "صفحة السائق: ورقة الاستقبال تظهر متوهجة فقط في رحلة عليها «خدمة الاستقبال»." }
+        }
+    ]
+}

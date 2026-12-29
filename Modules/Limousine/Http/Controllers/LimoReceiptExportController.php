@@ -31,6 +31,9 @@ final class LimoReceiptExportController
     /** A PDF of receipt documents is one DomPDF render: past this it risks the web server's timeout. */
     private const MAX_DOCUMENTS = 100;
 
+    /** Payments on one combined receipt: more would not be one page anyone reads. */
+    private const MAX_COMBINED = 30;
+
     public function __construct(
         private readonly LimoReceiptRows $rows,
         private readonly TabularRenderer $renderer,
@@ -61,6 +64,29 @@ final class LimoReceiptExportController
         }
 
         return $this->renderer->pdf($this->rows->headings(compact: true), $this->rowsFor($request), __('Receipts'), $this->exportFilename('limousine-receipts'));
+    }
+
+    /**
+     * ONE receipt for the ticked payments of one customer (`?ids=3,7`). Only
+     * the paper is combined; the payments stay separate receipts.
+     */
+    public function combined(Request $request): Response
+    {
+        $this->authorizeExport('limousine.receipt');
+
+        $ids = $this->ids($request);
+        abort_if(count($ids) < 2, 422, __('Tick two or more payments to make one receipt.'));
+        abort_if(count($ids) > self::MAX_COMBINED, 422, __('Tick at most :max payments for one receipt.', ['max' => self::MAX_COMBINED]));
+
+        $receipts = LimoReceipt::query()->with(['customer', 'invoice', 'booking'])->whereIn('id', $ids)->get();
+        abort_if($receipts->count() !== count($ids), 404);
+        abort_if($receipts->pluck('customer_id')->unique()->count() !== 1 || $receipts->first()?->customer_id === null, 422,
+            __('To make one receipt, tick the payments of one customer only.'));
+
+        return response($this->receiptPdf->renderCombined($receipts), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $this->receiptPdf->filenameCombined($receipts->sortBy('id')->values()) . '"',
+        ]);
     }
 
     public function print(Request $request): View

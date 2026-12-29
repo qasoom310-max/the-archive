@@ -118,6 +118,12 @@
             <span class="ms-1 inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 ring-1 ring-primary-200">
                 {{ __(':count selected', ['count' => count($selected)]) }}
                 <button type="button" wire:click="clearSelection" class="font-semibold hover:underline">{{ __('Clear selection') }}</button>
+                @if ($combineState === 'one')
+                    <a href="{{ url('/app/limousine/receipt/export/combined') }}?ids={{ $this->selectedIdsParam() }}{{ $this->currencyQuery('&') }}" data-combined-receipt
+                       class="font-semibold hover:underline">{{ __('One receipt for these payments') }}</a>
+                @elseif ($combineState === 'many')
+                    <span class="text-chrome-500" data-combined-receipt-hint>{{ __('To make one receipt, tick the payments of one customer only.') }}</span>
+                @endif
                 @if ($this->mayDeleteRecords())
                     <button type="button" wire:click="openDelete" data-delete-selected class="font-semibold text-red-700 hover:underline">{{ __('Delete selected') }}</button>
                 @endif

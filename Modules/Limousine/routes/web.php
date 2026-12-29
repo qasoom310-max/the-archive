@@ -248,6 +248,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/app/limousine/receipt/export/csv', [LimoReceiptExportController::class, 'csv'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.csv');
     Route::get('/app/limousine/receipt/export/excel', [LimoReceiptExportController::class, 'excel'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.excel');
     Route::get('/app/limousine/receipt/export/pdf', [LimoReceiptExportController::class, 'pdf'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.pdf');
+    Route::get('/app/limousine/receipt/export/combined', [LimoReceiptExportController::class, 'combined'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.combined');
     Route::get('/app/limousine/receipt/export/print', [LimoReceiptExportController::class, 'print'])->middleware(\App\Http\Middleware\ConvertDocumentCurrency::class)->name('limousine.receipt.export.print');
     Route::post('/app/limousine/receipt/import', LimoReceiptImportController::class)->name('limousine.receipt.import');
     Route::get('/app/limousine/receipt', Receipts::class)->name('limousine.receipt.index');

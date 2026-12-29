@@ -402,6 +402,22 @@ final class Receipts extends Component
         return array_values(array_map('intval', $this->selected));
     }
 
+    /**
+     * Whether the ticked receipts can be printed as ONE receipt: two or more,
+     * all of one customer (a company that paid in two parts asks for one).
+     * 'one' = yes, 'many' = several customers, '' = fewer than two ticked.
+     */
+    private function combineState(): string
+    {
+        $ids = array_values(array_unique(array_map('intval', $this->selected)));
+        if (count($ids) < 2) {
+            return '';
+        }
+        $customers = LimoReceipt::query()->whereIn('id', $ids)->distinct()->pluck('customer_id');
+
+        return $customers->count() === 1 && $customers->first() !== null ? 'one' : 'many';
+    }
+
     public function render(): View
     {
         // The same source the exports read, via LimoReceiptRows — otherwise a
@@ -435,6 +451,7 @@ final class Receipts extends Component
             'collectedTotal' => (float) LimoReceipt::query()->sum('amount'),
             'canManage' => ($u = Auth::user()) instanceof User && $u->canApproveMaintenance(),
             'preparedByOptions' => app(LimoReceiptRows::class)->preparers(),
+            'combineState' => $this->combineState(),
         ]);
     }
 }

@@ -194,12 +194,20 @@ final class CouponStory
     /**
      * What happened to the money when the trip was cancelled, in one line.
      *
+     * `$given`: the coupon was GIVEN about this trip, not made by its
+     * cancellation. Since 2026-12-30 such a coupon can carry any trip of its
+     * customer (the trip number added on the Coupons page), so a trip that is
+     * not cancelled may never have been: only its state is said. A trip put
+     * back loses its cancellation date, so the two cannot be told apart.
+     *
      * @param  TripFacts  $trip
      */
-    public static function moneyLine(array $trip): string
+    public static function moneyLine(array $trip, bool $given = false): string
     {
         if (! $trip['cancelled']) {
-            return (string) __('This trip was put back afterwards. It is now: :status.', ['status' => __(ucfirst($trip['status']))]);
+            return $given
+                ? (string) __('This trip is not cancelled. It is now: :status.', ['status' => __(ucfirst($trip['status']))])
+                : (string) __('This trip was put back afterwards. It is now: :status.', ['status' => __(ucfirst($trip['status']))]);
         }
 
         $amount = ValueFormat::money($trip['amount']);
@@ -222,7 +230,10 @@ final class CouponStory
         $trip = $story['trip_reference'];
 
         return (string) match ($story['kind']) {
-            self::KIND_GIFT_TRIP => __('Given by the owner, about cancelled trip :trip.', ['trip' => $trip]),
+            // A trip number added later may be a trip that was never cancelled.
+            self::KIND_GIFT_TRIP => $story['trip'] !== null && ! $story['trip']['cancelled']
+                ? __('Given by the owner, about trip :trip.', ['trip' => $trip])
+                : __('Given by the owner, about cancelled trip :trip.', ['trip' => $trip]),
             self::KIND_GIFT => __('Given by the owner. No trip behind it.'),
             default => $trip !== ''
                 ? __('Made when trip :trip was cancelled.', ['trip' => $trip])

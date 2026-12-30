@@ -1,0 +1,49 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Old receipts are now linked to their trips",
+        "ar": "سندات القبض القديمة مربوطة الآن برحلاتها"
+    },
+    "points": {
+        "en": [
+            "Receipts written on the Receipts screen before 29 December are now linked to their trip, like the ones written since.",
+            "No amount changed: each trip shows the same money received and the same money still owed as before.",
+            "A trip that these receipts pay in full now shows as Paid and leaves the Unpaid tab."
+        ],
+        "ar": [
+            "سندات القبض التي كُتبت في شاشة سندات القبض قبل 29 ديسمبر مربوطة الآن برحلتها، مثل السندات التي كُتبت بعد ذلك.",
+            "لم يتغير أي مبلغ: كل رحلة تعرض المبلغ المستلم والمبلغ المتبقي نفسيهما كما كانا.",
+            "الرحلة التي تغطيها هذه السندات بالكامل تظهر الآن مدفوع وتخرج من تبويب غير مدفوع."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before 29 December, a receipt written on the Receipts screen was recorded on the invoice only. The money was counted, but the receipt did not know which trip it belonged to.",
+            "That caused a problem later: if such a receipt was deleted, the trip could keep reading as paid, because the money had never been recorded on the trip itself.",
+            "Since 29 December every new receipt is linked to its trip. Now the old ones are linked too, when their invoice belongs to a trip. A receipt on an invoice with no trip is left as it was.",
+            "Nothing you see in the amounts changes. If one of these receipts is deleted, the trip goes back to owing exactly that receipt's amount.",
+            "A trip that was fully paid on its invoice but still showed as unpaid now shows as Paid. A trip someone had marked as paid by hand stays paid.",
+            "There are no pictures: the screens look the same, only the links behind them changed."
+        ],
+        "ar": [
+            "قبل 29 ديسمبر، كان سند القبض الذي يُكتب في شاشة سندات القبض يُسجَّل على الفاتورة فقط. كان المبلغ محسوباً، لكن السند لم يكن يعرف إلى أي رحلة ينتمي.",
+            "هذا كان يسبب مشكلة لاحقاً: إذا حُذف سند من هذا النوع، قد تبقى الرحلة ظاهرة كمدفوعة، لأن المبلغ لم يُسجَّل على الرحلة نفسها أبداً.",
+            "منذ 29 ديسمبر يُربط كل سند جديد برحلته. والآن رُبطت السندات القديمة أيضاً، عندما تكون فاتورتها تابعة لرحلة. أما السند المكتوب على فاتورة بلا رحلة فبقي كما هو.",
+            "لا يتغير شيء في المبالغ التي تراها. وإذا حُذف أحد هذه السندات، تعود الرحلة لتستحق مبلغ ذلك السند بالضبط.",
+            "الرحلة التي دُفعت بالكامل على فاتورتها لكنها كانت لا تزال تظهر غير مدفوعة، تظهر الآن مدفوع. والرحلة التي عُلّمت كمدفوعة يدوياً تبقى مدفوعة.",
+            "لا توجد صور: الشاشات تبدو كما هي، تغيّرت الروابط خلفها فقط."
+        ]
+    },
+    "guide": {
+        "en": [
+            "You don't need to do anything: the old receipts were linked automatically.",
+            "To check a trip, open Limousine, then Bookings, and look at its payment column: Paid, Partial paid or Unpaid.",
+            "To see a trip's receipts, open Limousine, then Receipts, and search for the trip's invoice number."
+        ],
+        "ar": [
+            "لا تحتاج إلى فعل أي شيء: رُبطت السندات القديمة تلقائياً.",
+            "للتحقق من رحلة، افتح ليموزين ثم الحجوزات، وانظر إلى عمود الدفع: مدفوع أو مدفوع جزئيًا أو غير مدفوع.",
+            "لرؤية سندات رحلة، افتح ليموزين ثم سندات القبض، وابحث عن رقم فاتورة الرحلة."
+        ]
+    }
+}

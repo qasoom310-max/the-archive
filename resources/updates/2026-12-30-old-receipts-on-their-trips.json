@@ -1,0 +1,59 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Receipts from the old system now show their trip, and many old invoices now read Paid",
+        "ar": "سندات القبض من النظام القديم تُظهر رحلتها الآن، وكثير من الفواتير القديمة أصبحت مدفوعة"
+    },
+    "points": {
+        "en": [
+            "On Receipts, a receipt that came from the old system now shows the trip it paid for in the Trip column.",
+            "Where one invoice bills that trip, the receipt also shows the invoice, and the invoice now reads Paid or Part paid instead of Unpaid.",
+            "No money was added, removed or moved between customers. The Unpaid list of trips is the same as before."
+        ],
+        "ar": [
+            "في سندات القبض، السند القادم من النظام القديم يُظهر الآن الرحلة التي دُفع عنها في عمود الرحلة.",
+            "وحيث توجد فاتورة واحدة لتلك الرحلة، يُظهر السند الفاتورة أيضاً، وتظهر الفاتورة الآن مدفوعة أو مدفوعة جزئيًا بدلاً من غير مدفوعة.",
+            "لم يُضف أي مبلغ ولم يُحذف ولم يُنقل بين العملاء. قائمة الرحلات غير المدفوعة كما كانت."
+        ]
+    },
+    "details": {
+        "en": [
+            "When the old system's records were brought in, its receipts arrived before its trips. So each old receipt was saved with the trip number written in its note only, and with nothing in the Trip and Invoice columns.",
+            "The old invoices were brought in as Unpaid, because the old file did not say which ones were paid. The result: an old invoice read Unpaid on the Invoices list even when the old system held a receipt for it.",
+            "Today each old receipt was given the trip that its own note names, when the receipt and the trip are under the same customer. Where exactly one invoice bills that trip, the receipt was given that invoice too, and the invoice now counts it.",
+            "That is why several hundred old invoices changed from Unpaid to Paid or Part paid today. Their receipts were already on file. They were only not linked.",
+            "Some old receipts were given their trip but not an invoice. This is the case when the trip has no invoice, when the trip was cancelled, when more than one invoice bills the trip, or when the invoice is already paid by receipts typed in this system. These are left for a person to check.",
+            "A small number of old receipts were not touched at all, because the receipt is under one customer and the trip under another. These also need a person to check.",
+            "Nothing else was changed: no receipt's amount, date, customer or note. The number of receipts and their total are the same as before, and so is the Unpaid list of trips.",
+            "There are no pictures with this update, because no screen changed. Only the records behind the screens were linked."
+        ],
+        "ar": [
+            "عند نقل سجلات النظام القديم، وصلت سنداته قبل رحلاته. لذلك حُفظ كل سند قديم ورقم الرحلة مكتوب في ملاحظته فقط، وبدون شيء في عمودي الرحلة والفاتورة.",
+            "ونُقلت الفواتير القديمة على أنها غير مدفوعة، لأن الملف القديم لم يذكر أيها مدفوع. النتيجة: فاتورة قديمة تظهر غير مدفوعة في قائمة الفواتير حتى لو كان في النظام القديم سند لها.",
+            "اليوم أُعطي كل سند قديم الرحلة التي تذكرها ملاحظته، عندما يكون السند والرحلة تحت العميل نفسه. وحيث توجد فاتورة واحدة فقط لتلك الرحلة، أُعطي السند تلك الفاتورة أيضاً، وأصبحت الفاتورة تحتسبه.",
+            "لهذا تغيّرت اليوم عدة مئات من الفواتير القديمة من غير مدفوعة إلى مدفوعة أو مدفوعة جزئيًا. سنداتها كانت موجودة من قبل. كانت فقط غير مرتبطة.",
+            "بعض السندات القديمة أُعطيت رحلتها دون فاتورة. يحدث هذا عندما لا توجد فاتورة للرحلة، أو عندما تكون الرحلة ملغاة، أو عندما توجد أكثر من فاتورة للرحلة، أو عندما تكون الفاتورة مدفوعة من قبل بسندات أُدخلت في هذا النظام. هذه متروكة ليراجعها شخص.",
+            "عدد قليل من السندات القديمة لم يُمس إطلاقاً، لأن السند تحت عميل والرحلة تحت عميل آخر. هذه أيضاً تحتاج إلى مراجعة شخص.",
+            "لم يتغير شيء آخر: لا مبلغ السند ولا تاريخه ولا عميله ولا ملاحظته. عدد السندات ومجموعها كما كانا، وكذلك قائمة الرحلات غير المدفوعة.",
+            "لا توجد صور مع هذا التحديث، لأن الشاشات لم تتغير. الذي تغيّر هو ربط السجلات خلف الشاشات فقط."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Receipts.",
+            "Search for an old receipt. Its number starts with L-RCPT.",
+            "Look at the Trip column. It now shows the trip the receipt paid for.",
+            "Look at the Invoice column. If it shows an invoice, that invoice now counts this receipt.",
+            "To check an invoice, open Limousine, then Invoices, and search for its number. Read the Paid, Balance and Status columns.",
+            "If an old invoice still reads Unpaid and you know it was paid, do not press Receive payment on it. Tell the accountant first, so that the same money is not entered twice."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم سندات القبض.",
+            "ابحث عن سند قديم. رقمه يبدأ بـ L-RCPT.",
+            "انظر إلى عمود الرحلة. يُظهر الآن الرحلة التي دُفع عنها السند.",
+            "انظر إلى عمود الفاتورة. إذا ظهرت فيه فاتورة، فتلك الفاتورة تحتسب هذا السند الآن.",
+            "لمراجعة فاتورة، افتح ليموزين، ثم الفواتير، وابحث عن رقمها. اقرأ أعمدة مدفوع والرصيد والحالة.",
+            "إذا بقيت فاتورة قديمة غير مدفوعة وأنت تعلم أنها دُفعت، لا تضغط استلام دفعة عليها. أخبر المحاسب أولاً، حتى لا يُدخل المبلغ نفسه مرتين."
+        ]
+    }
+}

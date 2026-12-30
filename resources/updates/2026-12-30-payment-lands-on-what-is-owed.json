@@ -1,0 +1,59 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Receive payment now puts the money only on trips that still owe",
+        "ar": "استلام دفعة يضع المبلغ الآن فقط على الرحلات التي ما زال عليها مبلغ"
+    },
+    "points": {
+        "en": [
+            "When you receive one payment for a customer's whole account, or for a bulk invoice, the money now goes only to trips that still owe.",
+            "An old invoice whose trip is already paid no longer takes any of the payment, and no trip can take more than its price.",
+            "On the customer's page, Outstanding now counts only what can really be paid, and a small line says how much was left out."
+        ],
+        "ar": [
+            "عند استلام دفعة واحدة عن حساب العميل كله، أو عن فاتورة مجمعة، يذهب المبلغ الآن فقط إلى الرحلات التي ما زال عليها مبلغ.",
+            "الفاتورة القديمة التي رحلتها مدفوعة بالفعل لم تعد تأخذ شيئاً من الدفعة، ولا يمكن لأي رحلة أن تأخذ أكثر من سعرها.",
+            "في صفحة العميل، المتبقي يحسب الآن فقط ما يمكن دفعه فعلاً، وسطر صغير يذكر المبلغ الذي لم يُحسب."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, Receive payment looked only at invoices. It shared the money over every invoice that showed a balance, the oldest first.",
+            "Invoices brought over from the old system still showed a balance, even when their trips had been paid there. So a new payment went first onto those old invoices. The trip behind them was already paid, so it ended up holding more than its price, and the trips that really owed stayed on the Unpaid list in Bookings.",
+            "Now the system checks the trip behind each invoice. If the trip is already paid, the invoice takes nothing. If the trip owes less than the invoice shows, the invoice takes only what the trip owes. If one trip has two invoices, they share what the trip owes instead of each taking it.",
+            "An old invoice that was made for several trips takes nothing once none of those trips owes any more (each one is paid or was cancelled). While one of those trips still owes, that invoice can be paid as before.",
+            "The pay box offers the amount that can really be paid, and refuses more than that. Because of this, the amount offered for some customers is now much smaller than before. That is correct: the rest was already paid.",
+            "On the customer's page, Outstanding no longer counts those old invoices. When something was left out, a line under Outstanding says: Not counted, the amount, on bills whose trips are already paid.",
+            "Not changed: the old invoices themselves still show as unpaid in the Invoices list, and payments taken earlier were not moved. A late payment charge and an invoice whose trip is not created yet work as before.",
+            "There are no pictures: the page looks the same, apart from the one small line under Outstanding."
+        ],
+        "ar": [
+            "سابقاً كان استلام دفعة ينظر إلى الفواتير فقط. كان يوزّع المبلغ على كل فاتورة تظهر عليها رصيد، الأقدم أولاً.",
+            "الفواتير المنقولة من النظام القديم بقيت تظهر عليها رصيد حتى لو كانت رحلاتها مدفوعة هناك. فكانت الدفعة الجديدة تذهب أولاً إلى تلك الفواتير القديمة. والرحلة خلفها مدفوعة أصلاً، فصار عليها أكثر من سعرها، وبقيت الرحلات التي عليها مبلغ فعلاً في قائمة غير مدفوع في الحجوزات.",
+            "الآن يتحقق النظام من الرحلة خلف كل فاتورة. إذا كانت الرحلة مدفوعة فالفاتورة لا تأخذ شيئاً. وإذا كان المتبقي على الرحلة أقل مما تظهره الفاتورة، تأخذ الفاتورة فقط المتبقي على الرحلة. وإذا كان للرحلة الواحدة فاتورتان، تتقاسمان المتبقي على الرحلة بدلاً من أن تأخذه كل واحدة.",
+            "الفاتورة القديمة التي صدرت لعدة رحلات لا تأخذ شيئاً عندما لا يبقى على أي من تلك الرحلات مبلغ (كل رحلة مدفوعة أو ملغاة). وما دام على إحدى تلك الرحلات مبلغ، يمكن دفع تلك الفاتورة كما في السابق.",
+            "مربع الدفع يعرض المبلغ الذي يمكن دفعه فعلاً، ويرفض ما يزيد عليه. لذلك أصبح المبلغ المعروض لبعض العملاء أصغر بكثير من السابق. هذا صحيح: الباقي كان مدفوعاً من قبل.",
+            "في صفحة العميل، المتبقي لم يعد يحسب تلك الفواتير القديمة. وعند ترك مبلغ خارج الحساب يظهر سطر تحت المتبقي: غير محسوب، ثم المبلغ، على فواتير رحلاتها مدفوعة بالفعل.",
+            "لم يتغير: الفواتير القديمة نفسها ما زالت تظهر غير مدفوعة في قائمة الفواتير، والدفعات المستلمة سابقاً لم تُنقل. ورسوم التأخير والفاتورة التي لم تُنشأ رحلتها بعد تعملان كما كانتا.",
+            "لا توجد صور: الصفحة تبدو كما هي، عدا السطر الصغير تحت المتبقي."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Customers, and open the customer's page.",
+            "Look at Outstanding. It is what the customer can really pay now. If a line under it starts with Not counted, that amount sits on old invoices whose trips are already paid.",
+            "Press Receive payment. The box already holds the full amount that can be paid. Type a smaller amount if the customer is paying less.",
+            "Read the list in the box: it shows which invoices the money will go to, before you press anything.",
+            "Press Receive payment inside the box. Each trip gets its own receipt, and the paid trips leave the Unpaid list in Bookings.",
+            "If the Receive payment button is not there, nothing on this account can take a payment. If the customer still owes for a trip, open Bookings, find the trip on the Unpaid tab and take the payment there."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العملاء، وافتح صفحة العميل.",
+            "انظر إلى المتبقي. هو ما يمكن للعميل دفعه فعلاً الآن. إذا ظهر تحته سطر يبدأ بـ غير محسوب، فذلك المبلغ على فواتير قديمة رحلاتها مدفوعة بالفعل.",
+            "اضغط استلام دفعة. المربع يحتوي مسبقاً على كامل المبلغ الذي يمكن دفعه. اكتب مبلغاً أصغر إذا كان العميل يدفع أقل.",
+            "اقرأ القائمة في المربع: تعرض الفواتير التي سيذهب إليها المبلغ قبل أن تضغط أي شيء.",
+            "اضغط استلام دفعة داخل المربع. كل رحلة تحصل على إيصالها، والرحلات المدفوعة تخرج من قائمة غير مدفوع في الحجوزات.",
+            "إذا لم يظهر زر استلام دفعة، فلا شيء في هذا الحساب يمكن أن يأخذ دفعة. وإذا كان على العميل مبلغ لرحلة، افتح الحجوزات وابحث عن الرحلة في تبويب غير مدفوع واستلم الدفعة هناك."
+        ]
+    }
+}

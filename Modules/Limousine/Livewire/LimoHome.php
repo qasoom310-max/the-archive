@@ -20,6 +20,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Services\LimoQueueRows;
 
 /**
  * Limousine dashboard: the bookings queue, today's and tomorrow's trips,
@@ -76,12 +77,13 @@ final class LimoHome extends Component
         $completed = $legsWith(LimoLeg::STATUS_COMPLETED);
 
         // Money stays per BOOKING: the customer settles the whole job, not each
-        // leg, so payment lives on the booking.
-        $unpaid = LimoBooking::query()
-            // Paid in part counts too: money is still owed on it.
-            ->owing()
-            ->whereNotIn('status', [LimoBooking::STATUS_CANCELLED])
-            ->count();
+        // leg, so payment lives on the booking. The card still counts TRIPS,
+        // like every card beside it, and through the very count the Unpaid
+        // tab's badge uses: it opens that list, where a booking of three trips
+        // is three rows. Counted per booking, the card read lower than the list
+        // it opened and the owner took the gap for missing money.
+        // Paid in part counts too: money is still owed on it.
+        $unpaid = app(LimoQueueRows::class)->unpaidCount();
 
         // Bookings on that day — legs are dated individually, so a two-day job
         // counts on each of its days rather than only its booking date.

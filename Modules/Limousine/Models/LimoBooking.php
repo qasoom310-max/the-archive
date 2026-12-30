@@ -560,6 +560,18 @@ final class LimoBooking extends Model implements DefinesIrModel, TakesCouponCred
     }
 
     /**
+     * What can still be taken for this booking, read the way the bookings list
+     * reads it ({@see paymentState()}): nothing once it reads paid, even when
+     * that is the paid mark alone with no money written down (a trip brought
+     * over from the old system as paid). {@see amountOwed()} looks at the money
+     * only, so it would offer such a trip to be paid a second time.
+     */
+    public function stillOwed(): float
+    {
+        return $this->paymentState() === self::PAYMENT_PAID ? 0.0 : $this->amountOwed();
+    }
+
+    /**
      * Paid, partial or unpaid, from the money rather than the flag alone.
      *
      * The flag says paid in places that never check the balance (a fully paid

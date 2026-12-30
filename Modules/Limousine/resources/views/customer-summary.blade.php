@@ -51,6 +51,14 @@
                 <div class="mt-2 text-2xl font-bold {{ $c['tone'] }}">
                     {{ $c['money'] ? \App\Erp\Views\ValueFormat::money($c['value']) : $c['value'] }}
                 </div>
+                @if ($c['label'] === __('Outstanding') && $paidElsewhere > 0)
+                    {{-- A bill can still show a balance for a trip that is already
+                         paid (bills brought over from the old system). It is not
+                         owed, so it is left out and said here. --}}
+                    <div class="mt-1 text-xs text-chrome-500" data-outstanding-paid-elsewhere>
+                        {{ __('Not counted: :amount on bills whose trips are already paid.', ['amount' => \App\Erp\Views\ValueFormat::money($paidElsewhere)]) }}
+                    </div>
+                @endif
                 @if ($c['label'] === __('Outstanding') && $uninvoicedOwed > 0)
                     <div class="mt-1 text-xs text-chrome-500" data-outstanding-uninvoiced>
                         {{ __('Includes :amount on :count trips not invoiced yet.', ['amount' => \App\Erp\Views\ValueFormat::money($uninvoicedOwed), 'count' => $uninvoiced->sum(fn ($b) => $b->legs->where('status', '!=', 'cancelled')->count())]) }}

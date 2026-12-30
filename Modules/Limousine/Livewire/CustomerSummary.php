@@ -233,9 +233,9 @@ final class CustomerSummary extends Component
             return;
         }
 
-        $owed = round((float) $account->settleable($customer)->sum(
-            fn (LimoInvoice $invoice): float => $invoice->balance()
-        ), 3);
+        // What the account can really take: a bill whose trip is already paid
+        // is not offered, whatever balance it still shows.
+        $owed = $account->owed($customer);
 
         $this->payAmount = (string) $owed;
         $this->payMethod = 'cash';
@@ -271,9 +271,7 @@ final class CustomerSummary extends Component
             'payNote' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $settleable = round((float) $account->settleable($customer)->sum(
-            fn (LimoInvoice $invoice): float => $invoice->balance()
-        ), 3);
+        $settleable = $account->owed($customer);
 
         if ($settleable <= 0.0) {
             $this->addError('payAmount', __('Nothing on this account can take a payment yet.'));
@@ -345,12 +343,18 @@ final class CustomerSummary extends Component
             ->limit(self::SHOWN)
             ->get();
 
+        // A balance left on a bill whose trip is already paid is not owed: the
+        // bookings list reads that trip paid, and no payment can land on it.
+        $position = $account->position($customer);
+        $paidElsewhere = $position['paidElsewhere'];
+
         return view('limousine::customer-summary', [
             'customer' => $customer,
             'billed' => $billed,
             'received' => $received,
             // Floored: an overpaid account is settled, not owed a negative.
-            'outstanding' => round(max(0.0, $billed - $received) + $uninvoicedOwed, 3),
+            'outstanding' => round(max(0.0, $billed - $received - $paidElsewhere) + $uninvoicedOwed, 3),
+            'paidElsewhere' => $paidElsewhere,
             'uninvoiced' => $uninvoiced,
             'uninvoicedOwed' => $uninvoicedOwed,
             'canInvoice' => $uninvoiced->isNotEmpty() && $this->mayInvoice(),
@@ -362,7 +366,7 @@ final class CustomerSummary extends Component
             'shown' => self::SHOWN,
             // What is actually payable, and how the typed figure would land.
             // A payment that spreads itself silently is one nobody can check.
-            'settleable' => $account->settleable($customer),
+            'settleable' => collect($position['bills'])->map(static fn (array $row): LimoInvoice => $row['invoice'])->values(),
             'canCharge' => Auth::user()?->canChargeLateFees() ?? false,
             'statementUrl' => url('/app/limousine/customer/' . $customer->id . '/statement'
                 . '?from=' . urlencode($this->from) . '&to=' . urlencode($this->to)),

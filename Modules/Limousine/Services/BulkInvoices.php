@@ -91,10 +91,16 @@ final class BulkInvoices
             ->values();
     }
 
-    /** The most that can be received against it right now. */
+    /**
+     * The most that can be received against it right now: no more on any bill
+     * than its trip still owes ({@see AccountPayment::takeable()}).
+     */
     public function payableBalance(LimoBulkInvoice $bulk): float
     {
-        return round((float) $this->payable($bulk)->sum(static fn (LimoInvoice $i): float => $i->balance()), 3);
+        return round(array_sum(array_map(
+            static fn (array $row): float => $row['amount'],
+            $this->payments->takeable($this->payable($bulk)),
+        )), 3);
     }
 
     /**

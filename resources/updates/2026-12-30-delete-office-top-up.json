@@ -1,0 +1,88 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Office cash: a top-up typed twice can be deleted, and the same bank reference is refused",
+        "ar": "نقد المكتب: يمكن حذف إيداع أُدخل مرتين، والمرجع البنكي المكرر يُرفض"
+    },
+    "points": {
+        "en": [
+            "On Petty cash, Office cash history, every top-up row now has a Delete button for the owner and the accountant.",
+            "Delete asks for a reason first. The office cash goes down by that amount, and who deleted what and why is kept in the activity log.",
+            "When you top up the office cash, a bank reference that is already on another top-up is refused."
+        ],
+        "ar": [
+            "في العهدة النقدية، سجل نقد المكتب، أصبح لكل صف إيداع زر حذف للمالك والمحاسب.",
+            "الحذف يطلب السبب أولاً. ينخفض نقد المكتب بذلك المبلغ، ومن حذف وماذا ولماذا يبقى في سجل النشاط.",
+            "عند تزويد نقد المكتب، المرجع البنكي الموجود على إيداع آخر يُرفض."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a top-up could only be added. If the same bank transfer was typed twice, there was no way to take the repeat out on the screen, and the office cash read higher than the money really in the box.",
+            "Now each top-up row in Office cash history has a Delete button. Only the owner and the accountant see it. Rows for cash given to a driver do not have it there: that cash is deleted from its own page, as before.",
+            "Delete opens a small box. It shows the top-up (date, amount, bank reference, who typed it) and asks for a reason. If another top-up has the same reference, the box says so and says that the other one stays. If no other top-up has that reference, the box tells you to check the bank statement first.",
+            "After the delete, the office cash goes down by that amount. A deleted top-up cannot be brought back, but the activity log keeps what was deleted, who deleted it and the reason.",
+            "The box in the top-up window that was called Note is now called Bank reference. If the reference you type is already on another top-up, the top-up is not added and a red line says which top-up already holds it.",
+            "Small letters, spaces and dashes do not get around the rule: the same letters and digits are the same reference.",
+            "The reference box can still be left empty, for cash put in without a bank transfer. An empty box is not checked.",
+            "Top-ups that were typed twice before today are still there. Delete the repeat with the new button."
+        ],
+        "ar": [
+            "سابقاً كان الإيداع يُضاف فقط. إذا أُدخل التحويل البنكي نفسه مرتين لم تكن هناك طريقة لإزالة المكرر من الشاشة، وكان نقد المكتب يظهر أعلى من المال الموجود فعلاً في الصندوق.",
+            "الآن لكل صف إيداع في سجل نقد المكتب زر حذف. يراه المالك والمحاسب فقط. صفوف النقد المسلَّم لسائق لا تحمل هذا الزر هناك: ذلك النقد يُحذف من صفحته كما في السابق.",
+            "الحذف يفتح مربعاً صغيراً. يعرض الإيداع (التاريخ، المبلغ، مرجع البنك، ومن أدخله) ويطلب السبب. إذا كان هناك إيداع آخر بالمرجع نفسه، يذكر المربع ذلك ويذكر أن الإيداع الآخر يبقى. وإذا لم يكن هناك إيداع آخر بهذا المرجع، يطلب منك المربع مراجعة كشف البنك أولاً.",
+            "بعد الحذف ينخفض نقد المكتب بذلك المبلغ. الإيداع المحذوف لا يمكن استرجاعه، لكن سجل النشاط يحتفظ بما حُذف ومن حذفه والسبب.",
+            "الخانة في نافذة التزويد التي كان اسمها ملاحظة أصبح اسمها مرجع البنك. إذا كان المرجع الذي تكتبه موجوداً على إيداع آخر، لا يُضاف الإيداع ويظهر سطر أحمر يذكر الإيداع الذي يحمله.",
+            "الحروف الصغيرة والمسافات والشرطات لا تتجاوز القاعدة: الحروف والأرقام نفسها هي المرجع نفسه.",
+            "يمكن ترك خانة المرجع فارغة، للنقد الذي يوضع بدون تحويل بنكي. الخانة الفارغة لا تُفحص.",
+            "الإيداعات التي أُدخلت مرتين قبل اليوم ما زالت موجودة. احذف المكرر بالزر الجديد."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty cash.",
+            "Press the Office cash card at the top. The Office cash history opens.",
+            "Choose the month of the top-up, or press All time.",
+            "Find the top-up that was typed twice. Both rows show the same date, amount and reference in the Note column.",
+            "Press Delete at the end of one of the two rows.",
+            "Read the box. It should say that another top-up has the same reference.",
+            "Type the reason, for example: same bank transfer typed twice. Press Delete.",
+            "To add a new top-up: press Top up office cash, type the amount, the date and the bank reference, then press Top up office cash. If a red line says the reference is already on a top-up, that transfer is already in: do not add it again."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية.",
+            "اضغط بطاقة نقد المكتب في الأعلى. يفتح سجل نقد المكتب.",
+            "اختر شهر الإيداع، أو اضغط كل الفترات.",
+            "ابحث عن الإيداع الذي أُدخل مرتين. الصفان يظهران بالتاريخ والمبلغ والمرجع نفسه في عمود الملاحظة.",
+            "اضغط حذف في نهاية أحد الصفين.",
+            "اقرأ المربع. يجب أن يذكر أن هناك إيداعاً آخر بالمرجع نفسه.",
+            "اكتب السبب، مثلاً: التحويل البنكي نفسه أُدخل مرتين. ثم اضغط حذف.",
+            "لإضافة إيداع جديد: اضغط تزويد نقد المكتب، اكتب المبلغ والتاريخ ومرجع البنك، ثم اضغط تزويد نقد المكتب. إذا ظهر سطر أحمر يقول إن المرجع موجود على إيداع، فذلك التحويل مُدخل من قبل: لا تضفه مرة أخرى."
+        ]
+    },
+    "images": [
+        {
+            "before": "history-before.png",
+            "after": "history-after.png",
+            "caption": {
+                "en": "Office cash history: a Delete button at the end of each top-up row (made-up demo figures).",
+                "ar": "سجل نقد المكتب: زر حذف في نهاية كل صف إيداع (أرقام تجريبية)."
+            }
+        },
+        {
+            "after": "delete-after.png",
+            "caption": {
+                "en": "The box that opens: it says another top-up has the same reference, and asks for the reason.",
+                "ar": "المربع الذي يفتح: يذكر أن هناك إيداعاً آخر بالمرجع نفسه، ويطلب السبب."
+            }
+        },
+        {
+            "before": "topup-before.png",
+            "after": "topup-after.png",
+            "caption": {
+                "en": "Top up office cash: the box is now called Bank reference, and a reference already used is refused.",
+                "ar": "تزويد نقد المكتب: الخانة أصبح اسمها مرجع البنك، والمرجع المستخدم من قبل يُرفض."
+            }
+        }
+    ]
+}

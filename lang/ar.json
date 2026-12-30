@@ -6351,5 +6351,16 @@
     "Mark the ticked bookings complete? They leave the pending list and no order or booking is made for them.": "تحديد الحجوزات المحددة كمكتملة؟ ستخرج من قائمة المعلّقة ولن يُنشأ لها طلب أو حجز.",
     "Select": "تحديد",
     "1 booking marked complete.": "تم تحديد حجز واحد كمكتمل.",
-    ":count bookings marked complete.": "تم تحديد :count حجوزات كمكتملة."
+    ":count bookings marked complete.": "تم تحديد :count حجوزات كمكتملة.",
+    "This reference is already on a top-up: :date, :amount. The same reference cannot be added twice.": "هذا المرجع موجود على إيداع سابق: :date، :amount. لا يمكن إضافة المرجع نفسه مرتين.",
+    "This top-up was already deleted.": "هذا الإيداع محذوف مسبقاً.",
+    "This top-up could not be added. Check the reference.": "تعذّرت إضافة هذا الإيداع. تحقق من المرجع.",
+    "The top-up was deleted. Office cash went down by :amount.": "تم حذف الإيداع. انخفض نقد المكتب بمقدار :amount.",
+    "Bank reference": "مرجع البنك",
+    "The same reference cannot be added twice.": "لا يمكن إضافة المرجع نفسه مرتين.",
+    "Delete this top-up": "حذف هذا الإيداع",
+    "Only for a top-up entered by mistake. The office cash goes down by this amount. It cannot be brought back; what was deleted and why is kept in the activity log.": "فقط للإيداع المُدخل بالخطأ. ينخفض نقد المكتب بهذا المبلغ. لا يمكن استرجاعه؛ ما حُذف وسببه يبقى في سجل النشاط.",
+    "Another top-up has the same reference: :date, :amount. That one stays.": "يوجد إيداع آخر بالمرجع نفسه: :date، :amount. ذلك الإيداع يبقى.",
+    "No other top-up has this reference. Check the bank statement before you delete it.": "لا يوجد إيداع آخر بهذا المرجع. راجع كشف البنك قبل حذفه.",
+    "Deleted an office cash top-up": "حذف إيداعاً في نقد المكتب"
 }

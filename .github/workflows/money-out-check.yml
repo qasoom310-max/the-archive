@@ -57,13 +57,125 @@ jobs:
           if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
           umask 077
+          cat > look.php <<'LOOKEOF'
+          <?php
+          // READ-ONLY. The last bulk payments on the Limousine Receipts page (one lump shared over several invoices) and which trip dates they paid for; then the last bulk invoices with the period written on them. Writes nothing.
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(150); ini_set('memory_limit', '512M');
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
+
+          echo '=== now: ' . now()->toDateTimeString() . ' (' . config('app.timezone') . ")\n";
+
+          $day = static fn ($v): string => $v === null || $v === '' ? '' : substr((string) $v, 0, 10);
+          $money = static fn ($v): string => number_format((float) $v, 3, '.', ',');
+
+          $look = function () use ($day, $money) {
+              if (! Schema::hasTable('limo_receipts') || ! Schema::hasTable('limo_invoices')) { echo "  no limousine receipts here\n"; return; }
+              $names = DB::table('rental_customers')->pluck('name', 'id');
+              $hasBulk = Schema::hasTable('limo_bulk_invoices') && Schema::hasColumn('limo_invoices', 'bulk_invoice_id');
+              $bulks = $hasBulk ? DB::table('limo_bulk_invoices')->get()->keyBy('id') : collect();
+
+              // The spread of a set of invoice rows over the days the work was done.
+              $period = function ($rows, string $amountKey) use ($day, $money): void {
+                  $days = []; $months = []; $noTrip = 0;
+                  foreach ($rows as $r) {
+                      $d = $day($r->service_date);
+                      if ($d === '') { $d = $day($r->issue_date); $noTrip++; }
+                      if ($d === '') { continue; }
+                      $days[] = $d;
+                      $m = substr($d, 0, 7);
+                      $months[$m] ??= ['n' => 0, 'sum' => 0.0];
+                      $months[$m]['n']++;
+                      $months[$m]['sum'] += (float) $r->{$amountKey};
+                  }
+                  if ($days === []) { echo "    work dates: none found\n"; return; }
+                  sort($days); ksort($months);
+                  echo '    work dates: ' . $days[0] . ' to ' . $days[count($days) - 1] . ($noTrip > 0 ? ' (' . $noTrip . ' with no trip date, invoice date used)' : '') . "\n";
+                  foreach ($months as $m => $v) { echo '      ' . $m . ' | ' . $v['n'] . ' invoices | ' . $money($v['sum']) . "\n"; }
+              };
+
+              echo "\n--- A. last 15 bulk payments on Receipts (newest first)\n";
+              $batches = DB::table('limo_receipts')->whereNotNull('batch_id')
+                  ->selectRaw('batch_id, max(id) as last_id, max(created_at) as entered, min(date) as d1, max(date) as d2, count(*) as n, sum(amount) as total')
+                  ->groupBy('batch_id')->orderByDesc('last_id')->limit(15)->get();
+              echo '  bulk payments in all: ' . DB::table('limo_receipts')->whereNotNull('batch_id')->distinct()->count('batch_id') . "\n";
+              foreach ($batches as $b) {
+                  $rows = DB::table('limo_receipts as r')
+                      ->leftJoin('limo_invoices as i', 'i.id', '=', 'r.invoice_id')
+                      ->where('r.batch_id', $b->batch_id)
+                      ->orderBy('r.id')
+                      ->get(['r.id', 'r.reference', 'r.amount', 'r.method', 'r.notes', 'r.customer_id', 'r.confirmed_at', 'r.prepared_by', 'r.date',
+                          'i.reference as inv', 'i.service_date', 'i.issue_date', 'i.total as inv_total', 'i.amount_paid as inv_paid', 'i.status as inv_status']
+                          + ($hasBulk ? [99 => 'i.bulk_invoice_id'] : []));
+                  $who = $rows->pluck('customer_id')->unique()->map(fn ($id) => (string) ($names[$id] ?? ('customer ' . $id)))->implode(' / ');
+                  echo "\n  * entered " . $b->entered . ' | money dated ' . $day($b->d1) . ($day($b->d2) !== $day($b->d1) ? ' to ' . $day($b->d2) : '')
+                      . ' | ' . $money($b->total) . ' | ' . $rows->pluck('method')->unique()->implode(', ') . ' | ' . $b->n . ' receipts'
+                      . ' | ' . $who . "\n";
+                  echo '    receipts ' . $rows->first()->reference . ' to ' . $rows->last()->reference
+                      . ' | confirmed by accounts: ' . $rows->whereNotNull('confirmed_at')->count() . ' of ' . $rows->count()
+                      . ' | entered by: ' . ($rows->pluck('prepared_by')->filter()->unique()->implode(', ') ?: '-') . "\n";
+                  if ($hasBulk) {
+                      $ids = $rows->pluck('bulk_invoice_id')->filter()->unique();
+                      foreach ($ids as $id) {
+                          $bi = $bulks[$id] ?? null;
+                          if ($bi === null) { continue; }
+                          echo '    bulk invoice ' . $bi->reference . ' | made ' . $day($bi->issue_date) . ' | period written on it: '
+                              . ($day($bi->period_from) ?: '?') . ' to ' . ($day($bi->period_to) ?: '?') . ($bi->cancelled_at ? ' | CANCELLED' : '') . "\n";
+                      }
+                      $loose = $rows->whereNull('bulk_invoice_id')->count();
+                      if ($loose > 0) { echo '    ' . $loose . ' of its invoices are in no bulk invoice (paid from the customer account)' . "\n"; }
+                  }
+                  $notes = $rows->pluck('notes')->filter()->map(fn ($n) => substr((string) preg_replace('/\s+/', ' ', (string) $n), 0, 130))->unique()->take(2)->implode(' || ');
+                  if ($notes !== '') { echo '    note: ' . $notes . "\n"; }
+                  $period($rows, 'amount');
+                  $left = $rows->filter(fn ($r) => (float) $r->inv_total - (float) $r->inv_paid > 0.0005);
+                  if ($left->isNotEmpty()) {
+                      echo '    still part-paid after it: ' . $left->map(fn ($r) => $r->inv . ' (' . $day($r->service_date ?: $r->issue_date) . ', left ' . $money((float) $r->inv_total - (float) $r->inv_paid) . ')')->take(5)->implode('; ') . "\n";
+                  }
+              }
+
+              if (! $hasBulk) { echo "\n  no bulk invoices table here\n"; return; }
+
+              echo "\n--- B. last 15 bulk invoices (newest first)\n";
+              echo '  bulk invoices in all: ' . $bulks->count() . ' | cancelled: ' . $bulks->whereNotNull('cancelled_at')->count() . "\n";
+              foreach ($bulks->sortByDesc('id')->take(15) as $bi) {
+                  $inv = DB::table('limo_invoices')->where('bulk_invoice_id', $bi->id)->get(['id', 'reference', 'service_date', 'issue_date', 'total', 'amount_paid']);
+                  $total = (float) $inv->sum('total'); $paid = (float) $inv->sum('amount_paid');
+                  $state = $bi->cancelled_at ? 'CANCELLED' : ($paid > 0.0005 && $total - $paid <= 0.0005 ? 'PAID' : ($paid > 0.0005 ? 'PART PAID' : 'NOT PAID'));
+                  $last = $inv->isEmpty() ? null : DB::table('limo_receipts')->whereIn('invoice_id', $inv->pluck('id'))->max('date');
+                  echo "\n  * " . $bi->reference . ' | ' . (string) ($names[$bi->customer_id] ?? ('customer ' . $bi->customer_id)) . ' | made ' . $day($bi->issue_date)
+                      . ' | period written on it: ' . ($day($bi->period_from) ?: '?') . ' to ' . ($day($bi->period_to) ?: '?')
+                      . ' | ' . $state . "\n";
+                  echo '    ' . $inv->count() . ' invoices | total ' . $money($total) . ' | paid ' . $money($paid) . ' | left ' . $money($total - $paid)
+                      . ' | last money dated: ' . ($day($last) ?: '-') . ' | sent to customer: ' . ($day($bi->sent_at) ?: 'no') . "\n";
+                  $period($inv, 'total');
+                  $open = $inv->filter(fn ($r) => (float) $r->total - (float) $r->amount_paid > 0.0005);
+                  if ($open->isNotEmpty() && $paid > 0.0005) {
+                      $od = $open->map(fn ($r) => $day($r->service_date ?: $r->issue_date))->filter()->sort()->values();
+                      echo '    not yet paid inside it: ' . $open->count() . ' invoices, work dates ' . ($od->first() ?? '?') . ' to ' . ($od->last() ?? '?') . "\n";
+                  }
+              }
+          };
+
+          $only = trim((string) getenv('LOOK_WS'));
+          foreach ($manager->all() as $w) {
+              if ($only !== '' && (string) $w->id !== $only) { continue; }
+              echo "\n=== database " . $w->id . ' ' . $w->name . "\n";
+              try { $w->is_main ? $look() : $manager->withTenant((string) $w->databasePath(), $look); } catch (\Throwable $e) { echo '  error: ' . substr($e->getMessage(), 0, 400) . ' at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; }
+          }
+          echo "done\n";
+          LOOKEOF
           CODE=0
           # Everything the command says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
+            "cd ${{ secrets.DEPLOY_PATH }} && LOOK_WS='$WS' php" < look.php \
             > report.txt 2>&1 || CODE=$?
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \

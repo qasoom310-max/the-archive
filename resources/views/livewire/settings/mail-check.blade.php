@@ -45,7 +45,7 @@
         @endif
 
         @if ($provider === 'microsoft')
-        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" data-microsoft-fields>
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" data-microsoft-fields wire:key="mail-fields-microsoft">
             <label class="block text-xs text-chrome-600">{{ __('Directory (tenant) ID') }}
                 <input type="text" wire:model="tenantId" dir="ltr" autocomplete="off" class="o-input mt-1 w-full">
                 @error('tenantId') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
@@ -70,7 +70,7 @@
             </label>
         </div>
         @else
-        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" wire:key="mail-fields-smtp">
             <label class="block text-xs text-chrome-600">{{ __('Mail server') }}
                 <input type="text" wire:model="host" dir="ltr" placeholder="smtp.office365.com" class="o-input mt-1 w-full">
                 @error('host') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror

@@ -36,6 +36,7 @@ use Throwable;
  * @property bool $can_stamp_travel_permits  May print a travel authorization with the stamp and signature
  * @property bool $can_edit_closed_rentals May edit a closed Rent A Car order (with a reason) without being the owner
  * @property bool $can_edit_closed_trips May edit a closed limousine trip (with a reason) without being the owner or the Accountant
+ * @property bool $can_edit_coupons May edit a limousine coupon and put a trip number on it (with a reason) without being the owner
  * @property bool $can_charge_late_fees  May add a late-payment charge to a limousine customer without being an admin
  * @property list<string>|null $report_pages  Report pages opened to this person by name (see REPORT_PAGES)
  * @property bool $reports_access  Opens the owner's reports (Daily Summary, Profit & Expenses, Car income, Payroll) without being an admin
@@ -76,6 +77,7 @@ final class User extends Authenticatable
         'can_charge_late_fees',
         'can_edit_closed_rentals',
         'can_edit_closed_trips',
+        'can_edit_coupons',
         'is_paused',
         'paused_at',
         'home_workspace_id',
@@ -109,6 +111,7 @@ final class User extends Authenticatable
             'can_charge_late_fees' => 'boolean',
             'can_edit_closed_rentals' => 'boolean',
             'can_edit_closed_trips' => 'boolean',
+            'can_edit_coupons' => 'boolean',
             'trip_details_locked' => 'boolean',
             'trip_reminders' => 'boolean',
             'is_paused' => 'boolean',
@@ -275,6 +278,17 @@ final class User extends Authenticatable
     public function canEditClosedTrips(): bool
     {
         return ($this->getAttribute('can_edit_closed_trips') ?? false) === true;
+    }
+
+    /**
+     * May edit a limousine coupon (code, amount, last day, note) and put a
+     * trip number on it, with a reason on each edit (users.can_edit_coupons,
+     * Via on 2026-12-30). The owner always may. Not every admin: a coupon is
+     * money owed to a customer. Column-guarded.
+     */
+    public function canEditCoupons(): bool
+    {
+        return $this->isSuperAdmin() || ($this->getAttribute('can_edit_coupons') ?? false) === true;
     }
 
     /**

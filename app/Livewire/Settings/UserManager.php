@@ -917,6 +917,23 @@ final class UserManager extends Component
         app(\App\Erp\Activity\ActivityLogger::class)->log('user_updated', (string) $target->email, ($on ? 'Closed limousine trips opened for ' : 'Closed limousine trips locked again for ') . $target->name);
     }
 
+    /** The owner's switch: may this person edit a limousine coupon and put a trip number on it (users.can_edit_coupons). */
+    public function toggleEditCoupons(int $id): void
+    {
+        $this->guardAdmin();
+        abort_unless($this->actorIsSuperAdmin(), 403);
+        abort_unless(\Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_coupons'), 404);
+
+        $target = User::query()->find($id);
+        if ($target === null || $target->isSuperAdmin()) {
+            return;
+        }
+
+        $on = ! $target->can_edit_coupons;
+        $target->forceFill(['can_edit_coupons' => $on])->save();
+        app(\App\Erp\Activity\ActivityLogger::class)->log('user_updated', (string) $target->email, ($on ? 'Coupon editing opened for ' : 'Coupon editing closed again for ') . $target->name);
+    }
+
     /** The owner's switch: may this person give a rental order a past date (users.can_backdate_rentals). */
     public function togglePastRentalDates(int $id): void
     {
@@ -1217,6 +1234,7 @@ final class UserManager extends Component
                 \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_charge_late_fees') ? ['can_charge_late_fees'] : [],
                 \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_closed_rentals') ? ['can_edit_closed_rentals'] : [],
                 \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_closed_trips') ? ['can_edit_closed_trips'] : [],
+                \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_edit_coupons') ? ['can_edit_coupons'] : [],
                 \Illuminate\Support\Facades\Schema::hasColumn('users', 'can_backdate_rentals') ? ['can_backdate_rentals'] : [],
             ));
 

@@ -9,7 +9,7 @@
 
     @if ($story['trip'])
         <div class="mt-2">
-            @include('limousine::partials.coupon-trip-facts', ['trip' => $story['trip']])
+            @include('limousine::partials.coupon-trip-facts', ['trip' => $story['trip'], 'given' => $story['kind'] !== $storyOf::KIND_TRIP])
         </div>
     @elseif ($story['trip_reference'] !== '')
         <p class="mt-1 text-xs text-chrome-600">{{ __('The record of trip :trip is no longer on file.', ['trip' => $story['trip_reference']]) }}</p>

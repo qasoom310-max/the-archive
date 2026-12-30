@@ -40,6 +40,18 @@ final class MailCheck extends Component
 
     public bool $enabled = false;
 
+    /** smtp | microsoft */
+    public string $provider = MailServerConfiguration::SMTP;
+
+    public string $tenantId = '';
+
+    public string $clientId = '';
+
+    /** Write-only, like the password. Blank on save keeps it. */
+    public string $clientSecret = '';
+
+    public string $secretExpiresOn = '';
+
     /** @var array{ok: bool, summary: string, lines: list<string>}|null */
     #[Locked]
     public ?array $result = null;
@@ -54,6 +66,10 @@ final class MailCheck extends Component
             $this->port = (string) $mailbox->port;
             $this->username = (string) $mailbox->username;
             $this->enabled = (bool) $mailbox->enabled;
+            $this->provider = $mailbox->usesMicrosoft() ? MailServerConfiguration::MICROSOFT : MailServerConfiguration::SMTP;
+            $this->tenantId = (string) $mailbox->ms_tenant_id;
+            $this->clientId = (string) $mailbox->ms_client_id;
+            $this->secretExpiresOn = $mailbox->ms_secret_expires_on?->toDateString() ?? '';
         } catch (Throwable) {
             // The table arrives with the next update; the box still shows.
         }
@@ -63,6 +79,13 @@ final class MailCheck extends Component
     public function saveMailbox(): void
     {
         $this->guard();
+
+        if ($this->provider === MailServerConfiguration::MICROSOFT) {
+            $this->saveMicrosoft();
+
+            return;
+        }
+
         $this->validate([
             'host' => ['required', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'],
             'port' => 'required|integer|in:25,465,587,2525',
@@ -78,6 +101,7 @@ final class MailCheck extends Component
             $mailbox->password = $this->password;
         }
         $mailbox->enabled = $this->enabled;
+        $mailbox->provider = MailServerConfiguration::SMTP;
 
         if ($mailbox->enabled && ! $mailbox->isComplete()) {
             $this->addError('password', __('Type the mailbox password before switching this on.'));
@@ -85,7 +109,50 @@ final class MailCheck extends Component
             return;
         }
 
+        $this->store($mailbox, 'through ' . $mailbox->host . ':' . $mailbox->port);
+    }
+
+    /** Save the Microsoft 365 app the system sends through (no password). */
+    private function saveMicrosoft(): void
+    {
+        $guid = 'regex:/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
+        $this->validate([
+            'tenantId' => ['required', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'clientId' => ['required', 'string', $guid],
+            'clientSecret' => 'nullable|string|max:500',
+            'secretExpiresOn' => 'nullable|date',
+            'username' => 'required|email|max:190',
+        ], [], [
+            'tenantId' => __('Directory (tenant) ID'),
+            'clientId' => __('Application (client) ID'),
+            'clientSecret' => __('Client secret value'),
+            'username' => __('Mailbox address'),
+        ]);
+
+        $mailbox = MailServerConfiguration::current();
+        $mailbox->provider = MailServerConfiguration::MICROSOFT;
+        $mailbox->ms_tenant_id = trim($this->tenantId);
+        $mailbox->ms_client_id = strtolower(trim($this->clientId));
+        if (trim($this->clientSecret) !== '') {
+            $mailbox->ms_client_secret = trim($this->clientSecret);
+        }
+        $mailbox->setAttribute('ms_secret_expires_on', $this->secretExpiresOn !== '' ? $this->secretExpiresOn : null);
+        $mailbox->username = trim($this->username);
+        $mailbox->enabled = $this->enabled;
+
+        if ($mailbox->enabled && ! $mailbox->isComplete()) {
+            $this->addError('clientSecret', __('Type the client secret value before switching this on.'));
+
+            return;
+        }
+
+        $this->store($mailbox, 'through Microsoft 365');
+    }
+
+    private function store(MailServerConfiguration $mailbox, string $how): void
+    {
         $mailbox->save();
+        $this->clientSecret = '';
         $this->password = '';
         $this->result = null;
 
@@ -93,13 +160,14 @@ final class MailCheck extends Component
         if ($mailbox->isInUse()) {
             SystemSender::align();
             Mail::purge('smtp');
+            Mail::purge('microsoft');
         }
 
         app(ActivityLogger::class)->log(
             'settings_updated',
             'Email',
             $mailbox->enabled
-                ? 'Sending mailbox set: ' . $mailbox->username . ' through ' . $mailbox->host . ':' . $mailbox->port
+                ? 'Sending mailbox set: ' . $mailbox->username . ' ' . $how
                 : 'Sending mailbox switched off',
         );
 
@@ -189,11 +257,37 @@ final class MailCheck extends Component
             // is replaced by the property (the form's boxes).
             'serverHost' => (string) config('mail.mailers.smtp.host'),
             'serverPort' => (string) config('mail.mailers.smtp.port'),
-            'mailbox' => (string) config('mail.mailers.smtp.username'),
+            'mailbox' => SystemSender::sendingMailbox(),
+            'usesMicrosoft' => config('mail.default') === 'microsoft',
+            'hasSecret' => $this->storedSecret(),
+            'secretDaysLeft' => $this->secretDaysLeft(),
             'from' => (string) config('mail.from.address'),
             'delivers' => SystemSender::delivers(),
             'hasPassword' => $this->storedPassword(),
         ]);
+    }
+
+    private function storedSecret(): bool
+    {
+        try {
+            return (string) MailServerConfiguration::current()->getRawOriginal('ms_client_secret') !== '';
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Days until the Microsoft secret stops working; null when no date is known. */
+    private function secretDaysLeft(): ?int
+    {
+        if ($this->provider !== MailServerConfiguration::MICROSOFT || $this->secretExpiresOn === '') {
+            return null;
+        }
+
+        try {
+            return (int) now()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse($this->secretExpiresOn)->startOfDay(), false);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function storedPassword(): bool

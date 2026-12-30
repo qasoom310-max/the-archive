@@ -30,7 +30,7 @@ final class SystemSender
     {
         self::useOwnersMailbox();
 
-        $mailbox = trim((string) config('mail.mailers.smtp.username'));
+        $mailbox = self::sendingMailbox();
 
         if (filter_var($mailbox, FILTER_VALIDATE_EMAIL) === false) {
             return;
@@ -64,6 +64,21 @@ final class SystemSender
                 return;
             }
 
+            if ($mailbox->usesMicrosoft()) {
+                config([
+                    'mail.default' => 'microsoft',
+                    'mail.mailers.microsoft' => [
+                        'transport' => 'microsoft-graph',
+                        'tenant_id' => trim((string) $mailbox->ms_tenant_id),
+                        'client_id' => trim((string) $mailbox->ms_client_id),
+                        'client_secret' => (string) $mailbox->ms_client_secret,
+                        'mailbox' => trim((string) $mailbox->username),
+                    ],
+                ]);
+
+                return;
+            }
+
             config([
                 'mail.default' => 'smtp',
                 'mail.mailers.smtp.url' => null,
@@ -78,6 +93,31 @@ final class SystemSender
         } catch (\Throwable) {
             // Not migrated yet, no database, or an unreadable password.
         }
+    }
+
+    /** The mailbox the system signs in as, whichever way it sends. */
+    public static function sendingMailbox(): string
+    {
+        return config('mail.default') === 'microsoft'
+            ? trim((string) config('mail.mailers.microsoft.mailbox'))
+            : trim((string) config('mail.mailers.smtp.username'));
+    }
+
+    /**
+     * The Microsoft 365 sending method, for the mail manager. Registered once
+     * at start-up; only used while the owner has switched it on.
+     */
+    public static function registerMicrosoft(): void
+    {
+        \Illuminate\Support\Facades\Mail::extend('microsoft-graph', static function (array $config): MicrosoftGraphTransport {
+            return new MicrosoftGraphTransport(
+                app(\Illuminate\Http\Client\Factory::class),
+                (string) ($config['tenant_id'] ?? ''),
+                (string) ($config['client_id'] ?? ''),
+                (string) ($config['client_secret'] ?? ''),
+                (string) ($config['mailbox'] ?? ''),
+            );
+        });
     }
 
     /**

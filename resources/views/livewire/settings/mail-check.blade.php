@@ -3,8 +3,10 @@
     <p class="mt-1 text-xs text-chrome-500">{{ __('Sends one test email and shows what the mail server answered. Use it when a password email does not arrive.') }}</p>
 
     <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-        <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Sending method') }}</dt><dd class="font-medium {{ $delivers ? 'text-chrome-900' : 'text-red-600' }}" dir="ltr">{{ $mailer }}</dd></div>
-        <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Mail server') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $serverHost }}:{{ $serverPort }}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Sending method') }}</dt><dd class="font-medium {{ $delivers ? 'text-chrome-900' : 'text-red-600' }}" dir="ltr">{{ $usesMicrosoft ? 'Microsoft 365' : $mailer }}</dd></div>
+        @unless ($usesMicrosoft)
+            <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Mail server') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $serverHost }}:{{ $serverPort }}</dd></div>
+        @endunless
         <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Signs in as') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $mailbox !== '' ? $mailbox : '—' }}</dd></div>
         <div class="flex justify-between gap-3"><dt class="text-chrome-500">{{ __('Sent from') }}</dt><dd class="font-medium text-chrome-900" dir="ltr">{{ $from }}</dd></div>
     </dl>
@@ -19,10 +21,55 @@
         <h4 class="text-xs font-semibold text-chrome-900">{{ __('Mailbox the system sends through') }}</h4>
         <p class="mt-1 text-xs text-chrome-500">{{ __('Type the mailbox details from your email provider. While this is switched on it replaces the server settings.') }}</p>
 
+        <div class="mt-3 flex flex-wrap gap-4 text-xs font-medium text-chrome-800" data-mail-provider>
+            <label class="flex items-center gap-2">
+                <input type="radio" wire:model.live="provider" value="microsoft" class="border-chrome-300">
+                {{ __('Microsoft 365 (recommended for Outlook / GoDaddy email)') }}
+            </label>
+            <label class="flex items-center gap-2">
+                <input type="radio" wire:model.live="provider" value="smtp" class="border-chrome-300">
+                {{ __('Mail server with a password (SMTP)') }}
+            </label>
+        </div>
+
+        @if ($secretDaysLeft !== null && $secretDaysLeft <= 30)
+            <p class="mt-3 rounded-lg px-3 py-2 text-xs font-medium {{ $secretDaysLeft < 0 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800' }}" data-secret-expiry>
+                {{ $secretDaysLeft < 0
+                    ? __('The Microsoft secret has expired. No email leaves the system until you make a new one in Entra and type it here.')
+                    : __('The Microsoft secret stops working in :days days. Make a new one in Entra and type it here before then.', ['days' => $secretDaysLeft]) }}
+            </p>
+        @endif
+
         @if (session('mailbox_saved'))
             <p class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">{{ session('mailbox_saved') }}</p>
         @endif
 
+        @if ($provider === 'microsoft')
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" data-microsoft-fields>
+            <label class="block text-xs text-chrome-600">{{ __('Directory (tenant) ID') }}
+                <input type="text" wire:model="tenantId" dir="ltr" autocomplete="off" class="o-input mt-1 w-full">
+                @error('tenantId') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600">{{ __('Application (client) ID') }}
+                <input type="text" wire:model="clientId" dir="ltr" autocomplete="off" class="o-input mt-1 w-full">
+                @error('clientId') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600">{{ __('Client secret value') }}
+                <input type="password" wire:model="clientSecret" dir="ltr" autocomplete="new-password"
+                    placeholder="{{ $hasSecret ? __('Saved. Leave empty to keep it.') : '' }}" class="o-input mt-1 w-full">
+                @error('clientSecret') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600">{{ __('Secret expires on') }}
+                <input type="date" wire:model="secretExpiresOn" class="o-input mt-1 w-full">
+                @error('secretExpiresOn') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block text-xs text-chrome-600 sm:col-span-2">{{ __('Mailbox address') }}
+                <input type="email" wire:model="username" dir="ltr" placeholder="name@example.com" autocomplete="off" class="o-input mt-1 w-full">
+                <span class="mt-1 block text-chrome-500">{{ __('The mailbox the emails come from. Customers see this address.') }}</span>
+                @error('username') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+        @else
         <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="block text-xs text-chrome-600">{{ __('Mail server') }}
                 <input type="text" wire:model="host" dir="ltr" placeholder="smtp.office365.com" class="o-input mt-1 w-full">
@@ -47,6 +94,7 @@
                 @error('password') <span class="mt-1 block text-red-600">{{ $message }}</span> @enderror
             </label>
         </div>
+        @endif
 
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label class="flex items-center gap-2 text-xs font-medium text-chrome-800">

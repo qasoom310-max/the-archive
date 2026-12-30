@@ -51,6 +51,7 @@ final class AppServiceProvider extends ServiceProvider
     {
         // Reset links, new passwords and admin codes go out as the mailbox the
         // server signs in to, or Gmail refuses them without anybody being told.
+        \App\Erp\Mail\SystemSender::registerMicrosoft();
         \App\Erp\Mail\SystemSender::align();
 
         // The person's own open duties on the bell (and so as a pop-up when the

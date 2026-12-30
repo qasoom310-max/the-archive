@@ -6334,5 +6334,15 @@
     "For the same trips as above": "للرحلات نفسها المذكورة أعلاه",
     "This invoice is already paid in full. Nothing more can be taken on it.": "هذه الفاتورة مدفوعة بالكامل. لا يمكن استلام أي مبلغ آخر عليها.",
     "This booking is already paid in full. Nothing more can be taken on it.": "هذا الحجز مدفوع بالكامل. لا يمكن استلام أي مبلغ آخر عليه.",
-    "This payment was already recorded :ago as receipt :reference (:amount). Check the receipts before taking it again.": "سُجّلت هذه الدفعة :ago في سند القبض :reference (:amount). راجع سندات القبض قبل استلامها مرة أخرى."
+    "This payment was already recorded :ago as receipt :reference (:amount). Check the receipts before taking it again.": "سُجّلت هذه الدفعة :ago في سند القبض :reference (:amount). راجع سندات القبض قبل استلامها مرة أخرى.",
+    "Microsoft 365 (recommended for Outlook / GoDaddy email)": "Microsoft 365 (مُستحسن لبريد Outlook / GoDaddy)",
+    "Mail server with a password (SMTP)": "خادم بريد بكلمة مرور (SMTP)",
+    "The Microsoft secret has expired. No email leaves the system until you make a new one in Entra and type it here.": "انتهت صلاحية سر Microsoft. لن يُرسل النظام أي بريد حتى تنشئ سرًا جديدًا في Entra وتكتبه هنا.",
+    "The Microsoft secret stops working in :days days. Make a new one in Entra and type it here before then.": "يتوقف سر Microsoft عن العمل بعد :days يومًا. أنشئ سرًا جديدًا في Entra واكتبه هنا قبل ذلك.",
+    "Directory (tenant) ID": "معرّف الدليل (Tenant ID)",
+    "Application (client) ID": "معرّف التطبيق (Client ID)",
+    "Client secret value": "قيمة السر (Client secret)",
+    "Secret expires on": "تنتهي صلاحية السر في",
+    "The mailbox the emails come from. Customers see this address.": "صندوق البريد الذي تُرسل منه الرسائل. يرى العملاء هذا العنوان.",
+    "Type the client secret value before switching this on.": "اكتب قيمة السر قبل التشغيل."
 }

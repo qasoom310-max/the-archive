@@ -267,6 +267,7 @@
                         <th class="px-4 py-2 text-end">{{ __('In') }}</th>
                         <th class="px-4 py-2 text-end">{{ __('Out') }}</th>
                         <th class="px-4 py-2 text-end">{{ __('Balance') }}</th>
+                        @if ($canDeleteCash)<th class="px-4 py-2"></th>@endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-chrome-50">
@@ -274,6 +275,7 @@
                         <tr class="bg-chrome-50/60">
                             <td class="px-4 py-2 text-chrome-500" colspan="8">{{ __('Opening balance') }}</td>
                             <td class="px-4 py-2 text-end font-semibold text-chrome-800">{{ $m($statement['opening']) }}</td>
+                            @if ($canDeleteCash)<td></td>@endif
                         </tr>
                     @endunless
                     @forelse ($statement['rows'] as $row)
@@ -294,9 +296,18 @@
                             <td class="px-4 py-2 text-end font-medium text-emerald-700">{{ $row['in'] > 0 ? $m($row['in']) : '' }}</td>
                             <td class="px-4 py-2 text-end font-medium text-chrome-800">{{ $row['out'] > 0 ? $m($row['out']) : '' }}</td>
                             <td class="px-4 py-2 text-end font-semibold {{ $row['balance'] < 0 ? 'text-red-600' : 'text-chrome-900' }}">{{ $m($row['balance']) }}</td>
+                            @if ($canDeleteCash)
+                                {{-- A top-up typed in by mistake: the owner or the accountant deletes it from here (it asks why first). --}}
+                                <td class="whitespace-nowrap px-4 py-2 text-end">
+                                    @if ($row['kind'] === 'topup' && $row['topup_id'])
+                                        <button type="button" wire:click="openDeleteTopUp({{ $row['topup_id'] }})" data-topup-delete
+                                                class="rounded-lg border border-red-400 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">{{ __('Delete') }}</button>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No money moved in or out of the float in this period.') }}</td></tr>
+                        <tr><td colspan="{{ $canDeleteCash ? 10 : 9 }}" class="px-4 py-10 text-center text-sm text-chrome-400">{{ __('No money moved in or out of the float in this period.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -503,13 +514,52 @@
                         </div>
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Note') }}</label>
-                        <input type="text" wire:model="topNotes" class="o-input w-full">
+                        <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Bank reference') }}</label>
+                        <input type="text" wire:model="topNotes" class="o-input w-full" maxlength="255" data-topup-reference>
+                        @error('topNotes')
+                            <p class="mt-1 text-xs font-semibold text-red-600" data-topup-reference-error>{{ $message }}</p>
+                        @else
+                            <p class="mt-1 text-xs text-chrome-500">{{ __('The same reference cannot be added twice.') }}</p>
+                        @enderror
                     </div>
                 </div>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" wire:click="closeTopUp" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
                     <button type="button" wire:click="saveTopUp" wire:loading.attr="disabled" class="o-btn-primary text-sm">{{ __('Top up office cash') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Delete a top-up: the owner or the accountant, with a reason. --}}
+    @if ($deletingTopUp)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-chrome-900/50 p-4" x-on:keydown.escape.window="$wire.closeDeleteTopUp()">
+            <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeDeleteTopUp()" data-delete-topup-dialog>
+                <h2 class="text-sm font-semibold text-chrome-800">{{ __('Delete this top-up') }}</h2>
+                <p class="mt-1 text-xs text-chrome-500">
+                    {{ $deletingTopUp->date?->isoFormat('DD-MMM-YYYY') }} ·
+                    <span class="font-semibold" dir="ltr">{{ \App\Erp\Views\ValueFormat::money((float) $deletingTopUp->amount) }}</span>
+                    @if (trim((string) $deletingTopUp->notes) !== '') · <span dir="ltr">{{ $deletingTopUp->notes }}</span>@endif
+                    @if ($deletingTopUp->added_by) · {{ $deletingTopUp->added_by }}@endif
+                </p>
+                <p class="mt-2 rounded-lg border border-red-300 px-3 py-2 text-xs text-red-600">{{ __('Only for a top-up entered by mistake. The office cash goes down by this amount. It cannot be brought back; what was deleted and why is kept in the activity log.') }}</p>
+
+                {{-- Said before he presses: is this one really the repeat? --}}
+                @if ($deletingTopUpTwin)
+                    <p class="mt-2 rounded-lg border border-amber-400 px-3 py-2 text-xs text-amber-600" data-delete-topup-twin>{{ __('Another top-up has the same reference: :date, :amount. That one stays.', ['date' => $deletingTopUpTwin->date?->isoFormat('DD-MMM-YYYY') ?? '', 'amount' => \App\Erp\Views\ValueFormat::money((float) $deletingTopUpTwin->amount)]) }}</p>
+                @elseif (trim((string) $deletingTopUp->notes) !== '')
+                    <p class="mt-2 rounded-lg border border-chrome-300 px-3 py-2 text-xs text-chrome-600" data-delete-topup-alone>{{ __('No other top-up has this reference. Check the bank statement before you delete it.') }}</p>
+                @endif
+
+                <div class="mt-4">
+                    <label class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Reason') }} *</label>
+                    <input type="text" wire:model="topDeleteReason" class="o-input w-full" maxlength="200" data-delete-topup-reason>
+                    @error('topDeleteReason') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" wire:click="closeDeleteTopUp" class="o-btn-ghost text-sm">{{ __('Close') }}</button>
+                    <button type="button" wire:click="deleteTopUp" wire:loading.attr="disabled" class="rounded-lg border border-red-400 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-chrome-50" data-delete-topup-confirm>{{ __('Delete') }}</button>
                 </div>
             </div>
         </div>

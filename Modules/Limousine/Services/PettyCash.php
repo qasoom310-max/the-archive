@@ -73,7 +73,8 @@ final class PettyCash
     /**
      * Who may delete a cash given entered by mistake: the owner, and the
      * accountant (the owner's word, 2026-12-22: she enters the cash, so she
-     * corrects a double entry herself). NOT the desk granted in full
+     * corrects a double entry herself). The same two delete an office
+     * cash top-up entered by mistake (the owner's word, 2026-12-30). NOT the desk granted in full
      * ({@see User::hasFullPettyCash()}): that grant is for handing cash out.
      * Write on petty cash is required on top. Every delete needs a reason and
      * is kept in the activity log under the name of who pressed it.
@@ -153,7 +154,7 @@ final class PettyCash
      *
      * @return array{
      *     opening: float, closing: float, in: float, out: float,
-     *     rows: list<array{date: string, kind: string, reference: ?string, advance_id: ?int, driver: ?string, by: ?string, notes: ?string, in: float, out: float, balance: float}>,
+     *     rows: list<array{date: string, kind: string, reference: ?string, advance_id: ?int, topup_id: ?int, driver: ?string, by: ?string, notes: ?string, in: float, out: float, balance: float}>,
      *     totals: array{topups: float, topup_count: int, given: float, given_count: int, returned: float, returned_count: int}
      * }
      */
@@ -189,7 +190,7 @@ final class PettyCash
             $rows[] = [
                 'sort' => ($topup->date?->toDateString() ?? '') . ' 0 ' . sprintf('%010d', $topup->id),
                 'date' => (string) $topup->date?->toDateString(),
-                'kind' => 'topup', 'reference' => null, 'advance_id' => null, 'driver' => null,
+                'kind' => 'topup', 'reference' => null, 'advance_id' => null, 'topup_id' => (int) $topup->id, 'driver' => null,
                 'by' => $topup->added_by, 'notes' => $topup->notes,
                 'in' => (float) $topup->amount, 'out' => 0.0,
             ];
@@ -199,7 +200,7 @@ final class PettyCash
             $rows[] = [
                 'sort' => ($advance->date?->toDateString() ?? '') . ' 1 ' . sprintf('%010d', $advance->id),
                 'date' => (string) $advance->date?->toDateString(),
-                'kind' => 'advance', 'reference' => $advance->reference, 'advance_id' => $advance->id,
+                'kind' => 'advance', 'reference' => $advance->reference, 'advance_id' => $advance->id, 'topup_id' => null,
                 'driver' => $advance->driver?->name, 'by' => $advance->issued_by, 'notes' => $advance->notes,
                 'in' => 0.0, 'out' => (float) $advance->amount,
             ];
@@ -211,7 +212,7 @@ final class PettyCash
             $rows[] = [
                 'sort' => ($move->date?->toDateString() ?? '') . ' 2 ' . sprintf('%010d', $move->id),
                 'date' => (string) $move->date?->toDateString(),
-                'kind' => 'returned', 'reference' => null, 'advance_id' => null,
+                'kind' => 'returned', 'reference' => null, 'advance_id' => null, 'topup_id' => null,
                 'driver' => $names[$move->driver_id] ?? null, 'by' => $move->by, 'notes' => $move->notes,
                 'in' => (float) $move->amount, 'out' => 0.0,
             ];
@@ -374,12 +375,93 @@ final class PettyCash
         return $advance !== null ? $this->addExpenseAsReceipt($advance, $expense) : null;
     }
 
-    public function topUp(float $amount, string $date, ?string $notes, string $byName): LimoPettyTopup
+    /**
+     * Money put into the office cash. Null when refused, see {@see topUpProblem()}.
+     */
+    public function topUp(float $amount, string $date, ?string $notes, string $byName): ?LimoPettyTopup
     {
-        return LimoPettyTopup::query()->create([
-            'date' => $date, 'amount' => round($amount, 3),
-            'added_by' => $byName, 'notes' => $notes,
+        return DB::transaction(function () use ($amount, $date, $notes, $byName): ?LimoPettyTopup {
+            if ($this->topUpProblem($notes) !== null) {
+                return null;
+            }
+
+            return LimoPettyTopup::query()->create([
+                'date' => $date, 'amount' => round($amount, 3),
+                'added_by' => $byName, 'notes' => $notes,
+            ]);
+        });
+    }
+
+    /**
+     * Why this top-up cannot be added, in words for the screen, or null when
+     * it can. One refusal: its bank reference is already on another top-up.
+     * One bank transfer is one top-up, and the same transfer typed twice made
+     * the office cash read too high (found 2026-12-30). A top-up with nothing
+     * typed in the reference box is not checked.
+     */
+    public function topUpProblem(?string $notes): ?string
+    {
+        $same = $this->topUpWithReference($notes);
+        if ($same === null) {
+            return null;
+        }
+
+        return __('This reference is already on a top-up: :date, :amount. The same reference cannot be added twice.', [
+            'date' => $same->date?->isoFormat('DD-MMM-YYYY') ?? '',
+            'amount' => \App\Erp\Views\ValueFormat::money((float) $same->amount),
         ]);
+    }
+
+    /**
+     * A bank reference as it is compared: its letters and digits, in capitals.
+     * "ft26288t0bwj", "FT26288T0BWJ -" and "FT26288 T0BWJ" are one reference.
+     */
+    public static function referenceKey(?string $notes): string
+    {
+        return mb_strtoupper((string) preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $notes));
+    }
+
+    /**
+     * The first top-up that carries this reference, or null. `$exceptId`
+     * leaves one top-up out (the one being looked at).
+     */
+    public function topUpWithReference(?string $notes, ?int $exceptId = null): ?LimoPettyTopup
+    {
+        $key = self::referenceKey($notes);
+        if ($key === '') {
+            return null;
+        }
+
+        // Compared here, not in the database: the stored text keeps whatever
+        // spaces, dashes and small letters were typed. A few hundred rows at most.
+        foreach (LimoPettyTopup::query()->whereNotNull('notes')->orderBy('id')->get() as $topup) {
+            if ((int) $topup->id !== $exceptId && self::referenceKey($topup->notes) === $key) {
+                return $topup;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A top-up entered by mistake (the same bank transfer typed twice) is
+     * taken out, and the office cash goes down by its amount. The caller
+     * checks who asks ({@see mayDeleteCash()}: the owner or the accountant)
+     * and keeps what was deleted, by whom and why in the activity log.
+     * Returns why it was refused, or null when deleted.
+     */
+    public function deleteTopUp(int $topupId): ?string
+    {
+        return DB::transaction(function () use ($topupId): ?string {
+            $topup = LimoPettyTopup::query()->lockForUpdate()->find($topupId);
+            if ($topup === null) {
+                return (string) __('This top-up was already deleted.');
+            }
+
+            $topup->delete();
+
+            return null;
+        });
     }
 
     /**

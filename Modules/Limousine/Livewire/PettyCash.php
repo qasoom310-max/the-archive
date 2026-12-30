@@ -10,12 +10,14 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Limousine\Models\LimoDriver;
 use Modules\Limousine\Models\LimoPettyAdvance;
+use Modules\Limousine\Models\LimoPettyTopup;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
 
 /**
@@ -127,15 +129,88 @@ final class PettyCash extends Component
             'topNotes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $petty->topUp(
+        $notes = trim($this->topNotes) !== '' ? trim($this->topNotes) : null;
+
+        // One bank transfer is one top-up: a reference already on another
+        // top-up is refused, and the message says which one holds it.
+        $problem = $petty->topUpProblem($notes);
+        $topup = $problem === null ? $petty->topUp(
             (float) $this->topAmount,
             $this->topDate,
-            $this->topNotes !== '' ? $this->topNotes : null,
+            $notes,
             (string) (Auth::user()->name ?? ''),
-        );
+        ) : null;
+
+        if ($topup === null) {
+            $this->addError('topNotes', $problem ?? __('This top-up could not be added. Check the reference.'));
+
+            return;
+        }
 
         $this->toppingUp = false;
         session()->flash('toast', __('Office cash topped up.'));
+    }
+
+    /**
+     * The delete dialog for a top-up: which one, and why. Locked: the browser
+     * cannot point it at another row.
+     */
+    #[Locked]
+    public ?int $deletingTopUpId = null;
+
+    public string $topDeleteReason = '';
+
+    /** Deleting a top-up: the owner or the accountant, checked on every press. */
+    private function guardDeleteTopUp(): void
+    {
+        $this->guardAccess(Permission::Write);
+        abort_unless(PettyCashService::mayDeleteCash(Auth::user()), 403);
+    }
+
+    public function openDeleteTopUp(int $topupId): void
+    {
+        $this->guardDeleteTopUp();
+        abort_if(LimoPettyTopup::query()->whereKey($topupId)->doesntExist(), 404);
+
+        $this->deletingTopUpId = $topupId;
+        $this->topDeleteReason = '';
+        $this->resetErrorBag();
+    }
+
+    public function closeDeleteTopUp(): void
+    {
+        $this->deletingTopUpId = null;
+    }
+
+    /**
+     * Delete a top-up entered by mistake (the owner or the accountant, with a
+     * reason). The office cash goes down by its amount. What was deleted, by
+     * whom and why stays in the activity log.
+     */
+    public function deleteTopUp(PettyCashService $petty): void
+    {
+        $this->guardDeleteTopUp();
+
+        $this->validate(['topDeleteReason' => ['required', 'string', 'min:3', 'max:200']], [], ['topDeleteReason' => __('Reason')]);
+
+        $topup = $this->deletingTopUpId !== null ? LimoPettyTopup::query()->find($this->deletingTopUpId) : null;
+        $refused = $topup === null ? (string) __('This top-up was already deleted.') : $petty->deleteTopUp((int) $topup->id);
+        if ($topup === null || $refused !== null) {
+            $this->addError('topDeleteReason', (string) $refused);
+
+            return;
+        }
+
+        $what = sprintf('%s · %s · %s · %s', $topup->date?->toDateString() ?? '', number_format((float) $topup->amount, 3, '.', ''),
+            trim((string) $topup->notes) !== '' ? trim((string) $topup->notes) : '—', (string) ($topup->added_by ?? '—'));
+        app(\App\Erp\Activity\ActivityLogger::class)->log('petty_topup_deleted', $what, trim($this->topDeleteReason));
+
+        session()->flash('toast', __('The top-up was deleted. Office cash went down by :amount.', [
+            'amount' => \App\Erp\Views\ValueFormat::money((float) $topup->amount),
+        ]));
+
+        // A fresh page: the message above only shows on one.
+        $this->redirect(url('/app/limousine/petty_cash') . '?' . http_build_query(['tab' => 'float', 'floatMonth' => $this->floatMonth]), navigate: true);
     }
 
     /** Issue dialog. */
@@ -282,6 +357,8 @@ final class PettyCash extends Component
                 ->values();
         }
 
+        $deletingTopUp = $this->deletingTopUpId !== null ? LimoPettyTopup::query()->find($this->deletingTopUpId) : null;
+
         return view('limousine::petty-cash', [
             'advances' => $this->tab === 'cleared' ? $query->paginate(20) : null,
             'groups' => $groups,
@@ -297,8 +374,12 @@ final class PettyCash extends Component
             'statementDrivers' => $this->tab === 'driver'
                 ? LimoDriver::query()->whereIn('id', LimoPettyAdvance::query()->select('driver_id'))->orderBy('name')->get(['id', 'name'])
                 : collect(),
-            // The owner and the accountant see Delete beside each cash given on the statement.
+            // The owner and the accountant see Delete beside each cash given on
+            // the statement, and beside each top-up on the office cash history.
             'canDeleteCash' => PettyCashService::mayDeleteCash(\Illuminate\Support\Facades\Auth::user()),
+            'deletingTopUp' => $deletingTopUp,
+            // Said in the dialog: another top-up carries the same reference, so this one is the repeat.
+            'deletingTopUpTwin' => $deletingTopUp !== null ? $petty->topUpWithReference($deletingTopUp->notes, (int) $deletingTopUp->id) : null,
             'driverStatement' => $this->tab === 'driver' && $this->statementDriver > 0
                 ? $petty->driverStatement($this->statementDriver, ...\Modules\Limousine\Support\DriverStatementRows::window($this->statementMonth))
                 : null,

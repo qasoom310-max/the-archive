@@ -59,7 +59,7 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. The rows of the limousine money tables (bookings, trips, invoices, receipts, expenses, petty cash) as JSON lines, and the unpaid counts worked out the way the Home card and the Bookings tab do it. Contact details are left out. Writes nothing.
+          // READ-ONLY. Rent A Car money rows (orders, the dated payments on them, receipts, invoices) as JSON lines, and the home page money box worked out by the app's own code. Contact details are left out. Writes nothing.
           use Illuminate\Support\Facades\DB;
           use Illuminate\Support\Facades\Schema;
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
@@ -72,55 +72,42 @@ jobs:
           echo '##NOW ' . $json(['now' => now()->toDateTimeString(), 'tz' => config('app.timezone')]) . "\n";
 
           // Never sent: anything that reaches a person or opens a door.
-          $hide = '/phone|mobile|email|cpr|passport|address|password|token|secret|iban|national|birth|whatsapp|two_factor|licen[cs]e/i';
-          $tables = [
-              'limo_bookings', 'limo_legs', 'limo_invoices', 'limo_receipts', 'limo_bulk_invoices', 'limo_payment_links',
-              'limo_coupons', 'limo_coupon_redemptions', 'limo_trip_additions', 'limo_extras', 'limo_trip_runs',
-              'limo_expenses', 'limo_petty_advances', 'limo_petty_lines', 'limo_petty_closings', 'limo_petty_moves',
-              'limo_petty_topups', 'limo_petty_categories', 'limo_petty_limits', 'limo_driver_bills', 'limo_driver_payments',
-              'limo_driver_aliases', 'limo_payouts', 'limo_payout_trips', 'limo_outside_companies', 'limo_pay_approvals',
-              'limo_pay_approval_names', 'limo_pay_waits', 'limo_start_clean_answers', 'limo_bank_amounts', 'limo_safety_money',
-              'limo_customers', 'limo_agents', 'rental_customers', 'rental_drivers', 'users',
-          ];
+          $hide = '/phone|mobile|email|cpr|passport|address|password|token|secret|iban|national|birth|whatsapp|two_factor|licen[cs]e|signature|photo|image|file|document/i';
+          $tables = ['rental_orders', 'rental_order_payments', 'rental_receipts', 'rental_invoices', 'rental_web_requests'];
 
-          $dump = static function (string $t, ?Closure $narrow = null) use ($hide, $json): void {
+          $dump = static function (string $t) use ($hide, $json): void {
               if (! Schema::hasTable($t)) { echo '##MISSING ' . $t . "\n"; return; }
               $cols = array_values(array_filter(Schema::getColumnListing($t), static fn ($c): bool => ! preg_match($hide, (string) $c)));
               echo '##TABLE ' . $t . ' ' . $json($cols) . "\n";
-              $q = DB::table($t)->select($cols);
-              if ($narrow !== null) { $narrow($q); }
               $n = 0;
-              foreach ($q->cursor() as $row) { echo $json(array_values((array) $row)) . "\n"; $n++; }
+              foreach (DB::table($t)->select($cols)->cursor() as $row) { echo $json(array_values((array) $row)) . "\n"; $n++; }
               echo '##END ' . $t . ' ' . $n . "\n";
           };
 
           $look = static function () use ($tables, $dump, $json): void {
               echo '##DRIVER ' . DB::connection()->getDriverName() . "\n";
-
-              // The two screens' own numbers, from the app's own code.
               $facts = [];
               $try = static function (string $key, Closure $work) use (&$facts): void {
                   try { $facts[$key] = $work(); } catch (\Throwable $e) { $facts[$key] = 'error: ' . substr($e->getMessage(), 0, 300) . ' at ' . basename($e->getFile()) . ':' . $e->getLine(); }
               };
-              $booking = \Modules\Limousine\Models\LimoBooking::class;
-              $try('home_card_unpaid_bookings', static fn () => $booking::query()->owing()->whereNotIn('status', [$booking::STATUS_CANCELLED])->count());
-              $try('home_card_sql', static fn () => $booking::query()->owing()->whereNotIn('status', [$booking::STATUS_CANCELLED])->toRawSql());
-              $try('tab_unpaid_trips_every_date', static fn () => app(\Modules\Limousine\Services\LimoQueueRows::class)->unpaidCount());
-              $try('tab_unpaid_trips_this_month', static fn () => app(\Modules\Limousine\Services\LimoQueueRows::class)->unpaidCount(now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()));
-              $try('tab_unpaid_list_rows_every_date', static fn () => app(\Modules\Limousine\Services\LimoQueueRows::class)->query('unpaid')->count());
-              $try('tab_unpaid_list_sql', static fn () => app(\Modules\Limousine\Services\LimoQueueRows::class)->query('unpaid')->toRawSql());
-              $try('owing_booking_ids', static fn () => $booking::query()->owing()->whereNotIn('status', [$booking::STATUS_CANCELLED])->pluck('id')->all());
+              $now = \Carbon\CarbonImmutable::now();
+              // The home page money box, by the app's own code.
+              $try('home_box', static fn () => app(\App\Erp\Targets\RevenueTargets::class)->progress('rental'));
+              $try('home_box_last_month', static fn () => app(\App\Erp\Targets\RevenueTargets::class)->work('rental', $now->subMonthNoOverflow()->startOfMonth(), $now->subMonthNoOverflow()->endOfMonth()));
+              // Money by the day it was taken, the way the Daily Summary adds it: receipts' new money + money typed on orders.
+              $try('taken_by_day_typed', static fn () => DB::table('rental_order_payments')
+                  ->whereIn('kind', \Modules\Rental\Models\RentalOrderPayment::MONEY_KINDS)
+                  ->whereIn('order_id', DB::table('rental_orders')->select('id'))
+                  ->where('date', '>=', $now->subMonths(3)->startOfMonth()->toDateString())
+                  ->selectRaw('date, SUM(amount) as total, COUNT(*) as n')->groupBy('date')->orderBy('date')->get()->all());
+              $try('taken_by_day_receipts', static fn () => DB::table('rental_receipts')
+                  ->where('date', '>=', $now->subMonths(3)->startOfMonth()->toDateString())
+                  ->selectRaw('date, SUM(' . (Schema::hasColumn('rental_receipts', 'new_money') ? 'COALESCE(new_money, amount)' : 'amount') . ') as total, SUM(amount) as paper, COUNT(*) as n')->groupBy('date')->orderBy('date')->get()->all());
               echo '##FACTS ' . $json($facts) . "\n";
 
               foreach ($tables as $t) {
                   try { $dump($t); } catch (\Throwable $e) { echo '##ERROR ' . $t . ' ' . substr($e->getMessage(), 0, 300) . "\n"; }
               }
-              // What was pressed lately, newest first: who changed which record and when.
-              try {
-                  $dump('activity_logs', static function ($q): void {
-                      $q->where('created_at', '>=', now()->subDays(16)->toDateTimeString())->orderByDesc('id')->limit(40000);
-                  });
-              } catch (\Throwable $e) { echo '##ERROR activity_logs ' . substr($e->getMessage(), 0, 300) . "\n"; }
           };
 
           $only = trim((string) getenv('LOOK_WS'));

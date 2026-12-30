@@ -1,0 +1,47 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "The Unpaid card on Home now shows the same number as the Unpaid list",
+        "ar": "بطاقة غير مدفوع في الرئيسية تعرض الآن الرقم نفسه الموجود في قائمة غير مدفوع"
+    },
+    "points": {
+        "en": [
+            "The Unpaid Bookings card on the Limousine home page and the Unpaid tab in Bookings now always show the same number.",
+            "Nothing changed in the money: the same trips are unpaid as before, only the card counts them the way the list does."
+        ],
+        "ar": [
+            "بطاقة الحجوزات غير المدفوعة في الصفحة الرئيسية لليموزين وتبويب غير مدفوع في الحجوزات يعرضان الآن الرقم نفسه دائماً.",
+            "لم يتغير شيء في المبالغ: الرحلات غير المدفوعة هي نفسها كما كانت، فقط البطاقة أصبحت تعدّها بالطريقة التي تعدّها بها القائمة."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the card on the home page counted unpaid bookings, while the Unpaid tab it opens lists unpaid trips, one row per trip.",
+            "A booking with two or three trips was one on the card and two or three rows in the list. So the card showed a smaller number than the list, and it looked as if something was missing or entered twice. Nothing was: it was the same unpaid work, counted two ways.",
+            "Now the card counts trips, exactly like the list and like the other cards beside it (Queue, Active, Completed). Press the card and the number at the top of the list is the number you just saw.",
+            "A trip paid in part still counts as unpaid, as before. A cancelled trip is not counted, as before.",
+            "There are no pictures: the screens look the same, only the number on the card changed."
+        ],
+        "ar": [
+            "سابقاً كانت البطاقة في الصفحة الرئيسية تعدّ الحجوزات غير المدفوعة، بينما تبويب غير مدفوع الذي تفتحه يعرض الرحلات غير المدفوعة، سطر لكل رحلة.",
+            "الحجز الذي فيه رحلتان أو ثلاث كان يُحسب واحداً في البطاقة ورحلتين أو ثلاثاً في القائمة. لذلك كانت البطاقة تعرض رقماً أصغر من القائمة، وكان يبدو أن شيئاً ناقص أو مُدخل مرتين. لم يكن هناك شيء ناقص: هو العمل غير المدفوع نفسه، معدود بطريقتين.",
+            "الآن البطاقة تعدّ الرحلات، تماماً مثل القائمة ومثل البطاقات الأخرى بجانبها (قائمة الانتظار، النشطة، المكتملة). اضغط البطاقة وسترى في أعلى القائمة الرقم نفسه الذي رأيته للتو.",
+            "الرحلة المدفوعة جزئياً ما زالت تُحسب غير مدفوعة كما كانت. والرحلة الملغاة لا تُحسب كما كانت.",
+            "لا توجد صور: الشاشات تبدو كما هي، تغيّر الرقم على البطاقة فقط."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine. On the home page, look at the red card Unpaid Bookings.",
+            "Press the card. The Bookings page opens on the Unpaid tab.",
+            "The number beside Unpaid on the tab is the same as the number on the card.",
+            "If you choose a month at the top of Bookings, the tab shows only that month's unpaid trips, so it will be smaller than the card. Clear the month to see all of them again."
+        ],
+        "ar": [
+            "افتح ليموزين. في الصفحة الرئيسية انظر إلى البطاقة الحمراء الحجوزات غير المدفوعة.",
+            "اضغط البطاقة. تفتح صفحة الحجوزات على تبويب غير مدفوع.",
+            "الرقم بجانب غير مدفوع في التبويب هو نفسه الرقم الموجود على البطاقة.",
+            "إذا اخترت شهراً في أعلى الحجوزات، يعرض التبويب الرحلات غير المدفوعة لذلك الشهر فقط، فيكون أصغر من البطاقة. امسح الشهر لتراها كلها من جديد."
+        ]
+    }
+}

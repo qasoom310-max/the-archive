@@ -11,6 +11,7 @@ use Livewire\Livewire;
 use Modules\Limousine\Livewire\LimoHome;
 use Modules\Limousine\Models\LimoBooking;
 use Modules\Limousine\Models\LimoLeg;
+use Modules\Limousine\Services\LimoQueueRows;
 use Tests\TestCase;
 
 /**
@@ -98,6 +99,32 @@ final class LimoDashboardCountsTest extends TestCase
         $this->bookingWithLegs(LimoLeg::STATUS_ACTIVE, LimoLeg::STATUS_CANCELLED);
 
         Livewire::test(LimoHome::class)->assertViewHas('todayCount', 1);
+    }
+
+    /**
+     * The Unpaid card opens the Unpaid tab, so it shows that tab's number.
+     *
+     * Payment hangs off the booking, and the card once counted bookings while
+     * the list it opens has one row per trip: a booking of two trips made the
+     * card read one less than the list, which looked like missing money.
+     */
+    public function test_the_unpaid_card_shows_what_the_unpaid_list_shows(): void
+    {
+        // One booking that owes, with two live trips and one called off.
+        $owing = $this->bookingWithLegs(LimoLeg::STATUS_COMPLETED, LimoLeg::STATUS_QUEUE, LimoLeg::STATUS_CANCELLED);
+        $owing->forceFill(['fare' => 30, 'advance' => 0, 'payment_status' => LimoBooking::PAYMENT_UNPAID])->save();
+        // A second one, part paid: still money to chase.
+        $part = $this->bookingWithLegs(LimoLeg::STATUS_COMPLETED);
+        $part->forceFill(['fare' => 20, 'advance' => 5, 'payment_status' => LimoBooking::PAYMENT_UNPAID])->save();
+        // And one fully paid, which belongs on neither.
+        $paid = $this->bookingWithLegs(LimoLeg::STATUS_COMPLETED);
+        $paid->forceFill(['fare' => 20, 'advance' => 20, 'payment_status' => LimoBooking::PAYMENT_PAID])->save();
+
+        $rows = app(LimoQueueRows::class);
+        $this->assertSame(3, $rows->query(LimoQueueRows::TAB_UNPAID)->count(), 'two live trips of the first booking, one of the second');
+        $this->assertSame(3, $rows->unpaidCount());
+
+        Livewire::test(LimoHome::class)->assertViewHas('unpaid', 3);
     }
 
     /** The In queue / Active / Today boxes at the top open the list they count. */

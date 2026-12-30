@@ -9,7 +9,9 @@ use App\Erp\Security\Permission;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use App\Erp\Activity\ActivityLogger;
 use App\Livewire\Concerns\GuardsModelAccess;
+use App\Livewire\Concerns\SelectsListRows;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -35,7 +37,11 @@ use Modules\Rental\Services\WebBookingConverter;
 final class WebBookings extends Component
 {
     use GuardsModelAccess;
+    use SelectsListRows;
     use WithPagination;
+
+    /** At most this many bookings are ticked or completed in one press. */
+    public const MAX_BULK = 500;
 
     /** pending | complete */
     #[Url]
@@ -68,11 +74,13 @@ final class WebBookings extends Component
     public function updatedTab(): void
     {
         $this->resetPage();
+        $this->clearSelection();
     }
 
     public function updatedSearch(): void
     {
         $this->resetPage();
+        $this->clearSelection();
     }
 
     public function updatedService(): void
@@ -82,6 +90,7 @@ final class WebBookings extends Component
         }
 
         $this->resetPage();
+        $this->clearSelection();
     }
     public function view(int $id): void
     {
@@ -195,6 +204,59 @@ final class WebBookings extends Component
         $this->flash = __('Booking marked complete.');
     }
 
+    /**
+     * Tick every pending booking the filters show, on every page (the header
+     * box only ticks the page in view).
+     */
+    public function selectAllPending(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $this->selected = $this->pendingQuery()->limit(self::MAX_BULK)->pluck('id')
+            ->map(static fn ($id): int => (int) $id)->values()->all();
+        $this->selectPage = false;
+    }
+
+    /**
+     * Take the ticked bookings off the pending list in one press. Only rows
+     * still pending are touched: one somebody converted or completed in the
+     * meantime is left alone.
+     */
+    public function completeSelected(): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $ids = array_slice(array_values(array_unique(array_map('intval', $this->selected))), 0, self::MAX_BULK);
+        if ($ids === []) {
+            return;
+        }
+
+        $done = RentalWebBooking::query()
+            ->whereKey($ids)
+            ->where('status', RentalWebBooking::STATUS_PENDING)
+            ->get();
+
+        foreach ($done as $booking) {
+            $booking->status = RentalWebBooking::STATUS_COMPLETE;
+            $booking->completed_at = now();
+            $booking->save();
+        }
+
+        if ($done->isNotEmpty()) {
+            app(ActivityLogger::class)->log(
+                'updated',
+                'Web bookings',
+                'Marked complete without an order: ' . $done->pluck('source_reference')->filter()->implode(', '),
+            );
+        }
+
+        $this->clearSelection();
+        $this->error = '';
+        $this->flash = $done->count() === 1
+            ? __('1 booking marked complete.')
+            : __(':count bookings marked complete.', ['count' => $done->count()]);
+    }
+
     /** Back on the queue — marked complete by mistake, or reopened. */
     public function markPending(): void
     {
@@ -218,6 +280,24 @@ final class WebBookings extends Component
         return $this->viewingId === null
             ? null
             : RentalWebBooking::query()->find($this->viewingId);
+    }
+
+    /** @return list<int> the pending bookings on the page in view */
+    protected function currentPageIds(): array
+    {
+        return $this->query()
+            ->where('status', RentalWebBooking::STATUS_PENDING)
+            ->forPage($this->getPage(), 20)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /** @return Builder<RentalWebBooking> what the filters show, pending only */
+    private function pendingQuery(): Builder
+    {
+        return $this->query()->where('status', RentalWebBooking::STATUS_PENDING);
     }
 
     /** @return Builder<RentalWebBooking> */
@@ -254,6 +334,13 @@ final class WebBookings extends Component
                 ->selectRaw('service, COUNT(*) as n')->groupBy('service')->pluck('n', 'service')->map(static fn ($n): int => (int) $n)->all(),
             'mayCreateLimo' => $this->mayCreateLimo(),            'viewing' => $this->booking(),
             'mayAct' => $this->mayAccess(Permission::Write),
+            'pendingShown' => $this->tab === RentalWebBooking::STATUS_COMPLETE ? 0 : $this->pendingQuery()->count(),
+            'selectedPaid' => $this->selected === [] ? 0 : RentalWebBooking::query()
+                ->whereKey(array_map('intval', $this->selected))
+                ->where('status', RentalWebBooking::STATUS_PENDING)
+                ->get()
+                ->filter(static fn (RentalWebBooking $b): bool => $b->isPaidOnline())
+                ->count(),
         ]);
     }
 }

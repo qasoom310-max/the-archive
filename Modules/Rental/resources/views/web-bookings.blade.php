@@ -63,10 +63,38 @@
                class="o-input ms-auto w-full max-w-xs text-sm">
     </div>
 
+    @php $canTick = $mayAct && $tab !== \Modules\Rental\Models\RentalWebBooking::STATUS_COMPLETE; @endphp
+
+    @if ($canTick && count($selected) > 0)
+        <div class="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-primary-50 px-4 py-2 text-xs font-medium text-primary-700 ring-1 ring-primary-200" data-web-selection-bar>
+            <span>{{ __(':count selected', ['count' => count($selected)]) }}</span>
+            @if (count($selected) < min($pendingShown, \Modules\Rental\Livewire\WebBookings::MAX_BULK))
+                <button type="button" wire:click="selectAllPending" data-select-all-pending class="font-semibold hover:underline">
+                    {{ __('Tick all :count pending', ['count' => min($pendingShown, \Modules\Rental\Livewire\WebBookings::MAX_BULK)]) }}
+                </button>
+            @endif
+            <button type="button" wire:click="clearSelection" class="font-semibold text-emerald-700 hover:underline">{{ __('Clear selection') }}</button>
+            <button type="button" wire:click="completeSelected" data-complete-selected
+                    wire:confirm="{{ $selectedPaid > 0
+                        ? __(':count of these were paid online. Mark them complete anyway? No order or booking is made for them.', ['count' => $selectedPaid])
+                        : __('Mark the ticked bookings complete? They leave the pending list and no order or booking is made for them.') }}"
+                    wire:loading.attr="disabled" wire:target="completeSelected"
+                    class="ms-auto rounded-lg bg-primary-400 px-3 py-1.5 text-xs font-semibold text-chrome-900 transition hover:bg-primary-500">
+                {{ __('Mark complete') }}
+            </button>
+        </div>
+    @endif
+
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-chrome-900/[0.06]">
         <table class="w-full min-w-[46rem] divide-y divide-chrome-100 text-xs">
             <thead class="bg-chrome-50 text-xs font-semibold uppercase tracking-wide text-chrome-700">
                 <tr>
+                    @if ($canTick)
+                        <th class="w-8 px-3 py-2">
+                            <input type="checkbox" wire:model.live="selectPage" data-select-page
+                                   class="rounded border-chrome-300" aria-label="{{ __('Select all on this page') }}">
+                        </th>
+                    @endif
                     <th class="whitespace-nowrap px-3 py-2 text-start">{{ __('Reference') }}</th>
                     <th class="whitespace-nowrap px-3 py-2 text-start">{{ __('Service') }}</th>
                     <th class="px-3 py-2 text-start">{{ __('Name') }}</th>
@@ -81,7 +109,15 @@
             </thead>
             <tbody class="divide-y divide-chrome-100">
                 @forelse ($bookings as $b)
-                    <tr class="hover:bg-chrome-50">
+                    <tr class="hover:bg-chrome-50" wire:key="web-booking-{{ $b->id }}">
+                        @if ($canTick)
+                            <td class="w-8 px-3 py-2">
+                                @if ($b->isPending())
+                                    <input type="checkbox" wire:model.live="selected" value="{{ $b->id }}" data-web-booking-tick
+                                           class="rounded border-chrome-300" aria-label="{{ __('Select') }}">
+                                @endif
+                            </td>
+                        @endif
                         <td class="whitespace-nowrap px-3 py-2 font-medium text-chrome-900" dir="ltr">{{ $b->source_reference }}</td>
                         <td class="whitespace-nowrap px-3 py-2">@include('rental::partials.web-booking-service', ['booking' => $b])</td>
                         <td class="px-3 py-2 text-chrome-900">{{ $b->customerName() }}</td>
@@ -113,7 +149,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="px-3 py-10 text-center text-sm text-chrome-400">
+                        <td colspan="{{ $canTick ? 11 : 10 }}" class="px-3 py-10 text-center text-sm text-chrome-400">
                             {{ __('No bookings here yet.') }}
                         </td>
                     </tr>

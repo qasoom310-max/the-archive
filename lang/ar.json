@@ -6345,5 +6345,11 @@
     "Client secret value": "قيمة السر (Client secret)",
     "Secret expires on": "تنتهي صلاحية السر في",
     "The mailbox the emails come from. Customers see this address.": "صندوق البريد الذي تُرسل منه الرسائل. يرى العملاء هذا العنوان.",
-    "Type the client secret value before switching this on.": "اكتب قيمة السر قبل التشغيل."
+    "Type the client secret value before switching this on.": "اكتب قيمة السر قبل التشغيل.",
+    "Tick all :count pending": "تحديد كل الحجوزات قيد الانتظار (:count)",
+    ":count of these were paid online. Mark them complete anyway? No order or booking is made for them.": ":count منها مدفوعة عبر الموقع. هل تريد تحديدها كمكتملة رغم ذلك؟ لن يُنشأ لها طلب أو حجز.",
+    "Mark the ticked bookings complete? They leave the pending list and no order or booking is made for them.": "تحديد الحجوزات المحددة كمكتملة؟ ستخرج من قائمة المعلّقة ولن يُنشأ لها طلب أو حجز.",
+    "Select": "تحديد",
+    "1 booking marked complete.": "تم تحديد حجز واحد كمكتمل.",
+    ":count bookings marked complete.": "تم تحديد :count حجوزات كمكتملة."
 }

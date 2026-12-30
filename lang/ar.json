@@ -6362,5 +6362,7 @@
     "Only for a top-up entered by mistake. The office cash goes down by this amount. It cannot be brought back; what was deleted and why is kept in the activity log.": "فقط للإيداع المُدخل بالخطأ. ينخفض نقد المكتب بهذا المبلغ. لا يمكن استرجاعه؛ ما حُذف وسببه يبقى في سجل النشاط.",
     "Another top-up has the same reference: :date, :amount. That one stays.": "يوجد إيداع آخر بالمرجع نفسه: :date، :amount. ذلك الإيداع يبقى.",
     "No other top-up has this reference. Check the bank statement before you delete it.": "لا يوجد إيداع آخر بهذا المرجع. راجع كشف البنك قبل حذفه.",
-    "Deleted an office cash top-up": "حذف إيداعاً في نقد المكتب"
+    "Deleted an office cash top-up": "حذف إيداعاً في نقد المكتب",
+    "Tied old receipts to their trips": "ربط إيصالات النظام القديم برحلاتها",
+    "Took old receipts off their trips": "فصل إيصالات النظام القديم عن رحلاتها"
 }

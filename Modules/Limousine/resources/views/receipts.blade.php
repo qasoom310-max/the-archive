@@ -115,9 +115,9 @@
         <a href="{{ url('/app/limousine/receipt/export/print') }}?{{ $exportQuery }}{{ $this->currencyQuery('&') }}" target="_blank" rel="noopener"
            class="rounded-lg border border-chrome-200 px-3 py-1.5 text-xs font-medium text-chrome-600 transition hover:bg-chrome-50">{{ __('Print') }}</a>
         @if (count($selected) > 0)
-            <span class="ms-1 inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 ring-1 ring-primary-200">
+            <span class="ms-1 inline-flex flex-wrap items-center gap-x-5 gap-y-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 ring-1 ring-primary-200">
                 {{ __(':count selected', ['count' => count($selected)]) }}
-                <button type="button" wire:click="clearSelection" class="font-semibold hover:underline">{{ __('Clear selection') }}</button>
+                <button type="button" wire:click="clearSelection" class="font-semibold text-emerald-700 hover:underline">{{ __('Clear selection') }}</button>
                 @if ($combineState === 'one')
                     <a href="{{ url('/app/limousine/receipt/export/combined') }}?ids={{ $this->selectedIdsParam() }}{{ $this->currencyQuery('&') }}" data-combined-receipt
                        class="font-semibold hover:underline">{{ __('One receipt for these payments') }}</a>

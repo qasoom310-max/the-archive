@@ -1,0 +1,48 @@
+{
+    "app": "system",
+    "title": {
+        "en": "Lists: \"Clear selection\" is green and the buttons beside it are further apart",
+        "ar": "القوائم: «مسح التحديد» باللون الأخضر والأزرار بجانبه متباعدة أكثر"
+    },
+    "points": {
+        "en": [
+            "When you tick rows on a list, the \"Clear selection\" button is now green, so it is easy to tell apart from the other buttons.",
+            "The buttons in that bar have more space between them, so you are less likely to press the wrong one."
+        ],
+        "ar": [
+            "عند تحديد صفوف في قائمة، أصبح زر «مسح التحديد» باللون الأخضر، فيسهل تمييزه عن باقي الأزرار.",
+            "الأزرار في ذلك الشريط صارت متباعدة أكثر، فيقل احتمال الضغط على الزر الخطأ."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the bar that appears when you tick rows had \"Clear selection\" in the same colour as the bar, and its buttons sat close together. \"Clear selection\" and \"One receipt for these payments\" were easy to mix up, and \"Delete selected\" was right beside them.",
+            "Now \"Clear selection\" is green and every button in the bar has more room around it.",
+            "This is on the Limousine receipts and quotations lists, and on the Rent A Car orders, invoices, receipts, quotations, maintenance and replacements lists. Nothing else changed: the buttons do the same as before."
+        ],
+        "ar": [
+            "سابقًا كان زر «مسح التحديد» في الشريط الذي يظهر عند تحديد الصفوف بلون الشريط نفسه، وكانت أزراره متلاصقة. فكان من السهل الخلط بين «مسح التحديد» و«سند قبض واحد لهذه الدفعات»، وكان «حذف المحدد» بجانبهما مباشرة.",
+            "الآن «مسح التحديد» باللون الأخضر، ولكل زر في الشريط مساحة أكبر حوله.",
+            "هذا في قوائم سندات القبض وعروض الأسعار في الليموزين، وفي قوائم الطلبات والفواتير وسندات القبض وعروض الأسعار والصيانة والسيارات البديلة في تأجير السيارات. لم يتغير شيء آخر: الأزرار تعمل كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open a list, for example Limousine, then Receipts.",
+            "Tick one or more rows.",
+            "In the yellow bar that appears, press the green \"Clear selection\" to untick them all."
+        ],
+        "ar": [
+            "افتح قائمة، مثلًا الليموزين ثم سندات القبض.",
+            "حدّد صفًا أو أكثر.",
+            "في الشريط الأصفر الذي يظهر، اضغط «مسح التحديد» الأخضر لإلغاء تحديدها كلها."
+        ]
+    },
+    "images": [
+        {
+            "before": "before.png",
+            "after": "after.png",
+            "caption": { "en": "The bar that appears when rows are ticked on the Receipts list.", "ar": "الشريط الذي يظهر عند تحديد صفوف في قائمة سندات القبض." }
+        }
+    ]
+}

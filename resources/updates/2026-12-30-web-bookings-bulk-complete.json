@@ -1,0 +1,56 @@
+{
+    "app": "rental",
+    "title": {
+        "en": "Web bookings: tick several and mark them complete at once",
+        "ar": "الحجوزات الإلكترونية: حدّد عدة حجوزات واجعلها مكتملة دفعة واحدة"
+    },
+    "points": {
+        "en": [
+            "Each pending web booking now has a tick box beside its reference.",
+            "Tick one, several, or all of them, then press \"Mark complete\" once.",
+            "You no longer have to open each booking with View to mark it complete."
+        ],
+        "ar": [
+            "كل حجز معلّق من الموقع أصبح له مربع تحديد بجانب رقمه.",
+            "حدّد حجزًا أو عدة حجوزات أو كلها، ثم اضغط «وضع علامة مكتمل» مرة واحدة.",
+            "لم تعد بحاجة إلى فتح كل حجز بزر «عرض» لتجعله مكتملًا."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, taking a web booking off the pending list meant pressing View, then Mark complete, one booking at a time. With many old or duplicate bookings waiting, that was a lot of clicks.",
+            "Now every pending booking has a tick box. The box at the top of the list ticks all the pending bookings on the page. When more are waiting on other pages, a \"Tick all pending\" link in the yellow bar ticks every pending booking the filters show (car rental, limousine or both, and the search).",
+            "Press \"Mark complete\" and all the ticked bookings leave the pending list together. No rental order or limousine booking is made for them, exactly as when you mark one complete from View.",
+            "If any of the ticked bookings were paid online, the question before marking them complete says how many, so a paid booking is not cleared by mistake.",
+            "A booking someone else has already dealt with in the meantime is left as it is. Changing the tab, the service filter or the search clears the ticks. Only staff who may change web bookings see the tick boxes."
+        ],
+        "ar": [
+            "سابقًا، لإخراج حجز من قائمة المعلّقة كان عليك الضغط على «عرض» ثم «وضع علامة مكتمل»، حجزًا حجزًا. ومع كثرة الحجوزات القديمة أو المكررة كان ذلك نقرات كثيرة.",
+            "الآن لكل حجز معلّق مربع تحديد. المربع أعلى القائمة يحدد كل الحجوزات المعلّقة في الصفحة. وإن كانت هناك حجوزات أخرى في صفحات تالية، يظهر في الشريط الأصفر رابط «تحديد كل الحجوزات قيد الانتظار» الذي يحدد كل ما تُظهره الفلاتر (تأجير السيارات أو الليموزين أو كلاهما، والبحث).",
+            "اضغط «وضع علامة مكتمل» فتخرج كل الحجوزات المحددة من قائمة المعلّقة معًا. لا يُنشأ لها طلب تأجير ولا حجز ليموزين، تمامًا كما عند تحديد حجز واحد كمكتمل من «عرض».",
+            "إذا كان بين الحجوزات المحددة ما دُفع عبر الموقع، يذكر السؤال قبل التأكيد عددها، حتى لا يُغلق حجز مدفوع بالخطأ.",
+            "الحجز الذي تعامل معه شخص آخر في الأثناء يبقى كما هو. تغيير التبويب أو فلتر الخدمة أو البحث يلغي التحديد. لا يرى مربعات التحديد إلا من يملك صلاحية تعديل الحجوزات الإلكترونية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Rent A Car, then Web bookings. Stay on the Pending tab.",
+            "Tick the box beside each booking you want to close, or the box at the top of the list for the whole page.",
+            "To take every pending booking on all pages, press \"Tick all pending\" in the yellow bar.",
+            "Press \"Mark complete\" and confirm."
+        ],
+        "ar": [
+            "افتح تأجير السيارات ثم الحجوزات الإلكترونية. ابقَ على تبويب «قيد الانتظار».",
+            "ضع علامة في المربع بجانب كل حجز تريد إغلاقه، أو في المربع أعلى القائمة للصفحة كلها.",
+            "لتحديد كل الحجوزات المعلّقة في كل الصفحات، اضغط «تحديد كل الحجوزات قيد الانتظار» في الشريط الأصفر.",
+            "اضغط «وضع علامة مكتمل» ثم أكّد."
+        ]
+    },
+    "images": [
+        {
+            "before": "list-before.png",
+            "after": "list-after.png",
+            "caption": { "en": "The Web bookings list, before and with every pending booking ticked.", "ar": "قائمة الحجوزات الإلكترونية، قبل التغيير ومع تحديد كل الحجوزات المعلّقة." }
+        }
+    ]
+}

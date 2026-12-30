@@ -6392,5 +6392,7 @@
     "Use letters, numbers and - only.": "استخدم الحروف والأرقام و - فقط.",
     "Why is this coupon being changed?": "لماذا تُعدّل هذه القسيمة؟",
     "Given by the owner, about trip :trip.": "منحها المالك، بخصوص الرحلة :trip.",
-    "This trip is not cancelled. It is now: :status.": "هذه الرحلة غير ملغاة. حالتها الآن: :status."
+    "This trip is not cancelled. It is now: :status.": "هذه الرحلة غير ملغاة. حالتها الآن: :status.",
+    "Tied old receipts to their trips": "ربط إيصالات النظام القديم برحلاتها",
+    "Took old receipts off their trips": "فصل إيصالات النظام القديم عن رحلاتها"
 }

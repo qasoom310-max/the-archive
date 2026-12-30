@@ -81,6 +81,8 @@ final class ActivityLog extends Model
         'production_reversed' => 'Reversed production',
         'petty_cash_deleted' => 'Deleted a cash given',
         'petty_topup_deleted' => 'Deleted an office cash top-up',
+        'old_receipts_tied' => 'Tied old receipts to their trips',
+        'old_receipts_untied' => 'Took old receipts off their trips',
         'petty_bill_removed' => 'Took a bill off petty cash',
         'petty_bill_not_double' => 'Said two bills are different',
         'return_corrected' => 'Corrected return figures',

@@ -1,0 +1,118 @@
+name: Tie old receipts to their trips (manual)
+
+# Runs `php artisan limo:tie-old-receipts` on the live server. The old
+# system's receipts were brought over before its bookings, so each one sits
+# alone with "Booking #N (not on file)" in its notes. This gives each one the
+# trip it names and, where it is certain, the invoice that bills that trip.
+# No amount, date or customer of a receipt is touched, and the list of trips
+# still to be paid must come out exactly the same or nothing is saved.
+#
+# Run it first WITHOUT "change" and read the report: it takes the very same
+# steps and throws them away. Then run it again with "change" ticked, who
+# decided it, and the number of receipts the report gave ("expect").
+# "undo" takes the links off again, by the same two steps.
+#
+# The report names customers and carries amounts, so it is never printed in
+# this log. It is sealed with the REPORT_KEY secret and kept for one day as
+# the file "tie-old-receipts". To read it, on a machine that holds the key:
+#   gh run download <run id> -n tie-old-receipts -D <an empty folder>
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+#     -pass file:<the key file> -in <that folder>/report.enc
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: 'Workspace id (7 = the limousine database)'
+        required: true
+        default: '7'
+      undo:
+        description: 'Take the links off again instead of giving them'
+        type: boolean
+        required: true
+        default: false
+      change:
+        description: 'Save it (left off: only report what would happen)'
+        type: boolean
+        required: true
+        default: false
+      said_by:
+        description: 'With "change": the user id of who decided it'
+        required: false
+        default: ''
+      expect:
+        description: 'With "change": the number of receipts the report gave'
+        required: false
+        default: ''
+
+concurrency:
+  group: tie-old-receipts
+  cancel-in-progress: false
+
+jobs:
+  tie:
+    name: Run on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run limo:tie-old-receipts (sealed, never printed here)
+        env:
+          WS: ${{ inputs.workspace }}
+          UNDO: ${{ inputs.undo }}
+          CHANGE: ${{ inputs.change }}
+          SAID_BY: ${{ inputs.said_by }}
+          EXPECT: ${{ inputs.expect }}
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          set -euo pipefail
+
+          # Every value is checked before it goes anywhere near the server.
+          number() { case "$2" in (''|*[!0-9]*) echo "$1 must be a number"; exit 1;; esac; }
+          tick() { case "$2" in (true|false) ;; (*) echo "$1 must be true or false"; exit 1;; esac; }
+          number workspace "$WS"
+          tick undo "$UNDO"
+          tick change "$CHANGE"
+          if [ "$CHANGE" = "true" ]; then number said_by "$SAID_BY"; number expect "$EXPECT"; fi
+          # No key, no report: without it the names would have to be printed.
+          if [ -z "${REPORT_KEY:-}" ]; then
+            echo "REPORT_KEY is not set, so nothing was run."
+            exit 1
+          fi
+
+          OPT="--workspace=$WS"
+          if [ "$UNDO" = "true" ]; then OPT="$OPT --undo"; fi
+          if [ "$CHANGE" = "true" ]; then OPT="$OPT --change --said-by=$SAID_BY --expect=$EXPECT"; fi
+
+          umask 077
+          CODE=0
+          # Everything the command says, errors included, goes into the file.
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:tie-old-receipts $OPT" \
+            > report.txt 2>&1 || CODE=$?
+
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
+            -pass env:REPORT_KEY -in report.txt -out report.enc
+          echo "Sealed $(wc -l < report.txt) lines. The command ended with code $CODE."
+          rm -f report.txt
+          exit "$CODE"
+
+      - name: Keep the sealed report for one day
+        if: always() && hashFiles('report.enc') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tie-old-receipts
+          path: report.enc
+          if-no-files-found: error
+          retention-days: 1

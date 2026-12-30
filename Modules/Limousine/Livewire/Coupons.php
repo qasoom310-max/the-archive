@@ -187,6 +187,30 @@ final class Coupons extends Component
      */
     public bool $giftAllTrips = true;
 
+    /** The coupon being edited ("Edit coupon"). Opens through openEdit(), which asks who is asking. */
+    #[Locked]
+    public ?int $editingId = null;
+
+    public string $editCode = '';
+
+    public string $editAmount = '';
+
+    /** The last day (Y-m-d), unless "No limit" is ticked. */
+    public string $editUntil = '';
+
+    public bool $editNoLimit = false;
+
+    public string $editNote = '';
+
+    /** Why it is changed: kept in the activity log, required. */
+    public string $editReason = '';
+
+    /** The coupon getting a trip number ("Add trip number"). */
+    #[Locked]
+    public ?int $tripNumberId = null;
+
+    public string $tripNumber = '';
+
     /** The "New customer" box, opened from the "Give a coupon" box (openCustomerModal()). */
     #[Locked]
     public bool $addingCustomer = false;
@@ -241,6 +265,229 @@ final class Coupons extends Component
         $user = Auth::user();
 
         return $user instanceof User && $user->isSuperAdmin();
+    }
+
+    /** Via and whoever else the owner ticked, and the owner: the people who edit a coupon. */
+    private function viewerEditsCoupons(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->canEditCoupons();
+    }
+
+    /**
+     * A coupon that can be edited right now: on file and not taken back.
+     */
+    private function editableCoupon(int $couponId): ?LimoCoupon
+    {
+        $coupon = LimoCoupon::query()->with(['customer', 'redemptions'])->find($couponId);
+
+        return $coupon !== null && ! $coupon->isVoided() ? $coupon : null;
+    }
+
+    /**
+     * From a customer's line: their one coupon straight away, or the box with
+     * all of them, where each has its own Edit and Add trip number.
+     */
+    public function openEditFor(string $key, string $what): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+
+        $holder = CouponBalance::find($key);
+        if ($holder === null) {
+            return;
+        }
+
+        // A trip number goes only on a coupon no cancellation made.
+        $open = $holder->coupons()
+            ->reject(static fn (LimoCoupon $c): bool => $c->isVoided() || ($what === 'trip' && $c->limo_leg_id !== null))
+            ->values();
+        if ($open->isEmpty()) {
+            return;
+        }
+        if ($open->count() === 1) {
+            $what === 'trip' ? $this->openTripNumber((int) $open->first()->id) : $this->openEdit((int) $open->first()->id);
+
+            return;
+        }
+
+        $this->openHolder($key);
+    }
+
+    public function openEdit(int $couponId): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+        $this->guardAccess(Permission::Read);
+
+        $coupon = $this->editableCoupon($couponId);
+        if ($coupon === null) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->editingId = (int) $coupon->id;
+        $this->editCode = (string) $coupon->code;
+        $this->editAmount = rtrim(rtrim(number_format((float) $coupon->amount, 3, '.', ''), '0'), '.');
+        $this->editNoLimit = $coupon->expires_at === null;
+        $this->editUntil = ($coupon->expires_at ?? Carbon::now()->addMonths(LimoCoupon::VALID_MONTHS))->toDateString();
+        $this->editNote = (string) ($coupon->note ?? '');
+        $this->editReason = '';
+        // One box at a time.
+        $this->holderKey = null;
+        $this->detailsId = null;
+        $this->tripNumberId = null;
+    }
+
+    public function closeEdit(): void
+    {
+        $this->editingId = null;
+        $this->resetErrorBag();
+    }
+
+    public function saveEdit(): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+        $this->guardAccess(Permission::Read);
+
+        $coupon = $this->editingId !== null ? $this->editableCoupon($this->editingId) : null;
+        if ($coupon === null) {
+            $this->closeEdit();
+
+            return;
+        }
+
+        // A last day that is not changed may be in the past (an expired coupon
+        // whose note is corrected); a new one may not.
+        $untilUnchanged = ! $this->editNoLimit && $coupon->expires_at?->toDateString() === $this->editUntil;
+
+        $this->validate(
+            [
+                'editCode' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9\/_.-]*$/'],
+                // The same ceiling as a given coupon: it catches a slipped decimal point.
+                'editAmount' => ['required', 'numeric', 'gt:0', 'max:10000'],
+                'editUntil' => $this->editNoLimit ? ['nullable'] : ($untilUnchanged ? ['required', 'date_format:Y-m-d'] : ['required', 'date_format:Y-m-d', 'after_or_equal:today']),
+                'editNote' => ['nullable', 'string', 'max:500'],
+                'editReason' => ['required', 'string', 'min:5', 'max:500'],
+            ],
+            ['editCode.regex' => __('Use letters, numbers and - only.')],
+            [
+                'editCode' => __('Code'),
+                'editAmount' => __('Amount'),
+                'editUntil' => __('Valid until'),
+                'editNote' => __('Note'),
+                'editReason' => __('Reason'),
+            ],
+        );
+
+        $result = app(\Modules\Limousine\Services\CouponEditor::class)->edit(
+            $coupon,
+            $this->editCode,
+            (float) $this->editAmount,
+            $this->editNoLimit ? null : Carbon::parse($this->editUntil),
+            $this->editNote,
+        );
+        if ($result['error'] !== null) {
+            $this->addError(match ($result['field']) {
+                'code' => 'editCode',
+                'amount' => 'editAmount',
+                default => 'editReason',
+            }, $result['error']);
+
+            return;
+        }
+
+        $this->closeEdit();
+        $result = $result['changes'];
+        if ($result === []) {
+            session()->flash('coupon_status', __('Nothing was changed on coupon :code.', ['code' => $coupon->code]));
+
+            return;
+        }
+
+        $code = trim($this->editCode);
+        app(ActivityLogger::class)->log(
+            'updated',
+            __('Coupon :code', ['code' => $code]),
+            __('Coupon edited (:customer). :changes. Reason: :reason', [
+                'customer' => (string) ($coupon->customer->name ?? __('No customer')),
+                'changes' => implode('; ', $result),
+                'reason' => trim($this->editReason),
+            ]),
+        );
+
+        session()->flash('coupon_status', __('Coupon :code saved.', ['code' => $code])
+            . ($code !== $coupon->code && $coupon->sent_at !== null ? ' ' . __('The customer was sent the old code: send it again.') : ''));
+    }
+
+    public function openTripNumber(int $couponId): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+        $this->guardAccess(Permission::Read);
+
+        $coupon = $this->editableCoupon($couponId);
+        // A coupon a cancellation made keeps that trip: nothing to add.
+        if ($coupon === null || $coupon->limo_leg_id !== null) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->tripNumberId = (int) $coupon->id;
+        $this->tripNumber = (string) ($coupon->leg_reference ?? '');
+        $this->holderKey = null;
+        $this->detailsId = null;
+        $this->editingId = null;
+    }
+
+    public function closeTripNumber(): void
+    {
+        $this->tripNumberId = null;
+        $this->tripNumber = '';
+        $this->resetErrorBag();
+    }
+
+    public function saveTripNumber(): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+        $this->guardAccess(Permission::Read);
+
+        $coupon = $this->tripNumberId !== null ? $this->editableCoupon($this->tripNumberId) : null;
+        if ($coupon === null) {
+            $this->closeTripNumber();
+
+            return;
+        }
+
+        $this->validate(
+            ['tripNumber' => ['required', 'string', 'max:40']],
+            [],
+            ['tripNumber' => __('Trip number')],
+        );
+
+        $result = app(\Modules\Limousine\Services\CouponEditor::class)->assignTrip($coupon, $this->tripNumber);
+        if (is_string($result)) {
+            $this->addError('tripNumber', $result);
+
+            return;
+        }
+
+        $this->closeTripNumber();
+        if ($result['before'] === $result['after'] && ! $result['customer_set']) {
+            session()->flash('coupon_status', __('Coupon :code already carries trip :trip.', ['code' => $coupon->code, 'trip' => $result['after']]));
+
+            return;
+        }
+
+        $customer = LimoCustomer::query()->whereKey(LimoCoupon::query()->whereKey($coupon->id)->value('customer_id'))->value('name');
+        app(ActivityLogger::class)->log(
+            'updated',
+            __('Coupon :code', ['code' => $coupon->code]),
+            $result['before'] === ''
+                ? __('Trip number :trip added (:customer).', ['trip' => $result['after'], 'customer' => (string) ($customer ?? __('No customer'))])
+                : __('Trip number changed from :before to :trip (:customer).', ['before' => $result['before'], 'trip' => $result['after'], 'customer' => (string) ($customer ?? __('No customer'))]),
+        );
+
+        session()->flash('coupon_status', __('Coupon :code now carries trip :trip.', ['code' => $coupon->code, 'trip' => $result['after']])
+            . ($result['customer_set'] ? ' ' . __('It now belongs to :customer, the trip\'s customer.', ['customer' => (string) $customer]) : ''));
     }
 
     public function openGive(): void
@@ -1169,6 +1416,9 @@ final class Coupons extends Component
             'canWrite' => $this->mayAccess(Permission::Write),
             'canManageCouponRule' => $this->viewerManagesCouponRule(),
             'isOwner' => $this->viewerIsOwner(),
+            'canEditCoupons' => $this->viewerEditsCoupons(),
+            'editing' => $this->editingId !== null && $this->viewerEditsCoupons() ? $this->editableCoupon($this->editingId) : null,
+            'tripNumbering' => $this->tripNumberId !== null && $this->viewerEditsCoupons() ? $this->editableCoupon($this->tripNumberId) : null,
             // Every customer is a long list: loaded only while the box is open.
             'giftCustomers' => $givingNow
                 ? LimoCustomer::activeOrSelected($this->giftCustomer !== '' ? (int) $this->giftCustomer : null, ['id', 'name', 'phone'])

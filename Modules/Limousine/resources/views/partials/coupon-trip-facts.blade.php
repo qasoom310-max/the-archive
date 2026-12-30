@@ -50,5 +50,5 @@
             </dd>
         </div>
     @endif
-    <div class="pt-0.5 font-medium text-chrome-800" data-coupon-trip-money>{{ $tripStory::moneyLine($trip) }}</div>
+    <div class="pt-0.5 font-medium text-chrome-800" data-coupon-trip-money>{{ $tripStory::moneyLine($trip, $given ?? false) }}</div>
 </dl>

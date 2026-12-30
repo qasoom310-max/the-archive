@@ -1,0 +1,88 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Coupons: edit a coupon and add a trip number",
+        "ar": "القسائم: تعديل القسيمة وإضافة رقم الرحلة"
+    },
+    "points": {
+        "en": [
+            "A member of staff the owner chooses can now edit a coupon: its code, amount, last day and note.",
+            "Each edit needs a written reason, which is kept in the activity log.",
+            "A new Add trip number option puts a trip number on a coupon. The trip must be one of the coupon's customer's trips.",
+            "The trip number shows in the coupon details. The owner turns this right on or off per person in Settings, Users."
+        ],
+        "ar": [
+            "صار بإمكان موظف يختاره المالك تعديل القسيمة: رمزها ومبلغها وآخر يوم لها والملاحظة.",
+            "كل تعديل يحتاج سبباً مكتوباً يُحفظ في سجل النشاط.",
+            "خيار جديد إضافة رقم الرحلة يضع رقم رحلة على القسيمة. يجب أن تكون الرحلة من رحلات عميل القسيمة.",
+            "يظهر رقم الرحلة في تفاصيل القسيمة. يشغّل المالك هذا الحق أو يوقفه لكل شخص من الإعدادات، المستخدمون."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now a coupon could not be changed once it was made. Only the owner could change the last day of a customer's balance, so a mistyped amount or note stayed as it was.",
+            "Now the owner can give a member of staff the right to edit coupons. For that person, the three dots on a coupon's line show Edit. It opens a box with the code, the amount, the last day (or No limit) and the note.",
+            "A box asks for the reason for the change. Saving without a reason is refused, and the reason is kept in the activity log with what changed.",
+            "The amount cannot go below what was already used from the coupon, and two coupons cannot have the same code. A coupon that was taken back cannot be edited. If the code changes after the coupon was emailed, the customer's copy still shows the old code, so send it again.",
+            "Add trip number puts a trip number on a coupon. The trip must belong to the coupon's customer. A coupon with no customer takes the trip's customer. A coupon that came from a cancelled trip already has that trip, so it cannot get another.",
+            "Coupons have a fixed amount, not a percentage, so there is no percentage to change.",
+            "The pictures show a made-up customer from the demo copy."
+        ],
+        "ar": [
+            "حتى الآن لم يكن ممكناً تغيير القسيمة بعد إصدارها. كان المالك فقط يستطيع تغيير آخر يوم لرصيد العميل، فكان المبلغ أو الملاحظة المكتوبة خطأً يبقيان كما هما.",
+            "الآن يستطيع المالك أن يعطي موظفاً حق تعديل القسائم. لهذا الشخص تُظهر النقاط الثلاث في سطر القسيمة خيار تعديل. يفتح مربعاً فيه الرمز والمبلغ وآخر يوم (أو بلا حد زمني) والملاحظة.",
+            "يطلب مربعٌ سبب التعديل. الحفظ بدون سبب مرفوض، ويُحفظ السبب في سجل النشاط مع ما تغيّر.",
+            "لا يمكن أن يقل المبلغ عما استُخدم من القسيمة، ولا يمكن أن تحمل قسيمتان الرمز نفسه. القسيمة المسحوبة لا تُعدّل. إذا تغيّر الرمز بعد إرسال القسيمة بالبريد، تبقى نسخة العميل بالرمز القديم، فأرسلها مرة أخرى.",
+            "إضافة رقم الرحلة تضع رقم رحلة على القسيمة. يجب أن تكون الرحلة لعميل القسيمة. القسيمة التي بلا عميل تصبح لعميل الرحلة. القسيمة الصادرة عن رحلة ملغاة مرتبطة بتلك الرحلة أصلاً، فلا تأخذ رحلة أخرى.",
+            "للقسائم مبلغ ثابت لا نسبة مئوية، فلا توجد نسبة لتغييرها.",
+            "الصور تعرض عميلاً وهمياً من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Owner: open Settings, then Users. Press the three dots on the person's row and tick Can edit coupons under Extra rights.",
+            "That person opens Limousine, then Coupons, and presses the three dots on the customer's line.",
+            "To change the coupon, press Edit, change what is wrong, write the reason and press Save. A customer with several coupons opens their coupons first: press Edit under the right one.",
+            "To add a trip number, press Add trip number, type the trip number and press Save.",
+            "To check, press the three dots, then Customer's coupons, then Coupon details. The trip number is under Valid until."
+        ],
+        "ar": [
+            "المالك: افتح الإعدادات، ثم المستخدمين. اضغط النقاط الثلاث في صف الشخص وحدّد يمكنه تعديل القسائم تحت صلاحيات إضافية.",
+            "يفتح ذلك الشخص ليموزين، ثم القسائم، ويضغط النقاط الثلاث في سطر العميل.",
+            "لتغيير القسيمة اضغط تعديل، وغيّر ما هو خطأ، واكتب السبب، ثم اضغط حفظ. العميل الذي لديه عدة قسائم تُفتح قسائمه أولاً: اضغط تعديل تحت القسيمة المطلوبة.",
+            "لإضافة رقم الرحلة اضغط إضافة رقم الرحلة، واكتب رقم الرحلة، ثم اضغط حفظ.",
+            "للتأكد اضغط النقاط الثلاث، ثم قسائم العميل، ثم تفاصيل القسيمة. رقم الرحلة تحت صالح حتى."
+        ]
+    },
+    "images": [
+        {
+            "before": "menu-before.png",
+            "after": "menu-after.png",
+            "caption": {
+                "en": "The three dots on a coupon's line. After: Edit and Add trip number.",
+                "ar": "النقاط الثلاث في سطر القسيمة. بعد: تعديل وإضافة رقم الرحلة."
+            }
+        },
+        {
+            "after": "edit-after.png",
+            "caption": {
+                "en": "The Edit box, with the reason for the change.",
+                "ar": "مربع التعديل مع سبب التعديل."
+            }
+        },
+        {
+            "after": "trip-after.png",
+            "caption": {
+                "en": "The Add trip number box.",
+                "ar": "مربع إضافة رقم الرحلة."
+            }
+        },
+        {
+            "after": "details-after.png",
+            "caption": {
+                "en": "The coupon details with its trip number.",
+                "ar": "تفاصيل القسيمة مع رقم الرحلة."
+            }
+        }
+    ]
+}

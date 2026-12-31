@@ -1,0 +1,69 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Scan a bill: a date that looks wrong is asked about, and a corrected date reaches the driver's statement",
+        "ar": "مسح فاتورة: التاريخ الذي يبدو خاطئًا يُسأل عنه، والتاريخ المصحَّح يصل إلى كشف السائق"
+    },
+    "points": {
+        "en": [
+            "Scan a bill now stops on a date that looks wrong: more than 3 months ago, or after today. A box under the date shows it in words with the year and asks you to look at the paper.",
+            "When the year was read a year back, one button puts it right, for example \"Change it to 24 October 2026\". A bill that really is old is saved after you tick \"I looked at the paper\".",
+            "When you correct a bill's date in Expenses, the bill on the driver's petty cash and on his statement now shows the new date. Bills corrected before today were put right."
+        ],
+        "ar": [
+            "مسح فاتورة يتوقف الآن عند التاريخ الذي يبدو خاطئًا: قبل أكثر من 3 أشهر، أو بعد اليوم. يظهر مربع تحت التاريخ يعرضه بالكلمات مع السنة ويطلب منك النظر إلى الورقة.",
+            "عندما تُقرأ السنة أقدم بسنة، زر واحد يصحّحها، مثل «غيّره إلى 24 أكتوبر 2026». الفاتورة القديمة فعلًا تُحفظ بعد وضع علامة على «نظرت إلى الورقة».",
+            "عند تصحيح تاريخ فاتورة في المصروفات، تظهر الفاتورة الآن بالتاريخ الجديد في عهدة السائق وفي كشفه. الفواتير التي صُحّحت قبل اليوم تم تعديلها."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the date was read from the photo and shown like any other box. On some bills the year was read a year back, or the day and the month were swapped, and the bill was saved that way.",
+            "A wrong date files the bill in the wrong month and the wrong VAT period. On a driver's Petty Cash page it also looked missing, because that page lists his bills from the month before his first cash.",
+            "Now the reader is told today's date, so it gets fewer years wrong. And the screen checks the date itself: when it is more than 3 months ago, an amber box under the date says so, in words, with the year.",
+            "If the same day in this year fits, or the day and the month the other way round, the box offers that date as a button. One press changes the date and the box goes away.",
+            "If the paper really says the old date, tick \"I looked at the paper\" and save. Change the date again and the tick is taken off, so every old date is looked at.",
+            "A date after today cannot be saved at all. Correct it from the paper.",
+            "The second fix: a bill counted on a driver's cash kept its own copy of the date. Correcting the date in Expenses changed the amount on his cash but not the date, so his statement still showed the old year. The date now follows, also after a closing. A closing still locks the amount.",
+            "Bills saved under a wrong year before today are not changed by themselves: open each one in Expenses and correct its date from the paper. The driver's statement follows at once."
+        ],
+        "ar": [
+            "سابقًا كان التاريخ يُقرأ من الصورة ويُعرض مثل أي خانة أخرى. في بعض الفواتير قُرئت السنة أقدم بسنة، أو تبادل اليوم والشهر مكانيهما، وحُفظت الفاتورة هكذا.",
+            "التاريخ الخاطئ يضع الفاتورة في شهر خاطئ وفترة ضريبة خاطئة. وفي صفحة العهدة النقدية للسائق كانت تبدو مفقودة، لأن تلك الصفحة تعرض فواتيره من الشهر الذي يسبق أول عهدة له.",
+            "الآن يُخبَر القارئ بتاريخ اليوم، فيخطئ في السنة أقل. والشاشة نفسها تتحقق من التاريخ: إذا كان قبل أكثر من 3 أشهر، يقول ذلك مربع أصفر تحت التاريخ، بالكلمات ومع السنة.",
+            "إذا كان اليوم نفسه في هذه السنة مناسبًا، أو اليوم والشهر بالعكس، يعرض المربع ذلك التاريخ كزر. ضغطة واحدة تغيّر التاريخ ويختفي المربع.",
+            "إذا كانت الورقة تحمل التاريخ القديم فعلًا، ضع علامة على «نظرت إلى الورقة» واحفظ. إذا غيّرت التاريخ مرة أخرى تُزال العلامة، حتى يُنظر في كل تاريخ قديم.",
+            "التاريخ الذي بعد اليوم لا يُحفظ أبدًا. صحّحه من الورقة.",
+            "التصحيح الثاني: الفاتورة المحسوبة على عهدة السائق كانت تحتفظ بنسختها من التاريخ. تصحيح التاريخ في المصروفات كان يغيّر المبلغ في عهدته ولا يغيّر التاريخ، فبقي كشفه يعرض السنة القديمة. الآن يتبعه التاريخ، حتى بعد الإقفال. الإقفال ما زال يقفل المبلغ.",
+            "الفواتير المحفوظة بسنة خاطئة قبل اليوم لا تتغير من تلقاء نفسها: افتح كل واحدة في المصروفات وصحّح تاريخها من الورقة. كشف السائق يتبعها فورًا."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expenses, then press \"Scan a bill\". Choose the driver and take the photo of the bill.",
+            "If an amber box appears under Date, read the date in the box and compare it with the paper: the day, the month and the year.",
+            "If the box offers the right date, press \"Change it to\" that date. If not, type the right date in the Date box.",
+            "If the paper really says the old date, tick \"I looked at the paper\".",
+            "Press \"Save and scan next\".",
+            "To correct a bill that is already saved: open it in Expenses, change the Date and save. The driver's Petty Cash page and his statement show the new date."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم المصروفات، ثم اضغط «مسح فاتورة». اختر السائق وصوّر الفاتورة.",
+            "إذا ظهر مربع أصفر تحت التاريخ، اقرأ التاريخ الذي في المربع وقارنه بالورقة: اليوم والشهر والسنة.",
+            "إذا عرض المربع التاريخ الصحيح، اضغط «غيّره إلى» ذلك التاريخ. وإلا اكتب التاريخ الصحيح في خانة التاريخ.",
+            "إذا كانت الورقة تحمل التاريخ القديم فعلًا، ضع علامة على «نظرت إلى الورقة».",
+            "اضغط «حفظ ومسح التالي».",
+            "لتصحيح فاتورة محفوظة: افتحها في المصروفات، غيّر التاريخ واحفظ. صفحة العهدة النقدية للسائق وكشفه يعرضان التاريخ الجديد."
+        ]
+    },
+    "images": [
+        {
+            "before": "date-before.png",
+            "after": "date-after.png",
+            "caption": {
+                "en": "A bill whose year was read a year back. Before: the date is shown like any other and can be saved. After: the box under the date says it is more than 3 months ago and offers the same day in this year.",
+                "ar": "فاتورة قُرئت سنتها أقدم بسنة. قبل: يظهر التاريخ مثل أي تاريخ آخر ويمكن حفظه. بعد: المربع تحت التاريخ يقول إنه قبل أكثر من 3 أشهر ويعرض اليوم نفسه في هذه السنة."
+            }
+        }
+    ]
+}

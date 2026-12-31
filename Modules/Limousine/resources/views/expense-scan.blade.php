@@ -207,8 +207,31 @@
                     @endif
                     <div>
                         <label class="{{ $lbl }}">{{ __('Date') }} <span class="text-red-500">*</span></label>
-                        <x-date-field wire:model="date" class="o-input w-full" />
+                        <x-date-field wire:model.live="date" class="o-input w-full" />
                         @error('date') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @if ($dateProblem !== null)
+                            {{-- A year read wrongly, or the day and the month swapped: settled before it is saved. --}}
+                            <div class="mt-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-300" data-scan-date-check="{{ $dateProblem }}">
+                                <p class="font-semibold">
+                                    @if ($dateProblem === 'future')
+                                        {{ __('This date is after today: :date.', ['date' => $dateWords]) }}
+                                    @else
+                                        {{ __('This date is more than 3 months ago: :date.', ['date' => $dateWords]) }}
+                                    @endif
+                                </p>
+                                <p class="mt-0.5 text-xs">{{ __('Look at the day, the month and the year on the paper.') }}</p>
+                                @foreach ($dateFixes as $fix)
+                                    <button type="button" wire:click="useDate('{{ $fix['date'] }}')" wire:loading.attr="disabled" class="o-btn-primary mt-2 w-full justify-center py-2.5" data-scan-date-fix="{{ $fix['date'] }}">{{ __('Change it to :date', ['date' => $fix['words']]) }}</button>
+                                @endforeach
+                                @if ($dateProblem !== 'future')
+                                    <label class="mt-3 flex items-start gap-2 font-semibold" data-scan-date-confirm>
+                                        <input type="checkbox" wire:model="dateConfirmed" class="mt-0.5 size-5 rounded border-amber-500 text-amber-600">
+                                        <span>{{ __('I looked at the paper: :date is right.', ['date' => $dateWords]) }}</span>
+                                    </label>
+                                    @error('dateConfirmed') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
+                                @endif
+                            </div>
+                        @endif
                     </div>
                     <div>
                         <label class="{{ $lbl }}">{{ __('Category') }}</label>

@@ -9,6 +9,7 @@ use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +25,7 @@ use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Services\BillScanner;
 use Modules\Limousine\Services\ScannedBillDuplicates;
+use Modules\Limousine\Support\BillDateCheck;
 
 /**
  * Scan a bill: take a photo, check what was read, save it as an expense.
@@ -131,6 +133,12 @@ final class ExpenseScan extends Component
      */
     public bool $notDuplicate = false;
 
+    /**
+     * The person looked at the paper and says its date really is this old
+     * ({@see BillDateCheck}). Withdrawn whenever the date changes.
+     */
+    public bool $dateConfirmed = false;
+
     protected function accessModelKey(): string
     {
         return 'limousine.expense';
@@ -194,6 +202,7 @@ final class ExpenseScan extends Component
         $this->notes = (string) $draft['notes'];
         $this->bill_no = (string) ($draft['bill_no'] ?? '');
         $this->notDuplicate = false;
+        $this->dateConfirmed = false;
         $this->resetValidation();
     }
 
@@ -255,6 +264,7 @@ final class ExpenseScan extends Component
         $this->notes = (string) ($draft['notes'] ?? '');
         $this->bill_no = (string) ($draft['bill_no'] ?? '');
         $this->notDuplicate = false;
+        $this->dateConfirmed = false;
         $this->resetValidation();
     }
 
@@ -336,7 +346,7 @@ final class ExpenseScan extends Component
     private function clear(): void
     {
         $this->alreadyThere = [];
-        $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate', 'bill_no', 'notDuplicate']);
+        $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate', 'bill_no', 'notDuplicate', 'dateConfirmed']);
         $this->category = 'other';
         $this->vat_rate = '0';
         $this->resetValidation();
@@ -420,6 +430,22 @@ final class ExpenseScan extends Component
         }
 
         return LimoDriver::query()->whereKey((int) $this->driver)->exists() ? (int) $this->driver : null;
+    }
+
+    /** A changed date is a new question: the earlier "it is right" no longer stands. */
+    public function updatedDate(): void
+    {
+        $this->dateConfirmed = false;
+        $this->resetValidation(['date', 'dateConfirmed']);
+    }
+
+    /** One press on a date the screen offered in place of one that looks wrong. */
+    public function useDate(string $date): void
+    {
+        if (in_array($date, BillDateCheck::fixes($this->date), true)) {
+            $this->date = $date;
+            $this->updatedDate();
+        }
     }
 
     /** Choosing another currency looks up its rate; the rate box stays editable. */
@@ -565,6 +591,20 @@ final class ExpenseScan extends Component
             'net_amount' => __('Amount before VAT'), 'vat_rate' => __('VAT'), 'notes' => __('Notes'),
             'currency' => __('Currency'), 'exchange_rate' => __('Exchange rate'), 'bill_no' => __('Bill number'),
         ]);
+
+        // A date that looks wrong (the year read a year back, the day and the
+        // month swapped) is settled before anything is compared or saved.
+        $dateProblem = BillDateCheck::problem($this->date);
+        if ($dateProblem === BillDateCheck::FUTURE) {
+            $this->addError('date', __('The date is after today. Correct it from the paper.'));
+
+            return null;
+        }
+        if ($dateProblem === BillDateCheck::OLD && ! $this->dateConfirmed) {
+            $this->addError('dateConfirmed', __('Check the date first: change it, or tick the box if the paper really says this date.'));
+
+            return null;
+        }
 
         // The same bill twice: the same photo or bill number is never saved
         // again; the same supplier, date and total needs a person's word.
@@ -725,6 +765,16 @@ final class ExpenseScan extends Component
         return $repeats >= ScannedBillDuplicates::PILE ? $repeats : 0;
     }
 
+    /** A date as a person reads it, with the year in full: 24 October 2025. */
+    private static function dateWords(string $date): string
+    {
+        try {
+            return $date !== '' ? Carbon::parse($date)->translatedFormat('j F Y') : '';
+        } catch (\Throwable) {
+            return $date;
+        }
+    }
+
     public function render(): View
     {
         $net = is_numeric($this->net_amount) ? max(0.0, (float) $this->net_amount) : 0.0;
@@ -756,6 +806,10 @@ final class ExpenseScan extends Component
                 ? __('Office bill, no driver')
                 : (string) (LimoDriver::query()->whereKey((int) $this->driver)->value('name') ?? ''),
             'reviewing' => $this->token !== '' || $this->billId > 0,
+            // A date that looks wrong, and the dates the paper most likely says.
+            'dateProblem' => ($this->token !== '' || $this->billId > 0) ? BillDateCheck::problem($this->date) : null,
+            'dateWords' => self::dateWords($this->date),
+            'dateFixes' => array_map(static fn (string $fix): array => ['date' => $fix, 'words' => self::dateWords($fix)], BillDateCheck::fixes($this->date)),
             'billPhoto' => $this->billId > 0 ? url('/app/limousine/expense/driver-bill/' . $this->billId . '/photo') : null,
             // The number this bill will get, to write on the paper.
             'nextReference' => $this->token !== '' ? LimoExpense::nextReference() : '',

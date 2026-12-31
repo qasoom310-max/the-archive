@@ -42,13 +42,21 @@
                 <tr><td>{{ $l->date?->isoFormat('DD-MMM-YYYY') }}</td><td>{{ __('Bill') }}</td><td>{{ trim(($l->expense->reference ?? '') . ' · ' . $l->category . ' · ' . str_replace((string) ($l->expense->reference ?? "\0"), '', (string) ($l->description ?? '')), ' ·') }}</td><td></td><td class="n">{{ $m((float) $l->amount) }}</td></tr>
             @endforeach
             @foreach ($moves as $mv)
-                <tr><td>{{ $mv->date?->isoFormat('DD-MMM-YYYY') }}</td><td>{{ $mv->kind === 'returned' ? __('Cash returned') : __('Not collected') }}</td><td>{{ trim($mv->by . ' · ' . ($mv->notes ?? ''), ' ·') }}</td><td></td><td class="n">{{ $m((float) $mv->amount) }}</td></tr>
+                @if ($mv->isOpening())
+                    @php $held = $mv->kind === \Modules\Limousine\Models\LimoPettyMove::KIND_OPENING_HELD; @endphp
+                    <tr><td>{{ $mv->date?->isoFormat('DD-MMM-YYYY') }}</td><td>{{ __('Opening balance') }}</td><td>{{ trim(($held ? __('He held our cash before we started here') : __('We owed him before we started here')) . ' · ' . $mv->by . ' · ' . ($mv->notes ?? ''), ' ·') }}</td><td class="n">{{ $held ? $m((float) $mv->amount) : '' }}</td><td class="n">{{ $held ? '' : $m((float) $mv->amount) }}</td></tr>
+                @else
+                    <tr><td>{{ $mv->date?->isoFormat('DD-MMM-YYYY') }}</td><td>{{ $mv->kind === 'returned' ? __('Cash returned') : __('Not collected') }}</td><td>{{ trim($mv->by . ' · ' . ($mv->notes ?? ''), ' ·') }}</td><td></td><td class="n">{{ $m((float) $mv->amount) }}</td></tr>
+                @endif
             @endforeach
         </tbody>
     </table>
 
     <table class="sum" style="width: 340px; margin-inline-start: auto;">
-        <tr><td>{{ __('Carried from before') }}</td><td class="n">{{ $m($closing->opening) }}</td></tr>
+        {{-- An opening balance this closing took in is inside its "opening" figure: shown as its own line. --}}
+        @php $openingIn = round((float) $moves->filter(fn ($mv) => $mv->isOpening())->sum(fn ($mv) => $mv->effect()), 3); @endphp
+        <tr><td>{{ __('Carried from before') }}</td><td class="n">{{ $m(round($closing->opening - $openingIn, 3)) }}</td></tr>
+        @if (abs($openingIn) > 0.0005)<tr><td>{{ __('Opening balance') }}</td><td class="n">{{ $openingIn < 0 ? '−' : '+' }} {{ $m(abs($openingIn)) }}</td></tr>@endif
         <tr><td>{{ __('Cash given') }}</td><td class="n">+ {{ $m($closing->given) }}</td></tr>
         <tr><td>{{ __('His bills') }}</td><td class="n">− {{ $m($closing->bills) }}</td></tr>
         <tr><td>{{ __('Cash returned') }}</td><td class="n">− {{ $m($closing->returned) }}</td></tr>

@@ -370,9 +370,12 @@ final class PettyCash extends Component
             'canManage' => PettyCashService::mayManage(Auth::user()),
             'report' => $this->tab === 'report' ? $this->report($petty) : null,
             'statement' => $this->tab === 'float' ? $this->floatStatement($petty) : null,
-            // Drivers who were ever given petty cash.
+            // Drivers who were ever given petty cash, or have an opening balance.
             'statementDrivers' => $this->tab === 'driver'
-                ? LimoDriver::query()->whereIn('id', LimoPettyAdvance::query()->select('driver_id'))->orderBy('name')->get(['id', 'name'])
+                ? LimoDriver::query()->where(static fn ($q) => $q
+                    ->whereIn('id', LimoPettyAdvance::query()->select('driver_id'))
+                    ->orWhereIn('id', \Modules\Limousine\Models\LimoPettyMove::query()->whereNull('voided_at')->select('driver_id')))
+                    ->orderBy('name')->get(['id', 'name'])
                 : collect(),
             // The owner and the accountant see Delete beside each cash given on
             // the statement, and beside each top-up on the office cash history.

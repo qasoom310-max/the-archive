@@ -1,0 +1,85 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Petty Cash: a driver's opening balance from before we started here",
+        "ar": "العهدة النقدية: الرصيد الافتتاحي للسائق من قبل بدء العمل بهذا النظام"
+    },
+    "points": {
+        "en": [
+            "A driver's Petty Cash page has a new button beside \"Give cash\": \"Opening balance\". Use it for what stood between you and the driver before you started using this system.",
+            "Choose plus or minus: \"+ He held our cash\" or \"− We owed him\", then the amount and the date. It changes what the driver holds. It does not take money from the office cash.",
+            "One opening balance per driver. The owner and the accountant enter it, and can cancel it until the driver's next closing."
+        ],
+        "ar": [
+            "في صفحة العهدة النقدية للسائق زر جديد بجانب «إعطاء نقد»: «الرصيد الافتتاحي». استخدمه لما كان بينكم وبين السائق قبل بدء العمل بهذا النظام.",
+            "اختر موجباً أو سالباً: «+ كان معه نقدنا» أو «− كان له علينا»، ثم المبلغ والتاريخ. يغيّر ما مع السائق. ولا يأخذ مالاً من نقد المكتب.",
+            "رصيد افتتاحي واحد لكل سائق. يدخله المالك والمحاسب، ويمكنهما إلغاؤه حتى الإغلاق التالي للسائق."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, a driver's petty cash here started from zero on the day of his first cash. Cash he already held from before, or money you already owed him, had no place to go, so \"He holds\" or \"We owe him\" was wrong by that amount.",
+            "The only ways to move the figure were \"Give cash\", which takes money from the office cash, or \"Not collected\", which says the money is lost. Neither is true for an old balance.",
+            "Now the opening balance is its own entry. \"He held our cash\" is added to what he holds. \"We owed him\" comes off what he holds.",
+            "The office cash stays as it is, because no money was handed over on that day.",
+            "The entry is the first line in \"His cash and bills\", with the name of who entered it. His statement starts from it under \"Opening balance\", the month report carries it under \"Carried from before\", and his closing slip shows it on its own line. It is never counted as cash given or as \"Not collected\".",
+            "A driver has one opening balance. If it is wrong, cancel it from the three dots on its line and enter the right one. After his next closing it is locked, like every cash and bill.",
+            "The date is set to the day before his first cash. Change it if your old record says another day. A date after today is refused.",
+            "Take the amount from your old record. Every entry and every cancel is kept in the activity log with the name of who made it.",
+            "After a driver's first closing the button moves under the three dots at the top of his page."
+        ],
+        "ar": [
+            "سابقاً كانت العهدة النقدية للسائق تبدأ هنا من الصفر في يوم أول نقد يُعطى له. النقد الذي كان معه من قبل، أو المال الذي كان له عليكم، لم يكن له مكان، فكان «معه» أو «له علينا» خاطئاً بذلك المبلغ.",
+            "الطريقتان الوحيدتان لتحريك الرقم كانتا «إعطاء نقد»، وهو يأخذ مالاً من نقد المكتب، أو «غير محصَّل»، وهو يعني أن المال ضاع. وكلاهما غير صحيح لرصيد قديم.",
+            "الآن الرصيد الافتتاحي قيد مستقل. «كان معه نقدنا» يُضاف إلى ما معه. «كان له علينا» يُخصم ممّا معه.",
+            "نقد المكتب يبقى كما هو، لأنه لم يُسلَّم أي مال في ذلك اليوم.",
+            "القيد هو أول سطر في «نقده وفواتيره»، مع اسم من أدخله. كشفه يبدأ منه تحت «الرصيد الافتتاحي»، وتقرير الشهر يرحّله تحت «مرحّل من السابق»، وإيصال الإغلاق يعرضه في سطر مستقل. ولا يُحسب أبداً كنقد معطى ولا كـ«غير محصَّل».",
+            "للسائق رصيد افتتاحي واحد. إذا كان خاطئاً، ألغِه من النقاط الثلاث على سطره وأدخل الصحيح. بعد الإغلاق التالي يُقفل، مثل كل نقد وفاتورة.",
+            "التاريخ يُضبط على اليوم السابق لأول نقد أُعطي له. غيّره إذا كان سجلّكم القديم يذكر يوماً آخر. التاريخ الذي بعد اليوم يُرفض.",
+            "خذ المبلغ من سجلّكم القديم. كل إدخال وكل إلغاء يُحفظ في سجل النشاط مع اسم من قام به.",
+            "بعد أول إغلاق للسائق ينتقل الزر إلى النقاط الثلاث في أعلى صفحته."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, then press the driver's name.",
+            "Press \"Opening balance\", beside \"Give cash\".",
+            "Choose \"+ He held our cash\" if he had company cash from before. Choose \"− We owed him\" if his balance was minus: he had paid from his own pocket.",
+            "Type the amount from your old record. Check the date. Add a note if you want, for example where the figure comes from.",
+            "Press \"Save\". The figure at the top changes and the opening balance is the first line in the list.",
+            "Entered by mistake? Press the three dots on its line, then \"Cancel this entry\", and enter it again."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم العهدة النقدية، ثم اضغط اسم السائق.",
+            "اضغط «الرصيد الافتتاحي»، بجانب «إعطاء نقد».",
+            "اختر «+ كان معه نقدنا» إذا كان معه نقد الشركة من قبل. اختر «− كان له علينا» إذا كان رصيده سالباً: دفع من جيبه.",
+            "اكتب المبلغ من سجلّكم القديم. تحقق من التاريخ. أضف ملاحظة إن أردت، مثلاً من أين جاء الرقم.",
+            "اضغط «حفظ». يتغيّر الرقم في الأعلى ويصبح الرصيد الافتتاحي أول سطر في القائمة.",
+            "أُدخل بالخطأ؟ اضغط النقاط الثلاث على سطره، ثم «إلغاء هذا القيد»، وأدخله من جديد."
+        ]
+    },
+    "images": [
+        {
+            "before": "opening-before.png",
+            "after": "opening-after.png",
+            "caption": {
+                "en": "A driver's Petty Cash page. Before: \"Give cash\" and \"Close\" only. After: the \"Opening balance\" button beside \"Give cash\".",
+                "ar": "صفحة العهدة النقدية للسائق. قبل: «إعطاء نقد» و«إغلاق» فقط. بعد: زر «الرصيد الافتتاحي» بجانب «إعطاء نقد»."
+            }
+        },
+        {
+            "after": "dialog-after.png",
+            "caption": {
+                "en": "The box: plus or minus, the amount, the date and a note.",
+                "ar": "المربع: موجب أو سالب، المبلغ، التاريخ وملاحظة."
+            }
+        },
+        {
+            "after": "entered-after.png",
+            "caption": {
+                "en": "After saving a minus balance (\"We owed him\"): it has its own figure at the top with the minus sign, and is the first line in the list.",
+                "ar": "بعد حفظ رصيد سالب («كان له علينا»): له رقمه في الأعلى مع علامة السالب، وهو أول سطر في القائمة."
+            }
+        }
+    ]
+}

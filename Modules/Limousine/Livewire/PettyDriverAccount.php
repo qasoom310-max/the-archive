@@ -32,7 +32,9 @@ use RuntimeException;
  *  - give cash, change his limit: whoever runs the desk ({@see PettyCashService::mayManage()});
  *  - bills, cash returned, close: the accountant ({@see PettyCashService::mayConfirm()});
  *  - put back a bill marked "not from the cash we gave him": whoever marked it, or the owner;
- *  - not collected, undo a closing, remove a bill, void an entry: the owner only.
+ *  - not collected, undo a closing, remove a bill, void an entry: the owner only;
+ *  - his opening balance (enter it, cancel it until his next closing): the
+ *    owner and the accountant ({@see PettyCashService::mayEnterOpening()}).
  */
 #[Layout('components.layouts.app')]
 #[Title('Driver petty cash')]
@@ -43,8 +45,11 @@ final class PettyDriverAccount extends Component
     #[Locked]
     public int $driverId = 0;
 
-    /** Which dialog is open: give · returned · written_off · limit · close, or empty. */
+    /** Which dialog is open: give · returned · written_off · limit · close · opening, or empty. */
     public string $dialog = '';
+
+    /** The opening balance dialog, which way: `held` he held our cash · `owed` we owed him. */
+    public string $way = 'held';
 
     public string $amount = '';
 
@@ -87,6 +92,7 @@ final class PettyDriverAccount extends Component
             'give', 'limit' => PettyCashService::mayManage(Auth::user()),
             'returned', 'close' => PettyCashService::mayConfirm(Auth::user()),
             'written_off' => self::isOwner(),
+            'opening' => PettyCashService::mayEnterOpening(Auth::user()),
             default => false,
         };
         abort_unless($allowed, 403);
@@ -97,7 +103,9 @@ final class PettyDriverAccount extends Component
         $this->guardDialog($dialog);
         $account = $petty->driverAccount($this->driverId);
         $this->dialog = $dialog;
-        $this->date = now()->format('Y-m-d');
+        // An opening balance is from the day before his first cash here.
+        $this->date = $dialog === 'opening' ? $petty->openingDay($this->driverId) : now()->format('Y-m-d');
+        $this->way = 'held';
         $this->notes = '';
         $this->notice = '';
         $this->amount = match ($dialog) {
@@ -128,6 +136,30 @@ final class PettyDriverAccount extends Component
             $this->notice = $closing === null
                 ? __('Nothing new to close.')
                 : __('Closed as :number. Everything before it is locked.', ['number' => $closing->number()]);
+
+            return;
+        }
+
+        if ($dialog === 'opening') {
+            $this->validate([
+                'way' => ['required', 'in:held,owed'],
+                'amount' => ['required', 'numeric', 'min:0.001', 'max:100000'],
+                'date' => ['required', 'date'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+            ], [], ['amount' => __('Amount'), 'date' => __('Date'), 'notes' => __('Note')]);
+
+            $amount = (float) $this->amount;
+            $problem = $petty->openingProblem($this->driverId, $amount, $this->date);
+            if ($problem !== null || $petty->enterOpening($this->driverId, $this->way === 'held', $amount, $this->date, $this->notes, $this->me()) === null) {
+                $this->addError('amount', $problem ?? __('This opening balance could not be saved. Check the amount.'));
+
+                return;
+            }
+            $this->dialog = '';
+            $this->notice = ($this->way === 'held'
+                ? __('Opening balance saved: :driver held :amount before we started here.', ['driver' => $driver->name, 'amount' => $money($amount)])
+                : __('Opening balance saved: we owed :driver :amount before we started here.', ['driver' => $driver->name, 'amount' => $money($amount)]))
+                . ' ' . __('The office cash is not changed.');
 
             return;
         }
@@ -294,13 +326,17 @@ final class PettyDriverAccount extends Component
             ?? __('Noted: they are two different bills.');
     }
 
-    /** The owner takes back a cash-returned or not-collected entry made by mistake. */
+    /**
+     * The owner takes back a cash-returned or not-collected entry made by
+     * mistake. An opening balance: the owner, and the accountant.
+     */
     public function voidMove(int $moveId, PettyCashService $petty): void
     {
         $this->guardAccess(Permission::Write);
-        abort_unless(self::isOwner(), 403);
 
         $move = LimoPettyMove::query()->whereKey($moveId)->where('driver_id', $this->driverId)->first();
+        abort_unless($move?->isOpening() ? PettyCashService::mayEnterOpening(Auth::user()) : self::isOwner(), 403);
+
         $this->notice = $move !== null && $petty->voidMove($move, $this->me())
             ? __('The entry is cancelled and no longer counts.')
             : __('That entry is locked by a closing. Undo the closing first.');
@@ -343,6 +379,9 @@ final class PettyDriverAccount extends Component
             'canGive' => $write && PettyCashService::mayManage(Auth::user()),
             'canBills' => $canBills,
             'isOwner' => $write && self::isOwner(),
+            // His opening balance: the owner and the accountant enter it, once.
+            'canOpening' => $write && PettyCashService::mayEnterOpening(Auth::user()),
+            'openingEntry' => $petty->openingFor($this->driverId),
             // Delete beside a cash given: the owner and the accountant.
             'canDeleteCash' => PettyCashService::mayDeleteCash(Auth::user()),
             // Taking a bill off his cash: the owner and the accountant.

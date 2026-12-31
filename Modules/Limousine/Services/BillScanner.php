@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Support\BillReader;
+use Modules\Limousine\Support\PrintedBillDate;
 use Modules\WhatsApp\Models\AssistantConfiguration;
 
 /**
@@ -30,6 +31,16 @@ final class BillScanner
     public const DISK = 'local';
 
     public const FOLDER = 'limo_expense_bills';
+
+    /**
+     * What a draft said until 2026-12-31, when an unread date was filled with
+     * the day of the scan (in the language of whoever scanned it). A draft
+     * still waiting with this note carries a date nobody read.
+     */
+    private const OLD_TODAY_NOTES = [
+        'The date could not be read, so today is entered.',
+        'تعذّرت قراءة التاريخ، فأُدخل تاريخ اليوم.',
+    ];
 
     /** The key the WhatsApp assistant already uses, or '' when none is saved. */
     public static function apiKey(): string
@@ -63,9 +74,9 @@ final class BillScanner
     }
 
     /**
-     * @param array{readable: bool, date: string, payee: string, category: string, net_amount: float, vat_amount: float, total: float, currency: string, description: string, bill_no?: string} $read
+     * @param array{readable: bool, date: string, date_printed: string, date_certain: bool, payee: string, category: string, net_amount: float, vat_amount: float, total: float, currency: string, description: string, bill_no?: string} $read
      *
-     * @return array{readable: bool, date: string, payee: string, category: string, currency: string, net_amount: float, vat_rate: int, vat_amount: float, total: float, notes: string, check: list<string>, bill_no: string}
+     * @return array{readable: bool, date: string, payee: string, category: string, currency: string, net_amount: float, vat_rate: int, vat_amount: float, total: float, notes: string, check: list<string>, bill_no: string} `date` is '' when it was not read for sure
      */
     public function draft(array $read): array
     {
@@ -104,21 +115,12 @@ final class BillScanner
             }
         }
 
-        $date = '';
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $read['date']) === 1) {
-            try {
-                $parsed = Carbon::createFromFormat('!Y-m-d', $read['date']);
-                // A date far from today is more likely misread than real.
-                if ($parsed !== null && $parsed->format('Y-m-d') === $read['date'] && $parsed->between(Carbon::today()->subYears(2), Carbon::today()->addDay())) {
-                    $date = $read['date'];
-                }
-            } catch (\Throwable) {
-                $date = '';
-            }
-        }
+        // Never a guess, and never today's date in its place: staff accept
+        // whatever a box already says. An unread date leaves the box empty,
+        // and the bill cannot be saved until a person types it from the paper.
+        $date = self::certainDate($read);
         if ($date === '') {
-            $date = Carbon::today()->toDateString();
-            $check[] = __('The date could not be read, so today is entered.');
+            $check[] = self::dateNotRead();
         }
 
         $categories = array_column(LimoExpense::categoryOptions(), 'value');
@@ -153,6 +155,78 @@ final class BillScanner
             // The number printed on the bill: what tells two bills apart.
             'bill_no' => mb_substr(trim((string) ($read['bill_no'] ?? '')), 0, 60),
         ];
+    }
+
+    /** Said on the scan screen when the date box is left empty. */
+    public static function dateNotRead(?string $locale = null): string
+    {
+        return (string) __('The date could not be read for sure, so the date box is left empty. Type it from the paper.', [], $locale);
+    }
+
+    /**
+     * Is this line that note? In either language: a driver's photo is read in
+     * one language and may be checked by someone who works in the other.
+     */
+    public static function isDateNote(string $line): bool
+    {
+        return in_array($line, [self::dateNotRead('en'), self::dateNotRead('ar')], true);
+    }
+
+    /**
+     * The date for the date box: the reader's date only when every check
+     * agrees, otherwise '' (never today, never a filled-in year).
+     *
+     * Kept only when the reader says it is sure of every digit, AND the
+     * characters it copied from the paper say the same date when read here by
+     * fixed rules ({@see PrintedBillDate}), AND the date is a real day no more
+     * than two years back and not after today. A reader that made the date up
+     * has no printed characters that agree with it.
+     *
+     * @param array{date: string, date_printed: string, date_certain: bool, ...} $read
+     */
+    private static function certainDate(array $read): string
+    {
+        $date = trim($read['date']);
+        if (! $read['date_certain'] || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return '';
+        }
+
+        if (PrintedBillDate::parse($read['date_printed']) !== $date) {
+            return '';
+        }
+
+        try {
+            $parsed = Carbon::createFromFormat('!Y-m-d', $date);
+        } catch (\Throwable) {
+            return '';
+        }
+
+        // A date far from today is more likely misread than real.
+        return $parsed !== null && $parsed->format('Y-m-d') === $date
+            && $parsed->between(Carbon::today()->subYears(2), Carbon::today()->addDay()) ? $date : '';
+    }
+
+    /**
+     * A draft made before the date rule above, still waiting to be checked
+     * (a driver's photo, a scan parked minutes ago): when it says its date
+     * was not read, the date it carries is the day it was scanned. That date
+     * is taken out and the note replaced, as if it had been read today.
+     *
+     * @param array<string, mixed> $draft
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutGuessedDate(array $draft): array
+    {
+        $check = is_array($draft['check'] ?? null) ? array_values(array_filter($draft['check'], 'is_string')) : [];
+        $kept = array_values(array_filter($check, static fn (string $line): bool => ! in_array($line, self::OLD_TODAY_NOTES, true)));
+        if (count($kept) === count($check)) {
+            return $draft;
+        }
+
+        $kept[] = self::dateNotRead();
+
+        return ['date' => '', 'check' => $kept] + $draft;
     }
 
     /**

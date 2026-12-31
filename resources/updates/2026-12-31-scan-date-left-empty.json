@@ -1,0 +1,65 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Scan a bill: when the date is not read for sure, the date box stays empty",
+        "ar": "مسح فاتورة: إذا لم يُقرأ التاريخ بشكل مؤكد تبقى خانة التاريخ فارغة"
+    },
+    "points": {
+        "en": [
+            "Scan a bill no longer fills in a date it is not sure of. When the date on the photo is not read for sure, the date box stays empty.",
+            "A red box under the date says \"Type the date from the paper: day, month and year.\" The bill cannot be saved until you type it.",
+            "The same holds for a bill photo sent by a driver, and for driver photos that were already waiting."
+        ],
+        "ar": [
+            "مسح الفاتورة لم يعد يكتب تاريخاً غير متأكد منه. إذا لم يُقرأ التاريخ في الصورة بشكل مؤكد تبقى خانة التاريخ فارغة.",
+            "مربع أحمر تحت التاريخ يقول «اكتب التاريخ من الورقة: اليوم والشهر والسنة». لا يمكن حفظ الفاتورة حتى تكتبه.",
+            "وينطبق ذلك على صورة الفاتورة التي يرسلها السائق، وعلى صور السائقين التي كانت تنتظر من قبل."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, when the date on a photo could not be read, the screen entered today's date by itself, with one small line at the top saying so. It was easy to press Save without looking, and the bill was saved under the wrong day.",
+            "When only the year was missing or faded, the reader filled in a year by itself. That is how bills ended up under the wrong year.",
+            "Now nothing is guessed. The date is filled in only when the day, the month and the year are all printed on the bill and read clearly.",
+            "The date is checked a second time against the characters printed on the paper. If the two do not say the same date, the box is left empty.",
+            "An empty date box is on purpose. Look at the paper and type the date: day, month and year.",
+            "A date you type is still checked as before: a date more than 3 months ago is asked about, and a date after today is not saved.",
+            "The amount, the supplier and the other boxes work as before."
+        ],
+        "ar": [
+            "سابقاً، إذا تعذّرت قراءة التاريخ في الصورة، كانت الشاشة تكتب تاريخ اليوم من نفسها، مع سطر صغير في الأعلى يذكر ذلك. وكان من السهل الضغط على حفظ دون النظر، فتُحفظ الفاتورة في يوم خاطئ.",
+            "وإذا كانت السنة فقط ناقصة أو باهتة، كان القارئ يكتب سنة من نفسه. وهكذا حُفظت فواتير في سنة خاطئة.",
+            "الآن لا يُخمَّن شيء. يُكتب التاريخ فقط إذا كان اليوم والشهر والسنة مطبوعة كلها على الفاتورة ومقروءة بوضوح.",
+            "ويُراجَع التاريخ مرة ثانية مع الأحرف المطبوعة على الورقة. إذا لم يتطابقا تُترك الخانة فارغة.",
+            "خانة التاريخ الفارغة مقصودة. انظر إلى الورقة واكتب التاريخ: اليوم والشهر والسنة.",
+            "التاريخ الذي تكتبه يُراجَع كما كان: التاريخ الأقدم من 3 أشهر يُسأل عنه، والتاريخ الذي بعد اليوم لا يُحفظ.",
+            "المبلغ والمورّد وباقي الخانات تعمل كما كانت."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expenses, then \"Scan a bill\", and take the photo as usual.",
+            "If the date box is empty and a red box is under it, the date was not read for sure.",
+            "Look at the paper. Type the date in the date box: day, month and year.",
+            "The red box goes away. Check the other boxes and press \"Save and scan next\" or \"Save and open it\".",
+            "If the date cannot be read on the paper either, ask the driver or the shop. Do not enter today's date in its place."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم المصروفات، ثم «مسح فاتورة»، والتقط الصورة كالعادة.",
+            "إذا كانت خانة التاريخ فارغة وتحتها مربع أحمر، فالتاريخ لم يُقرأ بشكل مؤكد.",
+            "انظر إلى الورقة. اكتب التاريخ في خانة التاريخ: اليوم والشهر والسنة.",
+            "يختفي المربع الأحمر. راجع باقي الخانات واضغط «حفظ ومسح التالي» أو «حفظ وفتحه».",
+            "إذا لم يكن التاريخ مقروءاً على الورقة أيضاً، اسأل السائق أو المحل. لا تكتب تاريخ اليوم بدلاً منه."
+        ]
+    },
+    "images": [
+        {
+            "before": "date-before.png",
+            "after": "date-after.png",
+            "caption": {
+                "en": "A bill whose date was not read. Before: today's date was entered by itself. After: the date box is empty and a red box asks for the date from the paper.",
+                "ar": "فاتورة لم يُقرأ تاريخها. قبل: كان تاريخ اليوم يُكتب من نفسه. بعد: خانة التاريخ فارغة ومربع أحمر يطلب التاريخ من الورقة."
+            }
+        }
+    ]
+}

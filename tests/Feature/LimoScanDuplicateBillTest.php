@@ -60,7 +60,7 @@ final class LimoScanDuplicateBillTest extends TestCase
 
             public function read(string $apiKey, string $model, string $image, string $mime): array
             {
-                return ['readable' => true, 'date' => now()->toDateString(), 'payee' => $this->payee, 'bill_no' => $this->billNo, 'category' => 'fuel',
+                return ['readable' => true, 'date' => now()->toDateString(), 'date_printed' => now()->format('d/m/Y'), 'date_certain' => true, 'payee' => $this->payee, 'bill_no' => $this->billNo, 'category' => 'fuel',
                     'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => $this->total, 'currency' => 'BHD', 'description' => ''];
             }
         });

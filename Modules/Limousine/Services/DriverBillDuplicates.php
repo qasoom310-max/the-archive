@@ -50,7 +50,8 @@ final class DriverBillDuplicates
      */
     public function lookalikes(LimoDriverBill $bill): array
     {
-        $draft = is_array($bill->draft) ? $bill->draft : [];
+        // A date nobody read (the day the photo was sent, on older drafts) is no date.
+        $draft = BillScanner::withoutGuessedDate(is_array($bill->draft) ? $bill->draft : []);
         $shop = self::shop((string) ($draft['payee'] ?? ''));
         $total = $bill->readTotal();
         $date = (string) ($draft['date'] ?? '');
@@ -64,7 +65,12 @@ final class DriverBillDuplicates
             ->whereKeyNot($bill->id)
             ->where('status', '!=', LimoDriverBill::STATUS_REJECTED)
             ->where(static function ($q) use ($date, $number, $draft): void {
-                $q->where('draft->date', $date);
+                // A date that was not read is unknown, not "the same day" as
+                // another unread one: such a bill is matched by its number only.
+                $q->whereRaw('1 = 0');
+                if ($date !== '') {
+                    $q->orWhere('draft->date', $date);
+                }
                 if ($number !== '') {
                     $q->orWhere('draft->bill_no', (string) $draft['bill_no']);
                 }
@@ -73,12 +79,12 @@ final class DriverBillDuplicates
 
         $expenseIds = [];
         foreach ($others as $other) {
-            $d = is_array($other->draft) ? $other->draft : [];
+            $d = BillScanner::withoutGuessedDate(is_array($other->draft) ? $other->draft : []);
             if (self::shop((string) ($d['payee'] ?? '')) !== $shop) {
                 continue;
             }
             $sameNumber = $number !== '' && self::number((string) ($d['bill_no'] ?? '')) === $number;
-            $sameFigures = (string) ($d['date'] ?? '') === $date && $other->readTotal() !== null
+            $sameFigures = $date !== '' && (string) ($d['date'] ?? '') === $date && $other->readTotal() !== null
                 && abs((float) $other->readTotal() - $total) < 0.0005
                 && (string) ($d['currency'] ?? 'BHD') === (string) ($draft['currency'] ?? 'BHD');
             // Two different bill numbers are two bills, whatever else matches.

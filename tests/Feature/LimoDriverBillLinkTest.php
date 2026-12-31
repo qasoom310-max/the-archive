@@ -56,7 +56,7 @@ final class LimoDriverBillLinkTest extends TestCase
         app()->instance(BillReader::class, new class implements BillReader {
             public function read(string $apiKey, string $model, string $image, string $mime): array
             {
-                return ['readable' => true, 'date' => now()->toDateString(), 'payee' => 'Demo Station', 'category' => 'fuel',
+                return ['readable' => true, 'date' => now()->toDateString(), 'date_printed' => now()->format('d/m/Y'), 'date_certain' => true, 'payee' => 'Demo Station', 'category' => 'fuel',
                     'net_amount' => 10.0, 'vat_amount' => 1.0, 'total' => 11.0, 'currency' => 'BHD', 'description' => 'Petrol'];
             }
         });

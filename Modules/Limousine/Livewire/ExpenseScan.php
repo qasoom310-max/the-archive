@@ -139,6 +139,13 @@ final class ExpenseScan extends Component
      */
     public bool $dateConfirmed = false;
 
+    /**
+     * The reader could not read this bill's date for sure, so the date box
+     * started empty: said beside the box until a date is typed. Server-set only.
+     */
+    #[Locked]
+    public bool $dateUnread = false;
+
     protected function accessModelKey(): string
     {
         return 'limousine.expense';
@@ -185,14 +192,16 @@ final class ExpenseScan extends Component
             return;
         }
 
-        $draft = $scan['draft'];
+        // A date nobody read is never shown as if it had been.
+        $draft = BillScanner::withoutGuessedDate($scan['draft']);
         $plain = static fn (float $v): string => $v > 0.0 ? rtrim(rtrim(number_format($v, 3, '.', ''), '0'), '.') : '';
 
         $this->token = $token;
         $this->savedReference = '';
         $this->alreadyThere = [];
         $this->check = array_values($draft['check']);
-        $this->date = (string) $draft['date'];
+        $this->date = self::readDate($draft);
+        $this->dateUnread = $this->date === '';
         $this->category = (string) $draft['category'];
         $this->currency = $this->knownCurrency((string) $draft['currency']);
         $this->exchange_rate = $this->rateFor($this->currency);
@@ -244,7 +253,8 @@ final class ExpenseScan extends Component
         $this->advance = '';
         $this->defaultAdvance();
 
-        $draft = is_array($bill->draft) ? $bill->draft : [];
+        // A date nobody read is never shown as if it had been.
+        $draft = BillScanner::withoutGuessedDate(is_array($bill->draft) ? $bill->draft : []);
         $plain = static fn (float $v): string => $v > 0.0 ? rtrim(rtrim(number_format($v, 3, '.', ''), '0'), '.') : '';
         $this->check = array_values(array_filter(is_array($draft['check'] ?? null) ? $draft['check'] : [], 'is_string'));
         if ($draft === []) {
@@ -254,7 +264,9 @@ final class ExpenseScan extends Component
         foreach (app(\Modules\Limousine\Services\DriverBillDuplicates::class)->lookalikes($bill) as $line) {
             $this->check[] = __('Looks like a bill already sent:') . ' ' . $line;
         }
-        $this->date = (string) ($draft['date'] ?? now()->toDateString());
+        // No reading, no date: it is typed from the photo, never today's by default.
+        $this->date = self::readDate($draft);
+        $this->dateUnread = $this->date === '';
         $this->category = (string) ($draft['category'] ?? 'other');
         $this->currency = $this->knownCurrency((string) ($draft['currency'] ?? 'BHD'));
         $this->exchange_rate = $this->rateFor($this->currency);
@@ -346,7 +358,7 @@ final class ExpenseScan extends Component
     private function clear(): void
     {
         $this->alreadyThere = [];
-        $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate', 'bill_no', 'notDuplicate', 'dateConfirmed']);
+        $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate', 'bill_no', 'notDuplicate', 'dateConfirmed', 'dateUnread']);
         $this->category = 'other';
         $this->vat_rate = '0';
         $this->resetValidation();
@@ -586,7 +598,10 @@ final class ExpenseScan extends Component
             'vat_rate' => ['required', 'in:' . implode(',', LimoExpense::VAT_RATES)],
             'notes' => ['nullable', 'string', 'max:1000'],
             'bill_no' => ['nullable', 'string', 'max:60'],
-        ], [], [
+        ], [
+            // An empty date box is on purpose: nothing is filled in for the person.
+            'date.required' => __('Type the date from the paper: day, month and year.'),
+        ], [
             'date' => __('Date'), 'category' => __('Category'), 'payee' => __('Paid to'),
             'net_amount' => __('Amount before VAT'), 'vat_rate' => __('VAT'), 'notes' => __('Notes'),
             'currency' => __('Currency'), 'exchange_rate' => __('Exchange rate'), 'bill_no' => __('Bill number'),
@@ -765,6 +780,22 @@ final class ExpenseScan extends Component
         return $repeats >= ScannedBillDuplicates::PILE ? $repeats : 0;
     }
 
+    /**
+     * The date a draft carries, only when it is a real day (Y-m-d); otherwise
+     * '' and the box stays empty for a person to fill.
+     *
+     * @param array<string, mixed> $draft
+     */
+    private static function readDate(array $draft): string
+    {
+        $date = is_string($draft['date'] ?? null) ? $draft['date'] : '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1) {
+            return '';
+        }
+
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $date : '';
+    }
+
     /** A date as a person reads it, with the year in full: 24 October 2025. */
     private static function dateWords(string $date): string
     {
@@ -810,6 +841,10 @@ final class ExpenseScan extends Component
             'dateProblem' => ($this->token !== '' || $this->billId > 0) ? BillDateCheck::problem($this->date) : null,
             'dateWords' => self::dateWords($this->date),
             'dateFixes' => array_map(static fn (string $fix): array => ['date' => $fix, 'words' => self::dateWords($fix)], BillDateCheck::fixes($this->date)),
+            // Once the date is typed, the note that the box was left empty has done its work.
+            'checkLines' => array_values(array_filter($this->check, fn (string $line): bool => trim($this->date) === '' || ! BillScanner::isDateNote($line))),
+            // The date box is empty: it has to be typed from the paper.
+            'dateMissing' => ($this->token !== '' || $this->billId > 0) && trim($this->date) === '',
             'billPhoto' => $this->billId > 0 ? url('/app/limousine/expense/driver-bill/' . $this->billId . '/photo') : null,
             // The number this bill will get, to write on the paper.
             'nextReference' => $this->token !== '' ? LimoExpense::nextReference() : '',

@@ -19,7 +19,7 @@ use RuntimeException;
  * same way. Effort `low`: this is reading a receipt, not reasoning about one.
  *
  * The bill is somebody else's text. Nothing printed on it is treated as an
- * instruction: the only thing that can come back is the ten fields below.
+ * instruction: the only thing that can come back is the twelve fields below.
  */
 final class ClaudeBillReader implements BillReader
 {
@@ -43,14 +43,22 @@ final class ClaudeBillReader implements BillReader
                 'content' => [
                     ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($image)]],
                     ['type' => 'text', 'text' => 'Read this bill. '
-                        // Without today's date, a year that is faded or not printed was
-                        // guessed, often a year back (21 bills saved under 2025). What is
-                        // printed is still copied: the hint is only for what cannot be read.
-                        . 'date: the bill date as YYYY-MM-DD. Today is ' . Carbon::today()->toDateString() . '. '
+                        // The date is never a guess (the owner, 2026-12-31: staff accept whatever
+                        // the box already says). Told to fill in a missing year, the reader put
+                        // 21 bills under 2025; so it now gives the date only when it is sure, with
+                        // the printed characters beside it, and BillScanner reads those characters
+                        // a second time by fixed rules. Anything less leaves the box empty.
+                        . 'date: the bill date as YYYY-MM-DD, but only when the day, the month and the year are all printed and you can '
+                        . 'read every digit of them clearly. Today is ' . Carbon::today()->toDateString() . '. '
                         . 'Bills here print the day first (day/month/year) and are never dated after today. '
                         . 'Copy the year as it is printed (a two-digit year such as 26 means 2026). When the bill prints both a Hijri and a '
-                        . 'Gregorian date, use the Gregorian one. Only when the year is not printed or cannot be read, give the most recent '
-                        . 'date with that day and month that is not after today. '
+                        . 'Gregorian date, use the Gregorian one. Give an empty string when no date is printed, when the year is not printed, '
+                        . 'when only a Hijri date is printed, or when any digit of the date is faded, cut off, covered or unclear: a person '
+                        . 'then types it from the paper. Never guess a date, never fill in a missing year, and never use today in its place. '
+                        . 'date_printed: the characters of that same date exactly as the bill prints them, before any conversion '
+                        . '(for example 24/10/2026, 24-Oct-26 or ٢٤/١٠/٢٠٢٦), without the time; an empty string whenever date is empty. '
+                        . 'date_certain: true only when date is filled and you are sure of every digit of the day, the month and the year; '
+                        . 'false otherwise. '
                         . 'payee: the shop or supplier name, in the language it is printed in. '
                         . 'bill_no: the bill, invoice or receipt number exactly as printed; an empty string when none is printed. '
                         . 'net_amount: the amount BEFORE VAT. vat_amount: the VAT. total: the amount paid, including VAT. '
@@ -76,6 +84,8 @@ final class ClaudeBillReader implements BillReader
                         'properties' => [
                             'readable' => ['type' => 'boolean'],
                             'date' => ['type' => 'string'],
+                            'date_printed' => ['type' => 'string'],
+                            'date_certain' => ['type' => 'boolean'],
                             'payee' => ['type' => 'string'],
                             'bill_no' => ['type' => 'string'],
                             'category' => ['type' => 'string', 'enum' => $categories],
@@ -85,7 +95,7 @@ final class ClaudeBillReader implements BillReader
                             'currency' => ['type' => 'string', 'enum' => [...array_keys(LimoExpense::BILL_CURRENCIES), 'UNKNOWN']],
                             'description' => ['type' => 'string'],
                         ],
-                        'required' => ['readable', 'date', 'payee', 'bill_no', 'category', 'net_amount', 'vat_amount', 'total', 'currency', 'description'],
+                        'required' => ['readable', 'date', 'date_printed', 'date_certain', 'payee', 'bill_no', 'category', 'net_amount', 'vat_amount', 'total', 'currency', 'description'],
                         'additionalProperties' => false,
                     ],
                 ],
@@ -111,6 +121,9 @@ final class ClaudeBillReader implements BillReader
                 return [
                     'readable' => (bool) ($data['readable'] ?? false),
                     'date' => (string) ($data['date'] ?? ''),
+                    'date_printed' => (string) ($data['date_printed'] ?? ''),
+                    // Missing or anything but a plain true is "not sure".
+                    'date_certain' => ($data['date_certain'] ?? false) === true,
                     'payee' => (string) ($data['payee'] ?? ''),
                     'bill_no' => (string) ($data['bill_no'] ?? ''),
                     'category' => (string) ($data['category'] ?? 'other'),

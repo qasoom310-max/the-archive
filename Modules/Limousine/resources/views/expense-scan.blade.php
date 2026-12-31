@@ -175,9 +175,9 @@
                     </div>
                 @endif
 
-                @if ($check !== [])
+                @if ($checkLines !== [])
                     <div class="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" data-scan-check>
-                        @foreach ($check as $line)<p>{{ $line }}</p>@endforeach
+                        @foreach ($checkLines as $line)<p>{{ $line }}</p>@endforeach
                     </div>
                 @endif
 
@@ -209,6 +209,15 @@
                         <label class="{{ $lbl }}">{{ __('Date') }} <span class="text-red-500">*</span></label>
                         <x-date-field wire:model.live="date" class="o-input w-full" />
                         @error('date') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @if ($dateMissing)
+                            {{-- Nothing is filled in for the person: a date the reader was not sure of is typed from the paper. --}}
+                            <div class="mt-2 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800 ring-1 ring-red-300" data-scan-date-unread>
+                                <p class="font-semibold">{{ __('Type the date from the paper: day, month and year.') }}</p>
+                                @if ($dateUnread)
+                                    <p class="mt-0.5 text-xs">{{ __('The date on the photo could not be read for sure, so nothing is filled in. The bill cannot be saved without it.') }}</p>
+                                @endif
+                            </div>
+                        @endif
                         @if ($dateProblem !== null)
                             {{-- A year read wrongly, or the day and the month swapped: settled before it is saved. --}}
                             <div class="mt-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-300" data-scan-date-check="{{ $dateProblem }}">

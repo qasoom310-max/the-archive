@@ -64,7 +64,8 @@ final class LimoBillDateCheckTest extends TestCase
 
             public function read(string $apiKey, string $model, string $image, string $mime): array
             {
-                return ['readable' => true, 'date' => $this->date, 'payee' => 'Demo Valet Parking', 'bill_no' => '', 'category' => 'parking',
+                return ['readable' => true, 'date' => $this->date, 'date_printed' => Carbon::parse($this->date)->format('d/m/Y'), 'date_certain' => true,
+                    'payee' => 'Demo Valet Parking', 'bill_no' => '', 'category' => 'parking',
                     'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => 4.5, 'currency' => 'BHD', 'description' => ''];
             }
         });

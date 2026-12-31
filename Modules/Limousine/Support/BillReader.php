@@ -18,6 +18,8 @@ interface BillReader
      * @return array{
      *     readable: bool,
      *     date: string,
+     *     date_printed: string,
+     *     date_certain: bool,
      *     payee: string,
      *     category: string,
      *     net_amount: float,
@@ -26,7 +28,10 @@ interface BillReader
      *     currency: string,
      *     description: string,
      *     bill_no?: string,
-     * } figures exactly as printed, in the bill's own currency; 0 or '' where the bill does not show one. `currency` is an ISO code, or '' when the bill does not say
+     * } figures exactly as printed, in the bill's own currency; 0 or '' where the bill does not show one. `currency` is an ISO code, or '' when the bill does not say.
+     *   The date is never a guess: `date` (Y-m-d) is filled only when the day, the month and the year are all printed and read
+     *   for sure, with `date_printed` holding the same date in the characters the bill prints and `date_certain` true. Anything
+     *   less leaves `date` empty, and a person types it from the paper ({@see \Modules\Limousine\Services\BillScanner::draft()})
      */
     public function read(string $apiKey, string $model, string $image, string $mime): array;
 }

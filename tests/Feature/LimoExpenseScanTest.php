@@ -50,7 +50,7 @@ final class LimoExpenseScanTest extends TestCase
      */
     private function readerReturning(array $read): void
     {
-        $answer = $read + ['readable' => true, 'date' => now()->toDateString(), 'payee' => 'Demo Station', 'category' => 'fuel', 'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => 0.0, 'currency' => 'BHD', 'description' => ''];
+        $answer = self::sureOfTheDate($read + ['readable' => true, 'date' => now()->toDateString(), 'payee' => 'Demo Station', 'category' => 'fuel', 'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => 0.0, 'currency' => 'BHD', 'description' => '']);
 
         app()->instance(BillReader::class, new class ($answer) implements BillReader {
             private static int $read = 0;
@@ -69,6 +69,8 @@ final class LimoExpenseScanTest extends TestCase
                 return [
                     'readable' => (bool) $this->answer['readable'],
                     'date' => (string) $this->answer['date'],
+                    'date_printed' => (string) $this->answer['date_printed'],
+                    'date_certain' => (bool) $this->answer['date_certain'],
                     'payee' => (string) $this->answer['payee'],
                     'category' => (string) $this->answer['category'],
                     'net_amount' => (float) $this->answer['net_amount'],
@@ -94,7 +96,23 @@ final class LimoExpenseScanTest extends TestCase
     /** @return array<string, mixed> */
     private function draft(array $read): array
     {
-        return (new BillScanner())->draft($read + ['readable' => true, 'date' => now()->toDateString(), 'payee' => '', 'category' => 'fuel', 'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => 0.0, 'currency' => 'BHD', 'description' => '']);
+        return (new BillScanner())->draft(self::sureOfTheDate($read + ['readable' => true, 'date' => now()->toDateString(), 'payee' => '', 'category' => 'fuel', 'net_amount' => 0.0, 'vat_amount' => 0.0, 'total' => 0.0, 'currency' => 'BHD', 'description' => '']));
+    }
+
+    /**
+     * A reader that is sure of its date, with the date as the paper prints it
+     * (day first), unless the test says otherwise.
+     *
+     * @param array<string, mixed> $read
+     *
+     * @return array<string, mixed>
+     */
+    private static function sureOfTheDate(array $read): array
+    {
+        $date = (string) $read['date'];
+        $printed = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) === 1 ? $m[3] . '/' . $m[2] . '/' . $m[1] : $date;
+
+        return $read + ['date_printed' => $printed, 'date_certain' => true];
     }
 
     public function test_the_vat_rate_is_recognised_from_the_figures_on_the_bill(): void
@@ -121,12 +139,13 @@ final class LimoExpenseScanTest extends TestCase
         $this->assertCount(1, $d['check']);
     }
 
-    public function test_a_date_that_cannot_be_right_falls_back_to_today_with_a_warning(): void
+    /** Never today in its place: a person types the date from the paper. */
+    public function test_a_date_that_cannot_be_right_is_left_empty_with_a_warning(): void
     {
         foreach (['', '2019-01-01', '2026-02-31', 'yesterday'] as $bad) {
             $d = $this->draft(['date' => $bad, 'total' => 5.0]);
-            $this->assertSame(now()->toDateString(), $d['date'], $bad);
-            $this->assertNotSame([], $d['check'], $bad);
+            $this->assertSame('', $d['date'], $bad);
+            $this->assertSame(['The date could not be read for sure, so the date box is left empty. Type it from the paper.'], $d['check'], $bad);
         }
 
         $this->assertSame('other', $this->draft(['category' => 'yachts', 'total' => 5.0])['category']);

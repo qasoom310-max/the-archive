@@ -195,20 +195,27 @@ final class LimoCustomerSummaryTest extends TestCase
         $this->assertSame(LimoBooking::PAYMENT_PAID, $first->fresh()?->payment_status);
     }
 
-    public function test_more_than_the_account_owes_is_refused(): void
+    public function test_more_than_the_account_owes_is_kept_as_customer_credit(): void
     {
         $customer = $this->company();
         $this->trip($customer, fare: 100);
 
-        // Money with nowhere to go would either vanish or sit as a credit
-        // nobody is tracking.
+        // A customer paying in advance is ordinary. The extra is kept on
+        // account, on a receipt of its own, and shown as their credit rather
+        // than refused or lost.
         Livewire::test(CustomerSummary::class, ['id' => $customer->id])
             ->call('openPay')
             ->set('payAmount', '150')
             ->call('savePay')
-            ->assertHasErrors('payAmount');
+            ->assertHasNoErrors()
+            ->assertViewHas('outstanding', 0.0)
+            ->assertViewHas('customerCredit', 50.0)
+            ->assertViewHas('status', \Modules\Limousine\Services\LimoStatement::STATUS_CREDIT);
 
-        $this->assertSame(0, LimoReceipt::query()->count());
+        $this->assertEqualsWithDelta(100.0, (float) LimoReceipt::query()->whereNotNull('invoice_id')->sum('amount'), 0.001);
+        $credit = LimoReceipt::query()->whereNull('invoice_id')->firstOrFail();
+        $this->assertEqualsWithDelta(50.0, (float) $credit->amount, 0.001);
+        $this->assertNull($credit->booking_id);
     }
 
     public function test_a_bill_with_no_trip_behind_it_is_left_out_of_the_spread(): void
@@ -223,7 +230,7 @@ final class LimoCustomerSummaryTest extends TestCase
 
         Livewire::test(CustomerSummary::class, ['id' => $customer->id])
             ->assertViewHas('outstanding', 200.0)
-            ->assertDontSee(__('Receive payment'));
+            ->assertViewHas('payRows', []);
     }
 
     public function test_the_dialog_shows_where_the_money_will_land_before_it_does(): void

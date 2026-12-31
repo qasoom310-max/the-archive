@@ -154,6 +154,8 @@ Route::middleware('auth')->group(function (): void {
     // Everything charged and everything paid, for a date range the caller picks.
     Route::get('/app/limousine/customer/{customer}/statement', LimoStatementController::class)
         ->whereNumber('customer')->name('limousine.customer.statement');
+    Route::get('/app/limousine/customer/{customer}/statement/excel', [LimoStatementController::class, 'excel'])
+        ->whereNumber('customer')->name('limousine.customer.statement.excel');
     Route::get('/app/limousine/customer/{id}', RentalCustomerForm::class)
         ->whereNumber('id')
         ->defaults('modelKey', 'limousine.customer')

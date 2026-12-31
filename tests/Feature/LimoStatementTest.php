@@ -167,7 +167,7 @@ final class LimoStatementTest extends TestCase
         }
 
         $this->assertNotEmpty($widths);
-        $this->assertSame([8], array_values(array_unique($widths)), 'Every row must span the same eight columns.');
+        $this->assertSame([10], array_values(array_unique($widths)), 'Every row must span the same ten columns.');
     }
 
     public function test_a_range_starts_from_what_was_already_owed(): void

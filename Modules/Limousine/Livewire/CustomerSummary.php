@@ -23,6 +23,8 @@ use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Models\LimoQuotation;
 use Modules\Limousine\Models\LimoReceipt;
 use Modules\Limousine\Services\AccountPayment;
+use Modules\Limousine\Services\LimoStatement;
+use Modules\Limousine\Services\ReceiptAllocation;
 use Modules\Limousine\Support\UninvoicedBookings;
 
 /**
@@ -218,6 +220,15 @@ final class CustomerSummary extends Component
     public string $payNote = '';
 
     /**
+     * Split by hand instead of oldest bill first: the customer said which
+     * invoices this money is for.
+     */
+    public bool $payManual = false;
+
+    /** @var array<int|string, string> invoice id => amount typed for it */
+    public array $payAlloc = [];
+
+    /**
      * Take a lump sum against the whole account.
      *
      * A company hands over a round figure rather than settling one trip, so the
@@ -240,6 +251,8 @@ final class CustomerSummary extends Component
         $this->payAmount = (string) $owed;
         $this->payMethod = 'cash';
         $this->payNote = '';
+        $this->payManual = false;
+        $this->payAlloc = [];
         $this->resetErrorBag();
         $this->paying = true;
     }
@@ -249,14 +262,29 @@ final class CustomerSummary extends Component
         $this->paying = false;
     }
 
+    /** Switching to a split by hand starts from the oldest-first spread. */
+    public function updatedPayManual(bool $on): void
+    {
+        $customer = LimoCustomer::query()->find($this->id);
+        if (! $on || $customer === null) {
+            return;
+        }
+
+        $this->payAlloc = [];
+        foreach (app(AccountPayment::class)->plan($customer, (float) $this->payAmount) as $slice) {
+            $this->payAlloc[(int) $slice['invoice']->id] = (string) $slice['amount'];
+        }
+    }
+
     /**
-     * Spread the payment across the account, oldest bill first.
+     * Take the payment: over the bills (oldest first, or as split by hand),
+     * and whatever is more than they owe kept as the customer's credit.
      *
-     * Refused when it is more than the account can absorb: money with nowhere
-     * to go would either vanish or sit as an untracked credit, and neither is
-     * something the office could later explain.
+     * Money that is more than the account owes used to be refused. A customer
+     * paying in advance is ordinary, so it is now kept on account, shown as
+     * customer credit, and applied to the next invoice from this page.
      */
-    public function savePay(AccountPayment $account): void
+    public function savePay(AccountPayment $account, ReceiptAllocation $allocation): void
     {
         $this->guardAccess(Permission::Write);
 
@@ -271,29 +299,156 @@ final class CustomerSummary extends Component
             'payNote' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $settleable = $account->owed($customer);
-
-        if ($settleable <= 0.0) {
-            $this->addError('payAmount', __('Nothing on this account can take a payment yet.'));
-
-            return;
+        $amount = round((float) $this->payAmount, 3);
+        $plan = $this->payManual ? $this->manualPlan($account, $customer, $amount) : $account->plan($customer, $amount);
+        if ($plan === null) {
+            return; // the reason is on the form
         }
 
-        if (round((float) $this->payAmount, 3) > $settleable + 0.0005) {
-            $this->addError('payAmount', __('That is more than this account owes (:amount).', [
-                'amount' => \App\Erp\Views\ValueFormat::money($settleable),
-            ]));
+        $note = $this->payNote !== '' ? $this->payNote : null;
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($account, $allocation, $customer, $plan, $amount, $note): array {
+            $result = $account->apply($plan, $amount, $this->payMethod, $note);
+            $allocation->keepOnAccount($customer, $result['unallocated'], $this->payMethod, $note);
 
-            return;
-        }
-
-        $result = $account->settle($customer, (float) $this->payAmount, $this->payMethod, $this->payNote !== '' ? $this->payNote : null);
+            return $result;
+        });
 
         $this->paying = false;
-        session()->flash('toast', __(':amount received across :count invoices.', [
-            'amount' => \App\Erp\Views\ValueFormat::money($result['allocated']),
-            'count' => $result['receipts'],
+        $message = $result['receipts'] > 0
+            ? __(':amount received across :count invoices.', [
+                'amount' => \App\Erp\Views\ValueFormat::money($result['allocated']),
+                'count' => $result['receipts'],
+            ])
+            : '';
+        if ($result['unallocated'] > 0.0005) {
+            $message = trim($message . ' ' . __(':amount kept as customer credit.', [
+                'amount' => \App\Erp\Views\ValueFormat::money($result['unallocated']),
+            ]));
+        }
+        session()->flash('toast', $message);
+    }
+
+    /**
+     * The split typed by hand, checked: each bill takes no more than it can,
+     * and together no more than the money handed over. Null, with the reason on
+     * the form, when it does not add up.
+     *
+     * @return list<array{invoice: LimoInvoice, amount: float, settles: bool}>|null
+     */
+    private function manualPlan(AccountPayment $account, LimoCustomer $customer, float $amount): ?array
+    {
+        $rows = [];
+        foreach ($account->position($customer)['bills'] as $row) {
+            $rows[(int) $row['invoice']->id] = $row;
+        }
+
+        $plan = [];
+        $total = 0.0;
+        foreach ($this->payAlloc as $id => $typed) {
+            $take = round((float) $typed, 3);
+            if ($take <= 0.0) {
+                continue;
+            }
+            $row = $rows[(int) $id] ?? null;
+            if ($row === null || $take > $row['amount'] + 0.0005) {
+                $this->addError('payAlloc', __('An invoice was given more than it still owes (:amount).', [
+                    'amount' => \App\Erp\Views\ValueFormat::money($row['amount'] ?? 0.0),
+                ]));
+
+                return null;
+            }
+            $plan[] = ['invoice' => $row['invoice'], 'amount' => $take, 'settles' => $take + 0.0005 >= $row['amount']];
+            $total = round($total + $take, 3);
+        }
+
+        if ($total > $amount + 0.0005) {
+            $this->addError('payAlloc', __('The invoices add up to more than the payment (:amount).', [
+                'amount' => \App\Erp\Views\ValueFormat::money($amount),
+            ]));
+
+            return null;
+        }
+
+        return $plan;
+    }
+
+    /** Apply-credit dialog: the loose payment being matched, when open. */
+    public ?int $matchingId = null;
+
+    public string $matchInvoiceId = '';
+
+    public string $matchAmount = '';
+
+    public function openMatch(int $receiptId, ReceiptAllocation $allocation): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $receipt = LimoReceipt::query()->where('customer_id', $this->id)->whereNull('invoice_id')->find($receiptId);
+        if ($receipt === null) {
+            return;
+        }
+
+        $first = $allocation->targets($receipt)[0] ?? null;
+        $this->matchingId = (int) $receipt->id;
+        $this->matchInvoiceId = $first !== null ? (string) $first['invoice']->id : '';
+        $this->matchAmount = $first !== null ? (string) $first['amount'] : '';
+        $this->resetErrorBag();
+    }
+
+    public function closeMatch(): void
+    {
+        $this->matchingId = null;
+    }
+
+    /** Put a loose payment, or part of it, on the invoice the office picked. */
+    public function saveMatch(ReceiptAllocation $allocation): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $this->validate([
+            'matchInvoiceId' => ['required', 'integer'],
+            'matchAmount' => ['required', 'numeric', 'min:0.001'],
+        ]);
+
+        // Only this customer's own payment and own bill: a stale page or an
+        // edited request cannot reach another account.
+        $receipt = LimoReceipt::query()->where('customer_id', $this->id)->find($this->matchingId);
+        $invoice = LimoInvoice::query()->where('customer_id', $this->id)->find((int) $this->matchInvoiceId);
+        if ($receipt === null || $invoice === null) {
+            $this->addError('matchInvoiceId', __('That payment or invoice is no longer there.'));
+
+            return;
+        }
+
+        try {
+            $paid = $allocation->apply($receipt, $invoice, (float) $this->matchAmount);
+        } catch (\Modules\Limousine\Services\PaymentRefused $e) {
+            $this->addError('matchAmount', $e->getMessage());
+
+            return;
+        }
+
+        $this->matchingId = null;
+        session()->flash('toast', __(':receipt matched to invoice :invoice.', [
+            'receipt' => (string) $paid->reference,
+            'invoice' => (string) $invoice->reference,
         ]));
+    }
+
+    /** Match every loose payment it can, oldest first. */
+    public function matchAll(ReceiptAllocation $allocation): void
+    {
+        $this->guardAccess(Permission::Write);
+
+        $customer = LimoCustomer::query()->find($this->id);
+        if ($customer === null) {
+            return;
+        }
+
+        $result = $allocation->applyAll($customer);
+        session()->flash('toast', $result['matched'] > 0
+            ? __(':amount matched to invoices.', ['amount' => \App\Erp\Views\ValueFormat::money($result['amount'])])
+            : __('Nothing could be matched: no open invoice can take these payments.'));
     }
 
     /** How many of each are shown before the "see all" link takes over. */
@@ -348,19 +503,46 @@ final class CustomerSummary extends Component
         $position = $account->position($customer);
         $paidElsewhere = $position['paidElsewhere'];
 
+        // The whole account, read the way the statement reads it, so this page
+        // and the PDF and Excel copies always show the same figures.
+        $ledger = app(LimoStatement::class)->build($customer);
+        $allocation = app(ReceiptAllocation::class);
+        $loose = $ledger['reconciliation']['unallocated']->map(fn (LimoReceipt $r): array => [
+            'receipt' => $r,
+            'onAccount' => ReceiptAllocation::isOnAccount($r),
+            'canMatch' => $allocation->targets($r) !== [],
+        ]);
+        $matching = $this->matchingId !== null ? LimoReceipt::query()->where('customer_id', $customer->id)->find($this->matchingId) : null;
+
         return view('limousine::customer-summary', [
             'customer' => $customer,
             'billed' => $billed,
             'received' => $received,
-            // Floored: an overpaid account is settled, not owed a negative.
-            'outstanding' => round(max(0.0, $billed - $received - $paidElsewhere) + $uninvoicedOwed, 3),
+            // Never negative: money paid beyond the charges is the customer's
+            // credit, shown apart, not an unpaid amount below zero.
+            'outstanding' => $ledger['outstanding'],
+            'customerCredit' => $ledger['customerCredit'],
+            'status' => $ledger['status'],
+            'statusLabel' => $ledger['statusLabel'],
+            'overdue' => $ledger['reconciliation']['overdue'],
+            'needsReconciliation' => $ledger['needsReconciliation'],
+            'loose' => $loose,
+            'overpaid' => $ledger['reconciliation']['overpaid'],
+            'matching' => $matching,
+            'matchTargets' => $matching !== null ? $allocation->targets($matching) : [],
+            'canWrite' => $this->mayAccess(Permission::Write),
+            'statementExcelUrl' => url('/app/limousine/customer/' . $customer->id . '/statement/excel'
+                . '?from=' . urlencode($this->from) . '&to=' . urlencode($this->to)),
             'paidElsewhere' => $paidElsewhere,
             'uninvoiced' => $uninvoiced,
             'uninvoicedOwed' => $uninvoicedOwed,
             'canInvoice' => $uninvoiced->isNotEmpty() && $this->mayInvoice(),
             'tripCount' => $tripCount,
             'legs' => $legs,
-            'openInvoices' => $invoices->filter(fn (LimoInvoice $i) => $i->balance() > 0)->take(self::SHOWN),
+            // Bills with money still to take, read like the statement: a bill
+            // whose trip is already paid is not listed as owed.
+            'openInvoices' => array_slice($ledger['reconciliation']['openInvoices'], 0, self::SHOWN),
+            'payRows' => $position['bills'],
             'invoiceCount' => $invoices->count(),
             'openQuotes' => $openQuotes,
             'shown' => self::SHOWN,

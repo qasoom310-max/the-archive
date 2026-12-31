@@ -1,0 +1,85 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Customer statement of account: one set of figures, customer credit and payments matched to invoices",
+        "ar": "كشف حساب العميل: أرقام واحدة، رصيد دائن للعميل، ومطابقة الدفعات مع الفواتير"
+    },
+    "points": {
+        "en": [
+            "The customer page, the statement PDF and the new Excel copy now show exactly the same figures.",
+            "Each customer has a status: Paid, Unpaid, Partially paid, Overdue or Customer credit. Money paid beyond what is owed shows as Customer credit, never as a minus balance.",
+            "The statement has the columns accountants asked for (invoice, trip, company reference, invoice date, receipt, payment date, debit, credit, balance), a summary at the end, and a list of everything not matched yet.",
+            "A payment that is not linked to an invoice can be applied to one with \"Apply to invoice\" or \"Match automatically\". Receive payment can now take more than is owed, and can be split by hand."
+        ],
+        "ar": [
+            "صفحة العميل وكشف الحساب PDF ونسخة Excel الجديدة تعرض الآن الأرقام نفسها تماماً.",
+            "لكل عميل حالة: مدفوع، غير مدفوع، مدفوع جزئياً، متأخر السداد، أو رصيد دائن للعميل. المال المدفوع زيادة عن المستحق يظهر كرصيد دائن للعميل، ولا يظهر أبداً كرصيد سالب.",
+            "الكشف فيه الأعمدة التي طلبها المحاسبون (الفاتورة، الرحلة، مرجع الشركة، تاريخ الفاتورة، الإيصال، تاريخ الدفع، مدين، دائن، الرصيد)، وملخص في آخره، وقائمة بكل ما لم تتم مطابقته بعد.",
+            "الدفعة غير المرتبطة بفاتورة يمكن تطبيقها على فاتورة بزر «تطبيق على فاتورة» أو «مطابقة تلقائية». و«استلام دفعة» يقبل الآن أكثر من المستحق، ويمكن توزيعه يدوياً."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the customer page and the statement PDF added up different things. The page counted only invoices. The PDF counted every receipt. A payment that was not linked to an invoice lowered the PDF's balance but did not show on the page at all, so the two gave different amounts owed for the same customer.",
+            "The PDF also said \"Account settled — nothing outstanding\" whenever the balance came to zero or less, even when the zero was an unpaid invoice and a loose payment cancelling each other out.",
+            "Receive payment refused any amount bigger than what the customer owed, so there was no way to record money paid in advance.",
+            "Now one calculation is used everywhere: the customer page, the PDF and the Excel copy. Every invoice is a charge. Every receipt is a payment, linked or not. When a trip was already paid without a receipt in this system (in the old system, with a coupon, or as money typed on the booking), the statement shows that as its own credit line, so the statement agrees with the bookings list and the Unpaid tab. A trip that owes money but was never invoiced is shown as a charge too.",
+            "The balance is worked out again every time the statement is opened, so correcting an invoice or a receipt changes every balance after it straight away.",
+            "If the payments are more than the charges, the difference is Customer credit. It is kept apart from what is owed, and it is never shown as a minus amount owed.",
+            "The status is worked out from the balance. Customer credit: they paid more than was charged. Paid: nothing owed. Overdue: an invoice is past its due date. Partially paid: something was paid and some is still owed. Unpaid: nothing was paid yet.",
+            "The end of the statement shows the opening balance, total charges, total payments, total credit notes and adjustments, the closing amount owed and the available customer credit. While a payment is not matched to an invoice, it says \"Reconciliation needed\" instead of \"Account settled\".",
+            "Below that comes the reconciliation: invoices still owed (with their due date and how many days late), payments not matched to an invoice, invoices paid more than they charge, and trips not invoiced yet. The Excel copy has the same lines on the first sheet and the reconciliation on a second sheet.",
+            "Money paid in advance, or more than the invoices take, is kept on a receipt of its own as customer credit. \"Apply to invoice\" puts it, or part of it, on an invoice. What is not used stays as credit on a new receipt that says where it came from. The total received never changes. A payment can be matched only once, and never for more than the invoice still owes.",
+            "Receive payment still spreads money over the oldest invoices first. Tick \"Choose the invoices myself\" to type how much goes on each invoice instead, for example when the customer says which invoices they are paying."
+        ],
+        "ar": [
+            "سابقاً كانت صفحة العميل وكشف الحساب PDF يجمعان أشياء مختلفة. الصفحة كانت تحسب الفواتير فقط. والـPDF كان يحسب كل الإيصالات. الدفعة غير المرتبطة بفاتورة كانت تخفض رصيد الـPDF لكنها لا تظهر في الصفحة أبداً، فكانا يعطيان مبلغين مستحقين مختلفين للعميل نفسه.",
+            "وكان الـPDF يكتب «الحساب مسدد — لا يوجد مستحق» كلما كان الرصيد صفراً أو أقل، حتى عندما يكون الصفر فاتورة غير مدفوعة ودفعة غير مرتبطة يلغي أحدهما الآخر.",
+            "و«استلام دفعة» كان يرفض أي مبلغ أكبر من المستحق على العميل، فلم تكن هناك طريقة لتسجيل مال مدفوع مقدماً.",
+            "الآن يُستخدم حساب واحد في كل مكان: صفحة العميل والـPDF ونسخة Excel. كل فاتورة رسم. وكل إيصال دفعة، مرتبطاً كان أو لا. عندما تكون الرحلة مدفوعة بدون إيصال في هذا النظام (في النظام القديم، أو بقسيمة، أو كمبلغ مكتوب على الحجز)، يعرض الكشف ذلك في سطر دائن مستقل، فيتفق الكشف مع قائمة الحجوزات وتبويب غير المدفوع. والرحلة التي عليها مبلغ ولم تصدر لها فاتورة تظهر كرسم أيضاً.",
+            "الرصيد يُحسب من جديد في كل مرة يُفتح فيها الكشف، فتصحيح فاتورة أو إيصال يغيّر كل رصيد بعده فوراً.",
+            "إذا كانت المدفوعات أكثر من الرسوم، فالفرق رصيد دائن للعميل. يُعرض منفصلاً عن المستحق، ولا يُعرض أبداً كمبلغ مستحق بالسالب.",
+            "الحالة تُحسب من الرصيد. رصيد دائن للعميل: دفع أكثر مما فُوتر عليه. مدفوع: لا شيء مستحق. متأخر السداد: فاتورة تجاوزت تاريخ استحقاقها. مدفوع جزئياً: دُفع شيء وبقي شيء. غير مدفوع: لم يُدفع شيء بعد.",
+            "آخر الكشف يعرض الرصيد الافتتاحي، وإجمالي الرسوم، وإجمالي المدفوعات، وإجمالي الإشعارات الدائنة والتسويات، والمستحق الختامي، والرصيد الدائن المتاح للعميل. وما دامت هناك دفعة غير مطابقة لفاتورة، يكتب «تحتاج إلى تسوية» بدلاً من «الحساب مسدد».",
+            "تحت ذلك تأتي التسوية: الفواتير التي ما زال عليها مبلغ (مع تاريخ الاستحقاق وعدد أيام التأخير)، والدفعات غير المطابقة لفاتورة، والفواتير المدفوعة بأكثر من قيمتها، والرحلات التي لم تصدر فواتيرها بعد. نسخة Excel فيها الأسطر نفسها في الورقة الأولى والتسوية في ورقة ثانية.",
+            "المال المدفوع مقدماً، أو الزائد عما تحتاجه الفواتير، يُحفظ في إيصال خاص به كرصيد دائن للعميل. «تطبيق على فاتورة» يضعه، أو جزءاً منه، على فاتورة. وما لا يُستخدم يبقى رصيداً دائناً في إيصال جديد يذكر من أين جاء. إجمالي المستلم لا يتغيّر أبداً. والدفعة تُطابق مرة واحدة فقط، ولا تُطبَّق أبداً بأكثر مما بقي على الفاتورة.",
+            "«استلام دفعة» ما زال يوزّع المال على أقدم الفواتير أولاً. ضع علامة على «اختيار الفواتير بنفسي» لتكتب المبلغ المخصص لكل فاتورة، مثلاً عندما يحدد العميل الفواتير التي يدفعها."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Customers, then press the customer's name and open their account page.",
+            "Read the status next to the name (Paid, Unpaid, Partially paid, Overdue or Customer credit), and the Outstanding and Customer credit figures.",
+            "To send a statement, pick the From and To dates if you want a period, then press \"Download statement\" for the PDF or \"Excel\" for the spreadsheet.",
+            "If you see \"Payments not matched to an invoice\", press \"Apply to invoice\" on a payment, choose the invoice, check the amount and press \"Apply\". Or press \"Match automatically\" to put them on the oldest invoices.",
+            "To take money, press \"Receive payment\" and type the amount. If it is more than is owed, the box tells you how much will be kept as customer credit.",
+            "To decide which invoices the money pays, tick \"Choose the invoices myself\" and type an amount next to each invoice, then press \"Receive payment\"."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم العملاء، ثم اضغط اسم العميل وافتح صفحة حسابه.",
+            "اقرأ الحالة بجانب الاسم (مدفوع، غير مدفوع، مدفوع جزئياً، متأخر السداد، أو رصيد دائن للعميل)، ورقمَي المستحق والرصيد الدائن للعميل.",
+            "لإرسال كشف، اختر تاريخَي من وإلى إذا أردت فترة، ثم اضغط «تنزيل الكشف» للـPDF أو «Excel» لجدول البيانات.",
+            "إذا رأيت «دفعات غير مطابقة لفاتورة»، اضغط «تطبيق على فاتورة» على الدفعة، واختر الفاتورة، وتحقق من المبلغ واضغط «تطبيق». أو اضغط «مطابقة تلقائية» لوضعها على أقدم الفواتير.",
+            "لاستلام مال، اضغط «استلام دفعة» واكتب المبلغ. إذا كان أكثر من المستحق، يخبرك المربع بالمبلغ الذي سيُحفظ كرصيد دائن للعميل.",
+            "لتحديد الفواتير التي يدفعها المال، ضع علامة على «اختيار الفواتير بنفسي» واكتب مبلغاً بجانب كل فاتورة، ثم اضغط «استلام دفعة»."
+        ]
+    },
+    "images": [
+        {
+            "before": "page-before.png",
+            "after": "page-after.png",
+            "caption": {
+                "en": "A customer's account page with demo data. Before: the payment of $30 that is not linked to an invoice was not shown, and Outstanding said $75. After: the status, an overdue invoice, the Customer credit figure, the Excel button, and the payment listed under \"Payments not matched to an invoice\" with \"Apply to invoice\". Outstanding now says $45, the same as the statement.",
+                "ar": "صفحة حساب عميل ببيانات تجريبية. قبل: الدفعة البالغة 30$ غير المرتبطة بفاتورة لم تكن تظهر، وكان المستحق 75$. بعد: الحالة، وفاتورة متأخرة، ورقم الرصيد الدائن للعميل، وزر Excel، والدفعة معروضة تحت «دفعات غير مطابقة لفاتورة» مع «تطبيق على فاتورة». المستحق الآن 45$، مثل الكشف."
+            }
+        },
+        {
+            "before": "statement-before.png",
+            "after": "statement-after.png",
+            "caption": {
+                "en": "The statement PDF with demo data. After: the status at the top, the new columns, the summary at the end, \"Reconciliation needed\", and the list of invoices and payments not matched yet.",
+                "ar": "كشف الحساب PDF ببيانات تجريبية. بعد: الحالة في الأعلى، والأعمدة الجديدة، والملخص في الآخر، و«تحتاج إلى تسوية»، وقائمة الفواتير والدفعات التي لم تتم مطابقتها بعد."
+            }
+        }
+    ]
+}

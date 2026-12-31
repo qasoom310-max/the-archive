@@ -7,6 +7,7 @@ namespace Modules\Limousine\Livewire;
 use App\Erp\Security\Permission;
 use App\Livewire\Concerns\GuardsModelAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -15,6 +16,7 @@ use Livewire\Component;
 use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Models\LimoPettyCategory;
 use Modules\Rental\Models\Vehicle;
+use Modules\Limousine\Services\BillLookAlikes;
 use Modules\Limousine\Services\PettyCash as PettyCashService;
 
 /**
@@ -96,7 +98,78 @@ final class PettyAdvancePage extends Component
     /** Which car the money was spent on — optional; feeding a driver has none. */
     public string $lineCarId = '';
 
+    /**
+     * The date and amount the "already entered" question was asked about; empty
+     * when nothing is being asked. "Add it anyway" only counts for these exact
+     * figures, so an answer never carries over to a different bill.
+     */
+    #[Locked]
+    public string $askedAbout = '';
+
+    public function updatedLineDate(): void
+    {
+        $this->askedAbout = '';
+    }
+
+    public function updatedLineAmount(): void
+    {
+        $this->askedAbout = '';
+    }
+
+    /**
+     * Add the typed bill. When this driver already has a bill with the same
+     * date and amount, nothing is saved: the page shows it and asks.
+     */
     public function addLine(): void
+    {
+        $this->saveLine(false);
+    }
+
+    /** "Different bill: add it anyway", the answer to the question on screen. */
+    public function addLineAnyway(): void
+    {
+        $this->saveLine(true);
+    }
+
+    /** "Same bill: do not add it": the typed bill is cleared, nothing is saved. */
+    public function dropLine(): void
+    {
+        $this->guardAccess(Permission::Write);
+        $this->clearLine();
+    }
+
+    private function clearLine(): void
+    {
+        $this->askedAbout = '';
+        $this->lineDescription = '';
+        $this->lineAmount = '';
+        $this->linePhoto = '';
+        $this->lineCarId = '';
+        $this->resetErrorBag();
+    }
+
+    /** The typed date and amount as one value, to tell whether the figures changed. */
+    private function lineFigures(): string
+    {
+        return Carbon::parse($this->lineDate)->toDateString() . '|' . number_format(round((float) $this->lineAmount, 3), 3, '.', '');
+    }
+
+    /**
+     * Bills already entered for this driver with the typed date and amount.
+     *
+     * @return list<array{key: string, reference: string, url: string, date: string, purpose: string, same_purpose: bool, details: string, amount: float, cash: string, reason: string}>
+     */
+    private function lookAlikes(LimoPettyAdvance $advance): array
+    {
+        return app(BillLookAlikes::class)->forDriver(
+            (int) $advance->driver_id,
+            Carbon::parse($this->lineDate)->toDateString(),
+            round((float) $this->lineAmount, 3),
+            $this->lineCategory,
+        );
+    }
+
+    private function saveLine(bool $different): void
     {
         $this->guardAccess(Permission::Write);
 
@@ -115,6 +188,13 @@ final class PettyAdvancePage extends Component
             'lineCarId' => ['nullable', 'integer'],
         ]);
 
+        $figures = $this->lineFigures();
+        if (! ($different && $this->askedAbout === $figures) && $this->lookAlikes($advance) !== []) {
+            $this->askedAbout = $figures;
+
+            return;
+        }
+
         // Label snapshotted beside the ref, like the queue's legs: the slip
         // keeps saying which car even after the car is renamed or sold.
         $car = $this->lineCarId !== '' ? Vehicle::query()->find((int) $this->lineCarId) : null;
@@ -129,10 +209,7 @@ final class PettyAdvancePage extends Component
             'vehicle' => $car?->displayName(),
         ]);
 
-        $this->lineDescription = '';
-        $this->lineAmount = '';
-        $this->linePhoto = '';
-        $this->lineCarId = '';
+        $this->clearLine();
     }
 
     /**
@@ -272,6 +349,8 @@ final class PettyAdvancePage extends Component
             'linesTotal' => $linesTotal,
             'difference' => $difference,
             'categories' => LimoPettyCategory::query()->orderBy('id')->pluck('name')->all(),
+            // The question before a bill that looks already entered is added.
+            'lookAlikes' => $this->askedAbout !== '' ? $this->lookAlikes($advance) : [],
             'canAddCategory' => PettyCashService::mayManage(Auth::user()),
             'cars' => Vehicle::query()->orderBy('name')->get(['id', 'name', 'plate_no']),
             'canEdit' => ! $advance->isCleared() && $this->mayAccess(Permission::Write),

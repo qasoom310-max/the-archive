@@ -1,0 +1,65 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Expenses: deleting a bill also takes it off the driver's petty cash",
+        "ar": "المصروفات: حذف فاتورة يزيلها أيضاً من العهدة النقدية للسائق"
+    },
+    "points": {
+        "en": [
+            "When you delete a bill in Expenses, it now comes off the driver's petty cash too, by itself. Before, it stayed counted on his cash.",
+            "A bill that is inside a closed petty cash is not deleted. The screen names the cash and the driver, and asks you to undo that closing first.",
+            "Bills that were deleted in Expenses before today, and were still counted on a driver's cash, have been taken off his cash."
+        ],
+        "ar": [
+            "عند حذف فاتورة من المصروفات، تُزال الآن من العهدة النقدية للسائق أيضاً من نفسها. سابقاً كانت تبقى محسوبة على عهدته.",
+            "الفاتورة الموجودة داخل عهدة نقدية مُقفلة لا تُحذف. تذكر الشاشة اسم العهدة والسائق، وتطلب منك التراجع عن ذلك الإقفال أولاً.",
+            "الفواتير التي حُذفت من المصروفات قبل اليوم وبقيت محسوبة على عهدة سائق أُزيلت من عهدته."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, deleting a bill in Expenses took it out of the Expenses list only. On the driver's petty cash the same bill stayed in his list of bills, without an expense number, and his balance still counted it.",
+            "At his next closing, that leftover bill was written back into Expenses as a new expense. So a bill deleted because it was entered twice came back.",
+            "Now one delete does both. The bill leaves Expenses and leaves the driver's cash in the same step. What he holds, or what we owe him, changes by the amount of that bill.",
+            "Each bill taken off this way is written in the Activity log as \"Took a bill off petty cash\", with the bill number, the driver and the amount.",
+            "A bill inside a closed petty cash is refused, because that closing has already been counted. Open the driver's petty cash page, press \"Undo this closing\", then delete the bill.",
+            "When you tick several bills and one of them is inside a closed petty cash, none of them is deleted. Untick that one, or undo its closing first.",
+            "\"Delete the bill\" on the driver's petty cash page works as before.",
+            "A bill typed by hand on a cash given, with no expense number, is not touched."
+        ],
+        "ar": [
+            "سابقاً، حذف فاتورة من المصروفات كان يزيلها من قائمة المصروفات فقط. في العهدة النقدية للسائق كانت الفاتورة نفسها تبقى في قائمة فواتيره، بدون رقم مصروف، ويبقى رصيده يحسبها.",
+            "وعند الإقفال التالي له، كانت تلك الفاتورة الباقية تُكتب من جديد في المصروفات كمصروف جديد. فالفاتورة التي حُذفت لأنها أُدخلت مرتين كانت تعود.",
+            "الآن حذف واحد يقوم بالأمرين. تخرج الفاتورة من المصروفات ومن عهدة السائق في الخطوة نفسها. ما يحمله السائق، أو ما ندين له به، يتغير بمبلغ تلك الفاتورة.",
+            "كل فاتورة تُزال بهذه الطريقة تُكتب في سجل النشاط بعنوان «رفع فاتورة من العهدة النقدية»، مع رقم الفاتورة والسائق والمبلغ.",
+            "الفاتورة الموجودة داخل عهدة نقدية مُقفلة تُرفض، لأن ذلك الإقفال تم احتسابه. افتح صفحة العهدة النقدية للسائق، اضغط «التراجع عن هذا الإقفال»، ثم احذف الفاتورة.",
+            "إذا حدّدت عدة فواتير وكانت إحداها داخل عهدة نقدية مُقفلة، لا تُحذف أي واحدة منها. أزل التحديد عن تلك الفاتورة، أو تراجع عن إقفالها أولاً.",
+            "زر «حذف الفاتورة» في صفحة العهدة النقدية للسائق يعمل كما كان.",
+            "الفاتورة المكتوبة يدوياً على نقد مُعطى، بدون رقم مصروف، لا تُمَس."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expenses.",
+            "Tick the bill you want to delete, press Delete and confirm.",
+            "Open Petty Cash, then \"Driver statement\", and choose the driver. The bill is no longer in his list, and \"Holds now\" has changed by its amount.",
+            "If the screen says the bill is inside a closed petty cash: open the driver's petty cash page, press \"Undo this closing\", then delete the bill in Expenses again."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم المصروفات.",
+            "حدّد الفاتورة التي تريد حذفها، اضغط حذف ثم أكّد.",
+            "افتح العهدة النقدية، ثم «كشف السائق»، واختر السائق. الفاتورة لم تعد في قائمته، و«معه الآن» تغيّر بمبلغها.",
+            "إذا قالت الشاشة إن الفاتورة داخل عهدة نقدية مُقفلة: افتح صفحة العهدة النقدية للسائق، اضغط «التراجع عن هذا الإقفال»، ثم احذف الفاتورة من المصروفات مرة أخرى."
+        ]
+    },
+    "images": [
+        {
+            "before": "bills-before.png",
+            "after": "bills-after.png",
+            "caption": {
+                "en": "A driver's statement after one of two copies of a fuel bill was deleted in Expenses. Before: the deleted copy stayed on his cash, with no expense number, and was still counted. After: it is gone and \"Holds now\" is right.",
+                "ar": "كشف سائق بعد حذف نسخة من نسختين لفاتورة وقود من المصروفات. قبل: النسخة المحذوفة بقيت على عهدته، بدون رقم مصروف، وبقيت محسوبة. بعد: اختفت و«معه الآن» صحيح."
+            }
+        }
+    ]
+}

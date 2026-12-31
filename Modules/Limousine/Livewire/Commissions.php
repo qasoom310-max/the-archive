@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Limousine\Livewire;
 
 use App\Erp\Activity\ActivityLogger;
+use App\Erp\Exceptions\RecordInUseException;
 use App\Erp\Security\Permission;
 use App\Erp\Views\ValueFormat;
 use App\Livewire\Concerns\GuardsModelAccess;
@@ -171,22 +172,29 @@ final class Commissions extends Component
             return;
         }
 
-        DB::transaction(function () use ($leg): void {
-            // The trip's share comes off the Commission expense it was paid through.
-            $expense = $leg->agent_expense_id !== null ? LimoExpense::query()->lockForUpdate()->find($leg->agent_expense_id) : null;
-            if ($expense instanceof LimoExpense) {
-                $left = round((float) $expense->amount - (float) $leg->agent_commission, 3);
-                if ($left <= 0.0005) {
-                    $expense->delete();
-                } else {
-                    $expense->amount = $left;
-                    $expense->net_amount = $left;
-                    $expense->save();
+        try {
+            DB::transaction(function () use ($leg): void {
+                // The trip's share comes off the Commission expense it was paid through.
+                $expense = $leg->agent_expense_id !== null ? LimoExpense::query()->lockForUpdate()->find($leg->agent_expense_id) : null;
+                if ($expense instanceof LimoExpense) {
+                    $left = round((float) $expense->amount - (float) $leg->agent_commission, 3);
+                    if ($left <= 0.0005) {
+                        $expense->delete();
+                    } else {
+                        $expense->amount = $left;
+                        $expense->net_amount = $left;
+                        $expense->save();
+                    }
                 }
-            }
 
-            $leg->forceFill(['agent_paid_at' => null, 'agent_paid_by' => null, 'agent_expense_id' => null])->saveQuietly();
-        });
+                $leg->forceFill(['agent_paid_at' => null, 'agent_paid_by' => null, 'agent_expense_id' => null])->saveQuietly();
+            });
+        } catch (RecordInUseException $e) {
+            // The commission's expense sits inside a closed petty cash: say why, change nothing.
+            $this->message = $e->getMessage();
+
+            return;
+        }
         app(ActivityLogger::class)->log('updated', __('Commission paid'), __('Undone for trip :ref', ['ref' => (string) $leg->reference]));
         $this->message = __('Trip :ref is owed again.', ['ref' => (string) $leg->reference]);
     }

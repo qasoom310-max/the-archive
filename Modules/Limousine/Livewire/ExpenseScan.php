@@ -24,6 +24,7 @@ use Modules\Limousine\Models\LimoDriverBill;
 use Modules\Limousine\Models\LimoPettyAdvance;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Services\BillScanner;
+use Modules\Limousine\Services\BillLookAlikes;
 use Modules\Limousine\Services\ScannedBillDuplicates;
 use Modules\Limousine\Support\BillDateCheck;
 
@@ -71,7 +72,7 @@ final class ExpenseScan extends Component
      * "same bill" or the very same photo was refused: shown on the first
      * screen, so its number can be written on the paper. Server-set only.
      *
-     * @var list<array{reference: string, url: string, date: string, payee: string, amount: float}>
+     * @var list<array{reference: string, url: string, date: string, payee: string, purpose: string, amount: float}>
      */
     #[Locked]
     public array $alreadyThere = [];
@@ -341,7 +342,7 @@ final class ExpenseScan extends Component
     /**
      * A saved bill as the scan screen names it.
      *
-     * @return array{reference: string, url: string, date: string, payee: string, amount: float}
+     * @return array{reference: string, url: string, date: string, payee: string, purpose: string, amount: float}
      */
     private static function savedLine(LimoExpense $expense): array
     {
@@ -350,6 +351,7 @@ final class ExpenseScan extends Component
             'url' => url('/app/limousine/expense/' . $expense->id),
             'date' => (string) $expense->date?->format('j-M-y'),
             'payee' => (string) ($expense->payee ?? ''),
+            'purpose' => BillLookAlikes::purpose($expense),
             'amount' => (float) $expense->amount,
         ];
     }

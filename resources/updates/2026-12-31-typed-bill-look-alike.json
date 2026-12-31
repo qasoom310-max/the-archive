@@ -1,0 +1,75 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "A bill typed by hand: a warning when it looks already entered",
+        "ar": "فاتورة مكتوبة يدوياً: تنبيه إذا بدت مُدخلة من قبل"
+    },
+    "points": {
+        "en": [
+            "When you type a bill on a driver's cash and he already has a bill with the same amount on the same day, the bill is not added. A yellow box shows the other bill and asks.",
+            "The box has two buttons: \"Same bill: do not add it\" and \"Different bill: add it anyway\". It also says if the other bill was for the same purpose.",
+            "Saving a new expense now opens that expense, not the list. If it looks like a bill already in Expenses, a yellow box at the top shows the other one."
+        ],
+        "ar": [
+            "عند كتابة فاتورة على عهدة سائق ولديه فاتورة بالمبلغ نفسه في اليوم نفسه، لا تُضاف الفاتورة. يظهر مربع أصفر يعرض الفاتورة الأخرى ويسأل.",
+            "في المربع زران: «نفس الفاتورة: لا تُضفها» و«فاتورة مختلفة: أضفها على أي حال». ويذكر أيضاً هل كانت الفاتورة الأخرى للغرض نفسه.",
+            "حفظ مصروف جديد يفتح الآن ذلك المصروف، لا القائمة. إذا بدا مثل فاتورة موجودة في المصروفات، يعرض مربع أصفر في الأعلى الفاتورة الأخرى."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, only Scan a bill checked for a repeated bill. A bill typed by hand, on a cash given or in Expenses, was saved with no check. That is how the same paper was entered twice.",
+            "On a cash given, the check looks at every bill of the same driver, on any of his cash and in Expenses, with the same date and the same amount.",
+            "Nothing is saved until you answer. \"Same bill: do not add it\" clears what you typed. \"Different bill: add it anyway\" adds it.",
+            "Two real bills can have the same amount on the same day, for example two tolls. That is why the box asks and does not refuse. Look at the two papers before you answer.",
+            "If you change the date or the amount after the question, the new figures are checked again.",
+            "In Expenses, a new expense typed by hand is saved first, then its own page opens. Before, the screen went back to the list. To go back to the list, press \"Expenses\" at the top of the page.",
+            "The yellow box on an expense's page shows each bill it may repeat: its number, date, supplier, purpose and amount, and why it looks the same. Press the number to open the other one.",
+            "The box on an expense's page is a reminder only. Nothing is blocked there. It is not shown for commission payments, or for a pair already answered with \"They are two different bills\" on the driver's petty cash page.",
+            "Scan a bill works as before. Its \"Already saved as\" box now also says what the saved bill was for."
+        ],
+        "ar": [
+            "سابقاً، مسح الفاتورة فقط كان يتحقق من الفاتورة المكررة. الفاتورة المكتوبة يدوياً، على نقد مُعطى أو في المصروفات، كانت تُحفظ بدون أي تحقق. وهكذا أُدخلت الورقة نفسها مرتين.",
+            "على النقد المُعطى، ينظر التحقق في كل فواتير السائق نفسه، على أي عهدة له وفي المصروفات، بالتاريخ نفسه والمبلغ نفسه.",
+            "لا يُحفظ شيء حتى تجيب. «نفس الفاتورة: لا تُضفها» يمسح ما كتبته. «فاتورة مختلفة: أضفها على أي حال» يضيفها.",
+            "قد تكون هناك فاتورتان حقيقيتان بالمبلغ نفسه في اليوم نفسه، مثل رسمَي عبور. لذلك المربع يسأل ولا يرفض. انظر إلى الورقتين قبل أن تجيب.",
+            "إذا غيّرت التاريخ أو المبلغ بعد السؤال، يُتحقق من الأرقام الجديدة مرة أخرى.",
+            "في المصروفات، المصروف الجديد المكتوب يدوياً يُحفظ أولاً ثم تُفتح صفحته. سابقاً كانت الشاشة تعود إلى القائمة. للعودة إلى القائمة اضغط «المصروفات» في أعلى الصفحة.",
+            "المربع الأصفر في صفحة المصروف يعرض كل فاتورة قد يكون تكراراً لها: رقمها وتاريخها والمورّد والغرض والمبلغ، وسبب التشابه. اضغط الرقم لفتح الأخرى.",
+            "المربع في صفحة المصروف تذكير فقط. لا يُمنع شيء هناك. ولا يظهر لمدفوعات العمولة، ولا لفاتورتين سبق الجواب عنهما بـ«هما فاتورتان مختلفتان» في صفحة العهدة النقدية للسائق.",
+            "مسح الفاتورة يعمل كما كان. ومربع «محفوظة مسبقًا برقم» يذكر الآن أيضاً غرض الفاتورة المحفوظة."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Petty Cash, and open a cash given to a driver.",
+            "Under \"Receipts from the driver\", type the bill: date, category and amount. Press Add.",
+            "If a yellow box appears, the driver already has a bill with that amount on that day. Read the bill in the box and compare it with the paper in your hand.",
+            "The same paper: press \"Same bill: do not add it\". A different paper: press \"Different bill: add it anyway\".",
+            "In Expenses, after you save a new expense: if a yellow box says \"Check: this bill may be entered twice.\", press the number in the box, compare the two papers, and delete one of them if they are the same paper."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم العهدة النقدية، وافتح نقداً مُعطى لسائق.",
+            "تحت «إيصالات السائق»، اكتب الفاتورة: التاريخ والفئة والمبلغ. اضغط إضافة.",
+            "إذا ظهر مربع أصفر، فللسائق فاتورة بذلك المبلغ في ذلك اليوم. اقرأ الفاتورة في المربع وقارنها بالورقة التي في يدك.",
+            "الورقة نفسها: اضغط «نفس الفاتورة: لا تُضفها». ورقة مختلفة: اضغط «فاتورة مختلفة: أضفها على أي حال».",
+            "في المصروفات، بعد حفظ مصروف جديد: إذا قال مربع أصفر «تحقق: ربما أُدخلت هذه الفاتورة مرتين.»، اضغط الرقم في المربع، قارن الورقتين، واحذف إحداهما إذا كانتا الورقة نفسها."
+        ]
+    },
+    "images": [
+        {
+            "after": "box-after.png",
+            "caption": {
+                "en": "Typing a fuel bill the driver already has: it is not added, and the yellow box shows the other bill with its number and the two buttons.",
+                "ar": "كتابة فاتورة وقود موجودة عند السائق: لا تُضاف، والمربع الأصفر يعرض الفاتورة الأخرى برقمها مع الزرين."
+            }
+        },
+        {
+            "after": "hint-after.png",
+            "caption": {
+                "en": "An expense's page after saving: the yellow box shows the bill it may repeat.",
+                "ar": "صفحة المصروف بعد الحفظ: المربع الأصفر يعرض الفاتورة التي قد يكون تكراراً لها."
+            }
+        }
+    ]
+}

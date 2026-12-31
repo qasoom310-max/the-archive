@@ -149,6 +149,23 @@
                         @error('lineAmount') <p class="text-xs text-red-600 sm:col-span-3 lg:col-span-6">{{ $message }}</p> @enderror
                         @error('lineDate') <p class="text-xs text-red-600 sm:col-span-3 lg:col-span-6">{{ $message }}</p> @enderror
                     </div>
+
+                    {{-- The same driver, day and amount is already there: nothing was
+                         saved. The usual answer (same bill) is the main button. --}}
+                    @if ($lookAlikes !== [])
+                        <div class="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900" role="alert" data-line-look-alikes>
+                            <p class="text-sm font-bold">{{ __('A bill with the same amount on the same day is already entered for :driver.', ['driver' => $advance->driver?->name ?? '—']) }}</p>
+                            <ul class="mt-2 space-y-2">
+                                @foreach ($lookAlikes as $bill)
+                                    @include('limousine::partials.bill-look-alike', ['bill' => $bill])
+                                @endforeach
+                            </ul>
+                            <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                                <button type="button" wire:click="dropLine" wire:loading.attr="disabled" class="o-btn-primary w-full justify-center py-2.5 text-sm" data-line-same-bill>{{ __('Same bill: do not add it') }}</button>
+                                <button type="button" wire:click="addLineAnyway" wire:loading.attr="disabled" class="o-btn-ghost w-full justify-center py-2.5 text-sm ring-1 ring-chrome-200" data-line-different-bill>{{ __('Different bill: add it anyway') }}</button>
+                            </div>
+                        </div>
+                    @endif
                 @endif
 
                 {{-- Bills already scanned in Expenses for this driver and not on

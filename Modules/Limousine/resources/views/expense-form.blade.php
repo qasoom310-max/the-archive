@@ -60,11 +60,26 @@
         </p>
     @endif
 
+    {{-- Typed by hand, so nothing checked it: said here, right after saving too. --}}
+    @if ($lookAlikes !== [])
+        <div class="mb-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-amber-900" role="status" data-expense-look-alikes>
+            <p class="text-sm font-bold">{{ __('Check: this bill may be entered twice.') }}</p>
+            <ul class="mt-2 space-y-2">
+                @foreach ($lookAlikes as $bill)
+                    @include('limousine::partials.bill-look-alike', ['bill' => $bill])
+                @endforeach
+            </ul>
+            <p class="mt-2 text-xs font-medium">{{ __('Compare the two papers. If they are the same paper, delete one of them in Expenses.') }}</p>
+        </div>
+    @endif
+
+    {{-- A new expense opens on its own page once saved (an empty redirect), so
+         the hint above is seen; an existing one goes back to the list. --}}
     <livewire:views.form-view
         :model="\Modules\Limousine\Models\LimoExpense::class"
         model-key="limousine.expense"
         :record-id="$expense?->id"
         title="{{ $expense ? 'Edit expense' : 'New expense' }}"
-        redirect-to="{{ url('/app/limousine/expense') }}"
+        redirect-to="{{ $expense ? url('/app/limousine/expense') : '' }}"
         :key="'limo-expense-form-'.($expense?->id ?? 'new')" />
 </div>

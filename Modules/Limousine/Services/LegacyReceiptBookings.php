@@ -64,7 +64,7 @@ final class LegacyReceiptBookings
 
     public const TRIP_ONLY_TRIP_CHANGES = 'trip_would_change';
 
-    public function __construct(private readonly AccountPayment $accounts, private readonly LimoQueueRows $queue) {}
+    public function __construct(private readonly MoneyControls $controls) {}
 
     /**
      * Tie them. With $save false the same path is taken and then every write
@@ -103,18 +103,18 @@ final class LegacyReceiptBookings
         DB::beginTransaction();
 
         try {
-            $report['before'] = $this->controls();
-            $owedBefore = $this->owedByCustomer();
+            $report['before'] = $this->controls->figures();
+            $owedBefore = $this->controls->owedByCustomer();
 
             $this->work($report);
 
-            $report['after'] = $this->controls();
+            $report['after'] = $this->controls->figures();
             foreach (['unpaid_trips', 'unpaid_bookings', 'unpaid_total', 'receipts', 'receipts_total'] as $fixed) {
                 if (abs((float) $report['after'][$fixed] - (float) $report['before'][$fixed]) > 0.0005) {
                     throw new LogicException("Tying the old receipts would change {$fixed}: {$report['before'][$fixed]} before, {$report['after'][$fixed]} after.");
                 }
             }
-            $report['customers'] = $this->moved($owedBefore, $this->owedByCustomer());
+            $report['customers'] = $this->moved($owedBefore, $this->controls->owedByCustomer());
         } catch (Throwable $e) {
             DB::rollBack();
 
@@ -382,46 +382,6 @@ final class LegacyReceiptBookings
         }
 
         return [$own, $shared];
-    }
-
-    /**
-     * The figures that tell whether anything moved.
-     *
-     * @return array<string, float|int>
-     */
-    private function controls(): array
-    {
-        $owing = LimoBooking::query()->owing()->withInvoicesPaid()->where('status', '!=', LimoBooking::STATUS_CANCELLED)->get();
-        $left = DB::table('limo_invoices')->whereRaw('total - amount_paid > 0.0005');
-
-        return [
-            'receipts' => (int) DB::table('limo_receipts')->count(),
-            'receipts_total' => round((float) DB::table('limo_receipts')->sum('amount'), 3),
-            'unpaid_trips' => $this->queue->unpaidCount(),
-            'unpaid_bookings' => $owing->count(),
-            'unpaid_total' => round((float) $owing->sum(static fn (LimoBooking $b): float => $b->amountOwed()), 3),
-            'invoices_open' => (int) (clone $left)->count(),
-            'invoices_left' => round((float) (clone $left)->sum(DB::raw('total - amount_paid')), 3),
-            'invoices_paid' => (int) DB::table('limo_invoices')->where('status', LimoInvoice::STATUS_PAID)->count(),
-        ];
-    }
-
-    /**
-     * What each customer's bills can still take, and what sits on them but is
-     * not counted because the trip is already paid.
-     *
-     * @return array<int, array{name: string, owed: float, elsewhere: float}>
-     */
-    private function owedByCustomer(): array
-    {
-        $out = [];
-        $customers = LimoCustomer::query()->whereIn('id', DB::table('limo_invoices')->whereNotNull('customer_id')->select('customer_id'))->get();
-        foreach ($customers as $customer) {
-            $position = $this->accounts->position($customer);
-            $out[(int) $customer->id] = ['name' => (string) $customer->name, 'owed' => $position['owed'], 'elsewhere' => $position['paidElsewhere']];
-        }
-
-        return $out;
     }
 
     /**

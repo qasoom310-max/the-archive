@@ -83,6 +83,8 @@ final class ActivityLog extends Model
         'petty_topup_deleted' => 'Deleted an office cash top-up',
         'old_receipts_tied' => 'Tied old receipts to their trips',
         'old_receipts_untied' => 'Took old receipts off their trips',
+        'closing_receipts_swapped' => 'Took out receipts typed to close old invoices',
+        'closing_receipts_restored' => 'Put back receipts typed to close old invoices',
         'petty_bill_removed' => 'Took a bill off petty cash',
         'petty_bill_not_double' => 'Said two bills are different',
         'return_corrected' => 'Corrected return figures',

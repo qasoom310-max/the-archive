@@ -1,0 +1,119 @@
+name: Take out receipts typed to close old invoices (manual)
+
+# Runs `php artisan limo:swap-closing-receipts` on the live server. Some old
+# invoices were made to read Paid by typing a receipt with a note saying
+# "paid in old system": no money came in that day. This takes those receipts
+# out and lets the old system's own receipts pay the invoice instead, wherever
+# they cover it. An invoice they do not cover is left exactly as it is and
+# listed. The list of trips still to be paid must come out exactly the same
+# and no invoice may owe more, or nothing is saved.
+#
+# Run it first WITHOUT "change" and read the report: it takes the very same
+# steps and throws them away. Then run it again with "change" ticked, who
+# decided it, and the number of receipts the report said it takes out
+# ("expect"). "undo" puts the last saved swap back, by the same two steps.
+#
+# The report names customers and carries amounts, so it is never printed in
+# this log. It is sealed with the REPORT_KEY secret and kept for one day as
+# the file "swap-closing-receipts". To read it, on a machine that holds the key:
+#   gh run download <run id> -n swap-closing-receipts -D <an empty folder>
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+#     -pass file:<the key file> -in <that folder>/report.enc
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: 'Workspace id (7 = the limousine database)'
+        required: true
+        default: '7'
+      undo:
+        description: 'Put the last saved swap back instead'
+        type: boolean
+        required: true
+        default: false
+      change:
+        description: 'Save it (left off: only report what would happen)'
+        type: boolean
+        required: true
+        default: false
+      said_by:
+        description: 'With "change": the user id of who decided it'
+        required: false
+        default: ''
+      expect:
+        description: 'With "change": the number of receipts the report gave'
+        required: false
+        default: ''
+
+concurrency:
+  group: swap-closing-receipts
+  cancel-in-progress: false
+
+jobs:
+  swap:
+    name: Run on erp.wanaan-bh.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust Hostinger SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run limo:swap-closing-receipts (sealed, never printed here)
+        env:
+          WS: ${{ inputs.workspace }}
+          UNDO: ${{ inputs.undo }}
+          CHANGE: ${{ inputs.change }}
+          SAID_BY: ${{ inputs.said_by }}
+          EXPECT: ${{ inputs.expect }}
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          set -euo pipefail
+
+          # Every value is checked before it goes anywhere near the server.
+          number() { case "$2" in (''|*[!0-9]*) echo "$1 must be a number"; exit 1;; esac; }
+          tick() { case "$2" in (true|false) ;; (*) echo "$1 must be true or false"; exit 1;; esac; }
+          number workspace "$WS"
+          tick undo "$UNDO"
+          tick change "$CHANGE"
+          if [ "$CHANGE" = "true" ]; then number said_by "$SAID_BY"; number expect "$EXPECT"; fi
+          # No key, no report: without it the names would have to be printed.
+          if [ -z "${REPORT_KEY:-}" ]; then
+            echo "REPORT_KEY is not set, so nothing was run."
+            exit 1
+          fi
+
+          OPT="--workspace=$WS"
+          if [ "$UNDO" = "true" ]; then OPT="$OPT --undo"; fi
+          if [ "$CHANGE" = "true" ]; then OPT="$OPT --change --said-by=$SAID_BY --expect=$EXPECT"; fi
+
+          umask 077
+          CODE=0
+          # Everything the command says, errors included, goes into the file.
+          ssh -p ${{ secrets.SSH_PORT }} \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:swap-closing-receipts $OPT" \
+            > report.txt 2>&1 || CODE=$?
+
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
+            -pass env:REPORT_KEY -in report.txt -out report.enc
+          echo "Sealed $(wc -l < report.txt) lines. The command ended with code $CODE."
+          rm -f report.txt
+          exit "$CODE"
+
+      - name: Keep the sealed report for one day
+        if: always() && hashFiles('report.enc') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: swap-closing-receipts
+          path: report.enc
+          if-no-files-found: error
+          retention-days: 1

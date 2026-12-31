@@ -57,14 +57,91 @@ jobs:
           if [ -n "$WS" ]; then OPT="--workspace=$WS"; fi
 
           umask 077
+          cat > look.php <<'LOOKEOF'
+          <?php
+          // READ-ONLY. One driver's petty cash, by his id (a number only): the cash given to him, the bills on it, his bills in Expenses, the photos he sent, his closings, and what his page shows by the app's own code. Contact details are left out. Writes nothing.
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $manager = app(App\Erp\Tenancy\WorkspaceManager::class);
+
+          $json = static fn ($v): string => (string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+          echo '##NOW ' . $json(['now' => now()->toDateTimeString(), 'tz' => config('app.timezone')]) . "\n";
+
+          // Never sent: anything that reaches a person or opens a door.
+          $hide = '/phone|mobile|email|cpr|passport|address|password|token|secret|iban|national|birth|whatsapp|two_factor|licen[cs]e|signature|photo|image|file|document/i';
+          $driver = 113;
+
+          $dump = static function (string $t, Closure $scope) use ($hide, $json): void {
+              if (! Schema::hasTable($t)) { echo '##MISSING ' . $t . "\n"; return; }
+              $cols = array_values(array_filter(Schema::getColumnListing($t), static fn ($c): bool => ! preg_match($hide, (string) $c)));
+              echo '##TABLE ' . $t . ' ' . $json($cols) . "\n";
+              $n = 0;
+              foreach ($scope(DB::table($t)->select($cols))->cursor() as $row) { echo $json(array_values((array) $row)) . "\n"; $n++; }
+              echo '##END ' . $t . ' ' . $n . "\n";
+          };
+
+          $look = static function () use ($dump, $json, $driver): void {
+              echo '##DRIVER ' . DB::connection()->getDriverName() . "\n";
+              $facts = [];
+              $try = static function (string $key, Closure $work) use (&$facts): void {
+                  try { $facts[$key] = $work(); } catch (\Throwable $e) { $facts[$key] = 'error: ' . substr($e->getMessage(), 0, 300) . ' at ' . basename($e->getFile()) . ':' . $e->getLine(); }
+              };
+              $petty = app(\Modules\Limousine\Services\PettyCash::class);
+              // What his page shows, by the app's own code.
+              $try('account', static fn () => $petty->driverAccount($driver));
+              $try('closing_plan', static fn () => $petty->closingPlan($driver));
+              $try('files_under', static fn () => $petty->filingAdvance($driver)?->reference);
+              $try('waiting', static fn () => $petty->unlinkedExpensesForDriver($driver)->map(static fn ($e): array => [(int) $e->id, (string) $e->reference])->all());
+              $try('not_his_cash', static fn () => $petty->excludedExpensesForDriver($driver)->map(static fn ($e): array => [(int) $e->id, (string) $e->reference])->all());
+              $try('open_items', static fn () => count($petty->openItems($driver)));
+              $try('office_cash', static fn () => $petty->floatBalance());
+              $try('highest_expense', static fn () => DB::table('limo_expenses')->orderByDesc('id')->first(['id', 'reference', 'created_at']));
+              echo '##FACTS ' . $json($facts) . "\n";
+
+              $mine = DB::table('limo_petty_advances')->where('driver_id', $driver)->pluck('id')->all();
+              $refs = DB::table('limo_petty_advances')->where('driver_id', $driver)->pluck('reference')->all();
+              $sets = [
+                  ['limo_petty_advances', static fn ($q) => $q->where('driver_id', $driver)],
+                  ['limo_petty_lines', static fn ($q) => $q->whereIn('advance_id', $mine === [] ? [0] : $mine)],
+                  ['limo_petty_moves', static fn ($q) => $q->where('driver_id', $driver)],
+                  ['limo_petty_closings', static fn ($q) => $q->where('driver_id', $driver)],
+                  ['limo_expenses', static fn ($q) => $q->where('driver_id', $driver)],
+                  ['limo_driver_bills', static fn ($q) => $q->where('driver_id', $driver)],
+                  // Bills taken off or deleted from his cash: the log line starts with the cash it was on.
+                  ['activity_logs', static fn ($q) => $q->where('action', 'petty_bill_removed')->where(static function ($w) use ($refs): void {
+                      $w->whereRaw('1 = 0');
+                      foreach ($refs as $ref) { $w->orWhere('subject', 'like', $ref . ' %'); }
+                  })],
+              ];
+              foreach ($sets as [$t, $scope]) {
+                  try { $dump($t, $scope); } catch (\Throwable $e) { echo '##ERROR ' . $t . ' ' . substr($e->getMessage(), 0, 300) . "\n"; }
+              }
+          };
+
+          if (getenv('LOOK_DIRECT') === '1') { $look(); echo "##DONE\n"; return; }
+
+          $only = trim((string) getenv('LOOK_WS'));
+          foreach ($manager->all() as $w) {
+              if ($only === '' || (string) $w->id !== $only) { continue; }
+              echo '##WORKSPACE ' . $json(['id' => $w->id]) . "\n";
+              try { $w->is_main ? $look() : $manager->withTenant((string) $w->databasePath(), $look); } catch (\Throwable $e) { echo '##ERROR workspace ' . substr($e->getMessage(), 0, 400) . ' at ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; }
+          }
+          echo "##DONE\n";
+          LOOKEOF
           CODE=0
           # Everything the command says, errors included, goes into the file.
           ssh -p ${{ secrets.SSH_PORT }} \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ${{ secrets.DEPLOY_PATH }} && php artisan limo:money-out-check $OPT" \
-            > report.txt 2>&1 || CODE=$?
+            "cd ${{ secrets.DEPLOY_PATH }} && LOOK_WS='$WS' php 2>&1 | gzip -c" < look.php \
+            > report.txt 2> ssh-err.txt || CODE=$?
+          # What ssh itself said goes after the packed rows, never into them.
+          cat ssh-err.txt >> report.txt; rm -f ssh-err.txt
 
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt \
             -pass env:REPORT_KEY -in report.txt -out report.enc

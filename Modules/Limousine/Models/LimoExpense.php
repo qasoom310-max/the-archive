@@ -307,6 +307,22 @@ final class LimoExpense extends Model implements DefinesIrModel
             }
         });
 
+        // ...and if its DATE is corrected, the bill on his cash follows, so
+        // his statement shows the day on the paper and not the day it was
+        // first read as (found 2026-12-31: a year read as 2025 was corrected
+        // in Expenses and stayed under 2025 on his statement). After a
+        // closing too: a closing locks money, and the date is not money.
+        self::saved(static function (LimoExpense $expense): void {
+            if (! $expense->wasChanged('date') || $expense->date === null || ! Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+                return;
+            }
+
+            // Through the model, so the date is stored the way every other bill's is.
+            foreach (LimoPettyLine::query()->where('expense_id', $expense->id)->get() as $line) {
+                $line->forceFill(['date' => $expense->date])->saveQuietly();
+            }
+        });
+
         // Gone from Expenses: the receipt still counts against the driver's
         // cash, and settling writes it back as an expense of its own.
         self::deleted(static function (LimoExpense $expense): void {

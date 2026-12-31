@@ -6416,5 +6416,12 @@
     "Not saved: this bill is already in Expenses.": "لم تُحفظ: هذه الفاتورة موجودة في المصروفات.",
     "Write this number on the paper, then take the next photo.": "اكتب هذا الرقم على الورقة، ثم صوّر الفاتورة التالية.",
     "Took out receipts typed to close old invoices": "إزالة سندات أُدخلت لإغلاق فواتير قديمة",
-    "Put back receipts typed to close old invoices": "إعادة سندات أُدخلت لإغلاق فواتير قديمة"
+    "Put back receipts typed to close old invoices": "إعادة سندات أُدخلت لإغلاق فواتير قديمة",
+    "This date is more than 3 months ago: :date.": "هذا التاريخ قبل أكثر من 3 أشهر: :date.",
+    "This date is after today: :date.": "هذا التاريخ بعد اليوم: :date.",
+    "Look at the day, the month and the year on the paper.": "انظر إلى اليوم والشهر والسنة على الورقة.",
+    "Change it to :date": "غيّره إلى :date",
+    "I looked at the paper: :date is right.": "نظرت إلى الورقة: :date صحيح.",
+    "The date is after today. Correct it from the paper.": "التاريخ بعد اليوم. صحّحه من الورقة.",
+    "Check the date first: change it, or tick the box if the paper really says this date.": "تحقق من التاريخ أولاً: غيّره، أو ضع علامة في المربع إذا كانت الورقة تحمل هذا التاريخ فعلاً."
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Limousine\Services;
 
 use Anthropic\Client;
+use Illuminate\Support\Carbon;
 use Modules\Limousine\Models\LimoExpense;
 use Modules\Limousine\Support\BillReader;
 use RuntimeException;
@@ -42,7 +43,14 @@ final class ClaudeBillReader implements BillReader
                 'content' => [
                     ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($image)]],
                     ['type' => 'text', 'text' => 'Read this bill. '
-                        . 'date: the bill date as YYYY-MM-DD. '
+                        // Without today's date, a year that is faded or not printed was
+                        // guessed, often a year back (21 bills saved under 2025). What is
+                        // printed is still copied: the hint is only for what cannot be read.
+                        . 'date: the bill date as YYYY-MM-DD. Today is ' . Carbon::today()->toDateString() . '. '
+                        . 'Bills here print the day first (day/month/year) and are never dated after today. '
+                        . 'Copy the year as it is printed (a two-digit year such as 26 means 2026). When the bill prints both a Hijri and a '
+                        . 'Gregorian date, use the Gregorian one. Only when the year is not printed or cannot be read, give the most recent '
+                        . 'date with that day and month that is not after today. '
                         . 'payee: the shop or supplier name, in the language it is printed in. '
                         . 'bill_no: the bill, invoice or receipt number exactly as printed; an empty string when none is printed. '
                         . 'net_amount: the amount BEFORE VAT. vat_amount: the VAT. total: the amount paid, including VAT. '

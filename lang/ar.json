@@ -5356,6 +5356,7 @@
     "This closing was undone by :name. This slip is not valid.": "تراجع :name عن هذا الإقفال. هذا الإيصال غير صالح.",
     "Top up office cash": "تزويد نقد المكتب",
     "Undo this closing": "التراجع عن هذا الإقفال",
+    ":bill is inside a closed petty cash (:cash, :driver), so it was not deleted. Undo that closing on his petty cash page first.": ":bill داخل عهدة نقدية مُقفلة (:cash، :driver)، لذلك لم تُحذف. تراجع أولاً عن ذلك الإقفال من صفحة عهدته.",
     "Undo this closing? Its cash and bills open again.": "التراجع عن هذا الإقفال؟ نقده وفواتيره تُفتح من جديد.",
     "Undone by :name": "تراجع عنه :name",
     "We owe drivers": "للسائقين علينا",

@@ -143,6 +143,9 @@ final class PettyCash
     /** What a driver may hold unless his own limit says otherwise (BHD). */
     public const DEFAULT_LIMIT = 100.0;
 
+    /** The log line of a bill that left a driver's cash because its expense was deleted in Expenses. */
+    public const DELETED_IN_EXPENSES = 'Deleted in Expenses: taken off his cash too';
+
     /** Office cash: top-ups in, cash given out, cash drivers handed back in. */
     public function floatBalance(): float
     {
@@ -1392,6 +1395,27 @@ final class PettyCash
         app(ActivityLogger::class)->log('petty_bill_removed', $what, $how);
 
         return true;
+    }
+
+    /**
+     * A bill on a driver's cash whose expense has just been deleted in
+     * Expenses: it comes off his cash with it, and the log says so. Called
+     * from the expense's own delete, and by the one-time clean-up of bills
+     * that were deleted before this rule.
+     */
+    public function dropDeletedExpenseBill(LimoPettyLine $line, string $expenseReference): void
+    {
+        $advance = $line->advance;
+        $what = sprintf('%s · %s · %s · %s · %s', (string) ($advance->reference ?? '—'), (string) ($advance->driver->name ?? '—'),
+            $line->date?->toDateString() ?? '', trim((string) $line->category . ' ' . (string) ($line->description ?? '')),
+            number_format((float) $line->amount, 3, '.', ''));
+        if ($expenseReference !== '' && ! str_contains($what, $expenseReference)) {
+            $what .= ' · ' . $expenseReference;
+        }
+
+        $line->delete();
+
+        app(ActivityLogger::class)->log('petty_bill_removed', $what, self::DELETED_IN_EXPENSES);
     }
 
     /**

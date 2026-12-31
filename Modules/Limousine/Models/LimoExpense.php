@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Limousine\Models;
 
 use App\Erp\Contracts\DefinesIrModel;
+use App\Erp\Exceptions\RecordInUseException;
 use App\Erp\Registry\FieldDefinition;
 use App\Erp\Registry\ModelDefinition;
 use App\Erp\Registry\ViewDefinition;
@@ -323,11 +324,34 @@ final class LimoExpense extends Model implements DefinesIrModel
             }
         });
 
-        // Gone from Expenses: the receipt still counts against the driver's
-        // cash, and settling writes it back as an expense of its own.
+        // Deleted in Expenses: the bill comes off the driver's cash too. It
+        // used to stay there without its number, still counted, and a closing
+        // wrote it back into Expenses (found 2026-12-31: copies deleted here
+        // were still on a driver's cash). A bill inside a closed petty cash
+        // cannot go: the closing's figures hold it, so the delete is refused
+        // with the reason, before anything is removed.
+        self::deleting(static function (LimoExpense $expense): void {
+            if (! Schema::hasColumn('limo_petty_lines', 'locked_at')) {
+                return;
+            }
+            $line = LimoPettyLine::query()->where('expense_id', $expense->id)->whereNotNull('locked_at')->with('advance.driver')->first();
+            if ($line === null) {
+                return;
+            }
+
+            throw new RecordInUseException((string) __(':bill is inside a closed petty cash (:cash, :driver), so it was not deleted. Undo that closing on his petty cash page first.', [
+                'bill' => (string) $expense->reference,
+                'cash' => (string) ($line->advance->reference ?? '—'),
+                'driver' => (string) ($line->advance->driver->name ?? '—'),
+            ]));
+        });
+
         self::deleted(static function (LimoExpense $expense): void {
-            if (Schema::hasColumn('limo_petty_lines', 'expense_id')) {
-                LimoPettyLine::query()->where('expense_id', $expense->id)->update(['expense_id' => null]);
+            if (! Schema::hasColumn('limo_petty_lines', 'expense_id')) {
+                return;
+            }
+            foreach (LimoPettyLine::query()->where('expense_id', $expense->id)->with('advance.driver')->get() as $line) {
+                app(PettyCash::class)->dropDeletedExpenseBill($line, (string) $expense->reference);
             }
         });
 

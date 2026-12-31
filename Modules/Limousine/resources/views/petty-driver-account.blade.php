@@ -4,6 +4,7 @@
     $room = max(0.0, round($account['limit'] - max(0.0, $holds), 3));
     $menuItem = 'flex w-full items-center gap-2 px-3 py-2 text-start text-xs font-medium text-chrome-800 hover:bg-chrome-50';
     $kinds = [
+        'opening' => [__('Opening balance'), 'border-amber-400 text-amber-600'],
         'given' => [__('Cash given'), 'border-emerald-400 text-emerald-600'],
         'bill' => [__('Bill'), 'border-chrome-300 text-chrome-600'],
         'returned' => [__('Cash returned'), 'border-sky-400 text-sky-600'],
@@ -12,7 +13,12 @@
     $withPaper = $waiting->filter(fn ($e) => $e->original_received_at !== null)->count();
     // The one next step: decide his waiting bills, else close what is open, else give cash.
     $next = $waiting->isNotEmpty() ? 'bills' : ($plan['items'] > 0 ? 'close' : 'give');
+    // What he carried in from before his last closing, without an opening balance still open: that one is its own row.
+    $carriedIn = round($plan['opening'] - $plan['opening_entry'], 3);
+    // One opening balance per driver: the button is offered until it is entered.
+    $offerOpening = $canOpening && $openingEntry === null;
     $dialogs = [
+        'opening' => [__('Opening balance of :driver', ['driver' => $driver->name]), __('Save')],
         'give' => [__('Give cash to :driver', ['driver' => $driver->name]), __('Give cash')],
         'returned' => [__('Cash returned by :driver', ['driver' => $driver->name]), __('Save')],
         'written_off' => [__('Not collected from :driver', ['driver' => $driver->name]), __('Save')],
@@ -49,11 +55,18 @@
                 @if ($canGive)
                     <button type="button" wire:click="open('give')" class="{{ $next === 'give' ? 'o-btn-primary' : 'o-btn-ghost' }} text-sm" data-give-cash>{{ __('Give cash') }}</button>
                 @endif
+                {{-- Beside "Give cash" until his first closing; after that it waits under the three dots. --}}
+                @if ($offerOpening && ! $lastClosingId)
+                    <button type="button" wire:click="open('opening')" class="o-btn-ghost text-sm" data-opening-balance>{{ __('Opening balance') }}</button>
+                @endif
                 @if ($canBills && $plan['items'] > 0)
                     <button type="button" wire:click="open('close')" class="{{ $next === 'close' ? 'o-btn-primary' : 'o-btn-ghost' }} text-sm" data-close-account>{{ __('Close') }}</button>
                 @endif
-                @if ($canBills || $canGive || $isOwner)
+                @if ($canBills || $canGive || $isOwner || $offerOpening)
                     <x-dots-menu>
+                        @if ($offerOpening && $lastClosingId)
+                            <button type="button" @click="open = false" wire:click="open('opening')" class="{{ $menuItem }}" data-opening-balance>{{ __('Opening balance: from before we started here') }}</button>
+                        @endif
                         @if ($canBills && $holds > 0.0005)
                             <button type="button" @click="open = false" wire:click="open('returned')" class="{{ $menuItem }}" data-cash-returned>{{ __('Cash returned: he handed cash back') }}</button>
                         @endif
@@ -69,7 +82,10 @@
             </div>
         </div>
 
-        <div class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+        <div class="mt-4 grid grid-cols-2 gap-3 text-sm {{ $openingEntry ? 'sm:grid-cols-6' : 'sm:grid-cols-5' }}">
+            @if ($openingEntry)
+                <div data-account-opening><div class="text-xs text-chrome-500">{{ __('Opening balance') }}</div><div class="font-bold {{ $account['opening'] < 0 ? 'text-red-600' : 'text-chrome-900' }}" dir="ltr">{{ $account['opening'] < 0 ? '−' : '+' }} {{ $m(abs($account['opening'])) }}</div><div class="text-[11px] text-chrome-500">{{ $account['opening'] < 0 ? __('We owed him') : __('He held our cash') }}</div></div>
+            @endif
             <div><div class="text-xs text-chrome-500">{{ __('Cash given') }}</div><div class="font-bold text-chrome-900">{{ $m($account['given']) }}</div></div>
             <div><div class="text-xs text-chrome-500">{{ __('His bills') }}</div><div class="font-bold text-chrome-900">{{ $m($account['bills']) }}</div></div>
             <div><div class="text-xs text-chrome-500">{{ __('Cash returned') }}</div><div class="font-bold text-chrome-900">{{ $m($account['returned']) }}</div></div>
@@ -232,8 +248,8 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-chrome-50">
-                @if (abs($plan['opening']) > 0.0005)
-                    <tr><td class="px-5 py-2 text-chrome-500" colspan="5">{{ __('Carried from before') }}</td><td class="px-3 py-2 text-end font-semibold {{ $plan['opening'] < 0 ? 'text-red-600' : 'text-chrome-900' }}">{{ $m($plan['opening']) }}</td><td></td></tr>
+                @if (abs($carriedIn) > 0.0005)
+                    <tr><td class="px-5 py-2 text-chrome-500" colspan="5">{{ __('Carried from before') }}</td><td class="px-3 py-2 text-end font-semibold {{ $carriedIn < 0 ? 'text-red-600' : 'text-chrome-900' }}">{{ $m($carriedIn) }}</td><td></td></tr>
                 @endif
                 @forelse ($open as $r)
                     <tr wire:key="open-{{ $r['kind'] }}-{{ $r['line_id'] ?? $r['move_id'] ?? $r['advance_id'] }}-{{ $loop->index }}" data-account-row="{{ $r['kind'] }}">
@@ -254,9 +270,13 @@
                             {{-- Deleting a cash given and taking a bill off his cash: the
                                  owner and the accountant. Deleting the bill from Expenses:
                                  the owner, and for now the accountant. Cancelling an entry
-                                 stays the owner's alone. --}}
-                            @php $rowDelete = $canDeleteCash && $r['kind'] === 'given' && $r['advance_id']; @endphp
-                            @if ($rowDelete || ($canRemoveBill && $r['line_id']) || ($isOwner && $r['move_id']))
+                                 stays the owner's alone, except an opening balance:
+                                 whoever may enter one may cancel it. --}}
+                            @php
+                                $rowDelete = $canDeleteCash && $r['kind'] === 'given' && $r['advance_id'];
+                                $rowCancel = $r['move_id'] && ($r['kind'] === 'opening' ? $canOpening : $isOwner);
+                            @endphp
+                            @if ($rowDelete || ($canRemoveBill && $r['line_id']) || $rowCancel)
                                 <x-dots-menu>
                                     @if ($rowDelete)
                                         <a href="{{ url('/app/limousine/petty_cash/' . $r['advance_id']) }}?delete=1" wire:navigate class="{{ $menuItem }} text-red-600" data-account-delete-cash>{{ __('Delete this cash given') }}</a>
@@ -265,7 +285,7 @@
                                         @if ($r['expense_id'] && $canDeleteBill)
                                             <button type="button" @click="open = false" wire:click="removeBill({{ $r['line_id'] }}, true)" wire:confirm="{{ __('Delete this bill? It comes off his cash AND is deleted from Expenses. This cannot be undone.') }}" class="{{ $menuItem }} text-red-600" data-delete-bill>{{ __('Delete the bill') }}</button>
                                         @endif
-                                    @else
+                                    @elseif ($rowCancel)
                                         <button type="button" @click="open = false" wire:click="voidMove({{ $r['move_id'] }})" wire:confirm="{{ __('Cancel this entry? It stays on record but no longer counts.') }}" class="{{ $menuItem }} text-red-600" data-void-move>{{ __('Cancel this entry') }}</button>
                                     @endif
                                 </x-dots-menu>
@@ -321,7 +341,20 @@
             <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6" x-on:click.outside="$wire.closeDialog()" data-account-dialog="{{ $dialog }}">
                 <h2 class="text-sm font-semibold text-chrome-800">{{ $dialogs[$dialog][0] }}</h2>
 
-                @if ($dialog === 'give')
+                @if ($dialog === 'opening')
+                    <p class="mt-1 text-xs text-chrome-500">{{ __('What stood between you and him on the day before we started using this system. Take it from your old record. It changes what he holds. It does not take money from the office cash.') }}</p>
+                    <div class="mt-3 grid grid-cols-2 gap-2" data-opening-way>
+                        {{-- Plus or minus, said both ways: the sign and the words. --}}
+                        @foreach (['held' => ['+', __('He held our cash')], 'owed' => ['−', __('We owed him')]] as $value => [$sign, $label])
+                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium {{ $way === $value ? 'border-primary-500 text-chrome-900' : 'border-chrome-200 text-chrome-600' }}">
+                                <input type="radio" wire:model.live="way" value="{{ $value }}" class="text-primary-500" data-opening-way-{{ $value }}>
+                                <span class="text-base font-black" dir="ltr" data-opening-sign>{{ $sign }}</span>
+                                <span>{{ $label }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-xs text-chrome-500" data-opening-effect>{{ $way === 'held' ? __('It is added to what he holds.') : __('It comes off what he holds.') }}</p>
+                @elseif ($dialog === 'give')
                     <p class="mt-1 text-xs text-chrome-500">{{ __('Office cash: :cash. He can be given up to :room.', ['cash' => $m($officeCash), 'room' => $m(min($room, max(0.0, $officeCash)))]) }}</p>
                     @if ($holds < -0.0005)
                         <p class="mt-2 rounded-lg border border-amber-400 px-3 py-2 text-xs text-amber-600">{{ __('We owe him :amount. It comes off this cash: after giving, his account shows the rest.', ['amount' => $m(-$holds)]) }}</p>
@@ -334,7 +367,8 @@
                     <p class="mt-1 text-xs text-chrome-500">{{ __('The most company cash he may hold at one time. He cannot be given more than this.') }}</p>
                 @elseif ($dialog === 'close')
                     <dl class="mt-3 divide-y divide-chrome-100 text-sm" data-closing-plan>
-                        <div class="flex justify-between py-1.5"><dt class="text-chrome-600">{{ __('Carried from before') }}</dt><dd class="font-medium text-chrome-900">{{ $m($plan['opening']) }}</dd></div>
+                        <div class="flex justify-between py-1.5"><dt class="text-chrome-600">{{ __('Carried from before') }}</dt><dd class="font-medium text-chrome-900">{{ $m($carriedIn) }}</dd></div>
+                        @if (abs($plan['opening_entry']) > 0.0005)<div class="flex justify-between py-1.5" data-closing-opening><dt class="text-chrome-600">{{ __('Opening balance') }}</dt><dd class="font-medium text-chrome-900">{{ $plan['opening_entry'] < 0 ? '−' : '+' }} {{ $m(abs($plan['opening_entry'])) }}</dd></div>@endif
                         <div class="flex justify-between py-1.5"><dt class="text-chrome-600">{{ __('Cash given') }}</dt><dd class="font-medium text-chrome-900">+ {{ $m($plan['given']) }}</dd></div>
                         <div class="flex justify-between py-1.5"><dt class="text-chrome-600">{{ __('His bills') }}</dt><dd class="font-medium text-chrome-900">− {{ $m($plan['bills']) }}</dd></div>
                         @if ($plan['returned'] > 0.0005)<div class="flex justify-between py-1.5"><dt class="text-chrome-600">{{ __('Cash returned') }}</dt><dd class="font-medium text-chrome-900">− {{ $m($plan['returned']) }}</dd></div>@endif

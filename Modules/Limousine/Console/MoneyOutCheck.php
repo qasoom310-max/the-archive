@@ -544,6 +544,12 @@ final class MoneyOutCheck extends Command
             self::bd((float) (clone $moves)->where('kind', LimoPettyMove::KIND_RETURNED)->sum('amount')),
             self::bd((float) (clone $moves)->where('kind', LimoPettyMove::KIND_WRITTEN_OFF)->sum('amount')),
         ));
+        // Opening balances change what drivers hold and are not office cash.
+        $this->line(sprintf(
+            '     opening balances entered: drivers held %s | we owed drivers %s',
+            self::bd((float) (clone $moves)->where('kind', LimoPettyMove::KIND_OPENING_HELD)->sum('amount')),
+            self::bd((float) (clone $moves)->where('kind', LimoPettyMove::KIND_OPENING_OWED)->sum('amount')),
+        ));
 
         $open = (clone $advances)->where('status', '!=', LimoPettyAdvance::STATUS_CLEARED);
         $this->line(sprintf(

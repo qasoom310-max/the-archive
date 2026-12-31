@@ -34,6 +34,13 @@ use Modules\Limousine\Models\LimoPettyTopup;
  *
  *     top-ups = office cash + what every driver holds + bills + not collected
  *
+ * AN OPENING BALANCE (the owner, 2026-12-31) is what stood between a driver
+ * and the office on the day before his account started here: he held our
+ * cash, or we owed him. It changes what he holds and nothing else. It is NOT
+ * office cash (nothing was handed over on that day), so with openings the sum
+ * above reads: top-ups + he-held openings − we-owed openings = the same right
+ * side. One per driver, entered by the owner or the accountant.
+ *
  * The short / over figures on petty cash settled one by one before this are
  * kept on those rows as history and are NOT movements: 5 over on one and 5
  * short on another is a driver who is exactly even.
@@ -114,6 +121,19 @@ final class PettyCash
      * the name of who pressed it, with what the bill was.
      */
     public static function mayDeleteBill(?Authenticatable $user): bool
+    {
+        return $user instanceof User
+            && ($user->isSuperAdmin() || $user->isAccountant())
+            && app(AccessControl::class)->allows($user, 'limousine.petty_cash', Permission::Write);
+    }
+
+    /**
+     * Who may enter a driver's opening balance, and cancel it until his next
+     * closing: the owner and the accountant (the owner's word, 2026-12-31).
+     * Write on petty cash is required on top. Both are kept in the activity
+     * log under the name of who pressed.
+     */
+    public static function mayEnterOpening(?Authenticatable $user): bool
     {
         return $user instanceof User
             && ($user->isSuperAdmin() || $user->isAccountant())
@@ -253,7 +273,8 @@ final class PettyCash
     /**
      * What every driver with a petty cash account holds right now, by driver
      * id: all cash given, less all bills, less cash returned, less what was
-     * not collected. Below zero: we owe him.
+     * not collected, with his opening balance counted its own way. Below
+     * zero: we owe him.
      *
      * @return array<int, float>
      */
@@ -273,9 +294,9 @@ final class PettyCash
             $balances[$id] = ($balances[$id] ?? 0.0) - (float) $row->getAttribute('total');
         }
 
-        foreach (LimoPettyMove::query()->whereNull('voided_at')->selectRaw('driver_id, SUM(amount) as total')->groupBy('driver_id')->get() as $row) {
+        foreach (LimoPettyMove::query()->whereNull('voided_at')->selectRaw('driver_id, kind, SUM(amount) as total')->groupBy('driver_id', 'kind')->get() as $row) {
             $id = (int) $row->driver_id;
-            $balances[$id] = ($balances[$id] ?? 0.0) - (float) $row->getAttribute('total');
+            $balances[$id] = ($balances[$id] ?? 0.0) + LimoPettyMove::effectOf((string) $row->kind, (float) $row->getAttribute('total'));
         }
 
         return array_map(static fn (float $v): float => round($v, 3), $balances);
@@ -301,7 +322,10 @@ final class PettyCash
      * recorded before the running account. They are history, not movements:
      * `holds` already nets them.
      *
-     * @return array{given: float, bills: float, returned: float, written_off: float, holds: float, limit: float, old_short: float, old_over: float}
+     * `opening` is his opening balance: above zero he held our cash before
+     * the account started here, below zero we owed him, zero when none.
+     *
+     * @return array{given: float, opening: float, bills: float, returned: float, written_off: float, holds: float, limit: float, old_short: float, old_over: float}
      */
     public function driverAccount(int $driverId): array
     {
@@ -310,17 +334,113 @@ final class PettyCash
         $bills = round((float) LimoPettyLine::query()->whereIn('advance_id', (clone $advances)->select('id'))->sum('amount'), 3);
         $returned = round((float) $this->moves(LimoPettyMove::KIND_RETURNED, $driverId)->sum('amount'), 3);
         $writtenOff = round((float) $this->moves(LimoPettyMove::KIND_WRITTEN_OFF, $driverId)->sum('amount'), 3);
+        $opening = $this->openingNet($driverId);
 
         return [
             'given' => $given,
+            'opening' => $opening,
             'bills' => $bills,
             'returned' => $returned,
             'written_off' => $writtenOff,
-            'holds' => round($given - $bills - $returned - $writtenOff, 3),
+            'holds' => round($given + $opening - $bills - $returned - $writtenOff, 3),
             'limit' => $this->limitFor($driverId),
             'old_short' => round((float) (clone $advances)->whereNull('closing_id')->sum('shortfall'), 3),
             'old_over' => round((float) (clone $advances)->whereNull('closing_id')->sum('excess'), 3),
         ];
+    }
+
+    /**
+     * The driver's opening balance as one figure: what he held before the
+     * account started here, less what we owed him. `$openOnly` counts only
+     * what no closing holds yet.
+     */
+    private function openingNet(int $driverId, bool $openOnly = false): float
+    {
+        $sum = fn (string $kind): float => (float) $this->moves($kind, $driverId)
+            ->when($openOnly, static fn ($q) => $q->whereNull('closing_id'))->sum('amount');
+
+        return round($sum(LimoPettyMove::KIND_OPENING_HELD) - $sum(LimoPettyMove::KIND_OPENING_OWED), 3);
+    }
+
+    /** The driver's opening balance entry still standing, or null when he has none. */
+    public function openingFor(int $driverId): ?LimoPettyMove
+    {
+        return LimoPettyMove::query()->where('driver_id', $driverId)->whereIn('kind', LimoPettyMove::OPENING_KINDS)
+            ->whereNull('voided_at')->orderBy('id')->first();
+    }
+
+    /**
+     * The day an opening balance is dated unless the user says otherwise: the
+     * day before his first cash given here, or yesterday for a driver who was
+     * never given cash.
+     */
+    public function openingDay(int $driverId): string
+    {
+        $first = LimoPettyAdvance::query()->where('driver_id', $driverId)->min('date');
+
+        return ($first !== null ? Carbon::parse((string) $first) : Carbon::today())->subDay()->toDateString();
+    }
+
+    /**
+     * Why this opening balance cannot be entered, in words for the screen, or
+     * null when it can. One per driver: a wrong one is cancelled first.
+     */
+    public function openingProblem(int $driverId, float $amount, string $date): ?string
+    {
+        if (round($amount, 3) <= 0.0) {
+            return __('Enter the amount.');
+        }
+        if (Carbon::parse($date)->startOfDay()->greaterThan(Carbon::today())) {
+            return __('The date is after today. An opening balance is from before we started here.');
+        }
+        if ($this->openingFor($driverId) !== null) {
+            return __('He already has an opening balance. Cancel it first, then enter the right one.');
+        }
+
+        return null;
+    }
+
+    /**
+     * Enter the driver's opening balance: what stood between him and the
+     * office on the day before his account started here. `$heHeld` true: he
+     * held our cash, which raises what he holds. False: we owed him, which
+     * lowers it. The office cash is not touched: nothing was handed over on
+     * that day. The caller checks {@see mayEnterOpening()}. Null when refused,
+     * see {@see openingProblem()}.
+     */
+    public function enterOpening(int $driverId, bool $heHeld, float $amount, string $date, ?string $notes, string $byName): ?LimoPettyMove
+    {
+        $move = DB::transaction(function () use ($driverId, $heHeld, $amount, $date, $notes, $byName): ?LimoPettyMove {
+            $this->lockDriver($driverId);
+            if ($this->openingProblem($driverId, $amount, $date) !== null) {
+                return null;
+            }
+
+            return LimoPettyMove::query()->create([
+                'driver_id' => $driverId,
+                'kind' => $heHeld ? LimoPettyMove::KIND_OPENING_HELD : LimoPettyMove::KIND_OPENING_OWED,
+                'date' => $date, 'amount' => round($amount, 3), 'by' => $byName,
+                'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : null,
+            ]);
+        });
+
+        if ($move !== null) {
+            app(ActivityLogger::class)->log('petty_opening_entered', $this->openingSubject($move), $move->notes);
+        }
+
+        return $move;
+    }
+
+    /** One line for the activity log: whose opening balance, which way, how much, as of when. */
+    private function openingSubject(LimoPettyMove $move): string
+    {
+        return sprintf(
+            '%s · %s %s · %s',
+            trim((string) (LimoDriver::query()->whereKey($move->driver_id)->value('name') ?? ('#' . $move->driver_id))),
+            $move->kind === LimoPettyMove::KIND_OPENING_HELD ? 'he held our cash' : 'we owed him',
+            number_format((float) $move->amount, 3, '.', ','),
+            $move->date?->toDateString() ?? '',
+        );
     }
 
     /** How much this driver may hold at once. */
@@ -559,8 +679,9 @@ final class PettyCash
     }
 
     /**
-     * Take back a cash-returned or not-collected entry made by mistake. It is
-     * kept, marked void, and stops counting. Not once a closing holds it.
+     * Take back a cash-returned or not-collected entry, or an opening balance,
+     * made by mistake. It is kept, marked void, and stops counting. Not once
+     * a closing holds it.
      */
     public function voidMove(LimoPettyMove $move, string $byName): bool
     {
@@ -570,6 +691,10 @@ final class PettyCash
 
         $move->forceFill(['voided_at' => Carbon::now(), 'voided_by' => $byName])->save();
 
+        if ($move->isOpening()) {
+            app(ActivityLogger::class)->log('petty_opening_cancelled', $this->openingSubject($move), $move->notes);
+        }
+
         return true;
     }
 
@@ -578,7 +703,8 @@ final class PettyCash
      * given, his bills, cash returned and not collected IN that month (by the
      * date of each movement, not by when it was closed), and what he held at
      * the end of it. Drivers with nothing in the month and nothing carried
-     * are left out.
+     * are left out. An opening balance is always part of what he carried in,
+     * also in the month it is dated in: it is never a movement of a month.
      *
      * @return array{rows: list<array{driver_id: int, name: string, opening: float, given: float, given_count: int, bills: float, bills_count: int, returned: float, written_off: float, closing: float}>, totals: array{opening: float, given: float, bills: float, returned: float, written_off: float, closing: float}, by_category: array<string, float>}
      */
@@ -633,8 +759,8 @@ final class PettyCash
                 continue;
             }
             $per[$driverId] ??= $blank;
-            if ($day < $fromDay) {
-                $per[$driverId]['opening'] -= (float) $m->amount;
+            if ($m->isOpening() || $day < $fromDay) {
+                $per[$driverId]['opening'] += $m->effect();
             } else {
                 $per[$driverId][$m->kind === LimoPettyMove::KIND_RETURNED ? 'returned' : 'written_off'] += (float) $m->amount;
             }
@@ -784,7 +910,11 @@ final class PettyCash
      * What closing this driver now would record: what he carried in, the
      * movements since, and what he carries out.
      *
-     * @return array{opening: float, given: float, bills: float, returned: float, written_off: float, carried: float, items: int}
+     * `opening` holds his opening balance too, so the figures of a closing
+     * always add up. `opening_entry` is the part of it no closing holds yet:
+     * the screens show that part as its own line.
+     *
+     * @return array{opening: float, opening_entry: float, given: float, bills: float, returned: float, written_off: float, carried: float, items: int}
      */
     public function closingPlan(int $driverId): array
     {
@@ -799,6 +929,7 @@ final class PettyCash
         return [
             // Derived, so it also absorbs anything recorded before the first closing.
             'opening' => round($carried - $given + $bills + $returned + $writtenOff, 3),
+            'opening_entry' => $this->openingNet($driverId, true),
             'given' => $given,
             'bills' => $bills,
             'returned' => $returned,
@@ -811,8 +942,9 @@ final class PettyCash
 
     /**
      * Everything on the driver's account since his last closing, oldest
-     * first, with what he holds after each: cash given, bills, cash returned,
-     * not collected. The first balance starts from what he carried in.
+     * first, with what he holds after each: his opening balance, cash given,
+     * bills, cash returned, not collected. The first balance starts from what
+     * he carried in.
      *
      * @return list<array{kind: string, date: string, reference: string, detail: string, advance_id: int|null, expense_id: int|null, line_id: int|null, move_id: int|null, paper: bool, in: float, out: float, balance: float}>
      */
@@ -840,6 +972,14 @@ final class PettyCash
         }
 
         foreach (LimoPettyMove::query()->where('driver_id', $driverId)->whereNull('voided_at')->whereNull('closing_id')->get() as $move) {
+            if ($move->isOpening()) {
+                $held = $move->kind === LimoPettyMove::KIND_OPENING_HELD;
+                $items[] = ['kind' => 'opening', 'date' => $move->date?->toDateString() ?? '', 'order' => 0, 'reference' => '',
+                    'detail' => self::openingDetail($move), 'move_id' => (int) $move->id,
+                    'in' => $held ? (float) $move->amount : 0.0, 'out' => $held ? 0.0 : (float) $move->amount] + $blank;
+
+                continue;
+            }
             $returned = $move->kind === LimoPettyMove::KIND_RETURNED;
             $items[] = ['kind' => $returned ? 'returned' : 'written_off', 'date' => $move->date?->toDateString() ?? '', 'order' => $returned ? 3 : 4,
                 'reference' => '', 'detail' => trim((string) ($move->by ?? '') . ' · ' . (string) ($move->notes ?? ''), ' ·'),
@@ -848,7 +988,9 @@ final class PettyCash
 
         usort($items, static fn (array $a, array $b): int => [$a['date'], $a['order']] <=> [$b['date'], $b['order']]);
 
-        $balance = $this->closingPlan($driverId)['opening'];
+        // The opening balance is listed as its own row, so it is not in the start.
+        $plan = $this->closingPlan($driverId);
+        $balance = round($plan['opening'] - $plan['opening_entry'], 3);
         $rows = [];
         foreach ($items as $item) {
             unset($item['order']);
@@ -1259,6 +1401,10 @@ final class PettyCash
      *   + cash given     on its date
      *   − bill           on the bill's date, with the expense it was saved as
      *                    (VAT, who received the original paper and when)
+     *
+     * His opening balance (he held our cash: +, we owed him: −) is not a row:
+     * it is in the opening balance the statement starts from.
+     *
      *   − cash returned  cash he handed back to the office
      *   − not collected  what the owner decided not to collect
      *
@@ -1281,6 +1427,7 @@ final class PettyCash
         $refs = $advances->pluck('reference', 'id');
 
         $moves = [];
+        $openingEntry = 0.0;
         foreach ($advances as $a) {
             $moves[] = ['date' => $a->date?->toDateString() ?? '', 'order' => 1, 'kind' => 'given', 'reference' => (string) $a->reference, 'advance_id' => (int) $a->id,
                 'detail' => trim(__('Given by :name', ['name' => (string) ($a->issued_by ?? '—')]) . ' ' . (string) ($a->notes ?? '')),
@@ -1289,6 +1436,16 @@ final class PettyCash
         }
 
         foreach (LimoPettyMove::query()->where('driver_id', $driverId)->whereNull('voided_at')->get() as $move) {
+            if ($move->isOpening()) {
+                // Not a movement of any period: it is in the opening balance the
+                // statement starts from, from its own date on. So "cash given"
+                // and "bills" stay what they say.
+                if ($to === null || ($move->date?->toDateString() ?? '') <= $to->toDateString()) {
+                    $openingEntry = round($openingEntry + $move->effect(), 3);
+                }
+
+                continue;
+            }
             $returned = $move->kind === LimoPettyMove::KIND_RETURNED;
             $moves[] = ['date' => $move->date?->toDateString() ?? '', 'order' => $returned ? 3 : 4, 'kind' => $returned ? 'returned' : 'written_off', 'reference' => '', 'advance_id' => null,
                 'detail' => trim(($returned ? __('Cash he handed back, received by :name', ['name' => (string) ($move->by ?? '—')]) : __('Not collected, decided by :name (never deducted from salary)', ['name' => (string) ($move->by ?? '—')])) . ' ' . (string) ($move->notes ?? '')),
@@ -1312,11 +1469,11 @@ final class PettyCash
 
         $fromDay = $from?->toDateString();
         $toDay = $to?->toDateString();
-        $opening = 0.0;
+        $opening = $openingEntry;
         $rows = [];
         $in = 0.0;
         $out = 0.0;
-        $balance = 0.0;
+        $balance = $opening;
 
         foreach ($moves as $m) {
             if ($fromDay !== null && $m['date'] < $fromDay) {
@@ -1360,5 +1517,15 @@ final class PettyCash
             'rows' => $rows,
             'rejected' => $rejected,
         ];
+    }
+
+    /** The words beside an opening balance in a list: which way, who entered it, his note. */
+    private static function openingDetail(LimoPettyMove $move): string
+    {
+        $way = $move->kind === LimoPettyMove::KIND_OPENING_HELD
+            ? __('He held our cash before we started here')
+            : __('We owed him before we started here');
+
+        return trim($way . ' · ' . __('entered by :name', ['name' => (string) ($move->by ?? '—')]) . ' · ' . (string) ($move->notes ?? ''), ' ·');
     }
 }

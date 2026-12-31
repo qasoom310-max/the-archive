@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $kind  refund (from a cancelled trip) | gift (given by the owner); null on a row older than the column = refund
  * @property Carbon|null $voided_at  When a given coupon was taken back; null = it stands
  * @property int|null $voided_by
+ * @property array<int, string>|null $more_trip_references  Trip numbers added after the first ({@see tripNumbers()})
  * @property-read string $customer_name  The customer's name, for a plain download of the list
  * @property-read LimoCustomer|null $customer
  */
@@ -66,7 +67,7 @@ final class LimoCoupon extends Model implements DefinesIrModel
     protected $fillable = [
         'code', 'limo_booking_id', 'limo_leg_id', 'leg_reference',
         'customer_id', 'amount', 'expires_at', 'note', 'user_id',
-        'sent_at', 'sent_to', 'kind', 'voided_at', 'voided_by',
+        'sent_at', 'sent_to', 'kind', 'voided_at', 'voided_by', 'more_trip_references',
     ];
 
     /**
@@ -84,7 +85,41 @@ final class LimoCoupon extends Model implements DefinesIrModel
             'user_id' => 'integer',
             'voided_at' => 'datetime',
             'voided_by' => 'integer',
+            'more_trip_references' => 'array',
         ];
+    }
+
+    /**
+     * Every trip number the coupon carries: the first (`leg_reference`), then
+     * the ones added after it.
+     *
+     * @return list<string>
+     */
+    public function tripNumbers(): array
+    {
+        $numbers = [];
+        foreach ([$this->leg_reference, ...$this->moreTripNumbers()] as $number) {
+            $number = trim((string) $number);
+            if ($number !== '' && ! in_array($number, $numbers, true)) {
+                $numbers[] = $number;
+            }
+        }
+
+        return $numbers;
+    }
+
+    /**
+     * The trip numbers added after the first.
+     *
+     * @return list<string>
+     */
+    public function moreTripNumbers(): array
+    {
+        $more = $this->more_trip_references;
+
+        return is_array($more)
+            ? array_values(array_filter(array_map(static fn ($n): string => trim((string) $n), $more), static fn (string $n): bool => $n !== ''))
+            : [];
     }
 
     /**

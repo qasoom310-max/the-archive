@@ -6394,5 +6394,18 @@
     "Given by the owner, about trip :trip.": "منحها المالك، بخصوص الرحلة :trip.",
     "This trip is not cancelled. It is now: :status.": "هذه الرحلة غير ملغاة. حالتها الآن: :status.",
     "Tied old receipts to their trips": "ربط إيصالات النظام القديم برحلاتها",
-    "Took old receipts off their trips": "فصل إيصالات النظام القديم عن رحلاتها"
+    "Took old receipts off their trips": "فصل إيصالات النظام القديم عن رحلاتها",
+    "A trip number has at most 40 characters.": "رقم الرحلة لا يتجاوز 40 حرفاً.",
+    "A coupon can carry at most :count trip numbers.": "يمكن أن تحمل القسيمة :count رقم رحلة كحد أقصى.",
+    "Trip numbers": "أرقام الرحلات",
+    "Trip :trip added to coupon :code. Its trip numbers: :trips.": "أُضيفت الرحلة :trip إلى القسيمة :code. أرقام رحلاتها: :trips.",
+    "The cancelled trip this coupon came from. It cannot be changed.": "الرحلة الملغاة التي صدرت عنها هذه القسيمة. لا يمكن تغييرها.",
+    "Remove this trip number": "إزالة رقم الرحلة هذا",
+    "Add a trip number": "إضافة رقم رحلة",
+    "Add another trip number": "إضافة رقم رحلة آخر",
+    "Each trip must be one of this customer's trips.": "يجب أن تكون كل رحلة من رحلات هذا العميل.",
+    "It already carries": "تحمل حالياً",
+    "The new number is added to these. To change or remove one, use Edit.": "يُضاف الرقم الجديد إلى هذه الأرقام. لتغيير رقم أو إزالته استخدم تعديل.",
+    "Change trip numbers": "تغيير أرقام الرحلات",
+    "Also trips :trips": "وأيضاً الرحلات :trips"
 }

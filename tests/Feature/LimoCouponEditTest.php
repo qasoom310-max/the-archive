@@ -206,20 +206,106 @@ final class LimoCouponEditTest extends TestCase
         $this->assertSame($this->customer->id, $coupon->fresh()?->customer_id);
     }
 
-    public function test_a_coupon_a_cancellation_made_keeps_its_trip(): void
+    public function test_a_coupon_a_cancellation_made_keeps_its_trip_first_and_takes_more(): void
     {
         $trip = $this->trip($this->customer->id, '200125');
         $coupon = $this->coupon(['kind' => LimoCoupon::KIND_REFUND, 'limo_leg_id' => $trip->id, 'leg_reference' => '200125']);
         $this->trip($this->customer->id, '200126');
+        $this->trip($this->customer->id, '200127');
         $this->via();
 
         Livewire::test(Coupons::class)
             ->call('openTripNumber', $coupon->id)
-            ->assertSet('tripNumberId', null);
+            ->set('tripNumber', '200126')
+            ->call('saveTripNumber')
+            ->assertHasNoErrors();
 
-        $result = app(\Modules\Limousine\Services\CouponEditor::class)->assignTrip($coupon, '200126');
-        $this->assertIsString($result);
-        $this->assertSame('200125', $coupon->fresh()?->leg_reference);
+        // In the Edit box its own trip is not on the list: it cannot be taken off.
+        Livewire::test(Coupons::class)
+            ->call('openEdit', $coupon->id)
+            ->assertSeeHtml('data-coupon-edit-trip-fixed')
+            ->assertSet('editTrips', ['200126'])
+            ->set('editTrips', ['200127'])
+            ->set('editReason', 'wrong extra trip')
+            ->call('saveEdit')
+            ->assertHasNoErrors();
+
+        $fresh = $coupon->refresh();
+        $this->assertSame('200125', $fresh->leg_reference);
+        $this->assertSame($trip->id, $fresh->limo_leg_id);
+        $this->assertSame(['200125', '200127'], $fresh->tripNumbers());
+    }
+
+    public function test_via_adds_more_trip_numbers_and_changes_them_in_the_edit_box(): void
+    {
+        $coupon = $this->coupon(['leg_reference' => '300001']);
+        $this->trip($this->customer->id, '300001');
+        $this->trip($this->customer->id, '300002');
+        $this->trip($this->customer->id, '300003');
+        $this->trip(LimoCustomer::query()->create(['name' => 'Other Co'])->id, '300999');
+        $this->via();
+
+        // "Add trip number" adds to what it carries; it does not replace it.
+        Livewire::test(Coupons::class)
+            ->call('openTripNumber', $coupon->id)
+            ->assertSeeHtml('data-coupon-trip-current')
+            ->set('tripNumber', '300002')
+            ->call('saveTripNumber')
+            ->assertHasNoErrors();
+        $this->assertSame(['300001', '300002'], $coupon->refresh()->tripNumbers());
+
+        $page = Livewire::test(Coupons::class)
+            ->call('openEdit', $coupon->id)
+            ->assertSet('editTrips', ['300001', '300002'])
+            ->call('addEditTrip')
+            ->set('editTrips.2', '300999')
+            ->set('editReason', 'more trips paid with it')
+            ->call('saveEdit')
+            ->assertHasErrors('editTrips.2');
+        $this->assertSame(['300001', '300002'], $coupon->refresh()->tripNumbers());
+
+        // Another customer's trip refused; changed to theirs, the first removed.
+        $page->set('editTrips.2', '300003')
+            ->call('removeEditTrip', 0)
+            ->assertSet('editTrips', ['300002', '300003'])
+            ->set('editReason', 'more trips paid with it')
+            ->call('saveEdit')
+            ->assertHasNoErrors();
+
+        $fresh = $coupon->refresh();
+        $this->assertSame('300002', $fresh->leg_reference);
+        $this->assertSame(['300003'], $fresh->more_trip_references);
+        $this->assertTrue(DB::table('activity_logs')->where('description', 'like', '%300001, 300002 → 300002, 300003%')->exists());
+
+        // Both shown in the details, and the search finds the coupon by either.
+        Livewire::test(Coupons::class)
+            ->call('openDetails', $coupon->id)
+            ->assertSee('Trip numbers')
+            ->assertSee('300002')
+            ->assertSee('300003');
+        Livewire::test(Coupons::class)->set('search', '300003')->assertSee($fresh->code);
+    }
+
+    public function test_the_same_trip_twice_is_kept_once(): void
+    {
+        $coupon = $this->coupon();
+        $this->trip($this->customer->id, '400001');
+        $this->via();
+
+        Livewire::test(Coupons::class)
+            ->call('openEdit', $coupon->id)
+            ->set('editTrips', ['400001', '400001', ''])
+            ->set('editReason', 'trip of the coupon')
+            ->call('saveEdit')
+            ->assertHasNoErrors();
+        $this->assertSame(['400001'], $coupon->refresh()->tripNumbers());
+
+        Livewire::test(Coupons::class)
+            ->call('openTripNumber', $coupon->id)
+            ->set('tripNumber', '400001')
+            ->call('saveTripNumber')
+            ->assertHasNoErrors();
+        $this->assertSame(['400001'], $coupon->refresh()->tripNumbers());
     }
 
     public function test_the_migration_names_via_in_wanaan_only(): void

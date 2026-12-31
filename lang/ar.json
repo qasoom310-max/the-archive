@@ -6497,5 +6497,16 @@
     "Type how much goes on each invoice.": "اكتب المبلغ المخصص لكل فاتورة.",
     "Unmatched invoices": "فواتير غير مطابقة",
     "Whatever is not applied stays as customer credit on a new receipt.": "ما لا يُطبَّق يبقى رصيدًا دائنًا للعميل في إيصال جديد.",
-    "up to :amount": "حتى :amount"
+    "up to :amount": "حتى :amount",
+    "A bill with the same amount on the same day is already entered for :driver.": "توجد فاتورة بالمبلغ نفسه في اليوم نفسه مسجلة مسبقًا للسائق :driver.",
+    "Not on a cash yet": "ليست ضمن أي عهدة بعد",
+    "Same purpose": "الغرض نفسه",
+    "Different purpose": "غرض مختلف",
+    "Same bill: do not add it": "نفس الفاتورة: لا تُضفها",
+    "Different bill: add it anyway": "فاتورة مختلفة: أضفها على أي حال",
+    "Check: this bill may be entered twice.": "تحقق: ربما أُدخلت هذه الفاتورة مرتين.",
+    "Same bill number": "رقم الفاتورة نفسه",
+    "Same supplier, date and amount": "نفس المورد والتاريخ والمبلغ",
+    "Same driver, date and amount": "نفس السائق والتاريخ والمبلغ",
+    "Compare the two papers. If they are the same paper, delete one of them in Expenses.": "قارن الورقتين. إذا كانتا الورقة نفسها، فاحذف إحداهما من المصروفات."
 }

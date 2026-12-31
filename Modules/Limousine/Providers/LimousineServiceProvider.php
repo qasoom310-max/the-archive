@@ -10,6 +10,7 @@ use Modules\Limousine\Console\CarUsageReport;
 use Modules\Limousine\Console\CompanyPaidBills;
 use Modules\Limousine\Console\DoubleBills;
 use Modules\Limousine\Console\MergeDriver;
+use Modules\Limousine\Console\SwapClosingReceipts;
 use Modules\Limousine\Console\TieOldReceipts;
 use Modules\Limousine\Console\MovePettyCash;
 use Modules\Limousine\Console\FindDuplicateTrips;
@@ -47,7 +48,7 @@ final class LimousineServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([MatchDriverNames::class, ImportLegacyBookings::class, ImportLegacyReceipts::class, ImportLegacyInvoices::class, ImportLegacyQuotations::class, FindDuplicateTrips::class, ReviewDuplicateTrips::class, UnlinkedDrivers::class, MoneyOutCheck::class, CarUsageReport::class, WipeDocuments::class, CompanyPaidBills::class, DoubleBills::class, MovePettyCash::class, MergeDriver::class, TieOldReceipts::class]);
+            $this->commands([MatchDriverNames::class, ImportLegacyBookings::class, ImportLegacyReceipts::class, ImportLegacyInvoices::class, ImportLegacyQuotations::class, FindDuplicateTrips::class, ReviewDuplicateTrips::class, UnlinkedDrivers::class, MoneyOutCheck::class, CarUsageReport::class, WipeDocuments::class, CompanyPaidBills::class, DoubleBills::class, MovePettyCash::class, MergeDriver::class, TieOldReceipts::class, SwapClosingReceipts::class]);
         }
     }
 }

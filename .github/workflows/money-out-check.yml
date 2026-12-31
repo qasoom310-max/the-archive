@@ -73,7 +73,7 @@ jobs:
 
           // Never sent: anything that reaches a person or opens a door.
           $hide = '/phone|mobile|email|cpr|passport|address|password|token|secret|iban|national|birth|whatsapp|two_factor|licen[cs]e|signature|photo|image|file|document/i';
-          $driver = 113;
+          $driver = 3;
 
           $dump = static function (string $t, Closure $scope) use ($hide, $json): void {
               if (! Schema::hasTable($t)) { echo '##MISSING ' . $t . "\n"; return; }

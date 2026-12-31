@@ -6408,6 +6408,13 @@
     "The new number is added to these. To change or remove one, use Edit.": "يُضاف الرقم الجديد إلى هذه الأرقام. لتغيير رقم أو إزالته استخدم تعديل.",
     "Change trip numbers": "تغيير أرقام الرحلات",
     "Also trips :trips": "وأيضاً الرحلات :trips",
+    "Already saved as": "محفوظة مسبقًا برقم",
+    "Open the saved bill": "افتح الفاتورة المحفوظة",
+    "If it is the same paper, write this number on it.": "إذا كانت الورقة نفسها، اكتب هذا الرقم عليها.",
+    "Same bill: take the next photo": "نفس الفاتورة: صوّر التالية",
+    "A different bill is saved under a new number:": "الفاتورة المختلفة تُحفظ برقم جديد:",
+    "Not saved: this bill is already in Expenses.": "لم تُحفظ: هذه الفاتورة موجودة في المصروفات.",
+    "Write this number on the paper, then take the next photo.": "اكتب هذا الرقم على الورقة، ثم صوّر الفاتورة التالية.",
     "Took out receipts typed to close old invoices": "إزالة سندات أُدخلت لإغلاق فواتير قديمة",
     "Put back receipts typed to close old invoices": "إعادة سندات أُدخلت لإغلاق فواتير قديمة"
 }

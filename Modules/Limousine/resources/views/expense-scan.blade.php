@@ -26,8 +26,13 @@
                 });
                 const j = await r.json().catch(() => ({}));
                 if (!r.ok) {
-                    this.error = (j.errors && Object.values(j.errors)[0][0]) || j.message || @js(__('Upload failed.'));
                     this.preview = '';
+                    // The very same photo is already an expense: show its number large.
+                    if (r.status === 409 && j.expense) {
+                        await $wire.samePhoto(j.expense);
+                        return;
+                    }
+                    this.error = (j.errors && Object.values(j.errors)[0][0]) || j.message || @js(__('Upload failed.'));
                     return;
                 }
                 await $wire.review(j.token);
@@ -97,6 +102,20 @@
                 </p>
             @endif
 
+            {{-- The last scan was a bill already saved: its number, large, to
+                 write on the paper before the next photo. --}}
+            @if ($alreadyThere !== [])
+                <div class="mx-auto mt-4 max-w-md rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-start text-amber-900" role="status" data-scan-already>
+                    <p class="text-base font-bold">{{ __('Not saved: this bill is already in Expenses.') }}</p>
+                    <ul class="mt-2 space-y-2">
+                        @foreach ($alreadyThere as $a)
+                            @include('limousine::partials.scan-saved-bill', ['bill' => $a, 'reason' => ''])
+                        @endforeach
+                    </ul>
+                    <p class="mt-2 text-sm font-semibold">{{ __('Write this number on the paper, then take the next photo.') }}</p>
+                </div>
+            @endif
+
             <ul class="mx-auto mt-6 max-w-md space-y-1 text-start text-xs text-chrome-400">
                 <li>{{ __('Lay the bill flat, in good light, with the whole bill in the picture.') }}</li>
                 <li>{{ __('Nothing is saved until you check the figures and press Save.') }}</li>
@@ -108,11 +127,15 @@
                 <h1 class="text-base font-bold text-chrome-900">{{ __('Check what was read') }}</h1>
                 <p class="mb-3 text-xs text-chrome-500">{{ __('Compare each box with the bill and correct anything that is wrong.') }}</p>
 
-                <p class="mb-3 flex flex-wrap items-baseline gap-x-2 rounded-lg bg-chrome-50 px-3 py-2" data-scan-reference>
-                    <span class="text-xs font-semibold uppercase tracking-wide text-chrome-500">{{ __('Reference') }}</span>
-                    <span class="text-base font-bold text-chrome-900" dir="ltr">{{ $nextReference }}</span>
-                    <span class="text-xs text-chrome-400">{{ __('Given when you save.') }}</span>
-                </p>
+                {{-- The number a NEW bill gets. Left out when the bill is already
+                     saved: the number to read then is the saved one, in the box below. --}}
+                @if ($duplicates === [])
+                    <p class="mb-3 flex flex-wrap items-baseline gap-x-2 rounded-lg bg-chrome-50 px-3 py-2" data-scan-reference>
+                        <span class="text-xs font-semibold uppercase tracking-wide text-chrome-500">{{ __('Reference') }}</span>
+                        <span class="text-base font-bold text-chrome-900" dir="ltr">{{ $nextReference }}</span>
+                        <span class="text-xs text-chrome-400">{{ __('Given when you save.') }}</span>
+                    </p>
+                @endif
 
                 @if ($duplicates !== [])
                     {{-- Already entered: the same photo or bill number cannot be saved
@@ -128,20 +151,24 @@
                         @if ($duplicatePile > 0)
                             <p class="mt-2 text-sm font-semibold" data-scan-pile>{{ __(':count bills saved for this driver today repeat bills that were entered before. This pile of his papers is already in the system: stop, and check his page under Petty Cash. Only the owner can save another one.', ['count' => $duplicatePile]) }}</p>
                         @endif
-                        <ul class="mt-2 space-y-1">
+                        <ul class="mt-2 space-y-2">
                             @foreach ($duplicates as $d)
-                                <li class="rounded-lg bg-white px-2 py-1.5 text-xs text-chrome-800 ring-1 ring-chrome-900/5">
-                                    <a href="{{ $d['url'] }}" target="_blank" rel="noopener" class="font-semibold text-primary-800 underline" dir="ltr">{{ $d['reference'] }}</a>
-                                    · <span dir="ltr">{{ $d['date'] }}</span> · {{ $d['payee'] }} · <span dir="ltr">{{ $money($d['amount'], 'BHD') }}</span>
-                                    <span class="block text-chrome-500">{{ $d['reason'] }}</span>
-                                </li>
+                                @include('limousine::partials.scan-saved-bill', ['bill' => $d, 'reason' => $d['reason']])
                             @endforeach
                         </ul>
+                        <p class="mt-2 text-sm font-semibold">{{ __('If it is the same paper, write this number on it.') }}</p>
+                        @if (! $billPhoto)
+                            {{-- The usual answer, one press: nothing saved, back to the camera. --}}
+                            <button type="button" wire:click="sameBill" wire:loading.attr="disabled" @click="preview = ''" class="o-btn-primary mt-2 w-full justify-center py-2.5" data-scan-same-bill>{{ __('Same bill: take the next photo') }}</button>
+                        @endif
                         @if (! $duplicateBlocks)
                             <label class="mt-3 flex items-start gap-2 font-semibold" data-scan-not-duplicate>
                                 <input type="checkbox" wire:model="notDuplicate" class="mt-0.5 size-5 rounded border-amber-500 text-amber-600">
                                 <span>{{ __('I checked: this is a different bill.') }}</span>
                             </label>
+                            @if ($nextReference !== '')
+                                <p class="mt-1 text-xs" data-scan-new-number>{{ __('A different bill is saved under a new number:') }} <span class="font-semibold" dir="ltr">{{ $nextReference }}</span></p>
+                            @endif
                             @error('notDuplicate') <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p> @enderror
                         @endif
                         @error('duplicate') <p class="mt-1 text-xs font-medium text-red-700">{{ $message }}</p> @enderror

@@ -284,6 +284,127 @@ final class LimoScanDuplicateBillTest extends TestCase
         $this->assertSame([], $guard->find(null, 'Bapco', '777', now()->subDay()->toDateString(), 9.0));
     }
 
+    public function test_the_saved_number_is_the_headline_and_same_bill_takes_it_to_the_next_photo(): void
+    {
+        $driver = LimoDriver::query()->create(['name' => 'Sam Driver']);
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(600))->call('save')->assertHasNoErrors();
+        $first = LimoExpense::query()->sole();
+        $files = count(Storage::disk(BillScanner::DISK)->allFiles());
+        $next = LimoExpense::nextReference();
+
+        // The same paper photographed again: the screen names the number it is
+        // saved under, large, and no longer leads with the number a new bill
+        // would get (that one was being read as "the reference").
+        $page = Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(610))
+            ->assertSeeHtml('data-scan-duplicate="confirm"')
+            ->assertSeeHtml('data-scan-saved-as="' . $first->reference . '"')
+            ->assertSee('Already saved as')
+            ->assertSee('If it is the same paper, write this number on it.')
+            ->assertSeeHtml('href="' . url('/app/limousine/expense/' . $first->id) . '"')
+            ->assertDontSeeHtml('data-scan-reference')
+            ->assertDontSee('Given when you save.')
+            // A different bill would get the next number: said small, beside the tick.
+            ->assertSeeHtml('data-scan-new-number')
+            ->assertSee($next)
+            ->assertSeeHtml('data-scan-same-bill');
+        $this->assertCount($files + 1, Storage::disk(BillScanner::DISK)->allFiles());
+
+        // "Same bill": nothing is saved, the second photo is dropped, and the
+        // first screen keeps the saved number in sight for the paper.
+        $page->call('sameBill')
+            ->assertSet('token', '')
+            ->assertDontSeeHtml('data-scan-review')
+            ->assertSeeHtml('data-scan-already')
+            ->assertSee('Not saved: this bill is already in Expenses.')
+            ->assertSeeHtml('data-scan-saved-as="' . $first->reference . '"')
+            ->assertSee('Write this number on the paper, then take the next photo.');
+        $this->assertSame(1, LimoExpense::query()->count());
+        $this->assertCount($files, Storage::disk(BillScanner::DISK)->allFiles());
+
+        // The next photo starts clean: a new bill shows the number it will get.
+        $this->reads('', 'Other Shop', 5.0);
+        $page->call('review', $this->upload(620))
+            ->assertDontSeeHtml('data-scan-already')
+            ->assertDontSeeHtml('data-scan-duplicate')
+            ->assertSeeHtml('data-scan-reference')
+            ->assertSee('Given when you save.')
+            ->assertSee($next);
+    }
+
+    public function test_same_bill_does_nothing_when_no_saved_bill_matches(): void
+    {
+        $page = Livewire::test(ExpenseScan::class)->set('driver', 'none')->call('review', $token = $this->upload())
+            ->assertDontSeeHtml('data-scan-same-bill')
+            ->call('sameBill')
+            // Still on the bill, nothing thrown away.
+            ->assertSet('token', $token)
+            ->assertSet('alreadyThere', []);
+        $page->call('save')->assertHasNoErrors();
+        $this->assertSame(1, LimoExpense::query()->count());
+    }
+
+    public function test_a_bill_number_already_saved_names_its_expense_and_has_no_new_number(): void
+    {
+        $this->reads('INV-0042');
+        Livewire::test(ExpenseScan::class)->set('driver', 'none')->call('review', $this->upload(600))->call('save')->assertHasNoErrors();
+        $first = LimoExpense::query()->sole();
+
+        Livewire::test(ExpenseScan::class)->set('driver', 'none')->call('review', $this->upload(610))
+            ->assertSeeHtml('data-scan-duplicate="blocked"')
+            ->assertSeeHtml('data-scan-saved-as="' . $first->reference . '"')
+            // It can never be saved again, so no new number is offered at all.
+            ->assertDontSeeHtml('data-scan-reference')
+            ->assertDontSeeHtml('data-scan-new-number')
+            ->call('sameBill')
+            ->assertSeeHtml('data-scan-already')
+            ->assertSeeHtml('data-scan-saved-as="' . $first->reference . '"');
+        $this->assertSame(1, LimoExpense::query()->count());
+    }
+
+    public function test_the_very_same_photo_shows_the_number_it_is_saved_under(): void
+    {
+        $photo = UploadedFile::fake()->image('bill.jpg', 500, 700);
+        $bytes = (string) $photo->get();
+        $token = (string) $this->post('/app/limousine/expense/scan', ['file' => $photo])->json('token');
+        Livewire::test(ExpenseScan::class)->set('driver', 'none')->call('review', $token)->call('save')->assertHasNoErrors();
+        $first = LimoExpense::query()->sole();
+
+        // The refusal says which expense it is, so the screen can name it.
+        $this->postJson('/app/limousine/expense/scan', ['file' => UploadedFile::fake()->createWithContent('again.jpg', $bytes)])
+            ->assertStatus(409)
+            ->assertJsonPath('expense', $first->id);
+
+        Livewire::test(ExpenseScan::class)->set('driver', 'none')
+            ->call('samePhoto', $first->id)
+            ->assertSeeHtml('data-scan-already')
+            ->assertSeeHtml('data-scan-saved-as="' . $first->reference . '"')
+            // An expense that does not exist names nothing.
+            ->call('review', $this->upload(640))
+            ->call('discard')
+            ->call('samePhoto', 999999)
+            ->assertDontSeeHtml('data-scan-already');
+    }
+
+    public function test_a_drivers_own_photo_is_not_dropped_by_same_bill(): void
+    {
+        $driver = LimoDriver::query()->create(['name' => 'Sam Driver']);
+        // His bill is already in Expenses…
+        Livewire::test(ExpenseScan::class)->set('driver', (string) $driver->id)->call('review', $this->upload(600))->call('save')->assertHasNoErrors();
+        $first = LimoExpense::query()->sole();
+        // …and he then sends a photo of the same paper from his phone.
+        $bill = LimoDriverBill::query()->create(['driver_id' => $driver->id, 'photo_path' => 'x.jpg', 'photo_hash' => str_repeat('a', 64),
+            'draft' => ['date' => now()->toDateString(), 'payee' => 'Demo Station', 'net_amount' => 22.0, 'vat_rate' => 0, 'category' => 'fuel']]);
+
+        Livewire::withQueryParams(['bill' => (string) $bill->id])->test(ExpenseScan::class)
+            ->assertSeeHtml('data-scan-saved-as="' . $first->reference . '"')
+            // His photo is answered with Reject and a reason, never thrown away here.
+            ->assertDontSeeHtml('data-scan-same-bill')
+            ->call('sameBill')
+            ->assertSet('billId', $bill->id)
+            ->assertSet('alreadyThere', []);
+        $this->assertSame(LimoDriverBill::STATUS_NEW, $bill->refresh()->status);
+    }
+
     public function test_a_driver_bill_already_saved_from_the_same_photo_cannot_be_saved_again(): void
     {
         $driver = LimoDriver::query()->create(['name' => 'Sam Driver']);

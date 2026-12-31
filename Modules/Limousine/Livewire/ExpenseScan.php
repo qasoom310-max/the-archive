@@ -64,6 +64,16 @@ final class ExpenseScan extends Component
     #[Locked]
     public string $savedReference = '';
 
+    /**
+     * The saved bill the last scan turned out to be, when the person said
+     * "same bill" or the very same photo was refused: shown on the first
+     * screen, so its number can be written on the paper. Server-set only.
+     *
+     * @var list<array{reference: string, url: string, date: string, payee: string, amount: float}>
+     */
+    #[Locked]
+    public array $alreadyThere = [];
+
     /** No driver: an office bill. */
     public const NO_DRIVER = 'none';
 
@@ -172,6 +182,7 @@ final class ExpenseScan extends Component
 
         $this->token = $token;
         $this->savedReference = '';
+        $this->alreadyThere = [];
         $this->check = array_values($draft['check']);
         $this->date = (string) $draft['date'];
         $this->category = (string) $draft['category'];
@@ -264,9 +275,67 @@ final class ExpenseScan extends Component
         $this->clear();
     }
 
+    /**
+     * The person compared the two: the bill on screen IS the one already
+     * saved. Nothing is saved and the new photo is dropped; the first screen
+     * then shows the saved number, to write on the paper.
+     */
+    public function sameBill(): void
+    {
+        $this->guardAccess(Permission::Create);
+
+        // A driver's photo is answered with a reason (Reject), never dropped here.
+        if ($this->billId > 0 || $this->token === '') {
+            return;
+        }
+
+        $matches = $this->duplicates($this->currentHash());
+        if ($matches === []) {
+            return;
+        }
+
+        $saved = array_map(static fn (array $m): array => self::savedLine($m['expense']), $matches);
+        $this->discard();
+        $this->alreadyThere = $saved;
+    }
+
+    /**
+     * The upload refused the very same photo: show which expense it already
+     * is, as large as after "same bill", instead of one line of red text.
+     */
+    public function samePhoto(int $expense): void
+    {
+        $this->guardAccess(Permission::Create);
+
+        $saved = $this->mayAccess(Permission::Read) ? LimoExpense::query()->find($expense) : null;
+        if ($saved === null) {
+            return;
+        }
+
+        $this->savedReference = '';
+        $this->alreadyThere = [self::savedLine($saved)];
+    }
+
+    /**
+     * A saved bill as the scan screen names it.
+     *
+     * @return array{reference: string, url: string, date: string, payee: string, amount: float}
+     */
+    private static function savedLine(LimoExpense $expense): array
+    {
+        return [
+            'reference' => (string) $expense->reference,
+            'url' => url('/app/limousine/expense/' . $expense->id),
+            'date' => (string) $expense->date?->format('j-M-y'),
+            'payee' => (string) ($expense->payee ?? ''),
+            'amount' => (float) $expense->amount,
+        ];
+    }
+
     /** Back to the first screen, ready for a photo. Touches nothing on disk. */
     private function clear(): void
     {
+        $this->alreadyThere = [];
         $this->reset(['token', 'check', 'date', 'payee', 'net_amount', 'notes', 'currency', 'exchange_rate', 'bill_no', 'notDuplicate']);
         $this->category = 'other';
         $this->vat_rate = '0';
@@ -283,6 +352,7 @@ final class ExpenseScan extends Component
         $this->savedCount = 0;
         $this->savedTotal = 0.0;
         $this->savedReference = '';
+        $this->alreadyThere = [];
         $this->resetValidation('driver');
         $this->advance = '';
         $this->defaultAdvance();
@@ -666,12 +736,7 @@ final class ExpenseScan extends Component
         $pile = $this->pileStop($matches);
 
         return view('limousine::expense-scan', [
-            'duplicates' => array_map(static fn (array $m): array => [
-                'reference' => (string) $m['expense']->reference,
-                'date' => (string) $m['expense']->date?->format('j-M-y'),
-                'payee' => (string) ($m['expense']->payee ?? ''),
-                'amount' => (float) $m['expense']->amount,
-                'url' => url('/app/limousine/expense/' . $m['expense']->id),
+            'duplicates' => array_map(static fn (array $m): array => self::savedLine($m['expense']) + [
                 'reason' => ScannedBillDuplicates::reason($m['kind']),
             ], $matches),
             'duplicateBlocks' => ScannedBillDuplicates::blocks($matches) || $pile > 0,

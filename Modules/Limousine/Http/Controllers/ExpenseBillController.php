@@ -60,10 +60,14 @@ final class ExpenseBillController extends Controller
         $hash = ScannedBillDuplicates::hash($bytes);
         $same = app(ScannedBillDuplicates::class)->find($hash, '', '', '', 0.0)[0]['expense'] ?? null;
         if ($same !== null) {
-            return response()->json(['message' => __('This bill has already been scanned.') . ' ' . __('It was saved as expense :ref of :date.', [
-                'ref' => (string) $same->reference,
-                'date' => (string) $same->date?->format('j-M-y'),
-            ])], 409);
+            return response()->json([
+                'message' => __('This bill has already been scanned.') . ' ' . __('It was saved as expense :ref of :date.', [
+                    'ref' => (string) $same->reference,
+                    'date' => (string) $same->date?->format('j-M-y'),
+                ]),
+                // Which one: the screen shows its number large, to write on the paper.
+                'expense' => (int) $same->id,
+            ], 409);
         }
 
         $path = $file->store(BillScanner::FOLDER, BillScanner::DISK);

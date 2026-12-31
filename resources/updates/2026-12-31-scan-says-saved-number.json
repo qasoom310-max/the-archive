@@ -1,0 +1,72 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Scan a bill: a bill that is already saved shows its number in large print",
+        "ar": "مسح فاتورة: الفاتورة المحفوظة مسبقًا تعرض رقمها بخط كبير"
+    },
+    "points": {
+        "en": [
+            "When you scan a bill that is already in Expenses, the warning box now says \"Already saved as\" and shows the expense number in large print, with the date, the supplier and the amount under it.",
+            "A new button, \"Same bill: take the next photo\", saves nothing, drops the new photo and goes back to the camera. The saved number stays on the screen so you can write it on the paper.",
+            "The number a new bill would get is no longer shown at the top when the bill is already saved. It was being read as the bill's own number, and a search for it found nothing."
+        ],
+        "ar": [
+            "عند مسح فاتورة موجودة في المصروفات، يقول مربع التنبيه الآن «محفوظة مسبقًا برقم» ويعرض رقم المصروف بخط كبير، وتحته التاريخ والمورد والمبلغ.",
+            "زر جديد، «نفس الفاتورة: صوّر التالية»، لا يحفظ شيئًا ويحذف الصورة الجديدة ويعود إلى الكاميرا. يبقى الرقم المحفوظ على الشاشة لتكتبه على الورقة.",
+            "الرقم الذي تأخذه فاتورة جديدة لم يعد يظهر في الأعلى عندما تكون الفاتورة محفوظة. كان يُقرأ على أنه رقم الفاتورة نفسها، والبحث عنه لا يجد شيئًا."
+        ]
+    },
+    "details": {
+        "en": [
+            "Before, the top of the screen showed \"Reference\" with a number in bold. That is the number the bill gets if it is saved as a new expense. The number the bill was already saved under was inside the warning box, in small print.",
+            "So the bold number was written on the paper, or typed into the Expenses search, and nothing was found: no expense carries that number until one is saved.",
+            "Now, when the bill on the screen matches a saved bill, the bold line at the top is left out. The box says \"Already saved as\" and shows the saved expense number in large print. Press the number, or \"Open the saved bill\", to look at it.",
+            "If it is the same paper, write that number on it and press \"Same bill: take the next photo\". Nothing is saved. The first screen then says \"Not saved: this bill is already in Expenses.\" and shows the number again until you take the next photo.",
+            "If it is a different bill with the same date and total, tick \"I checked: this is a different bill.\" as before. Under the tick the screen says which new number it will be saved under.",
+            "Choosing the very same picture a second time used to give one line of red text. It now shows the same box with the saved number.",
+            "A photo that a driver sent from his phone has no \"Same bill\" button. It is still answered with \"Reject\" and a reason."
+        ],
+        "ar": [
+            "سابقًا كان أعلى الشاشة يعرض «المرجع» مع رقم بخط عريض. هذا هو الرقم الذي تأخذه الفاتورة إذا حُفظت كمصروف جديد. أما الرقم الذي حُفظت به الفاتورة من قبل فكان داخل مربع التنبيه بخط صغير.",
+            "لذلك كان الرقم العريض يُكتب على الورقة، أو يُكتب في بحث المصروفات، ولا يظهر شيء: لا يوجد مصروف بهذا الرقم قبل أن يُحفظ واحد.",
+            "الآن، عندما تطابق الفاتورة التي على الشاشة فاتورة محفوظة، يُحذف السطر العريض من الأعلى. يقول المربع «محفوظة مسبقًا برقم» ويعرض رقم المصروف المحفوظ بخط كبير. اضغط الرقم، أو «افتح الفاتورة المحفوظة»، لتراها.",
+            "إذا كانت الورقة نفسها، اكتب هذا الرقم عليها واضغط «نفس الفاتورة: صوّر التالية». لا يُحفظ شيء. بعدها تقول الشاشة الأولى «لم تُحفظ: هذه الفاتورة موجودة في المصروفات.» وتعرض الرقم مرة أخرى إلى أن تصوّر الفاتورة التالية.",
+            "إذا كانت فاتورة مختلفة بنفس التاريخ والإجمالي، ضع علامة على «تحققت: هذه فاتورة مختلفة.» كما كان. تحت العلامة تقول الشاشة بأي رقم جديد ستُحفظ.",
+            "اختيار الصورة نفسها مرة ثانية كان يعطي سطرًا واحدًا بالأحمر. الآن يظهر المربع نفسه مع الرقم المحفوظ.",
+            "الصورة التي يرسلها السائق من هاتفه ليس فيها زر «نفس الفاتورة». ما زال الرد عليها بزر «رفض» مع السبب."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Expenses, then press \"Scan a bill\". Choose the driver and take the photo of the bill.",
+            "If the box says \"Already saved as\" with an expense number, compare the paper with the date, the supplier and the amount shown under the number. Press \"Open the saved bill\" to see its photo.",
+            "If it is the same paper, write the number from the box on the paper, then press \"Same bill: take the next photo\".",
+            "If it is a different bill, tick \"I checked: this is a different bill.\" and press \"Save and scan next\". It is saved under the new number shown beside the tick.",
+            "To find a bill later, type the number written on its paper in the search box of Expenses."
+        ],
+        "ar": [
+            "افتح الليموزين، ثم المصروفات، ثم اضغط «مسح فاتورة». اختر السائق وصوّر الفاتورة.",
+            "إذا قال المربع «محفوظة مسبقًا برقم» مع رقم مصروف، قارن الورقة بالتاريخ والمورد والمبلغ المعروضة تحت الرقم. اضغط «افتح الفاتورة المحفوظة» لترى صورتها.",
+            "إذا كانت الورقة نفسها، اكتب الرقم الذي في المربع على الورقة، ثم اضغط «نفس الفاتورة: صوّر التالية».",
+            "إذا كانت فاتورة مختلفة، ضع علامة على «تحققت: هذه فاتورة مختلفة.» واضغط «حفظ ومسح التالي». تُحفظ بالرقم الجديد المعروض بجانب العلامة.",
+            "للعثور على فاتورة لاحقًا، اكتب الرقم المكتوب على ورقتها في خانة البحث في المصروفات."
+        ]
+    },
+    "images": [
+        {
+            "before": "review-before.png",
+            "after": "review-after.png",
+            "caption": {
+                "en": "A paper scanned a second time. Before: the bold number at the top is the one a new bill would get, and the saved number is in small print. After: the saved number is the headline, with the \"Same bill\" button under it.",
+                "ar": "ورقة مُسحت مرة ثانية. قبل: الرقم العريض في الأعلى هو رقم فاتورة جديدة، والرقم المحفوظ بخط صغير. بعد: الرقم المحفوظ هو العنوان، وتحته زر «نفس الفاتورة»."
+            }
+        },
+        {
+            "after": "next-after.png",
+            "caption": {
+                "en": "After \"Same bill: take the next photo\": nothing was saved, and the saved number stays on the screen to write on the paper.",
+                "ar": "بعد «نفس الفاتورة: صوّر التالية»: لم يُحفظ شيء، ويبقى الرقم المحفوظ على الشاشة لكتابته على الورقة."
+            }
+        }
+    ]
+}

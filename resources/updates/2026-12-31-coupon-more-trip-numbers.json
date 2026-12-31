@@ -1,0 +1,83 @@
+{
+    "app": "limousine",
+    "title": {
+        "en": "Coupons: several trip numbers on one coupon",
+        "ar": "القسائم: عدة أرقام رحلات على قسيمة واحدة"
+    },
+    "points": {
+        "en": [
+            "A coupon can now carry more than one trip number.",
+            "The Edit box lists every trip number of the coupon. You can change one, remove one, or add another.",
+            "Add trip number now adds a new number next to the ones the coupon already has. It no longer replaces them.",
+            "The coupon details show all the trip numbers, and each one opens its booking."
+        ],
+        "ar": [
+            "صار بإمكان القسيمة أن تحمل أكثر من رقم رحلة.",
+            "يعرض مربع التعديل كل أرقام رحلات القسيمة. يمكنك تغيير رقم أو إزالته أو إضافة رقم آخر.",
+            "خيار إضافة رقم الرحلة يضيف الآن رقماً جديداً بجانب الأرقام الموجودة على القسيمة، ولم يعد يستبدلها.",
+            "تعرض تفاصيل القسيمة كل أرقام الرحلات، وكل رقم يفتح حجزه."
+        ]
+    },
+    "details": {
+        "en": [
+            "Until now a coupon could carry only one trip number. Adding a second one replaced the first, and the Edit box had no place for trip numbers at all.",
+            "Now the Edit box has a Trip numbers part. It shows each trip number on its own line. Change a number by typing over it, remove it with the cross next to it, or press Add another trip number for an empty line.",
+            "Saving still needs the reason for the change. The activity log keeps the trip numbers before and after.",
+            "Each new trip number must be a trip of the coupon's customer. A number that is not found, or that belongs to another customer, is refused, and the box says which line is wrong. The same number typed twice is kept once. A coupon with no customer takes the customer of the trip.",
+            "A coupon that came from a cancelled trip keeps that trip as its first number. It cannot be removed, but other trip numbers can be added after it.",
+            "Add trip number in the three dots menu still works, and now adds to the list. The coupon details show all the trip numbers, and the search finds a coupon by any of them.",
+            "The pictures show a made-up customer from the demo copy."
+        ],
+        "ar": [
+            "حتى الآن كانت القسيمة تحمل رقم رحلة واحداً فقط. إضافة رقم ثانٍ كانت تستبدل الأول، ولم يكن في مربع التعديل مكان لأرقام الرحلات.",
+            "الآن في مربع التعديل جزء أرقام الرحلات. يعرض كل رقم رحلة في سطر مستقل. غيّر الرقم بالكتابة فوقه، أو أزله بعلامة الإكس بجانبه، أو اضغط إضافة رقم رحلة آخر للحصول على سطر فارغ.",
+            "الحفظ ما زال يحتاج سبب التعديل. يحفظ سجل النشاط أرقام الرحلات قبل التعديل وبعده.",
+            "كل رقم رحلة جديد يجب أن يكون رحلة لعميل القسيمة. الرقم غير الموجود أو التابع لعميل آخر يُرفض، ويوضح المربع أي سطر فيه الخطأ. الرقم المكتوب مرتين يُحفظ مرة واحدة. القسيمة التي بلا عميل تصبح لعميل الرحلة.",
+            "القسيمة الصادرة عن رحلة ملغاة تبقى تلك الرحلة رقمها الأول. لا يمكن إزالته، لكن يمكن إضافة أرقام رحلات أخرى بعده.",
+            "خيار إضافة رقم الرحلة في قائمة النقاط الثلاث ما زال يعمل، ويضيف الآن إلى القائمة. تعرض تفاصيل القسيمة كل أرقام الرحلات، والبحث يجد القسيمة بأي منها.",
+            "الصور تعرض عميلاً وهمياً من النسخة التجريبية."
+        ]
+    },
+    "guide": {
+        "en": [
+            "Open Limousine, then Coupons, and press the three dots on the customer's line.",
+            "Press Edit. A customer with several coupons opens their coupons first: press Edit under the right one.",
+            "Under Trip numbers, type over a number to change it, or press the cross to remove it. Press Add another trip number to add one, and type the trip number in the new line.",
+            "Write the reason for the change and press Save.",
+            "To add only one more trip number, you can also press Add trip number in the three dots menu, type the number and press Save.",
+            "To check, press the three dots, then Customer's coupons, then Coupon details. All the trip numbers are under Valid until."
+        ],
+        "ar": [
+            "افتح ليموزين، ثم القسائم، واضغط النقاط الثلاث في سطر العميل.",
+            "اضغط تعديل. العميل الذي لديه عدة قسائم تُفتح قسائمه أولاً: اضغط تعديل تحت القسيمة المطلوبة.",
+            "تحت أرقام الرحلات اكتب فوق الرقم لتغييره، أو اضغط علامة الإكس لإزالته. اضغط إضافة رقم رحلة آخر لإضافة رقم، واكتب رقم الرحلة في السطر الجديد.",
+            "اكتب سبب التعديل واضغط حفظ.",
+            "لإضافة رقم رحلة واحد فقط يمكنك أيضاً الضغط على إضافة رقم الرحلة في قائمة النقاط الثلاث، وكتابة الرقم، ثم الضغط على حفظ.",
+            "للتأكد اضغط النقاط الثلاث، ثم قسائم العميل، ثم تفاصيل القسيمة. كل أرقام الرحلات تحت صالح حتى."
+        ]
+    },
+    "images": [
+        {
+            "before": "edit-before.png",
+            "after": "edit-after.png",
+            "caption": {
+                "en": "The Edit box. After: the Trip numbers part, with Add another trip number.",
+                "ar": "مربع التعديل. بعد: جزء أرقام الرحلات مع إضافة رقم رحلة آخر."
+            }
+        },
+        {
+            "after": "trip-after.png",
+            "caption": {
+                "en": "Add trip number shows the numbers the coupon already has, and adds the new one to them.",
+                "ar": "إضافة رقم الرحلة يعرض الأرقام الموجودة على القسيمة، ويضيف الرقم الجديد إليها."
+            }
+        },
+        {
+            "after": "details-after.png",
+            "caption": {
+                "en": "The coupon details with all its trip numbers.",
+                "ar": "تفاصيل القسيمة مع كل أرقام رحلاتها."
+            }
+        }
+    ]
+}

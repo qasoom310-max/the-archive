@@ -30,6 +30,7 @@ use Modules\Limousine\Models\LimoCoupon;
 use Modules\Limousine\Models\LimoCustomer;
 use Modules\Limousine\Models\LimoLeg;
 use Modules\Limousine\Services\AbdullahBookingWatch;
+use Modules\Limousine\Services\CouponEditor;
 use Modules\Limousine\Services\CouponGiver;
 use Modules\Limousine\Services\CouponSender;
 use Modules\Limousine\Services\TripCancellation;
@@ -205,6 +206,15 @@ final class Coupons extends Component
     /** Why it is changed: kept in the activity log, required. */
     public string $editReason = '';
 
+    /**
+     * The coupon's trip numbers that can be changed, in order. A coupon a
+     * cancellation made keeps its own trip first, outside this list
+     * ({@see CouponEditor::tripEntries()}). Each new one is checked on Save.
+     *
+     * @var list<string>
+     */
+    public array $editTrips = [];
+
     /** The coupon getting a trip number ("Add trip number"). */
     #[Locked]
     public ?int $tripNumberId = null;
@@ -298,9 +308,8 @@ final class Coupons extends Component
             return;
         }
 
-        // A trip number goes only on a coupon no cancellation made.
         $open = $holder->coupons()
-            ->reject(static fn (LimoCoupon $c): bool => $c->isVoided() || ($what === 'trip' && $c->limo_leg_id !== null))
+            ->reject(static fn (LimoCoupon $c): bool => $c->isVoided())
             ->values();
         if ($open->isEmpty()) {
             return;
@@ -332,6 +341,7 @@ final class Coupons extends Component
         $this->editUntil = ($coupon->expires_at ?? Carbon::now()->addMonths(LimoCoupon::VALID_MONTHS))->toDateString();
         $this->editNote = (string) ($coupon->note ?? '');
         $this->editReason = '';
+        $this->editTrips = app(CouponEditor::class)->tripEntries($coupon);
         // One box at a time.
         $this->holderKey = null;
         $this->detailsId = null;
@@ -341,6 +351,29 @@ final class Coupons extends Component
     public function closeEdit(): void
     {
         $this->editingId = null;
+        $this->editTrips = [];
+        $this->resetErrorBag();
+    }
+
+    /** "Add another trip number" in the Edit box: one more empty line. */
+    public function addEditTrip(): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+
+        $this->editTrips = array_values(array_map('strval', $this->editTrips));
+        if (count($this->editTrips) < CouponEditor::MAX_TRIPS) {
+            $this->editTrips[] = '';
+        }
+    }
+
+    /** Take a trip number off the list in the Edit box. Nothing is saved until Save. */
+    public function removeEditTrip(int $index): void
+    {
+        abort_unless($this->viewerEditsCoupons(), 403);
+
+        $trips = array_values(array_map('strval', $this->editTrips));
+        unset($trips[$index]);
+        $this->editTrips = array_values($trips);
         $this->resetErrorBag();
     }
 
@@ -368,6 +401,8 @@ final class Coupons extends Component
                 'editUntil' => $this->editNoLimit ? ['nullable'] : ($untilUnchanged ? ['required', 'date_format:Y-m-d'] : ['required', 'date_format:Y-m-d', 'after_or_equal:today']),
                 'editNote' => ['nullable', 'string', 'max:500'],
                 'editReason' => ['required', 'string', 'min:5', 'max:500'],
+                'editTrips' => ['array', 'max:' . CouponEditor::MAX_TRIPS],
+                'editTrips.*' => ['nullable', 'string', 'max:40'],
             ],
             ['editCode.regex' => __('Use letters, numbers and - only.')],
             [
@@ -376,20 +411,24 @@ final class Coupons extends Component
                 'editUntil' => __('Valid until'),
                 'editNote' => __('Note'),
                 'editReason' => __('Reason'),
+                'editTrips.*' => __('Trip number'),
             ],
         );
 
-        $result = app(\Modules\Limousine\Services\CouponEditor::class)->edit(
+        $result = app(CouponEditor::class)->edit(
             $coupon,
             $this->editCode,
             (float) $this->editAmount,
             $this->editNoLimit ? null : Carbon::parse($this->editUntil),
             $this->editNote,
+            array_values(array_map(static fn ($trip): string => (string) $trip, $this->editTrips)),
         );
         if ($result['error'] !== null) {
-            $this->addError(match ($result['field']) {
-                'code' => 'editCode',
-                'amount' => 'editAmount',
+            $field = (string) $result['field'];
+            $this->addError(match (true) {
+                $field === 'code' => 'editCode',
+                $field === 'amount' => 'editAmount',
+                str_starts_with($field, 'trips.') => 'editTrips.' . substr($field, 6),
                 default => 'editReason',
             }, $result['error']);
 
@@ -425,14 +464,14 @@ final class Coupons extends Component
         $this->guardAccess(Permission::Read);
 
         $coupon = $this->editableCoupon($couponId);
-        // A coupon a cancellation made keeps that trip: nothing to add.
-        if ($coupon === null || $coupon->limo_leg_id !== null) {
+        if ($coupon === null) {
             return;
         }
 
+        // Always a NEW number: the ones it has are changed in the Edit box.
         $this->resetErrorBag();
         $this->tripNumberId = (int) $coupon->id;
-        $this->tripNumber = (string) ($coupon->leg_reference ?? '');
+        $this->tripNumber = '';
         $this->holderKey = null;
         $this->detailsId = null;
         $this->editingId = null;
@@ -463,7 +502,7 @@ final class Coupons extends Component
             ['tripNumber' => __('Trip number')],
         );
 
-        $result = app(\Modules\Limousine\Services\CouponEditor::class)->assignTrip($coupon, $this->tripNumber);
+        $result = app(CouponEditor::class)->assignTrip($coupon, $this->tripNumber);
         if (is_string($result)) {
             $this->addError('tripNumber', $result);
 
@@ -471,23 +510,25 @@ final class Coupons extends Component
         }
 
         $this->closeTripNumber();
-        if ($result['before'] === $result['after'] && ! $result['customer_set']) {
-            session()->flash('coupon_status', __('Coupon :code already carries trip :trip.', ['code' => $coupon->code, 'trip' => $result['after']]));
+        if ($result['already']) {
+            session()->flash('coupon_status', __('Coupon :code already carries trip :trip.', ['code' => $coupon->code, 'trip' => $result['added']]));
 
             return;
         }
 
-        $customer = LimoCustomer::query()->whereKey(LimoCoupon::query()->whereKey($coupon->id)->value('customer_id'))->value('name');
+        $saved = LimoCoupon::query()->find($coupon->id);
+        $customer = LimoCustomer::query()->whereKey($saved?->customer_id)->value('name');
         app(ActivityLogger::class)->log(
             'updated',
             __('Coupon :code', ['code' => $coupon->code]),
-            $result['before'] === ''
-                ? __('Trip number :trip added (:customer).', ['trip' => $result['after'], 'customer' => (string) ($customer ?? __('No customer'))])
-                : __('Trip number changed from :before to :trip (:customer).', ['before' => $result['before'], 'trip' => $result['after'], 'customer' => (string) ($customer ?? __('No customer'))]),
+            __('Trip number :trip added (:customer).', ['trip' => $result['added'], 'customer' => (string) ($customer ?? __('No customer'))]),
         );
 
-        session()->flash('coupon_status', __('Coupon :code now carries trip :trip.', ['code' => $coupon->code, 'trip' => $result['after']])
-            . ($result['customer_set'] ? ' ' . __('It now belongs to :customer, the trip\'s customer.', ['customer' => (string) $customer]) : ''));
+        session()->flash('coupon_status', __('Trip :trip added to coupon :code. Its trip numbers: :trips.', [
+            'code' => $coupon->code,
+            'trip' => $result['added'],
+            'trips' => implode(', ', $saved?->tripNumbers() ?? [$result['added']]),
+        ]) . ($result['customer_set'] ? ' ' . __('It now belongs to :customer, the trip\'s customer.', ['customer' => (string) $customer]) : ''));
     }
 
     public function openGive(): void
@@ -1317,12 +1358,39 @@ final class Coupons extends Component
 
                 $text = $holder->name() . ' ' . (string) ($holder->customer->phone ?? '');
                 foreach ($holder->coupons() as $coupon) {
-                    $text .= ' ' . $coupon->code . ' ' . (string) $coupon->leg_reference;
+                    $text .= ' ' . $coupon->code . ' ' . implode(' ', $coupon->tripNumbers());
                 }
 
                 return str_contains(mb_strtolower($text), $needle);
             })
             ->values();
+    }
+
+    /**
+     * Each trip number a coupon carries, with the booking it belongs to, so
+     * "Coupon details" can open it. A number with no booking on file (an old
+     * label) is shown without a link.
+     *
+     * @return list<array{number: string, booking_id: ?int}>
+     */
+    private function tripLinks(LimoCoupon $coupon): array
+    {
+        $numbers = $coupon->tripNumbers();
+        if ($numbers === []) {
+            return [];
+        }
+
+        $bookings = LimoLeg::query()
+            ->where('legable_type', (new LimoBooking())->getMorphClass())
+            ->whereIn('reference', $numbers)
+            ->whereIn('legable_id', LimoBooking::query()->select('id'))
+            ->orderBy('id')
+            ->pluck('legable_id', 'reference');
+
+        return array_map(static fn (string $number): array => [
+            'number' => $number,
+            'booking_id' => isset($bookings[$number]) ? (int) $bookings[$number] : null,
+        ], $numbers);
     }
 
     public function render(): View
@@ -1445,6 +1513,7 @@ final class Coupons extends Component
             'using' => $using,
             'usingHolder' => $usingHolder,
             'details' => $details,
+            'detailsTrips' => $details !== null ? $this->tripLinks($details) : [],
             'holderOpen' => $holderOpen,
             'lastDayHolder' => $lastDayHolder,
             'sending' => $this->sendingId !== null

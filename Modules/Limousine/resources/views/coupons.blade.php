@@ -187,6 +187,9 @@
                                     @elseif ($c->leg_reference)
                                         · {{ __('Trip :trip', ['trip' => $c->leg_reference]) }}
                                     @endif
+                                    @if ($c->moreTripNumbers() !== [])
+                                        · <span data-coupon-more-trips>{{ __('Also trips :trips', ['trips' => implode(', ', $c->moreTripNumbers())]) }}</span>
+                                    @endif
                                 </span>
                                 @if ($c->isGift() && $c->note)
                                     <span class="block max-w-[16rem] truncate text-[11px] text-chrome-400" title="{{ $c->note }}">{{ $c->note }}</span>
@@ -304,14 +307,12 @@
                                                         </svg>
                                                         {{ __('Edit') }}
                                                     </button>
-                                                    @if ($held->contains(fn ($c) => ! $c->isVoided() && $c->limo_leg_id === null))
-                                                        <button type="button" @click="open = false" wire:click="openEditFor('{{ $holder->key }}', 'trip')" class="{{ $item }}" data-holder-trip-number>
-                                                            <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.9 19.5m-2.1-19.5-3.9 19.5"/>
-                                                            </svg>
-                                                            {{ __('Add trip number') }}
-                                                        </button>
-                                                    @endif
+                                                    <button type="button" @click="open = false" wire:click="openEditFor('{{ $holder->key }}', 'trip')" class="{{ $item }}" data-holder-trip-number>
+                                                        <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.9 19.5m-2.1-19.5-3.9 19.5"/>
+                                                        </svg>
+                                                        {{ __('Add trip number') }}
+                                                    </button>
                                                 @endif
                                             @elseif ($sole)
                                                 <button type="button" @click="open = false" wire:click="openDetails({{ $sole->id }})" class="{{ $item }}" data-coupon-details>
@@ -357,14 +358,12 @@
                                                         </svg>
                                                         {{ __('Edit') }}
                                                     </button>
-                                                    @if ($sole->limo_leg_id === null)
-                                                        <button type="button" @click="open = false" wire:click="openTripNumber({{ $sole->id }})" class="{{ $item }}" data-coupon-trip-number>
-                                                            <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.9 19.5m-2.1-19.5-3.9 19.5"/>
-                                                            </svg>
-                                                            {{ $sole->leg_reference ? __('Change trip number') : __('Add trip number') }}
-                                                        </button>
-                                                    @endif
+                                                    <button type="button" @click="open = false" wire:click="openTripNumber({{ $sole->id }})" class="{{ $item }}" data-coupon-trip-number>
+                                                        <svg class="{{ $icon }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.9 19.5m-2.1-19.5-3.9 19.5"/>
+                                                        </svg>
+                                                        {{ __('Add trip number') }}
+                                                    </button>
                                                 @endif
                                             @endif
                                         </div>
@@ -521,6 +520,9 @@
                                     </div>
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-chrome-500">
                                         <span>{{ __('Valid until') }}: <span class="whitespace-nowrap font-medium text-chrome-700">{{ $c->expires_at?->isoFormat('DD-MMM-YYYY') ?? __('No limit') }}</span></span>
+                                        @if ($c->tripNumbers() !== [])
+                                            <span data-holder-coupon-trips>{{ __('Trip numbers') }}: <span dir="ltr" class="font-medium text-chrome-700">{{ implode(', ', $c->tripNumbers()) }}</span></span>
+                                        @endif
                                         <button type="button" wire:click="openDetails({{ $c->id }})" class="font-medium text-primary-700 hover:underline" data-coupon-details>{{ __('Coupon details') }}</button>
                                         {{-- Only a coupon the owner GAVE, and only by the owner. One from a
                                              cancelled trip is taken back by restoring the trip. --}}
@@ -531,9 +533,7 @@
                                         @endif
                                         @if ($canEditCoupons && ! $c->isVoided())
                                             <button type="button" wire:click="openEdit({{ $c->id }})" class="font-medium text-primary-700 hover:underline" data-holder-coupon-edit>{{ __('Edit') }}</button>
-                                            @if ($c->limo_leg_id === null)
-                                                <button type="button" wire:click="openTripNumber({{ $c->id }})" class="font-medium text-primary-700 hover:underline" data-holder-coupon-trip>{{ $c->leg_reference ? __('Change trip number') : __('Add trip number') }}</button>
-                                            @endif
+                                            <button type="button" wire:click="openTripNumber({{ $c->id }})" class="font-medium text-primary-700 hover:underline" data-holder-coupon-trip>{{ __('Add trip number') }}</button>
                                         @endif
                                     </div>
                                 </li>
@@ -623,6 +623,48 @@
                             <textarea wire:model="editNote" rows="2" maxlength="500" class="o-input w-full" data-coupon-edit-note></textarea>
                             @error('editNote') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                         </label>
+
+                        {{-- Every trip number the coupon carries. One a cancellation made keeps that trip first; it cannot be changed here. --}}
+                        <div data-coupon-edit-trips>
+                            <span class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Trip numbers') }}</span>
+                            @if ($editing->limo_leg_id !== null && $editing->leg_reference)
+                                <div class="mb-1.5 flex items-center gap-2 rounded-lg bg-chrome-50 px-3 py-2 text-sm text-chrome-700 ring-1 ring-chrome-200" data-coupon-edit-trip-fixed>
+                                    <span dir="ltr" class="font-medium">{{ $editing->leg_reference }}</span>
+                                    <span class="text-xs text-chrome-500">· {{ __('The cancelled trip this coupon came from. It cannot be changed.') }}</span>
+                                </div>
+                            @endif
+                            <div class="space-y-1.5">
+                                @foreach ($editTrips as $i => $trip)
+                                    <div wire:key="edit-trip-{{ $i }}">
+                                        <div class="flex items-center gap-2">
+                                            <input type="text" wire:model="editTrips.{{ $i }}" dir="ltr" maxlength="40" class="o-input w-full"
+                                                   placeholder="{{ __('Trip number') }}" data-coupon-edit-trip="{{ $i }}">
+                                            <button type="button" wire:click="removeEditTrip({{ $i }})" class="shrink-0 rounded-lg p-2 text-chrome-400 hover:bg-red-50 hover:text-red-600"
+                                                    title="{{ __('Remove this trip number') }}" aria-label="{{ __('Remove this trip number') }}" data-coupon-edit-trip-remove="{{ $i }}">
+                                                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                        @error('editTrips.' . $i) <span class="mt-1 block text-xs text-red-600" data-coupon-edit-trip-error>{{ $message }}</span> @enderror
+                                    </div>
+                                @endforeach
+                            </div>
+                            @if (count($editTrips) < \Modules\Limousine\Services\CouponEditor::MAX_TRIPS)
+                                <button type="button" wire:click="addEditTrip" class="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline" data-coupon-edit-trip-add>
+                                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                                    </svg>
+                                    {{ $editTrips === [] && ! ($editing->limo_leg_id !== null && $editing->leg_reference) ? __('Add a trip number') : __('Add another trip number') }}
+                                </button>
+                            @endif
+                            <p class="mt-1 text-xs text-chrome-500">
+                                {{ $editing->customer_id !== null
+                                    ? __('Each trip must be one of this customer\'s trips.')
+                                    : __('This coupon has no customer yet: it will belong to the trip\'s customer.') }}
+                            </p>
+                        </div>
+
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Reason for the change') }}</span>
                             <textarea wire:model="editReason" rows="2" maxlength="500" class="o-input w-full"
@@ -651,10 +693,16 @@
              x-data x-on:keydown.escape.window="$wire.closeTripNumber()">
             <div class="flex min-h-full items-center justify-center">
                 <form wire:submit.prevent="saveTripNumber" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-pop sm:p-6" data-coupon-trip-box>
-                    <h2 class="text-base font-bold text-chrome-900">{{ $tripNumbering->leg_reference ? __('Change trip number') : __('Add trip number') }}</h2>
+                    <h2 class="text-base font-bold text-chrome-900">{{ __('Add trip number') }}</h2>
                     <p class="mt-1 break-words text-sm text-chrome-500">
                         {{ $tripNumbering->code }} · <bdi>{{ $tripNumbering->customer?->name ?? __('No customer') }}</bdi>
                     </p>
+                    @if ($tripNumbering->tripNumbers() !== [])
+                        <p class="mt-2 text-sm text-chrome-600" data-coupon-trip-current>
+                            {{ __('It already carries') }}: <span dir="ltr" class="font-medium text-chrome-800">{{ implode(', ', $tripNumbering->tripNumbers()) }}</span>.
+                            {{ __('The new number is added to these. To change or remove one, use Edit.') }}
+                        </p>
+                    @endif
 
                     <label class="mt-4 block">
                         <span class="mb-1 block text-sm font-medium text-chrome-700">{{ __('Trip number') }}</span>
@@ -830,10 +878,24 @@
                     <p class="mt-2 text-xs text-chrome-500">
                         {{ __('Valid until') }}: <span class="font-medium text-chrome-700" data-coupon-details-until>{{ $details->expires_at?->isoFormat('DD-MMM-YYYY') ?? __('No limit') }}</span>
                     </p>
-                    <p class="mt-1 text-xs text-chrome-500">
-                        {{ __('Trip number') }}: <span class="font-medium text-chrome-700" data-coupon-details-trip>{{ $details->leg_reference ?: '—' }}</span>
-                        @if ($canEditCoupons && ! $details->isVoided() && $details->limo_leg_id === null)
-                            <button type="button" wire:click="openTripNumber({{ $details->id }})" class="ms-2 font-medium text-primary-700 hover:underline" data-coupon-details-trip-edit>{{ $details->leg_reference ? __('Change trip number') : __('Add trip number') }}</button>
+                    <p class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-chrome-500" data-coupon-details-trips>
+                        <span><span>{{ count($detailsTrips) > 1 ? __('Trip numbers') : __('Trip number') }}:</span> <span class="font-medium text-chrome-700" dir="ltr" data-coupon-details-trip>
+                            @forelse ($detailsTrips as $t)
+                                @if ($t['booking_id'])
+                                    <a href="{{ url('/app/limousine/booking/' . $t['booking_id']) }}" wire:navigate class="underline decoration-dotted hover:text-primary-700"
+                                       title="{{ __('Open the booking') }}">{{ $t['number'] }}</a>{{ $loop->last ? '' : ',' }}
+                                @else
+                                    {{ $t['number'] }}{{ $loop->last ? '' : ',' }}
+                                @endif
+                            @empty
+                                —
+                            @endforelse
+                        </span></span>
+                        @if ($canEditCoupons && ! $details->isVoided())
+                            <button type="button" wire:click="openTripNumber({{ $details->id }})" class="font-medium text-primary-700 hover:underline" data-coupon-details-trip-edit>{{ __('Add trip number') }}</button>
+                            @if ($detailsTrips !== [])
+                                <button type="button" wire:click="openEdit({{ $details->id }})" class="font-medium text-primary-700 hover:underline" data-coupon-details-trip-change>{{ __('Change trip numbers') }}</button>
+                            @endif
                         @endif
                     </p>
 

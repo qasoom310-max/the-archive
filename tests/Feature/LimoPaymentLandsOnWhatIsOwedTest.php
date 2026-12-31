@@ -106,22 +106,27 @@ final class LimoPaymentLandsOnWhatIsOwedTest extends TestCase
         $this->assertEqualsWithDelta(0.0, (float) $oldBill->fresh()?->amount_paid, 0.001);
     }
 
-    public function test_money_that_would_only_reach_paid_trips_is_refused(): void
+    public function test_money_that_would_only_reach_paid_trips_is_kept_as_credit(): void
     {
         $customer = $this->company();
         $old = $this->trip($customer, fare: 100, flag: LimoBooking::PAYMENT_PAID);
-        $this->bill($customer, 100, '2026-03-01', $old);
+        $oldBill = $this->bill($customer, 100, '2026-03-01', $old);
         $new = $this->trip($customer, fare: 80);
         $this->bill($customer, 80, '2026-08-20', $new);
 
-        // 180 used to be accepted: 100 of it went onto the paid trip.
+        // 180 once put 100 onto the paid trip. Now the 80 owed is paid and the
+        // rest is kept as the customer's credit — never on the paid trip.
         Livewire::test(CustomerSummary::class, ['id' => $customer->id])
             ->call('openPay')
             ->set('payAmount', '180')
             ->call('savePay')
-            ->assertHasErrors('payAmount');
+            ->assertHasNoErrors()
+            ->assertViewHas('customerCredit', 100.0);
 
-        $this->assertSame(0, LimoReceipt::query()->count());
+        $this->assertEqualsWithDelta(80.0, (float) LimoReceipt::query()->where('booking_id', $new->id)->sum('amount'), 0.001);
+        $this->assertEqualsWithDelta(100.0, (float) LimoReceipt::query()->whereNull('booking_id')->whereNull('invoice_id')->sum('amount'), 0.001);
+        $this->assertSame(0, LimoReceipt::query()->where('booking_id', $old->id)->count());
+        $this->assertEqualsWithDelta(0.0, (float) $oldBill->fresh()?->amount_paid, 0.001);
     }
 
     public function test_no_trip_takes_more_than_it_still_owes(): void
@@ -181,7 +186,7 @@ final class LimoPaymentLandsOnWhatIsOwedTest extends TestCase
             ->assertViewHas('outstanding', 0.0)
             ->assertViewHas('paidElsewhere', 700.0)
             ->assertSeeHtml('data-outstanding-paid-elsewhere')
-            ->assertDontSee(__('Receive payment'));
+            ->assertViewHas('payRows', []);
     }
 
     public function test_an_old_bill_stays_payable_while_one_of_its_trips_still_owes(): void

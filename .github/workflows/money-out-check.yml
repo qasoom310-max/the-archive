@@ -59,7 +59,7 @@ jobs:
           umask 077
           cat > look.php <<'LOOKEOF'
           <?php
-          // READ-ONLY. Every driver's petty cash: the cash given, the bills on it, the drivers' bills in Expenses, the closings, and what each page shows by the app's own code. Contact details are left out. Writes nothing.
+          // READ-ONLY. Every driver's petty cash: the cash given, the bills on it, the drivers' bills in Expenses, the closings, the office cash top-ups, the payments to drivers, and what each page shows by the app's own code. Contact details are left out. Writes nothing.
           use Illuminate\Support\Facades\DB;
           use Illuminate\Support\Facades\Schema;
           error_reporting(E_ALL); ini_set('display_errors', '1'); set_time_limit(170); ini_set('memory_limit', '512M');
@@ -104,7 +104,11 @@ jobs:
                   ['limo_petty_advances', static fn ($q) => $q],
                   ['limo_petty_lines', static fn ($q) => $q],
                   ['limo_petty_closings', static fn ($q) => $q],
-                  ['limo_expenses', static fn ($q) => $q->whereNotNull('driver_id')],
+                  ['limo_expenses', static fn ($q) => $q->where(static fn ($w) => $w->whereNotNull('driver_id')->orWhereBetween('date', ['2026-10-01', '2027-01-31']))],
+                  ['limo_petty_topups', static fn ($q) => $q],
+                  ['limo_petty_moves', static fn ($q) => $q],
+                  ['limo_driver_payments', static fn ($q) => $q],
+                  ['limo_payouts', static fn ($q) => $q],
               ];
               foreach ($sets as [$t, $scope]) {
                   try { $dump($t, $scope); } catch (\Throwable $e) { echo '##ERROR ' . $t . ' ' . substr($e->getMessage(), 0, 300) . "\n"; }
